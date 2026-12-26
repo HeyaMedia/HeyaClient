@@ -1,5 +1,6 @@
 // Administration › Metadata: the services that translate lyrics, their keys and limits.
 import { computed, signal, Text, untracked, View } from "nsh";
+import { plural, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { failure } from "../../api/client";
 import { live } from "../../api/live";
@@ -7,20 +8,20 @@ import { Button } from "../../components/Controls";
 import { notify } from "../../components/Toast";
 import { row, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
-import { plural, type Tone } from "./format";
+import { type Tone } from "./format";
 import { SecretDialog } from "./SecretDialog";
 import { Badge, Choices, Field, Notice, Pending } from "./parts";
 
 type Settings = admin.Translation;
 type Translator = Settings["translators"][number];
 
-const states: Record<string, [string, Tone]> = {
-  no_key: ["No key", "quiet"],
-  ready: ["Ready", "good"],
-  key_refused: ["Key refused", "poor"],
-  limit_reached: ["Limit reached", "fair"],
-  waiting: ["Waiting", "fair"],
-};
+const states = (): Record<string, [string, Tone]> => ({
+  no_key: [t("No key"), "quiet"],
+  ready: [t("Ready"), "good"],
+  key_refused: [t("Key refused"), "poor"],
+  limit_reached: [t("Limit reached"), "fair"],
+  waiting: [t("Waiting"), "fair"],
+});
 const pages: Record<string, string> = {
   deepl: "https://www.deepl.com/pro-api",
   google: "https://cloud.google.com/translate/docs/setup",
@@ -31,16 +32,18 @@ function Key(p: { of: Translator; close: () => void; done: () => void }) {
   return (
     <SecretDialog
       id="translation-key"
-      label={"API key of " + p.of.label}
+      label={t("API key of {label}", { label: p.of.label })}
       title={p.of.label}
-      about="The server stores the key encrypted and sends it to this service only. The service gets the lines of a song and nothing about who listens. It can charge for what it translates."
-      fields={[{ key: "key", id: "translation-key", label: "API key" }]}
-      missing="Enter the API key."
+      about={t(
+        "The server stores the key encrypted and sends it to this service only. The service gets the lines of a song and nothing about who listens. It can charge for what it translates.",
+      )}
+      fields={[{ key: "key", id: "translation-key", label: t("API key") }]}
+      missing={t("Enter the API key.")}
       save={({ key }) => admin.setTranslationKey(p.of.name, key)}
-      saved={"Saved the key of " + p.of.label + "."}
+      saved={t("Saved the key of {label}.", { label: p.of.label })}
       remove={p.of.state === "no_key" ? undefined : () => admin.removeTranslationKey(p.of.name)}
-      removed={"Removed the key of " + p.of.label + "."}
-      get={page ? { label: "Get a key", url: page } : undefined}
+      removed={t("Removed the key of {label}.", { label: p.of.label })}
+      get={page ? { label: t("Get a key"), url: page } : undefined}
       close={p.close}
       done={p.done}
     />
@@ -66,10 +69,10 @@ function Use(p: { settings: Settings; done: () => void }) {
       number(untracked(day)),
     ];
     if (characters_per_month === undefined || characters_per_account_and_day === undefined) {
-      return error.set("Enter each limit as a whole number.");
+      return error.set(t("Enter each limit as a whole number."));
     }
     const chosen = untracked(first);
-    const all = before.translators.map((t) => t.name);
+    const all = before.translators.map((item) => item.name);
     busy.set(true);
     error.set("");
     try {
@@ -83,7 +86,7 @@ function Use(p: { settings: Settings; done: () => void }) {
           ? before.order
           : [chosen, ...all.filter((name) => name !== chosen)],
       });
-      notify("Saved how lyrics are translated.", { tone: "good" });
+      notify(t("Saved how lyrics are translated."), { tone: "good" });
       p.done();
     } catch (e) {
       error.set(failure(e).message);
@@ -95,10 +98,10 @@ function Use(p: { settings: Settings; done: () => void }) {
     <View style={{ gap: 14 }}>
       <Choices
         id="translation-first"
-        label="Ask first"
+        label={t("Ask first")}
         items={[
-          ...before.translators.map((t) => ({ id: t.name, label: t.label })),
-          { id: "off", label: "Off" },
+          ...before.translators.map((item) => ({ id: item.name, label: item.label })),
+          { id: "off", label: t("Off") },
         ]}
         value={first()}
         choose={(id) => first.set(id)}
@@ -106,26 +109,28 @@ function Use(p: { settings: Settings; done: () => void }) {
       <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
         <Field
           id="translation-month"
-          label="Characters a month for each service"
+          label={t("Characters a month for each service")}
           value={month()}
           change={(v) => month.set(v)}
         />
         <Field
           id="translation-day"
-          label="Characters a day for each account"
+          label={t("Characters a day for each account")}
           value={day()}
           change={(v) => day.set(v)}
         />
       </View>
       <Text style={type.meta}>
-        A song has about 1,500 characters. It is translated once for each language, then kept.
+        {t(
+          "A song has about 1,500 characters. It is translated once for each language, then kept.",
+        )}
       </Text>
       {error() ? <Notice id="translation-error" tone="poor" text={error()} /> : null}
       <View style={row}>
         <Button
           small
           id="translation-save"
-          label={busy() ? "Saving…" : "Save"}
+          label={busy() ? t("Saving…") : t("Save")}
           disabled={busy() || !dirty()}
           press={() => void save()}
         />
@@ -137,35 +142,40 @@ function Use(p: { settings: Settings; done: () => void }) {
 export function Translation() {
   const state = live(() => admin.translation());
   const editing = signal("");
-  const edited = computed(() => state.data()?.translators.find((t) => t.name === editing()));
+  const edited = computed(() => state.data()?.translators.find((item) => item.name === editing()));
   const open = computed(() => !!edited());
   // The fields start over only when the settings themselves changed.
   const settings = computed(() => state.data() ? JSON.stringify([state.data()]) : "");
   const again = () => void state.refresh();
   return (
     <View style={{ gap: 16 }}>
-      <Pending live={state} id="translation" what="translation services" />
+      <Pending live={state} id="translation" what={t("translation services")} />
       <Each of={settings() ? [state.data()!] : []} key={() => settings()}>
         {(now) => (
           <View style={{ gap: 18 }}>
             <Group>
-              <Each of={now().translators} key={(t) => t.name}>
-                {(t) => {
-                  const said = () => states[t().state] ?? [t().state, "quiet"] as [string, Tone];
+              <Each of={now().translators} key={(item) => item.name}>
+                {(item) => {
+                  const said = () =>
+                    states()[item().state] ?? [item().state, "quiet"] as [string, Tone];
                   return (
                     <Row
-                      id={"translator-" + t().name}
-                      name={t().label}
-                      description={plural(t().characters_this_month, "character") + " this month"}
+                      id={"translator-" + item().name}
+                      name={item().label}
+                      description={plural(
+                        item().characters_this_month,
+                        "{n} character this month",
+                        "{n} characters this month",
+                      )}
                     >
                       <View style={[row, { gap: 12 }]}>
                         <Badge label={said()[0]} tone={said()[1]} />
                         <Button
                           small
-                          id={"translator-key-" + t().name}
-                          label={t().state === "no_key" ? "Add key" : "Change key"}
-                          about={t().label}
-                          press={() => editing.set(t().name)}
+                          id={"translator-key-" + item().name}
+                          label={item().state === "no_key" ? t("Add key") : t("Change key")}
+                          about={item().label}
+                          press={() => editing.set(item().name)}
                         />
                       </View>
                     </Row>

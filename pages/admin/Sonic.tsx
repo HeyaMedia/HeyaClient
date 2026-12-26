@@ -2,6 +2,7 @@
 // library, the worker's measured inference providers, and a run per library.
 // The jobs themselves are in the "sonic" queue under Activity.
 import { signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -24,7 +25,7 @@ import {
   Table,
 } from "./parts";
 import { changes } from "./changes";
-import { bytes, count, plural } from "./format";
+import { bytes, count } from "./format";
 
 /** Queues missing analyses for one music library (POST /v1/admin/libraries/{id}/sonic). */
 export function AnalyzeMusic(
@@ -50,16 +51,20 @@ export function AnalyzeMusic(
       });
       p.done(
         queued
-          ? "Queued " + plural(queued, "analysis", "analyses") + " for " + p.library.name +
-            ". The worker adds the rest as slots open."
-          : "Every song of " + p.library.name + " is analyzed or queued already.",
+          ? plural(
+            queued,
+            "Queued {n} analysis for {name}. The worker adds the rest as slots open.",
+            "Queued {n} analyses for {name}. The worker adds the rest as slots open.",
+            { name: p.library.name },
+          )
+          : t("Every song of {name} is analyzed or queued already.", { name: p.library.name }),
       );
       p.close();
     } catch (e) {
       const f = failure(e);
       error.set(
         f.kind === "missing"
-          ? "Music analysis works on music libraries only (HTTP 404)."
+          ? t("Music analysis works on music libraries only (HTTP 404).")
           : f.message,
       );
     } finally {
@@ -68,51 +73,52 @@ export function AnalyzeMusic(
   }
   return (
     <Modal
-      label={"Analyze " + p.library.name}
-      title={"Analyze " + p.library.name}
-      eyebrow="Music analysis"
+      label={t("Analyze {name}", { name: p.library.name })}
+      title={t("Analyze {name}", { name: p.library.name })}
+      eyebrow={t("Music analysis")}
       closeId="close-sonic"
       close={p.close}
       width={560}
     >
       <View style={{ gap: 12 }}>
         <Text style={type.body}>
-          The worker analyzes songs without a profile on this server: loudness, tempo, key, styles
-          and similarity. Audio stays on the server.
+          {t(
+            "The worker analyzes songs without a profile on this server: loudness, tempo, key, styles and similarity. Audio stays on the server.",
+          )}
         </Text>
         <Choices
           id="sonic-schedule"
-          label="Scheduled analysis"
+          label={t("Scheduled analysis")}
           items={[
             {
               id: "keep",
               label: p.scheduled === undefined
-                ? "Keep as is"
+                ? t("Keep as is")
                 : p.scheduled
-                ? "Keep included"
-                : "Keep left out",
+                ? t("Keep included")
+                : t("Keep left out"),
             },
-            { id: "on", label: "Include this library" },
-            { id: "off", label: "Leave it out" },
+            { id: "on", label: t("Include this library") },
+            { id: "off", label: t("Leave it out") },
           ]}
           value={schedule()}
           choose={(v) => schedule.set(v as "keep" | "on" | "off")}
         />
         <Switch
           id="sonic-retry"
-          name="Retry failed and cancelled songs"
-          description="Resolve the reported problem first. Silent audio fails again."
+          name={t("Retry failed and cancelled songs")}
+          description={t("Resolve the reported problem first. Silent audio fails again.")}
           on={retry()}
           change={(v) => retry.set(v)}
         />
         {error() ? <Notice id="sonic-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={p.close} />
+          <Button quiet label={t("Cancel")} press={p.close} />
           <Button
             id="sonic-start"
             primary
             icon="play"
-            label={busy() ? "Queuing…" : "Analyze"}
+            label={busy() ? t("Queuing…") : t("Analyze")}
             disabled={busy()}
             press={() => void go()}
           />
@@ -124,11 +130,13 @@ export function AnalyzeMusic(
 
 const providers = (l: SonicLibrary) =>
   Object.entries(l.latest_timings ?? {})
-    .map(([name, t]) =>
-      name + (t.error
-        ? " (" + t.error.replace(/_/g, " ") + ")"
-        : t.us != null
-        ? " " + count(t.us / 1000) + " ms" + (t.verified === false ? ", rejected" : "")
+    .map(([name, item]) =>
+      name + (item.error
+        ? " (" + item.error.replace(/_/g, " ") + ")"
+        : item.us != null
+        ? (item.verified === false
+          ? (" " + t("{us} ms, rejected", { us: count(item.us / 1000) }))
+          : (" " + t("{n} ms", { n: count(item.us / 1000) })))
         : "")
     )
     .join(" · ");
@@ -140,47 +148,57 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
   const missing = () => state.data()?.models.filter((m) => !m.installed) ?? [];
   return (
     <>
-      <Pending live={state} id="music-analysis" what="analysis settings" />
+      <Pending live={state} id="music-analysis" what={t("analysis settings")} />
       <Freshness live={state} id="music-analysis" />
       <If when={state.data()}>
         {(s) => (
           <>
-            <Part id="analysis-speed" title="Speed">
+            <Part id="analysis-speed" title={t("Speed")}>
               <Choices
                 id="tracks-at-once"
-                label="Songs at once"
+                label={t("Songs at once")}
                 items={[1, 2, 3, 4, 6, 8].map((n) => ({ id: String(n), label: String(n) }))}
                 value={String(s().tracks_at_once)}
                 choose={(n) =>
                   void change.run("tracks", async () => {
                     await admin.setMusicAnalysis(Number(n));
-                    return "Each worker analyzes up to " + plural(Number(n), "song") + " at once.";
+                    return plural(
+                      Number(n),
+                      "Each worker analyzes up to {n} song at once.",
+                      "Each worker analyzes up to {n} songs at once.",
+                    );
                   })}
               />
               <Text style={[type.meta, { lineHeight: 19 }]}>
-                More songs at once finish a library sooner and use more processor and memory. The
-                models themselves take turns, so doubling this does not halve the time.
+                {t(
+                  "More songs at once finish a library sooner and use more processor and memory. The models themselves take turns, so doubling this does not halve the time.",
+                )}
               </Text>
             </Part>
             <Part
               id="analysis-models"
-              title="Models"
-              note={missing().length ? count(missing().length) + " MISSING" : "ALL INSTALLED"}
+              title={t("Models")}
+              note={missing().length
+                ? count(missing().length) + " MISSING"
+                : capitals(t("All installed"))}
               extra={missing().length
                 ? (
                   <Button
                     small
                     id="models-download"
                     icon="plus"
-                    label="Download missing"
+                    label={t("Download missing")}
                     disabled={!!change.busy()}
                     press={() =>
                       void change.run("models", async () => {
                         const r = await admin.downloadModels();
                         return r.missing
-                          ? "The download of " + plural(r.missing, "model") +
-                            " is queued. Follow it in Activity."
-                          : "Every model is installed.";
+                          ? plural(
+                            r.missing,
+                            "The download of {n} model is queued. Follow it in Activity.",
+                            "The download of {n} models is queued. Follow it in Activity.",
+                          )
+                          : t("Every model is installed.");
                       })}
                   />
                 )
@@ -190,22 +208,22 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
                 id="model-table"
                 rows={s().models}
                 keyOf={(m) => m.name}
-                empty="This server uses no analysis models."
+                empty={t("This server uses no analysis models.")}
                 columns={[
-                  { label: "Model", flex: 1.3, text: (m) => m.name },
-                  { label: "Used for", flex: 1.8, text: (m) => m.purpose },
+                  { label: t("Model"), flex: 1.3, text: (m) => m.name },
+                  { label: t("Used for"), flex: 1.8, text: (m) => m.purpose },
                   {
-                    label: "Size",
+                    label: t("Size"),
                     flex: 0.7,
                     figure: true,
-                    text: (m) => (m.size_exact ? "" : "up to ") + bytes(m.size_bytes),
+                    text: (m) => (m.size_exact ? "" : t("up to ")) + bytes(m.size_bytes),
                   },
                   {
-                    label: "State",
+                    label: t("State"),
                     flex: 0.8,
                     cell: (m) => (
                       <Badge
-                        label={m.installed ? "Installed" : "Missing"}
+                        label={m.installed ? t("Installed") : t("Missing")}
                         tone={m.installed ? "good" : "fair"}
                       />
                     ),
@@ -215,10 +233,11 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
             </Part>
             {s().libraries.length
               ? (
-                <Part id="description-search" title="Search by description">
+                <Part id="description-search" title={t("Search by description")}>
                   <Text style={[type.meta, { lineHeight: 19 }]}>
-                    Analyzed songs can be found by how they sound, such as “slow piano in the rain”.
-                    Songs analyzed before this existed need another pass.
+                    {t(
+                      "Analyzed songs can be found by how they sound, such as “slow piano in the rain”. Songs analyzed before this existed need another pass.",
+                    )}
                   </Text>
                   <Each of={s().libraries} key={(l) => l.library_id}>
                     {(l) => (
@@ -226,11 +245,16 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
                         <View style={row}>
                           <Text style={[type.label, { flex: 1 }]}>{l().name}</Text>
                           <Text style={[type.time, { fontSize: 13 }]}>
-                            {count(l().with_text_embedding) + " of " + count(l().tracks)}
+                            {t("{withTextEmbedding} of {tracks}", {
+                              withTextEmbedding: count(l().with_text_embedding),
+                              tracks: count(l().tracks),
+                            })}
                           </Text>
                         </View>
                         <Meter
-                          label={l().name + " songs that description search finds"}
+                          label={t("{name} songs that description search finds", {
+                            name: l().name,
+                          })}
                           fraction={l().tracks ? l().with_text_embedding / l().tracks : 0}
                         />
                       </View>
@@ -254,10 +278,10 @@ export function SonicPanel() {
     const list = status.data() ?? [];
     const failed = list.reduce((n, l) => n + l.failed, 0);
     return [
-      { label: "Music libraries", value: count(list.length) },
-      { label: "Analyzed songs", value: count(list.reduce((n, l) => n + l.analyzed, 0)) },
-      { label: "Queued", value: count(list.reduce((n, l) => n + l.queued, 0)) },
-      { label: "Failed", value: count(failed), color: failed ? ink.poor : undefined },
+      { label: t("Music libraries"), value: count(list.length) },
+      { label: t("Analyzed songs"), value: count(list.reduce((n, l) => n + l.analyzed, 0)) },
+      { label: t("Queued"), value: count(list.reduce((n, l) => n + l.queued, 0)) },
+      { label: t("Failed"), value: count(failed), color: failed ? ink.poor : undefined },
     ];
   };
   return (
@@ -269,21 +293,21 @@ export function SonicPanel() {
         {say.view("sonic-outcome")}
         <Part
           id="sonic"
-          title="Music analysis"
+          title={t("Music analysis")}
           note={status.data()
-            ? plural(status.data()!.length, "library", "libraries").toUpperCase()
+            ? capitals(plural(status.data()!.length, "{n} library", "{n} libraries"))
             : undefined}
           extra={
             <Button
               small
               id="sonic-refresh"
               icon="restart"
-              label="Refresh"
+              label={t("Refresh")}
               press={() => void status.refresh()}
             />
           }
         >
-          <Pending live={status} id="sonic" what="music analysis" />
+          <Pending live={status} id="sonic" what={t("music analysis")} />
           <Freshness live={status} id="sonic" />
           {status.data()
             ? (
@@ -291,25 +315,27 @@ export function SonicPanel() {
                 id="sonic-table"
                 rows={status.data()!}
                 keyOf={(l) => l.library_id}
-                empty="No music libraries registered. Add a music library in Libraries to analyze songs."
+                empty={t(
+                  "No music libraries registered. Add a music library in Libraries to analyze songs.",
+                )}
                 actionsWidth={110}
                 columns={[
                   {
-                    label: "Library",
+                    label: t("Library"),
                     flex: 1.1,
                     cell: (l) => (
                       <View style={{ gap: 4 }}>
                         <Text style={[type.title, { fontSize: 14 }]}>{l.name}</Text>
                         <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
                           <Badge
-                            label={l.scheduled ? "Scheduled" : "Manual"}
+                            label={l.scheduled ? t("Scheduled") : t("Manual")}
                             tone={l.scheduled ? "good" : "quiet"}
                           />
                           {l.pending
                             ? (
                               <Badge
                                 id={"sonic-pending-" + l.library_id}
-                                label="Queuing"
+                                label={t("Queuing")}
                                 tone="accent"
                               />
                             )
@@ -319,33 +345,38 @@ export function SonicPanel() {
                     ),
                   },
                   {
-                    label: "Analyzed",
+                    label: t("Analyzed"),
                     flex: 1.4,
                     cell: (l) => (
                       <View style={{ gap: 6, width: "100%" }}>
                         <Text style={[type.time, { fontSize: 13 }]}>
-                          {count(l.analyzed) + " of " + count(l.eligible) + " songs"}
+                          {plural(
+                            l.eligible,
+                            "{analyzed} of {n} songs",
+                            "{analyzed} of {n} songs",
+                            { analyzed: count(l.analyzed) },
+                          )}
                         </Text>
                         <Meter
-                          label={l.name + " analysis coverage"}
+                          label={t("{name} analysis coverage", { name: l.name })}
                           fraction={l.eligible ? l.analyzed / l.eligible : 0}
                         />
                       </View>
                     ),
                   },
-                  { label: "Queued", flex: 0.6, figure: true, text: (l) => count(l.queued) },
-                  { label: "Failed", flex: 0.6, figure: true, text: (l) => count(l.failed) },
+                  { label: t("Queued"), flex: 0.6, figure: true, text: (l) => count(l.queued) },
+                  { label: t("Failed"), flex: 0.6, figure: true, text: (l) => count(l.failed) },
                   {
-                    label: "Per song",
+                    label: t("Per song"),
                     flex: 0.7,
                     figure: true,
                     text: (l) => (l.mean_ms != null ? (l.mean_ms / 1000).toFixed(1) + " s" : "—"),
                   },
                   {
-                    label: "Provider",
+                    label: t("Provider"),
                     flex: 1.3,
                     text: (l) =>
-                      (l.latest_provider ?? "Not measured") +
+                      (l.latest_provider ?? t("Not measured")) +
                       (providers(l) ? " · " + providers(l) : ""),
                   },
                 ]}
@@ -354,7 +385,7 @@ export function SonicPanel() {
                     small
                     id={"analyze-" + l.library_id}
                     icon="play"
-                    label="Analyze"
+                    label={t("Analyze")}
                     press={() => analyzing.set(l)}
                   />
                 )}
@@ -362,7 +393,7 @@ export function SonicPanel() {
             )
             : null}
           <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
-            Pause the analysis, change when it runs or retry failed songs under Activity.
+            {t("Pause the analysis, change when it runs or retry failed songs under Activity.")}
           </Text>
         </Part>
         <Analysis say={say} />

@@ -25,7 +25,9 @@ import { Section } from "../components/Details";
 import { Icon } from "../components/Icon";
 import { Page, Rail } from "../components/Layout";
 import { missingLines, missingTotal } from "../components/MissingEpisodes";
-import { landscape, months, weekdays } from "../library";
+import { capitals } from "../i18n";
+import { monthYear, shortWeekday, weekday, weekdayDay } from "../i18n/dates";
+import { landscape } from "../library";
 import { openSection, openTitle } from "../store";
 import { compact, fill, ink, inset, mainWidth, radius, row, type } from "../theme";
 import { Choices, Notice } from "./admin/parts";
@@ -34,12 +36,9 @@ import { Retry } from "../components/Retry";
 function dayName(key: string) {
   const d = localDay(key);
   const left = daysUntil(key);
-  const date = weekdays[d.getDay()] + " " + d.getDate() + " " + months[d.getMonth()];
   if (left === 0) return "Today";
   if (left === 1) return "Tomorrow";
-  return d.getFullYear() === new Date().getFullYear() || left < 60
-    ? date
-    : date + " " + d.getFullYear();
+  return weekdayDay(d, d.getFullYear() !== new Date().getFullYear() && left >= 60);
 }
 const distance = (key: string) => {
   const left = daysUntil(key);
@@ -131,7 +130,7 @@ export function grouped(items: Airing[]): Group[] {
     const key = near ? day : day.slice(0, 7);
     const group = groups.get(key) ?? {
       key,
-      title: near ? dayName(day) : months[d.getMonth()] + " " + d.getFullYear(),
+      title: near ? dayName(day) : monthYear(d.getMonth(), d.getFullYear()),
       items: [],
     };
     group.items.push(a);
@@ -301,7 +300,7 @@ function Month(p: { mine: boolean }) {
     <View style={{ paddingHorizontal: inset(), gap: 14 }}>
       <View style={[row, { gap: 6 }]}>
         <Text style={type.section}>
-          {months[first().getMonth()] + " " + first().getFullYear()}
+          {monthYear(first().getMonth(), first().getFullYear())}
         </Text>
         <Text accessibilityLiveRegion="polite" style={[type.meta, { flex: 1, marginLeft: 8 }]}>
           {failed() || (byMonth()[key()] ? "" : "Loading…")}
@@ -328,10 +327,10 @@ function Month(p: { mine: boolean }) {
         />
       </View>
       <View style={[row, { gap: 6 }]}>
-        <Each of={[...weekdays.slice(1), weekdays[0]]}>
+        <Each of={[1, 2, 3, 4, 5, 6, 0]}>
           {(d) => (
             <Text style={[type.mono, { flex: 1, fontSize: 10 }]}>
-              {d().slice(0, 3).toUpperCase()}
+              {capitals(shortWeekday(d()))}
             </Text>
           )}
         </Each>
@@ -681,7 +680,7 @@ export function ComingRail() {
                     >
                       <Text style={[type.mono, { fontSize: 9.5, color: ink.onArt }]}>
                         {(daysUntil(airDay(a)) < 7 && daysUntil(airDay(a)) > 1
-                          ? weekdays[localDay(airDay(a)).getDay()]
+                          ? weekday(localDay(airDay(a)).getDay())
                           : distance(airDay(a))).toUpperCase() +
                           (airTime(a) ? "  " + airTime(a) : "")}
                       </Text>

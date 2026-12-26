@@ -2,6 +2,7 @@
 // host's load, and the server's work. It refreshes every five seconds while it
 // shows; a failed refresh keeps the last data with its time.
 import { computed, Text, untracked, View } from "nsh";
+import { capitals, later, plural, said, t } from "../../i18n";
 import { ink, radius, row, tint, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
@@ -37,35 +38,30 @@ import {
 import { Trend } from "./charts";
 import { Playing } from "./Playing";
 import { lowDisk } from "./Storage";
-import {
-  action,
-  ago,
-  bytes,
-  count,
-  lookupState,
-  named,
-  plural,
-  stage,
-  stamp,
-  when,
-} from "./format";
+import { action, ago, bytes, count, lookupState, named, stage, stamp, when } from "./format";
 import { Retry } from "../../components/Retry";
 import { olderPages } from "./older";
 
 type SoundStatus = Overview["metadata"]["fingerprints"]["status"];
 /** Whether songs without a match can be recognized by their sound (AcoustID). */
 const soundStatus: Record<SoundStatus, string> = {
-  unknown: "Not used yet",
-  working: "Working",
-  not_configured: "No AcoustID key",
-  refused: "Key refused",
-  paused: "Paused",
-  outdated_server: "Needs an update",
+  unknown: later("Not used yet"),
+  working: later("Working"),
+  not_configured: later("No AcoustID key"),
+  refused: later("Key refused"),
+  paused: later("Paused"),
+  outdated_server: later("Needs an update"),
 };
 const soundProblem: Partial<Record<SoundStatus, string>> = {
-  not_configured: "Songs cannot be recognized by sound: the metadata service has no AcoustID key.",
-  refused: "Songs cannot be recognized by sound: AcoustID refused the metadata service's key.",
-  outdated_server: "Songs cannot be recognized by sound until the metadata service is updated.",
+  not_configured: later(
+    "Songs cannot be recognized by sound: the metadata service has no AcoustID key.",
+  ),
+  refused: later(
+    "Songs cannot be recognized by sound: AcoustID refused the metadata service's key.",
+  ),
+  outdated_server: later(
+    "Songs cannot be recognized by sound until the metadata service is updated.",
+  ),
 };
 
 interface Need {
@@ -79,52 +75,73 @@ function needs(o: Overview, disks?: StorageReport): Need[] {
   const list: (Need | false | undefined)[] = [
     !o.processes.some((x) => x.online && x.worker) && {
       id: "worker",
-      text: "No worker is online. Scans and other jobs wait until one starts.",
+      text: t("No worker is online. Scans and other jobs wait until one starts."),
       tone: "poor",
       page: "Activity",
     },
     ...(disks?.disks ?? []).filter(lowDisk).map((d): Need => ({
       id: "disk-" + d.mount,
-      text: d.mount + " has only " + bytes(d.available_bytes) + " free.",
+      text: t("{mount} has only {available} free.", {
+        mount: d.mount,
+        available: bytes(d.available_bytes),
+      }),
       tone: "poor",
       page: "Storage",
     })),
     o.counts.failed_scans_24h > 0 && {
       id: "scans",
-      text: plural(o.counts.failed_scans_24h, "library scan") + " failed in the last 24 hours.",
+      text: plural(
+        o.counts.failed_scans_24h,
+        "{n} library scan failed in the last 24 hours.",
+        "{n} library scans failed in the last 24 hours.",
+      ),
       tone: "poor",
       page: "Libraries",
     },
     (stamp(o.metadata.last_error_at) ?? 0) > (stamp(o.metadata.last_sync_at) ?? 0) && {
       id: "metadata",
-      text: "The last metadata sync failed.",
+      text: t("The last metadata sync failed."),
       tone: "fair",
       page: "Metadata",
     },
     o.queues.some((q) => q.discarded > 0) && {
       id: "jobs",
-      text: plural(o.queues.reduce((n, q) => n + q.discarded, 0), "job") +
-        " failed and will not run again by themselves.",
+      text: plural(
+        o.queues.reduce((n, q) => n + q.discarded, 0),
+        "{n} job failed and will not run again by themselves.",
+        "{n} jobs failed and will not run again by themselves.",
+      ),
       tone: "fair",
       page: "Activity",
     },
     (o.metadata.lookup_counts?.needs_review ?? 0) > 0 && {
       id: "review",
-      text: plural(o.metadata.lookup_counts.needs_review, "title") +
-        " waiting for you to pick a match.",
+      text: plural(
+        o.metadata.lookup_counts.needs_review,
+        "{n} title waiting for you to pick a match.",
+        "{n} titles waiting for you to pick a match.",
+      ),
       tone: "fair",
       page: "Metadata",
     },
-    o.metadata.fingerprints.waiting > 0 && !!soundProblem[o.metadata.fingerprints.status] && {
+    o.metadata.fingerprints.waiting > 0 && !!said(soundProblem[o.metadata.fingerprints.status]) && {
       id: "fingerprints",
-      text: soundProblem[o.metadata.fingerprints.status]! + " " +
-        plural(o.metadata.fingerprints.waiting, "song") + " waiting.",
+      text: plural(
+        o.metadata.fingerprints.waiting,
+        "{soundProblem} {n} song waiting.",
+        "{soundProblem} {n} songs waiting.",
+        { soundProblem: said(soundProblem[o.metadata.fingerprints.status])! },
+      ),
       tone: "fair",
       page: "Metadata",
     },
     o.stats.library.invalid_media > 0 && {
       id: "files",
-      text: plural(o.stats.library.invalid_media, "file") + " cannot be played.",
+      text: plural(
+        o.stats.library.invalid_media,
+        "{n} file cannot be played.",
+        "{n} files cannot be played.",
+      ),
       tone: "fair",
       page: "Libraries",
     },
@@ -150,7 +167,7 @@ function Attention(p: { needs: () => Need[] }) {
             {(n) => (
               <Tap
                 id={"need-" + n().id}
-                label={n().text + " Open " + n().page}
+                label={t("{text} Open {page}", { text: n().text, page: said(n().page) })}
                 press={() => openSection("Settings", n().page)}
                 style={[row, {
                   gap: 12,
@@ -169,7 +186,7 @@ function Attention(p: { needs: () => Need[] }) {
                   }}
                 />
                 <Text style={[type.label, { flex: 1, fontWeight: 540 }]}>{n().text}</Text>
-                <Text style={[type.meta, { fontSize: 12.5 }]}>{n().page}</Text>
+                <Text style={[type.meta, { fontSize: 12.5 }]}>{said(n().page)}</Text>
                 <Icon name="right" size={13} color={ink.muted} />
               </Tap>
             )}
@@ -179,7 +196,7 @@ function Attention(p: { needs: () => Need[] }) {
           <View style={[row, { gap: 12, minHeight: 50, paddingHorizontal: 16 }]}>
             <Icon name="check" size={17} color={ink.good} />
             <Text style={[type.label, { fontWeight: 540 }]}>
-              Everything runs as it should. Nothing needs you.
+              {t("Everything runs as it should. Nothing needs you.")}
             </Text>
           </View>
         )}
@@ -197,12 +214,12 @@ export function Load(p: { samples: Live<LoadSample[]> }) {
   const streams = computed(points((s) => s.streams));
   const last = () => all()[all().length - 1];
   return (
-    <Part id="load" title="Load" note="LAST HOUR">
-      <Pending live={p.samples} id="load" what="the load history" />
+    <Part id="load" title={t("Load")} note={capitals(t("Last hour"))}>
+      <Pending live={p.samples} id="load" what={t("the load history")} />
       {p.samples.data() && !all().length
         ? (
           <Text style={type.meta}>
-            The first sample arrives 15 seconds after the server starts.
+            {t("The first sample arrives 15 seconds after the server starts.")}
           </Text>
         )
         : null}
@@ -210,27 +227,31 @@ export function Load(p: { samples: Live<LoadSample[]> }) {
         <Trend
           id="load-cpu"
           color={tint("processor")}
-          title="Processor"
+          title={t("Processor")}
           icon="gauge"
           points={cpu()}
           top={100}
           say={(n) => Math.round(n) + "%"}
-          note={last()?.video_jobs ? plural(last()!.video_jobs, "conversion") : "all cores"}
+          note={last()?.video_jobs
+            ? plural(last()!.video_jobs, "{n} conversion", "{n} conversions")
+            : t("all cores")}
         />
         <Trend
           id="load-memory"
           color={tint("memory")}
-          title="Memory"
+          title={t("Memory")}
           icon="server"
           points={memory()}
           top={last()?.memory_total_bytes}
           say={bytes}
-          note={last() ? "of " + bytes(last()!.memory_total_bytes) : ""}
+          note={last()
+            ? t("of {memoryTotal}", { memoryTotal: bytes(last()!.memory_total_bytes) })
+            : ""}
         />
         <Trend
           id="load-sent"
           color={tint("reading")}
-          title="Media read"
+          title={t("Media read")}
           icon="activity"
           points={sent()}
           say={(n) => bytes(n) + "/s"}
@@ -238,11 +259,11 @@ export function Load(p: { samples: Live<LoadSample[]> }) {
         <Trend
           id="load-streams"
           color={tint("streams")}
-          title="Streams"
+          title={t("Streams")}
           icon="play"
           points={streams()}
           say={count}
-          note="reading now"
+          note={t("reading now")}
         />
       </View>
     </Part>
@@ -264,19 +285,21 @@ export function ServerFacts(p: { o: () => Overview }) {
   return (
     <Part
       id="card-processes"
-      title="Server"
-      note={Number.isFinite(started()) ? "STARTED " + ago(started()).toUpperCase() : undefined}
+      title={t("Server")}
+      note={Number.isFinite(started())
+        ? capitals(t("Started {time}", { time: ago(started()) }))
+        : undefined}
     >
       <Pairs
         rows={[
-          ["Running", roles() || "nothing", roles() ? undefined : "poor"],
-          ["Requests since the start", count(p.o().traffic.requests)],
+          [t("Running"), roles() || "nothing", roles() ? undefined : "poor"],
+          [t("Requests since the start"), count(p.o().traffic.requests)],
           [
-            "Server errors",
+            t("Server errors"),
             count(p.o().traffic.server_errors),
             p.o().traffic.server_errors ? "poor" : undefined,
           ],
-          ["Signed in", plural(p.o().counts.sessions, "device")],
+          [t("Signed in"), plural(p.o().counts.sessions, "{n} device", "{n} devices")],
         ]}
       />
       <View style={row}>
@@ -284,16 +307,17 @@ export function ServerFacts(p: { o: () => Overview }) {
           small
           id="restart-server"
           icon="restart"
-          label="Restart server"
+          label={t("Restart server")}
           press={() =>
             confirm.ask({
-              title: "Restart the server?",
-              text:
+              title: t("Restart the server?"),
+              text: t(
                 "Playback on other devices can pause for a few seconds. Running scans and jobs start again.",
-              action: "Restart",
+              ),
+              action: t("Restart"),
               run: async () => {
                 await admin.restartServer();
-                notify("The server is restarting. It is back in a few seconds.");
+                notify(t("The server is restarting. It is back in a few seconds."));
               },
             })}
         />
@@ -306,10 +330,14 @@ export function ServerFacts(p: { o: () => Overview }) {
 function LibraryTotals(p: { o: () => Overview; storage: Live<StorageReport> }) {
   const list = () => p.storage.data()?.libraries ?? [];
   return (
-    <Card id="card-library" title="Libraries" icon="folder">
+    <Card id="card-library" title={t("Libraries")} icon="folder">
       <Figure
         value={count(p.o().stats.library.files)}
-        note={"files in " + plural(p.o().stats.library.libraries, "library", "libraries")}
+        note={plural(
+          p.o().stats.library.libraries,
+          "files in {n} library",
+          "files in {n} libraries",
+        )}
       />
       <Pairs rows={list().slice(0, 5).map((l): [string, string] => [l.name, bytes(l.bytes)])} />
     </Card>
@@ -322,34 +350,48 @@ function Queues(p: { o: () => Overview }) {
   return (
     <Card
       id="card-queues"
-      title="Background work"
+      title={t("Background work")}
       icon="queue"
       tone={q().some((x) => x.discarded) ? "fair" : undefined}
     >
       <Figure
         value={count(waiting())}
-        note={"waiting · " + count(q().reduce((n, x) => n + x.running, 0)) + " running"}
+        note={plural(
+          q().reduce((n, x) => n + x.running, 0),
+          "waiting · {n} running",
+          "waiting · {n} running",
+        )}
       />
       <View style={{ gap: 7 }}>
         <View style={[row, { gap: 8 }]}>
           <View style={{ flex: 1 }} />
-          <Text style={[type.mono, { fontSize: 9.5, width: 46, textAlign: "right" }]}>WAIT</Text>
-          <Text style={[type.mono, { fontSize: 9.5, width: 30, textAlign: "right" }]}>RUN</Text>
-          <Text style={[type.mono, { fontSize: 9.5, width: 30, textAlign: "right" }]}>FAIL</Text>
+          <Text style={[type.mono, { fontSize: 9.5, width: 46, textAlign: "right" }]}>
+            {capitals(t("Wait"))}
+          </Text>
+          <Text style={[type.mono, { fontSize: 9.5, width: 30, textAlign: "right" }]}>
+            {capitals(t("Run"))}
+          </Text>
+          <Text style={[type.mono, { fontSize: 9.5, width: 30, textAlign: "right" }]}>
+            {capitals(t("Fail"))}
+          </Text>
         </View>
         <Each of={q()} key={(x) => x.name}>
           {(x) => (
             <View
               style={[row, { gap: 8 }]}
               accessible
-              accessibilityLabel={named(x().name) + ": " + x().waiting + " waiting, " +
-                x().running + " running, " + x().discarded + " failed"}
+              accessibilityLabel={plural(
+                x().waiting,
+                "{name}: {n} waiting, {running} running, {discarded} failed",
+                "{name}: {n} waiting, {running} running, {discarded} failed",
+                { name: named(x().name), running: x().running, discarded: x().discarded },
+              )}
             >
               <View style={[row, { flex: 1, minWidth: 0, gap: 6 }]}>
                 <Text style={[type.label, { fontSize: 13, numberOfLines: 1, flexShrink: 1 }]}>
                   {named(x().name)}
                 </Text>
-                {x().paused ? <Badge label="Paused" tone="quiet" /> : null}
+                {x().paused ? <Badge label={t("Paused")} tone="quiet" /> : null}
               </View>
               <Text
                 style={[type.time, {
@@ -389,14 +431,10 @@ function Queues(p: { o: () => Overview }) {
         {(x) => (
           <View testID={"import-" + x().source} style={{ gap: 5 }}>
             <Text style={[type.label, { fontSize: 13 }]}>
-              {importNames[x().source] + " · " + x().username}
+              {said(importNames[x().source]) + " · " + x().username}
             </Text>
             <Text style={[type.meta, { fontSize: 12 }]}>
-              {(x().read
-                ? "Read " + count(x().read) + (x().total ? " of " + count(x().total) : "") +
-                  (x().source === "plex_lists" ? " playlists · " : " plays · ") +
-                  count(x().added) + " added"
-                : "Starting") + " · since " + when(x().started_at)}
+              {importState(x())}
             </Text>
           </View>
         )}
@@ -405,11 +443,26 @@ function Queues(p: { o: () => Overview }) {
   );
 }
 
+function importState(x: Overview["imports"][number]) {
+  const since = t("since {time}", { time: when(x.started_at) });
+  if (!x.read) return t("Starting") + " · " + since;
+  const [read, total] = [count(x.read), count(x.total)];
+  const playlists = x.source === "plex_lists";
+  const done = x.total
+    ? playlists
+      ? t("Read {read} of {total} playlists", { read, total })
+      : t("Read {read} of {total} plays", { read, total })
+    : playlists
+    ? t("Read {read} playlists", { read })
+    : t("Read {read} plays", { read });
+  return [done, t("{added} added", { added: count(x.added) }), since].join(" · ");
+}
+
 const importNames: Record<Overview["imports"][number]["source"], string> = {
-  listenbrainz: "Import from ListenBrainz",
-  lastfm: "Import from Last.fm",
-  plex_lists: "Playlists from Plex",
-  plex_plays: "Plays from Plex",
+  listenbrainz: later("Import from ListenBrainz"),
+  lastfm: later("Import from Last.fm"),
+  plex_lists: later("Playlists from Plex"),
+  plex_plays: later("Plays from Plex"),
 };
 
 function Metadata(p: { o: () => Overview }) {
@@ -420,12 +473,12 @@ function Metadata(p: { o: () => Overview }) {
   const syncFailed = () => (stamp(m().last_error_at) ?? 0) > (stamp(m().last_sync_at) ?? 0);
   const syncStatus = () =>
     !configured()
-      ? "No configured worker online"
+      ? t("No configured worker online")
       : syncFailed()
-      ? "Sync needs attention"
+      ? t("Sync needs attention")
       : !m().connected_before
-      ? "Waiting for first sync"
-      : "Synced";
+      ? t("Waiting for first sync")
+      : t("Synced");
   const counts = () =>
     Object.entries(m().lookup_counts ?? {})
       .sort(([a], [b]) => a.localeCompare(b))
@@ -433,7 +486,7 @@ function Metadata(p: { o: () => Overview }) {
   return (
     <Card
       id="card-metadata"
-      title="Metadata sync"
+      title={t("Metadata sync")}
       icon="globe"
       tone={m().failed_snapshots || syncFailed() || !configured() ? "fair" : undefined}
     >
@@ -445,21 +498,27 @@ function Metadata(p: { o: () => Overview }) {
       </View>
       <Pairs
         rows={[
-          ["Last successful sync", m().last_sync_at ? ago(stamp(m().last_sync_at)) : "Never"],
+          [t("Last successful sync"), m().last_sync_at ? ago(stamp(m().last_sync_at)) : t("Never")],
           [
-            "Last error",
-            m().last_error_at ? ago(stamp(m().last_error_at)) : "None",
+            t("Last error"),
+            m().last_error_at ? ago(stamp(m().last_error_at)) : t("None"),
             syncFailed() ? "fair" : undefined,
           ],
-          ["Next match retry", when(m().next_poll)],
+          [t("Next match retry"), when(m().next_poll)],
           ...counts(),
           [
-            "Song recognition",
-            soundStatus[sound().status],
-            soundProblem[sound().status] ? "fair" : undefined,
+            t("Song recognition"),
+            said(soundStatus[sound().status]),
+            said(soundProblem[sound().status]) ? "fair" : undefined,
           ],
-          ["Songs matched by sound", count(sound().matched) + " of " + count(sound().tried)],
-          ["Songs waiting", count(sound().waiting)],
+          [
+            t("Songs matched by sound"),
+            t("{matched} of {tried}", {
+              matched: count(sound().matched),
+              tried: count(sound().tried),
+            }),
+          ],
+          [t("Songs waiting"), count(sound().waiting)],
         ]}
       />
     </Card>
@@ -473,7 +532,7 @@ function SonicCard(p: { sonic: Live<SonicLibrary[]> }) {
   return (
     <Card
       id="card-sonic"
-      title="Music analysis"
+      title={t("Music analysis")}
       icon="equalizer"
       tone={list().some((l) => l.failed) ? "fair" : undefined}
     >
@@ -482,16 +541,18 @@ function SonicCard(p: { sonic: Live<SonicLibrary[]> }) {
           <>
             <Figure
               value={eligible() ? Math.floor((analyzed() / eligible()) * 100) + "%" : "—"}
-              note={count(analyzed()) + " of " + count(eligible()) + " songs"}
+              note={plural(eligible(), "{analyzed} of {n} songs", "{analyzed} of {n} songs", {
+                analyzed: count(analyzed()),
+              })}
             />
             <Pairs
               rows={[
                 ...list().map((
                   l,
                 ): [string, string] => [l.name, count(l.analyzed) + " / " + count(l.eligible)]),
-                ["Queued", count(list().reduce((n, l) => n + l.queued, 0))],
+                [t("Queued"), count(list().reduce((n, l) => n + l.queued, 0))],
                 [
-                  "Failed",
+                  t("Failed"),
                   count(list().reduce((n, l) => n + l.failed, 0)),
                   list().some((l) => l.failed) ? "poor" : undefined,
                 ],
@@ -503,10 +564,10 @@ function SonicCard(p: { sonic: Live<SonicLibrary[]> }) {
         ? (
           <View style={{ gap: 10, alignItems: "flex-start" }}>
             <Text style={type.meta}>{p.sonic.error()!.message}</Text>
-            <Retry small icon="restart" label="Retry" press={() => void p.sonic.refresh()} />
+            <Retry small icon="restart" label={t("Retry")} press={() => void p.sonic.refresh()} />
           </View>
         )
-        : <Text style={type.meta}>Loading…</Text>}
+        : <Text style={type.meta}>{t("Loading…")}</Text>}
     </Card>
   );
 }
@@ -520,10 +581,10 @@ function ActiveScans(p: { running: () => number }) {
   return (
     <Part
       id="active-scans"
-      title="Active scans"
+      title={t("Active scans")}
       note={scans.data()?.length ? String(scans.data()!.length) : undefined}
     >
-      <Pending live={scans} id="active-scans" what="active scans" />
+      <Pending live={scans} id="active-scans" what={t("active scans")} />
       {scans.data()
         ? (
           scans.data()!.length
@@ -536,16 +597,19 @@ function ActiveScans(p: { running: () => number }) {
                         <Text style={[type.title, { fontSize: 14 }]}>{s().library}</Text>
                         <Badge label={stage("running")[0]} tone={stage("running")[1]} />
                       </View>
-                      <Meter label={s().library + " scan in progress"} fraction={undefined} />
+                      <Meter
+                        label={t("{library} scan in progress", { library: s().library })}
+                        fraction={undefined}
+                      />
                       <Text style={[type.meta, { fontSize: 12 }]}>
-                        {"Started " + when(s().started_at)}
+                        {t("Started {startedAt}", { startedAt: when(s().started_at) })}
                       </Text>
                     </View>
                   )}
                 </Each>
               </View>
             )
-            : <Text style={type.meta}>No scan is running.</Text>
+            : <Text style={type.meta}>{t("No scan is running.")}</Text>
         )
         : null}
       <Freshness live={scans} id="active-scans" />
@@ -557,7 +621,7 @@ function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
   const jobs = live(
     () => admin.jobs({ state: "running", limit: 50 }),
     () => 5000,
-    () => "running jobs",
+    () => t("running jobs"),
   );
   const library = (
     id?: string | null,
@@ -565,20 +629,20 @@ function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
   return (
     <Part
       id="running-jobs"
-      title="Running jobs"
+      title={t("Running jobs")}
       note={jobs.data()?.length ? String(jobs.data()!.length) : undefined}
     >
-      <Pending live={jobs} id="running-jobs" what="running jobs" />
+      <Pending live={jobs} id="running-jobs" what={t("running jobs")} />
       {jobs.data()
         ? (
           <Table
             id="running"
             rows={jobs.data()!}
             keyOf={(j) => String(j.id)}
-            empty="No job is running."
+            empty={t("No job is running.")}
             columns={[
               {
-                label: "Job",
+                label: t("Job"),
                 flex: 1.6,
                 text: (j) =>
                   named(j.task ?? j.kind) +
@@ -586,15 +650,19 @@ function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
                     ? " · " + (j.about || library(j.library_id))
                     : ""),
               },
-              { label: "Queue", text: (j) => named(j.queue) },
+              { label: t("Queue"), text: (j) => named(j.queue) },
               {
-                label: "Attempt",
+                label: t("Attempt"),
                 flex: 0.7,
                 figure: true,
-                text: (j) => j.attempt + " of " + j.max_attempts,
+                text: (j) =>
+                  t("{attempt} of {maxAttempts}", {
+                    attempt: j.attempt,
+                    maxAttempts: j.max_attempts,
+                  }),
               },
               {
-                label: "Started",
+                label: t("Started"),
                 text: (j) => (j.attempted_at ? ago(stamp(j.attempted_at)) : "—"),
               },
               { label: "ID", flex: 0.6, figure: true, text: (j) => "#" + j.id },
@@ -611,9 +679,9 @@ function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
 const subject = (e: Event) =>
   e.subject_name ??
     (/^[0-9a-f-]{36}$/.test(e.subject)
-      ? "No longer here"
+      ? t("No longer here")
       : /^\d+$/.test(e.subject)
-      ? "Job " + e.subject
+      ? t("Job {subject}", { subject: e.subject })
       : e.subject.replaceAll("_", " "));
 
 function Activity(p: { recent: () => Event[] | undefined }) {
@@ -632,18 +700,27 @@ function Activity(p: { recent: () => Event[] | undefined }) {
     return [...kept.values()].sort((a, b) => b.id.localeCompare(a.id));
   });
   return (
-    <Part id="activity" title="Recent activity" note="UTC SERVER EVENTS IN YOUR LOCAL TIME">
+    <Part
+      id="activity"
+      title={t("Recent activity")}
+      note={capitals(t("Utc server events in your local time"))}
+    >
       <Table
         id="events"
         long
         rows={events()}
         keyOf={(e) => e.id}
-        empty={loaded() ? "No activity recorded yet." : "Activity shows when the dashboard loads."}
+        empty={loaded()
+          ? t("No activity recorded yet.")
+          : t("Activity shows when the dashboard loads.")}
         columns={[
-          { label: "Event", flex: 1.6, text: (e) => action(e.action) },
-          { label: "Subject", flex: 1.8, text: subject },
-          { label: "By", text: (e) => e.username ?? (e.actor_id ? "Removed account" : "Server") },
-          { label: "Time", text: (e) => when(e.occurred_at) },
+          { label: t("Event"), flex: 1.6, text: (e) => action(e.action) },
+          { label: t("Subject"), flex: 1.8, text: subject },
+          {
+            label: t("By"),
+            text: (e) => e.username ?? (e.actor_id ? t("Removed account") : t("Server")),
+          },
+          { label: t("Time"), text: (e) => when(e.occurred_at) },
         ]}
       />
       {older.error()
@@ -651,7 +728,14 @@ function Activity(p: { recent: () => Event[] | undefined }) {
           <Notice
             tone="poor"
             text={older.error()}
-            action={<Retry small icon="restart" label="Retry" press={() => void older.load()} />}
+            action={
+              <Retry
+                small
+                icon="restart"
+                label={t("Retry")}
+                press={() => void older.load()}
+              />
+            }
           />
         )
         : null}
@@ -661,7 +745,7 @@ function Activity(p: { recent: () => Event[] | undefined }) {
             id="activity-more"
             more={older.more()}
             busy={older.busy()}
-            label="Show earlier"
+            label={t("Show earlier")}
             press={() => void older.load()}
           />
         )
@@ -682,20 +766,20 @@ export function OverviewPanel() {
   return (
     <Panel wide>
       <Freshness live={overview} id="overview" observed={observed} />
-      <Pending live={overview} id="overview" what="the dashboard" />
+      <Pending live={overview} id="overview" what={t("the dashboard")} />
       {say.view("dashboard-outcome")}
       <If when={overview.data()}>
         {(o) => <Attention needs={() => needs(o(), storage.data())} />}
       </If>
       <Part
         id="now-playing"
-        title="Playing now"
+        title={t("Playing now")}
         note={sessions.data()?.length ? String(sessions.data()!.length) : undefined}
       >
-        <Pending live={sessions} id="playback" what="playback" />
+        <Pending live={sessions} id="playback" what={t("playback")} />
         <Freshness live={sessions} id="playback" />
         {sessions.data() && !sessions.data()!.length
-          ? <Text style={type.meta}>Nobody is playing anything.</Text>
+          ? <Text style={type.meta}>{t("Nobody is playing anything.")}</Text>
           : null}
         <Playing sessions={sessions} say={say} />
       </Part>

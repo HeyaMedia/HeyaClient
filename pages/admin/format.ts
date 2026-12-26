@@ -1,8 +1,8 @@
 // Display text for server figures, times and codes in the settings panels.
 import type { Attempt } from "../../api/admin";
 
-import { later, number, said } from "../../i18n";
-import { shortMonths, weekdays } from "../../library";
+import { later, number, plural as counted, said, t } from "../../i18n";
+import { dayAndTime } from "../../i18n/dates";
 
 export { bytes } from "../../library";
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -10,10 +10,10 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** Read UTC timestamps and the earlier database and schedule formats. */
 export function stamp(text?: string | null): number | undefined {
   if (!text) return undefined;
-  let t = text.trim().replace(" ", "T").replace(/(\.\d{3})\d+/, "$1");
-  if (/T\d\d:\d\d$/.test(t)) t += ":00Z";
-  else t = t.replace(/([+-]\d\d)$/, "$1:00");
-  const ms = Date.parse(t);
+  let item = text.trim().replace(" ", "T").replace(/(\.\d{3})\d+/, "$1");
+  if (/T\d\d:\d\d$/.test(item)) item += ":00Z";
+  else item = item.replace(/([+-]\d\d)$/, "$1:00");
+  const ms = Date.parse(item);
   return Number.isNaN(ms) ? undefined : ms;
 }
 /** "21:52:04" in local time. */
@@ -26,35 +26,36 @@ export function when(text?: string | null) {
   const ms = stamp(text);
   if (ms === undefined) return "—";
   const d = new Date(ms);
-  return shortMonths[d.getMonth()] + " " + d.getDate() + ", " + pad(d.getHours()) + ":" +
-    pad(d.getMinutes());
+  return dayAndTime(d, pad(d.getHours()) + ":" + pad(d.getMinutes()));
 }
 /** "4 min ago" from milliseconds since the epoch. */
 export function ago(ms?: number) {
   if (ms === undefined) return "—";
-  return span((Date.now() - ms) / 1000) + " ago";
+  return t("{time} ago", { time: span((Date.now() - ms) / 1000) });
 }
 /** "45 s", "4 min", "3 h", "2 d". */
 export function span(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
-  if (s < 60) return s + " s";
-  if (s < 3600) return Math.floor(s / 60) + " min";
-  if (s < 86400) return Math.floor(s / 3600) + " h";
-  return Math.floor(s / 86400) + " d";
+  if (s < 60) return t("{n} s", { n: s });
+  if (s < 3600) return t("{n} min", { n: Math.floor(s / 60) });
+  if (s < 86400) return t("{n} h", { n: Math.floor(s / 3600) });
+  return t("{n} d", { n: Math.floor(s / 86400) });
 }
 /** Elapsed duration between two UTC timestamps, or "In progress" if unfinished. */
 export function duration(start?: string | null, end?: string | null): string {
-  if (!end) return "In progress";
+  if (!end) return t("In progress");
   const s = stamp(start);
   const e = stamp(end);
   if (s === undefined || e === undefined) return "—";
   const secs = Math.max(0, (e - s) / 1000);
-  if (secs < 1) return "< 1 s";
-  if (secs < 60) return Math.round(secs) + " s";
+  if (secs < 1) return "< " + t("{n} s", { n: 1 });
+  if (secs < 60) return t("{n} s", { n: Math.round(secs) });
   if (secs < 3600) {
     const m = Math.floor(secs / 60);
     const rem = Math.round(secs % 60);
-    return rem ? m + " min " + rem + " s" : m + " min";
+    return rem
+      ? t("{minutes} min {seconds} s", { minutes: m, seconds: rem })
+      : t("{n} min", { n: m });
   }
   return span(secs);
 }
@@ -69,34 +70,34 @@ export const scanState = (scan: Attempt) =>
 
 export type Tone = "good" | "fair" | "poor" | "quiet" | "accent";
 
-const stages: Record<string, [string, Tone]> = {
-  queued: ["Waiting for a worker", "quiet"],
-  running: ["Scanning", "accent"],
-  finished: ["Finished", "quiet"],
-  completed: ["Completed", "good"],
-  failed: ["Failed", "poor"],
-  cancelled: ["Cancelled", "quiet"],
-  expired: ["History expired", "quiet"],
-  interrupted: ["Interrupted", "fair"],
-};
-export const stage = (s: string): [string, Tone] => stages[s] ?? [s, "quiet"];
+const stages = (): Record<string, [string, Tone]> => ({
+  queued: [t("Waiting for a worker"), "quiet"],
+  running: [t("Scanning"), "accent"],
+  finished: [t("Finished"), "quiet"],
+  completed: [t("Completed"), "good"],
+  failed: [t("Failed"), "poor"],
+  cancelled: [t("Cancelled"), "quiet"],
+  expired: [t("History expired"), "quiet"],
+  interrupted: [t("Interrupted"), "fair"],
+});
+export const stage = (s: string): [string, Tone] => stages()[s] ?? [s, "quiet"];
 
-const jobStates: Record<string, [string, Tone]> = {
-  available: ["Waiting", "quiet"],
-  scheduled: ["Scheduled", "quiet"],
-  pending: ["Pending", "quiet"],
-  retryable: ["Will retry", "fair"],
-  running: ["Running", "accent"],
-  completed: ["Completed", "good"],
-  cancelled: ["Cancelled", "quiet"],
-  discarded: ["Failed", "poor"],
-  failed: ["Failed", "poor"],
-  queued: ["Queued", "quiet"],
-  interrupted: ["Interrupted", "fair"],
-};
+const jobStates = (): Record<string, [string, Tone]> => ({
+  available: [t("Waiting"), "quiet"],
+  scheduled: [t("Scheduled"), "quiet"],
+  pending: [t("Pending"), "quiet"],
+  retryable: [t("Will retry"), "fair"],
+  running: [t("Running"), "accent"],
+  completed: [t("Completed"), "good"],
+  cancelled: [t("Cancelled"), "quiet"],
+  discarded: [t("Failed"), "poor"],
+  failed: [t("Failed"), "poor"],
+  queued: [t("Queued"), "quiet"],
+  interrupted: [t("Interrupted"), "fair"],
+});
 export const jobState = (
   s?: string | null,
-): [string, Tone] => (s ? (jobStates[s] ?? [s, "quiet"]) : ["Never run", "quiet"]);
+): [string, Tone] => (s ? (jobStates()[s] ?? [s, "quiet"]) : [t("Never run"), "quiet"]);
 export const jobFinal = (s: string) => ["completed", "cancelled", "discarded"].includes(s);
 export const jobStateNames = [
   "available",
@@ -109,226 +110,225 @@ export const jobStateNames = [
   "discarded",
 ];
 
-const lookupStates: Record<string, [string, Tone]> = {
-  queued: ["Queued", "quiet"],
-  pending: ["Waiting for the metadata service", "quiet"],
-  ready: ["Matched", "good"],
-  needs_selection: ["Needs a choice", "fair"],
-  needs_review: ["Needs review", "fair"],
-  no_match: ["No match", "fair"],
-  failed: ["Failed", "poor"],
-  deleted: ["Removed by the service", "fair"],
-};
-export const lookupState = (s: string): [string, Tone] => lookupStates[s] ?? [s, "quiet"];
+const lookupStates = (): Record<string, [string, Tone]> => ({
+  queued: [t("Queued"), "quiet"],
+  pending: [t("Waiting for the metadata service"), "quiet"],
+  ready: [t("Matched"), "good"],
+  needs_selection: [t("Needs a choice"), "fair"],
+  needs_review: [t("Needs review"), "fair"],
+  no_match: [t("No match"), "fair"],
+  failed: [t("Failed"), "poor"],
+  deleted: [t("Removed by the service"), "fair"],
+});
+export const lookupState = (s: string): [string, Tone] => lookupStates()[s] ?? [s, "quiet"];
 // Lookup filters still use the public lookup endpoint's states.
-export const lookupStateNames = Object.keys(lookupStates).filter((state) =>
-  state !== "needs_review"
-);
+export const lookupStateNames = () =>
+  Object.keys(lookupStates()).filter((state) => state !== "needs_review");
 export const retryable = (s: string) => ["failed", "no_match", "needs_selection"].includes(s);
 
 const problems: Record<string, string> = {
-  root_offline: "Library folder offline",
-  empty_library: "No media found",
-  changed_during_scan: "Files changed during the scan",
-  inspection_failed: "File inspection failed",
-  database_error: "Database error",
-  io_error: "Read error",
-  scan_failed: "Scan failed",
-  job_failed: "Job failed",
-  invalid_media: "Not playable media",
-  request_expired: "Request expired",
-  unrecognized_name: "Unrecognized name",
-  invalid_sidecar: "Invalid sidecar file",
-  invalid_document: "Unreadable document",
-  invalid_comic: "Unreadable comic archive",
-  sample_decode_failed: "Decode check failed",
-  no_media_stream: "No playable stream",
+  root_offline: later("Library folder offline"),
+  empty_library: later("No media found"),
+  changed_during_scan: later("Files changed during the scan"),
+  inspection_failed: later("File inspection failed"),
+  database_error: later("Database error"),
+  io_error: later("Read error"),
+  scan_failed: later("Scan failed"),
+  job_failed: later("Job failed"),
+  invalid_media: later("Not playable media"),
+  request_expired: later("Request expired"),
+  unrecognized_name: later("Unrecognized name"),
+  invalid_sidecar: later("Invalid sidecar file"),
+  invalid_document: later("Unreadable document"),
+  invalid_comic: later("Unreadable comic archive"),
+  sample_decode_failed: later("Decode check failed"),
+  no_media_stream: later("No playable stream"),
 };
 export const problem = (
   code?: string | null,
-) => (code ? (problems[code] ?? code.replace(/_/g, " ")) : "");
+) => (code ? (said(problems[code]) ?? code.replace(/_/g, " ")) : "");
 
 const actions: Record<string, string> = {
-  "library.markers": "Skip marker detection requested",
-  "library.refreshed": "Library metadata refresh requested",
-  "metadata.refreshed": "Item metadata refresh requested",
-  "metadata.undone": "Metadata change undone",
-  "metadata.episode_order": "Episode order changed",
-  "library.relocated": "Library folder changed",
-  "library.path_added": "Library folder added",
-  "library.path_updated": "Library folder updated",
-  "library.path_deleted": "Library folder removed",
-  "probe.requested": "Media inspection requested",
-  "library.deleted": "Library removed",
-  "user.deleted": "Account deleted",
-  "user.limits": "Account limits changed",
-  "user.permissions": "Account rights changed",
-  "library.created": "Library added",
-  "library.configured": "Library settings changed",
-  "scan.requested": "Scan requested",
-  "scan.started": "Scan started",
-  "scan.completed": "Scan completed",
-  "scan.failed": "Scan failed",
-  "scan.cancelled": "Scan cancelled",
-  "scan.interrupted": "Scan interrupted",
-  "task.queued": "Task queued",
-  "server.restart": "Restarted the server",
-  "task.requested": "Task run requested",
-  "task.completed": "Task completed",
-  "task.failed": "Task failed",
-  "task.cancelled": "Task cancelled",
-  "task.interrupted": "Task interrupted",
-  "queue.paused": "Queue paused",
-  "queue.resumed": "Queue resumed",
-  "account.password_changed": "Own password changed",
-  "account.password_refused": "Wrong password at a password change",
-  "account.sign_in_failed": "Wrong password at sign-in",
-  "account.sessions_revoked": "Other devices signed out",
-  "conversions.configured": "Conversion settings changed",
-  "database.vacuum_requested": "Database tidy-up requested",
-  "database.reindex_requested": "Index rebuild requested",
-  "database.statements_reset": "Query statistics reset",
-  "job.all_retried": "Failed jobs retried",
-  "job.finished_removed": "Finished jobs cleared",
-  "library.missing_removed": "Missing files removed",
-  "library.short_song_hidden": "Short song hidden",
-  "library.short_song_shown": "Short song listed again",
-  "music_analysis.configured": "Music analysis settings changed",
-  "music_analysis.models_requested": "Analysis models requested",
-  "previews.configured": "Trickplay setting changed",
-  "previews.queued": "Trickplay queued",
-  "scan.all_cancelled": "All scans cancelled",
-  "scan.all_requested": "Scan of every library requested",
-  "video_cache.cleared": "Converted video cleared",
-  "video_cache.configured": "Converted video limit changed",
-  "job.retried": "Job retried",
-  "job.cancel_requested": "Job cancellation requested",
-  "schedule.configured": "Schedule changed",
-  "logging.configured": "Log level changed",
-  "metadata.retried": "Metadata lookup retried",
-  "metadata.selected": "Metadata match chosen",
-  "metadata.rejected": "Metadata match rejected",
-  "metadata.reopened": "Metadata review reopened",
-  "metadata.title_edited": "Title edited",
-  "metadata.title_reset": "Title reset",
-  "metadata.rematched": "New metadata match requested",
-  "metadata.original_requested": "Original metadata requested",
-  "metadata.season_order": "Episodes ordered by season",
-  "metadata.absolute_order": "Episodes ordered by absolute number",
-  "user.created": "Account created",
-  "user.grants": "Library access changed",
-  "user.role": "Role changed",
-  "user.status": "Account enabled state changed",
-  "user.password": "Password reset",
-  "session.revoked": "Session revoked",
-  "sonic.requested": "Music analysis requested",
-  "playback.stopped": "Playback stopped",
-  "work_window.configured": "Work hours changed",
-  "library.file_assigned": "File placed by hand",
-  "library.file_unassigned": "File follows its name again",
-  "library.season_renumbered": "Episodes moved in a season",
-  "library.season_renumber_undone": "Moved episodes put back",
-  "library.season_numbering_kept": "Season numbering confirmed",
-  "metadata.artwork_pinned": "Artwork chosen",
-  "metadata.artwork_uploaded": "Artwork uploaded",
-  "metadata.artwork_reset": "Artwork reset",
-  "metadata.fields_edited": "Details edited",
-  "metadata.fingerprint_requested": "Recognition by sound requested",
-  "metadata.overview_edited": "Description edited",
-  "metadata.overview_reset": "Description reset",
-  "metadata.year_edited": "Year edited",
-  "metadata.year_reset": "Year reset",
+  "library.markers": later("Skip marker detection requested"),
+  "library.refreshed": later("Library metadata refresh requested"),
+  "metadata.refreshed": later("Item metadata refresh requested"),
+  "metadata.undone": later("Metadata change undone"),
+  "metadata.episode_order": later("Episode order changed"),
+  "library.relocated": later("Library folder changed"),
+  "library.path_added": later("Library folder added"),
+  "library.path_updated": later("Library folder updated"),
+  "library.path_deleted": later("Library folder removed"),
+  "probe.requested": later("Media inspection requested"),
+  "library.deleted": later("Library removed"),
+  "user.deleted": later("Account deleted"),
+  "user.limits": later("Account limits changed"),
+  "user.permissions": later("Account rights changed"),
+  "library.created": later("Library added"),
+  "library.configured": later("Library settings changed"),
+  "scan.requested": later("Scan requested"),
+  "scan.started": later("Scan started"),
+  "scan.completed": later("Scan completed"),
+  "scan.failed": later("Scan failed"),
+  "scan.cancelled": later("Scan cancelled"),
+  "scan.interrupted": later("Scan interrupted"),
+  "task.queued": later("Task queued"),
+  "server.restart": later("Restarted the server"),
+  "task.requested": later("Task run requested"),
+  "task.completed": later("Task completed"),
+  "task.failed": later("Task failed"),
+  "task.cancelled": later("Task cancelled"),
+  "task.interrupted": later("Task interrupted"),
+  "queue.paused": later("Queue paused"),
+  "queue.resumed": later("Queue resumed"),
+  "account.password_changed": later("Own password changed"),
+  "account.password_refused": later("Wrong password at a password change"),
+  "account.sign_in_failed": later("Wrong password at sign-in"),
+  "account.sessions_revoked": later("Other devices signed out"),
+  "conversions.configured": later("Conversion settings changed"),
+  "database.vacuum_requested": later("Database tidy-up requested"),
+  "database.reindex_requested": later("Index rebuild requested"),
+  "database.statements_reset": later("Query statistics reset"),
+  "job.all_retried": later("Failed jobs retried"),
+  "job.finished_removed": later("Finished jobs cleared"),
+  "library.missing_removed": later("Missing files removed"),
+  "library.short_song_hidden": later("Short song hidden"),
+  "library.short_song_shown": later("Short song listed again"),
+  "music_analysis.configured": later("Music analysis settings changed"),
+  "music_analysis.models_requested": later("Analysis models requested"),
+  "previews.configured": later("Trickplay setting changed"),
+  "previews.queued": later("Trickplay queued"),
+  "scan.all_cancelled": later("All scans cancelled"),
+  "scan.all_requested": later("Scan of every library requested"),
+  "video_cache.cleared": later("Converted video cleared"),
+  "video_cache.configured": later("Converted video limit changed"),
+  "job.retried": later("Job retried"),
+  "job.cancel_requested": later("Job cancellation requested"),
+  "schedule.configured": later("Schedule changed"),
+  "logging.configured": later("Log level changed"),
+  "metadata.retried": later("Metadata lookup retried"),
+  "metadata.selected": later("Metadata match chosen"),
+  "metadata.rejected": later("Metadata match rejected"),
+  "metadata.reopened": later("Metadata review reopened"),
+  "metadata.title_edited": later("Title edited"),
+  "metadata.title_reset": later("Title reset"),
+  "metadata.rematched": later("New metadata match requested"),
+  "metadata.original_requested": later("Original metadata requested"),
+  "metadata.season_order": later("Episodes ordered by season"),
+  "metadata.absolute_order": later("Episodes ordered by absolute number"),
+  "user.created": later("Account created"),
+  "user.grants": later("Library access changed"),
+  "user.role": later("Role changed"),
+  "user.status": later("Account enabled state changed"),
+  "user.password": later("Password reset"),
+  "session.revoked": later("Session revoked"),
+  "sonic.requested": later("Music analysis requested"),
+  "playback.stopped": later("Playback stopped"),
+  "work_window.configured": later("Work hours changed"),
+  "library.file_assigned": later("File placed by hand"),
+  "library.file_unassigned": later("File follows its name again"),
+  "library.season_renumbered": later("Episodes moved in a season"),
+  "library.season_renumber_undone": later("Moved episodes put back"),
+  "library.season_numbering_kept": later("Season numbering confirmed"),
+  "metadata.artwork_pinned": later("Artwork chosen"),
+  "metadata.artwork_uploaded": later("Artwork uploaded"),
+  "metadata.artwork_reset": later("Artwork reset"),
+  "metadata.fields_edited": later("Details edited"),
+  "metadata.fingerprint_requested": later("Recognition by sound requested"),
+  "metadata.overview_edited": later("Description edited"),
+  "metadata.overview_reset": later("Description reset"),
+  "metadata.year_edited": later("Year edited"),
+  "metadata.year_reset": later("Year reset"),
 };
-export const action = (a: string) => actions[a] ?? a;
+export const action = (a: string) => said(actions[a]) ?? a;
 
 const kindNames: Record<string, string> = {
-  movies: "Movies",
+  movies: later("Movies"),
   tv: "TV",
-  anime: "Anime",
-  music: "Music",
-  books: "Books",
-  audiobooks: "Audiobooks",
-  library_scan: "Library scan",
-  markers: "Skip markers",
-  detect_markers: "Find skip markers",
-  save_beside: "Save beside the media",
-  metadata_refresh: "Metadata refresh",
-  maintenance: "Maintenance",
-  probe: "Queue check",
-  cleanup: "Cleanup",
-  sonic: "Music analysis",
-  sonic_analysis: "Music analysis",
-  artwork_warm: "Prepare artwork",
-  track_fingerprint: "Identify song by sound",
-  track_loudness: "Measure loudness",
+  anime: later("Anime"),
+  music: later("Music"),
+  books: later("Books"),
+  audiobooks: later("Audiobooks"),
+  library_scan: later("Library scan"),
+  markers: later("Skip markers"),
+  detect_markers: later("Find skip markers"),
+  save_beside: later("Save beside the media"),
+  metadata_refresh: later("Metadata refresh"),
+  maintenance: later("Maintenance"),
+  probe: later("Queue check"),
+  cleanup: later("Cleanup"),
+  sonic: later("Music analysis"),
+  sonic_analysis: later("Music analysis"),
+  artwork_warm: later("Prepare artwork"),
+  track_fingerprint: later("Identify song by sound"),
+  track_loudness: later("Measure loudness"),
   video_trickplay: "Trickplay",
-  video_keyframes: "Find keyframes",
-  library_process: "Process library",
-  library_probe: "Read media files",
-  library_identify: "Identify files",
-  metadata_matching: "Match metadata",
-  library_purge: "Remove library",
-  default: "Default",
-  library: "Library",
-  primary: "Primary",
-  extra: "Extra",
+  video_keyframes: later("Find keyframes"),
+  library_process: later("Process library"),
+  library_probe: later("Read media files"),
+  library_identify: later("Identify files"),
+  metadata_matching: later("Match metadata"),
+  library_purge: later("Remove library"),
+  default: later("Default"),
+  library: later("Library"),
+  primary: later("Primary"),
+  extra: later("Extra"),
   nfo: "NFO",
-  plexmatch: "Plexmatch",
-  artwork: "Artwork",
-  subtitle: "Subtitle",
-  lyrics: "Lyrics",
+  plexmatch: later("Plexmatch"),
+  artwork: later("Artwork"),
+  subtitle: later("Subtitle"),
+  lyrics: later("Lyrics"),
 };
 export const named = (k?: string | null) =>
-  k ? (kindNames[k] ?? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ")) : "";
+  k ? (said(kindNames[k]) ?? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ")) : "";
 
 /** What each queue does, in the words of the Activity page. */
 const queueNames: Record<string, string> = {
-  library: "Library scans",
-  library_processing: "File details",
-  artwork: "Artwork",
-  audio_preparation: "Loudness",
-  sonic: "Music analysis",
-  sonic_levels: "Loudness of upcoming songs",
-  sonic_now: "Analysis of upcoming songs",
+  library: later("Library scans"),
+  library_processing: later("File details"),
+  artwork: later("Artwork"),
+  audio_preparation: later("Loudness"),
+  sonic: later("Music analysis"),
+  sonic_levels: later("Loudness of upcoming songs"),
+  sonic_now: later("Analysis of upcoming songs"),
   video_preparation: "Trickplay",
-  markers: "Intros and credits",
-  beside: "Saving beside the media",
-  maintenance: "Cleanup and schedules",
-  default: "Other work",
+  markers: later("Intros and credits"),
+  beside: later("Saving beside the media"),
+  maintenance: later("Cleanup and schedules"),
+  default: later("Other work"),
 };
-export const queueName = (queue: string) => queueNames[queue] ?? named(queue);
+export const queueName = (queue: string) => said(queueNames[queue]) ?? named(queue);
 
-const playbackActions: Record<string, [string, Tone]> = {
-  direct: ["Direct play", "good"],
-  remux: ["Remux", "accent"],
-  convert_audio: ["Audio conversion", "fair"],
-  transcode: ["Transcode", "fair"],
-};
+const playbackActions = (): Record<string, [string, Tone]> => ({
+  direct: [t("Direct play"), "good"],
+  remux: [t("Remux"), "accent"],
+  convert_audio: [t("Audio conversion"), "fair"],
+  transcode: [t("Transcode"), "fair"],
+});
 export const playbackAction = (a: string): [string, Tone] =>
-  playbackActions[a] ?? [a.replace(/_/g, " "), "quiet"];
+  playbackActions()[a] ?? [a.replace(/_/g, " "), "quiet"];
 
 const reasons: Record<string, string> = {
   container: "container",
-  video_codec: "video codec",
-  audio_codec: "audio codec",
-  channels: "audio channels",
+  video_codec: later("video codec"),
+  audio_codec: later("audio codec"),
+  channels: later("audio channels"),
   bitrate: "bitrate",
   resolution: "resolution",
-  hdr: "HDR",
-  bit_depth: "10-bit video",
-  hls_video_format: "HLS video format",
+  hdr: later("HDR"),
+  bit_depth: later("10-bit video"),
+  hls_video_format: later("HLS video format"),
 };
-export const reason = (r: string) => reasons[r] ?? r.replace(/_/g, " ");
+export const reason = (r: string) => said(reasons[r]) ?? r.replace(/_/g, " ");
 
 const engines: Record<string, string> = {
   software: later("Software"),
   video_toolbox: "VideoToolbox",
   nvidia: "NVIDIA",
   vaapi: "VA-API",
-  quick_sync: "Intel Quick Sync",
-  amf: "AMD AMF",
+  quick_sync: later("Intel Quick Sync"),
+  amf: later("Amd amf"),
 };
-export const engine = (e: string) => engines[e] ? said(engines[e]) : e;
+export const engine = (e: string) => said(engines[e]) ?? e;
 
 /** A repeating time that people can choose, in this device's time zone. */
 export interface Timing {
@@ -354,11 +354,12 @@ export function timeOfDay(text: string) {
 /** When waiting work goes on: "until 14:30", "until tomorrow" or "until Dec 29, 02:00". */
 export function until(at: number, now = Date.now()) {
   const day = (ms: number) => new Date(ms).toDateString();
-  if (day(at) === day(now)) return "until " + clock(at).slice(0, 5);
+  if (day(at) === day(now)) return t("until {time}", { time: clock(at).slice(0, 5) });
   const next = new Date(now);
   next.setDate(next.getDate() + 1);
-  return "until " +
-    (day(at) === next.toDateString() ? "tomorrow" : when(new Date(at).toISOString()));
+  return (day(at) === next.toDateString()
+    ? t("until tomorrow")
+    : t("until {time}", { time: when(new Date(at).toISOString()) }));
 }
 /** The server's time of day, only when its clock differs from this device's. */
 export function serverClock(at?: { now: string; utc_offset_minutes: number }) {
@@ -371,10 +372,10 @@ const wrap = (n: number, size: number) => ((n % size) + size) % size;
 
 /** A time in milliseconds, in the unit that reads best. */
 export function elapsed(ms: number) {
-  if (ms >= 60000) return (ms / 60000).toFixed(1) + " min";
-  if (ms >= 1000) return (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + " s";
-  if (ms > 0 && ms < 0.01) return "<0.01 ms";
-  return Number(ms.toFixed(ms < 1 ? 2 : ms < 10 ? 1 : 0)) + " ms";
+  if (ms >= 60000) return t("{n} min", { n: number(ms / 60000, 1) });
+  if (ms >= 1000) return t("{n} s", { n: number(ms / 1000, ms < 10000 ? 1 : 0) });
+  if (ms > 0 && ms < 0.01) return "<" + t("{n} ms", { n: number(0.01) });
+  return t("{n} ms", { n: number(Number(ms.toFixed(ms < 1 ? 2 : ms < 10 ? 1 : 0))) });
 }
 
 /** Reads a UTC cron expression as local time. Undefined for one only cron can describe. */
@@ -407,18 +408,26 @@ export function timing(expression: string, ahead = zone()): Timing | undefined {
   }
 }
 /** The UTC cron expression for a local time, or undefined when no fixed one fits. */
-export function cron(t: Timing, ahead = zone()): string | undefined {
-  if (t.every === "hours") {
-    return wrap(t.minute - ahead, 60) + (t.step > 1 ? " */" + t.step : " *") + " * * *";
+export function cron(item: Timing, ahead = zone()): string | undefined {
+  if (item.every === "hours") {
+    return wrap(item.minute - ahead, 60) + (item.step > 1 ? " */" + item.step : " *") + " * * *";
   }
-  const utc = t.hour * 60 + t.minute - ahead;
+  const utc = item.hour * 60 + item.minute - ahead;
   const at = wrap(utc, 60) + " " + Math.floor(wrap(utc, minutesOfDay) / 60);
   const shift = Math.floor(utc / minutesOfDay);
-  if (t.every === "day") return at + " * * *";
-  if (t.every === "week") return at + " * * " + wrap(t.weekday + shift, 7);
-  return shift ? undefined : at + " " + t.day + " * *";
+  if (item.every === "day") return at + " * * *";
+  if (item.every === "week") return at + " * * " + wrap(item.weekday + shift, 7);
+  return shift ? undefined : at + " " + item.day + " * *";
 }
-export { weekdays };
+const weekly = [
+  later("Every Sunday at {time}"),
+  later("Every Monday at {time}"),
+  later("Every Tuesday at {time}"),
+  later("Every Wednesday at {time}"),
+  later("Every Thursday at {time}"),
+  later("Every Friday at {time}"),
+  later("Every Saturday at {time}"),
+];
 const field = (text: string) => (/^\d+$/.test(text) ? Number(text) : undefined);
 /**
  * A UTC cron expression in words and local time: "Every hour at :17", "Every
@@ -426,16 +435,22 @@ const field = (text: string) => (/^\d+$/.test(text) ? Number(text) : undefined);
  */
 export function cadence(expression: string, ahead = zone()) {
   const minutes = /^\*\/(\d+) \* \* \* \*$/.exec(expression.trim().replace(/\s+/g, " "))?.[1];
-  if (minutes) return "Every " + minutes + " minutes";
-  const t = timing(expression, ahead);
-  if (!t) return expression;
-  const time = pad(t.hour) + ":" + pad(t.minute);
-  if (t.every === "hours") {
-    return (t.step > 1 ? "Every " + t.step + " hours" : "Every hour") + " at :" + pad(t.minute);
+  if (minutes) return counted(Number(minutes), "Every {n} minutes", "Every {n} minutes");
+  const item = timing(expression, ahead);
+  if (!item) return expression;
+  const time = pad(item.hour) + ":" + pad(item.minute);
+  if (item.every === "hours") {
+    return (item.step > 1
+      ? counted(item.step, "Every {n} hours at :{minute}", "Every {n} hours at :{minute}", {
+        minute: pad(item.minute),
+      })
+      : t("Every hour at :{minute}", { minute: pad(item.minute) }));
   }
-  if (t.every === "day") return "Every day at " + time;
-  if (t.every === "week") return "Every " + weekdays[t.weekday] + " at " + time;
-  return "Day " + t.day + " of each month at " + time;
+  if (item.every === "day") return t("Every day at {time}", { time });
+  if (item.every === "week") {
+    return said(weekly[item.weekday], { time }) ?? "";
+  }
+  return t("Day {day} of each month at {time}", { day: item.day, time });
 }
 
 /** The states of a job that is not over. */

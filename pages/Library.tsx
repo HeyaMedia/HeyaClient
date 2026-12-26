@@ -97,7 +97,7 @@ import {
 } from "./SearchResults";
 import { playlistSection } from "../api/playlists";
 import { autoListsRead, loadAutoLists } from "../api/smart";
-import { shortMonths } from "../library";
+import { shortDay } from "../i18n/dates";
 import { PlaylistCard, shelfPlaylists } from "./music/shelf";
 import { type Direction, focusTarget, moveFocus } from "../shell/focus";
 import { hitOf, loadRecents, type RecentHit, remember } from "./search/recent";
@@ -118,7 +118,7 @@ const letterKeys = [..."abcdefghijklmnopqrstuvwxyz0123456789"];
 function addedOn(item: Title) {
   const at = item.kind !== "podcast" ? item.server?.added_at : undefined;
   const [y, m, d] = (at ?? "").slice(0, 10).split("-").map(Number);
-  return y && m && d ? shortMonths[m - 1] + " " + d + ", " + y : undefined;
+  return y && m && d ? shortDay(y, m - 1, d) : undefined;
 }
 // A movie plays at once. A series or book opens its page, where the next
 // episode or the saved place waits.

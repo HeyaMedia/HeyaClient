@@ -1,27 +1,19 @@
 // Administration › Activity: the form for a schedule in local time, and the
 // history of task runs.
 import { computed, signal, untracked } from "nsh";
+import { plural, sentences, t } from "../../i18n";
+import { shortWeekday } from "../../i18n/dates";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
 import type { Live } from "../../api/live";
 import type { Run, Schedule } from "../../api/types";
 import { Badge, Choices, Field, Freshness, More, Notice, Part, Pending, Table } from "./parts";
 import { steps } from "./changes";
-import {
-  cadence,
-  count,
-  cron,
-  jobState,
-  named,
-  type Timing,
-  timing,
-  weekdays,
-  when,
-} from "./format";
+import { cadence, count, cron, jobState, named, type Timing, timing, when } from "./format";
 import { olderPages } from "./older";
 
-const clockText = (t: Timing) =>
-  String(t.hour).padStart(2, "0") + ":" + String(t.minute).padStart(2, "0");
+const clockText = (item: Timing) =>
+  String(item.hour).padStart(2, "0") + ":" + String(item.minute).padStart(2, "0");
 /** "7:30", "07.30" or "0730" as hours and minutes. */
 function readClock(text: string) {
   const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(text.trim());
@@ -39,7 +31,7 @@ export function scheduleForm(schedule: Schedule) {
   const minute = signal(String(known?.every === "hours" ? known.minute : 0));
   const day = signal(String((known ?? usual).day));
   const expression = signal(schedule.expression);
-  const change = (part: Partial<Timing>) => plan.update((t) => ({ ...t, ...part }));
+  const change = (part: Partial<Timing>) => plan.update((item) => ({ ...item, ...part }));
 
   /** The expression that the form describes, or what is wrong with it. */
   function result(): { cron: string } | { problem: string } {
@@ -48,25 +40,26 @@ export function scheduleForm(schedule: Schedule) {
       const text = expression().trim().replace(/\s+/g, " ");
       return text.split(" ").length === 5
         ? { cron: text }
-        : { problem: "Enter five fields: minute, hour, day of month, month and day of week." };
+        : { problem: t("Enter five fields: minute, hour, day of month, month and day of week.") };
     }
     if (every === "hours") {
       const m = Number(minute());
       if (!/^\d{1,2}$/.test(minute().trim()) || m > 59) {
-        return { problem: "Enter a minute from 0 to 59." };
+        return { problem: t("Enter a minute from 0 to 59.") };
       }
       return { cron: cron({ ...plan(), every, minute: m })! };
     }
     const at = readClock(time());
-    if (!at) return { problem: "Enter a time such as 04:30." };
+    if (!at) return { problem: t("Enter a time such as 04:30.") };
     const d = Number(day());
     if (every === "month" && (!Number.isInteger(d) || d < 1 || d > 28)) {
-      return { problem: "Enter a day from 1 to 28, which every month has." };
+      return { problem: t("Enter a day from 1 to 28, which every month has.") };
     }
     const text = cron({ ...plan(), ...at, every, day: d });
     return text ? { cron: text } : {
-      problem: "At this time it is another day in UTC, which the server's calendar uses. " +
-        "Choose a time closer to noon.",
+      problem: t(
+        "At this time it is another day in UTC, which the server's calendar uses. Choose a time closer to noon.",
+      ),
     };
   }
   const summary = () => {
@@ -74,21 +67,23 @@ export function scheduleForm(schedule: Schedule) {
     return "cron" in r ? cadence(r.cron) : "";
   };
   const note = () =>
-    (summary() ? summary() + ". " : "") +
-    (choice() === "cron" || choice() === "hours"
-      ? ""
-      : "When the clocks change, it runs an hour earlier or later until you save it again. ");
+    sentences(
+      summary() ? t("{summary}.", { summary: summary() }) : "",
+      choice() === "cron" || choice() === "hours"
+        ? ""
+        : t("When the clocks change, it runs an hour earlier or later until you save it again."),
+    );
   const view = (submit: () => void) => (
     <>
       <Choices
         id="schedule-every"
-        label="Run"
+        label={t("Run")}
         items={[
-          { id: "hours", label: "Hourly" },
-          { id: "day", label: "Daily" },
-          { id: "week", label: "Weekly" },
-          { id: "month", label: "Monthly" },
-          { id: "cron", label: "Custom" },
+          { id: "hours", label: t("Hourly") },
+          { id: "day", label: t("Daily") },
+          { id: "week", label: t("Weekly") },
+          { id: "month", label: t("Monthly") },
+          { id: "cron", label: t("Custom") },
         ]}
         value={choice()}
         choose={(id) => {
@@ -103,17 +98,17 @@ export function scheduleForm(schedule: Schedule) {
           <>
             <Choices
               id="schedule-step"
-              label="Once in"
+              label={t("Once in")}
               items={steps([1, 2, 3, 4, 6, 12], plan().step).map((n) => ({
                 id: String(n),
-                label: n === 1 ? "1 hour" : n + " hours",
+                label: plural(n, "{n} hour", "{n} hours"),
               }))}
               value={String(plan().step)}
               choose={(n) => change({ step: Number(n) })}
             />
             <Field
               id="schedule-minute"
-              label="At minute"
+              label={t("At minute")}
               value={minute()}
               change={(v) => minute.set(v)}
               submit={submit}
@@ -125,10 +120,10 @@ export function scheduleForm(schedule: Schedule) {
         ? (
           <Choices
             id="schedule-weekday"
-            label="On"
+            label={t("On")}
             items={[1, 2, 3, 4, 5, 6, 0].map((n) => ({
               id: String(n),
-              label: weekdays[n].slice(0, 3),
+              label: shortWeekday(n),
             }))}
             value={String(plan().weekday)}
             choose={(n) => change({ weekday: Number(n) })}
@@ -139,7 +134,7 @@ export function scheduleForm(schedule: Schedule) {
         ? (
           <Field
             id="schedule-day"
-            label="On day"
+            label={t("On day")}
             value={day()}
             change={(v) => day.set(v)}
             submit={submit}
@@ -150,7 +145,7 @@ export function scheduleForm(schedule: Schedule) {
         ? (
           <Field
             id="schedule-time"
-            label="At, your time"
+            label={t("At, your time")}
             value={time()}
             change={(v) => time.set(v)}
             placeholder="04:30"
@@ -162,11 +157,13 @@ export function scheduleForm(schedule: Schedule) {
         ? (
           <Field
             id="schedule-expression"
-            label="Cron expression, UTC"
+            label={t("Cron expression, UTC")}
             value={expression()}
             change={(v) => expression.set(v)}
             submit={submit}
-            hint="Five fields: minute, hour, day of month, month, day of week. “37 * * * *” runs at minute 37 of every hour."
+            hint={t(
+              "Five fields: minute, hour, day of month, month, day of week. “37 * * * *” runs at minute 37 of every hour.",
+            )}
           />
         )
         : null}
@@ -193,18 +190,18 @@ export function RunHistory(p: { first: Live<Run[]> }) {
   return (
     <Part
       id="runs"
-      title="Run history"
+      title={t("Run history")}
       extra={
         <Button
           small
           id="runs-refresh"
           icon="restart"
-          label="Refresh"
+          label={t("Refresh")}
           press={() => void first.refresh()}
         />
       }
     >
-      <Pending live={first} id="runs" what="run history" />
+      <Pending live={first} id="runs" what={t("run history")} />
       <Freshness live={first} id="runs" />
       {first.data()
         ? (
@@ -213,23 +210,23 @@ export function RunHistory(p: { first: Live<Run[]> }) {
             long
             rows={runs()}
             keyOf={(r) => String(r.job_id)}
-            empty="No task has run yet. Use Run now on a schedule above to start one."
+            empty={t("No task has run yet. Use Run now on a schedule above to start one.")}
             columns={[
-              { label: "Task", flex: 1.1, text: (r) => named(r.name) },
+              { label: t("Task"), flex: 1.1, text: (r) => named(r.name) },
               {
-                label: "Result",
+                label: t("Result"),
                 flex: 1,
                 cell: (r) => <Badge label={jobState(r.state)[0]} tone={jobState(r.state)[1]} />,
               },
-              { label: "Queued", flex: 1, text: (r) => when(r.queued_at) },
-              { label: "Finished", flex: 1, text: (r) => when(r.finished_at) },
+              { label: t("Queued"), flex: 1, text: (r) => when(r.queued_at) },
+              { label: t("Finished"), flex: 1, text: (r) => when(r.finished_at) },
               {
-                label: "Changed",
+                label: t("Changed"),
                 flex: 0.7,
                 figure: true,
                 text: (r) => (r.affected != null ? count(r.affected) : "—"),
               },
-              { label: "Job", flex: 0.6, figure: true, text: (r) => "#" + r.job_id },
+              { label: t("Job"), flex: 0.6, figure: true, text: (r) => "#" + r.job_id },
             ]}
           />
         )
@@ -241,7 +238,7 @@ export function RunHistory(p: { first: Live<Run[]> }) {
             id="runs-more"
             more={older.more()}
             busy={older.busy()}
-            label="Show older"
+            label={t("Show older")}
             press={() => void older.load()}
           />
         )

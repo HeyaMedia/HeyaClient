@@ -2,6 +2,7 @@
 // and retry. After an action the list reads the job back and reports its final
 // state.
 import { computed, signal, Text, untracked, View } from "nsh";
+import { inside, plural, sentences, t } from "../../i18n";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { current, pushView, selectView } from "../../store";
@@ -28,7 +29,6 @@ import {
   jobState,
   jobStateNames,
   named,
-  plural,
   problem,
   queueName,
   stamp,
@@ -61,7 +61,7 @@ export function JobList(
   const first = live(
     () => admin.jobs({ ...filter(), limit: 50 }),
     () => 5000,
-    () => "jobs " + JSON.stringify(filter()),
+    () => t("jobs {stringify}", { stringify: JSON.stringify(filter()) }),
   );
   const libraries = live(admin.libraries);
   const kinds = computed(
@@ -115,15 +115,21 @@ export function JobList(
       if (action === "cancel") {
         say.say(
           now === "cancelled"
-            ? "Job " + j.id + " is cancelled."
+            ? t("Job {id} is cancelled.", { id: j.id })
             : jobFinal(now)
-            ? "Job " + j.id + " ended as " + jobState(now)[0].toLowerCase() +
-              " before the cancellation arrived."
-            : "Cancellation requested. Job " + j.id + " is still " +
-              jobState(now)[0].toLowerCase() + "; it stops at its next check.",
+            ? t("Job {id} ended as {now} before the cancellation arrived.", {
+              id: j.id,
+              now: inside(jobState(now)[0]),
+            })
+            : t("Cancellation requested. Job {id} is still {now}; it stops at its next check.", {
+              id: j.id,
+              now: inside(jobState(now)[0]),
+            }),
           now === "cancelled" ? "good" : "fair",
         );
-      } else say.say("Job " + j.id + " is queued again (" + jobState(now)[0].toLowerCase() + ").");
+      } else {say.say(
+          t("Job {id} is queued again ({now}).", { id: j.id, now: inside(jobState(now)[0]) }),
+        );}
     } catch (e) {
       say.say(describe(e), "poor");
       await settle(j.id).catch(() => undefined);
@@ -132,7 +138,7 @@ export function JobList(
       void first.refresh();
     }
   }
-  const inQueue = () => queue() ? " of " + queueName(queue()).toLowerCase() : "";
+  const queueWords = () => inside(queueName(queue()));
   const held = (states: ("discarded" | "completed" | "cancelled")[]) =>
     (queues.data() ?? []).filter((q) => !queue() || q.name === queue())
       .reduce((n, q) => n + states.reduce((sum, s) => sum + q[s], 0), 0);
@@ -153,22 +159,33 @@ export function JobList(
   const retryFailed = () =>
     bulk(async () => {
       const r = await admin.retryFailedJobs(untracked(queue) || undefined);
-      return "Queued " + plural(r.retried, "failed job") + " again." +
-        (r.skipped
-          ? " Left out " + plural(r.skipped, "job") +
-            " that run on a schedule or are queued already."
-          : "");
+      return sentences(
+        plural(r.retried, "Queued {n} failed job again.", "Queued {n} failed jobs again."),
+        r.skipped
+          ? plural(
+            r.skipped,
+            "Left out {n} job that run on a schedule or are queued already.",
+            "Left out {n} jobs that run on a schedule or are queued already.",
+          )
+          : "",
+      );
     });
   const clearFinished = () =>
     confirm.ask({
-      title: "Clear finished jobs",
-      text: "Remove the records of all completed, cancelled and failed jobs" + inQueue() +
-        "? Failed jobs cannot be retried after this. Waiting and running jobs stay.",
-      action: "Clear finished jobs",
+      title: t("Clear finished jobs"),
+      text: sentences(
+        queue()
+          ? t("Remove the records of all completed, cancelled and failed jobs of {queue}?", {
+            queue: queueWords(),
+          })
+          : t("Remove the records of all completed, cancelled and failed jobs?"),
+        t("Failed jobs cannot be retried after this. Waiting and running jobs stay."),
+      ),
+      action: t("Clear finished jobs"),
       run: () =>
         bulk(async () => {
           const r = await admin.removeFinishedJobs(untracked(queue) || undefined);
-          return "Removed " + plural(r.removed, "finished job") + ".";
+          return plural(r.removed, "Removed {n} finished job.", "Removed {n} finished jobs.");
         }),
     });
   const canRetry = (j: Job) =>
@@ -178,7 +195,7 @@ export function JobList(
     <>
       <Part
         id="jobs"
-        title={failed ? "Failed jobs" : "Jobs"}
+        title={failed ? t("Failed jobs") : t("Jobs")}
         note={rows().length ? count(rows().length) + (older.more() ? "+" : "") : undefined}
         extra={
           <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
@@ -188,7 +205,7 @@ export function JobList(
                   small
                   id="jobs-retry-failed"
                   icon="restart"
-                  label={"Retry " + count(held(["discarded"])) + " failed"}
+                  label={plural(held(["discarded"]), "Retry {n} failed", "Retry {n} failed")}
                   disabled={!!working()}
                   press={() => void retryFailed()}
                 />
@@ -199,7 +216,7 @@ export function JobList(
                 <Button
                   small
                   id="jobs-clear-finished"
-                  label="Clear finished…"
+                  label={t("Clear finished…")}
                   disabled={!!working()}
                   press={clearFinished}
                 />
@@ -208,7 +225,7 @@ export function JobList(
             <Button
               small
               id="jobs-refresh"
-              label="Refresh"
+              label={t("Refresh")}
               press={() => void first.refresh()}
             />
           </View>
@@ -217,10 +234,10 @@ export function JobList(
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
           <Pick
             id="job-queue"
-            label="Work"
+            label={t("Work")}
             value={queue()}
             items={[
-              { id: "", label: "All" },
+              { id: "", label: t("All") },
               ...(queues.data() ?? []).map((q) => ({ id: q.name, label: queueName(q.name) })),
             ]}
             choose={(v) => selectView("job-queue", v, "", "job-queue")}
@@ -228,10 +245,10 @@ export function JobList(
           {failed ? null : (
             <Pick
               id="job-state"
-              label="State"
+              label={t("State")}
               value={state()}
               items={[
-                { id: "", label: "Any" },
+                { id: "", label: t("Any") },
                 ...jobStateNames.map((s) => ({ id: s, label: jobState(s)[0] })),
               ]}
               choose={(v) => selectView("job-state", v, "", "job-state")}
@@ -239,16 +256,16 @@ export function JobList(
           )}
           <Pick
             id="job-kind"
-            label="Kind"
+            label={t("Kind")}
             value={kind()}
             items={[
-              { id: "", label: "Any" },
+              { id: "", label: t("Any") },
               ...kinds().map((k) => ({ id: k, label: named(k) })),
             ]}
             choose={(v) => selectView("job-kind", v, "", "job-kind")}
           />
         </View>
-        <Pending live={first} id="jobs" what="jobs" />
+        <Pending live={first} id="jobs" what={t("jobs")} />
         <Freshness live={first} id="jobs" />
         {first.data()
           ? (
@@ -257,13 +274,15 @@ export function JobList(
               long
               rows={rows()}
               keyOf={(j) => String(j.id)}
-              empty={failed && !filtered() ? "No job failed." : "No jobs match these filters."}
+              empty={failed && !filtered()
+                ? t("No job failed.")
+                : t("No jobs match these filters.")}
               emptyAction={filtered()
                 ? (
                   <Button
                     small
                     id="jobs-clear-filters"
-                    label="Clear filters"
+                    label={t("Clear filters")}
                     press={() =>
                       pushView(page, {
                         views: {
@@ -279,7 +298,7 @@ export function JobList(
               actionsWidth={140}
               columns={[
                 {
-                  label: "Job",
+                  label: t("Job"),
                   flex: 1.6,
                   cell: (j) => (
                     <View style={{ gap: 4 }}>
@@ -297,14 +316,28 @@ export function JobList(
                       {j.marker_processed != null
                         ? (
                           <Text style={type.meta}>
-                            {count(j.marker_processed) + " checked · " + count(j.marker_reused) +
-                              " reused · " +
-                              count(j.marker_detected) + " made here · " +
-                              (j.marker_online == null
-                                ? ""
-                                : count(j.marker_online) + " from services · ") +
-                              count(j.marker_failed) +
-                              " failed"}
+                            {j.marker_online == null
+                              ? plural(
+                                j.marker_processed,
+                                "{n} checked · {markerReused} reused · {markerDetected} made here · {markerFailed} failed",
+                                "{n} checked · {markerReused} reused · {markerDetected} made here · {markerFailed} failed",
+                                {
+                                  markerReused: count(j.marker_reused),
+                                  markerDetected: count(j.marker_detected),
+                                  markerFailed: count(j.marker_failed),
+                                },
+                              )
+                              : plural(
+                                j.marker_processed,
+                                "{n} checked · {markerReused} reused · {markerDetected} made here · {markerOnline} from services · {markerFailed} failed",
+                                "{n} checked · {markerReused} reused · {markerDetected} made here · {markerOnline} from services · {markerFailed} failed",
+                                {
+                                  markerReused: count(j.marker_reused),
+                                  markerDetected: count(j.marker_detected),
+                                  markerOnline: count(j.marker_online),
+                                  markerFailed: count(j.marker_failed),
+                                },
+                              )}
                           </Text>
                         )
                         : null}
@@ -312,9 +345,9 @@ export function JobList(
                   ),
                 },
                 { label: "ID", flex: 0.5, figure: true, text: (j) => "#" + j.id },
-                { label: "Work", flex: 0.9, text: (j) => queueName(j.queue) },
+                { label: t("Work"), flex: 0.9, text: (j) => queueName(j.queue) },
                 {
-                  label: "State",
+                  label: t("State"),
                   flex: 1,
                   cell: (j) => (
                     <Badge
@@ -325,21 +358,21 @@ export function JobList(
                   ),
                 },
                 {
-                  label: "Attempt",
+                  label: t("Attempt"),
                   flex: 0.6,
                   figure: true,
                   text: (j) => j.attempt + "/" + j.max_attempts,
                 },
-                { label: "Created", flex: 0.9, text: (j) => when(j.created_at) },
+                { label: t("Created"), flex: 0.9, text: (j) => when(j.created_at) },
                 {
-                  label: "Ended",
+                  label: t("Ended"),
                   flex: 1,
                   text: (j) =>
                     j.finalized_at
                       ? when(j.finalized_at) + (j.error_code ? " · " + problem(j.error_code) : "")
                       : j.attempted_at
-                      ? "Started " + ago(stamp(j.attempted_at))
-                      : "Due " + when(j.scheduled_at),
+                      ? t("Started {attemptedAt}", { attemptedAt: ago(stamp(j.attempted_at)) })
+                      : t("Due {scheduledAt}", { scheduledAt: when(j.scheduled_at) }),
                 },
               ]}
               actions={(j) => (
@@ -349,17 +382,22 @@ export function JobList(
                       <Button
                         small
                         id={"cancel-job-" + j.id}
-                        label={working() === j.id ? "…" : "Cancel"}
-                        about={"job " + j.id}
+                        label={working() === j.id ? "…" : t("Cancel")}
+                        about={t("job {id}", { id: j.id })}
                         disabled={!!working()}
                         press={() =>
                           confirm.ask({
-                            title: "Cancel job " + j.id,
-                            text: "Cancel job " + j.id + " (" + title(j) + ")? " +
-                              (j.state === "running"
-                                ? "It is running, so it stops at its next check."
-                                : "It will not start."),
-                            action: "Cancel job",
+                            title: t("Cancel job {id}", { id: j.id }),
+                            text: j.state === "running"
+                              ? t(
+                                "Cancel job {id} ({title})? It is running, so it stops at its next check.",
+                                { id: j.id, title: title(j) },
+                              )
+                              : t("Cancel job {id} ({title})? It will not start.", {
+                                id: j.id,
+                                title: title(j),
+                              }),
+                            action: t("Cancel job"),
                             run: () => act(j, "cancel"),
                           })}
                       />
@@ -371,8 +409,8 @@ export function JobList(
                         small
                         id={"retry-job-" + j.id}
                         icon="restart"
-                        label={working() === j.id ? "…" : "Retry"}
-                        about={"job " + j.id}
+                        label={working() === j.id ? "…" : t("Retry")}
+                        about={t("job {id}", { id: j.id })}
                         disabled={!!working()}
                         press={() => void act(j, "retry")}
                       />
@@ -390,13 +428,13 @@ export function JobList(
               id="jobs-more"
               more={older.more()}
               busy={older.busy()}
-              label="Show older"
+              label={t("Show older")}
               press={() => void older.load()}
             />
           )
           : null}
         <Text style={[type.meta, { fontSize: 12, color: ink.muted }]}>
-          Maintenance jobs do not retry. Use Run now in Activity to repeat one.
+          {t("Maintenance jobs do not retry. Use Run now in Activity to repeat one.")}
         </Text>
       </Part>
       {confirm.view()}

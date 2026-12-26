@@ -1,6 +1,7 @@
 // Seasons whose files seem to sit on the wrong episodes. One decision covers a
 // season: move the ticked files, or say that the numbers are right.
 import { computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import { describe } from "../../api/client";
 import { live } from "../../api/live";
 import * as matching from "../../api/matching";
@@ -8,13 +9,12 @@ import { ArtView, Button, Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { playFile } from "../../store";
 import { ink, radius, row, type } from "../../theme";
-import { plural } from "./format";
 import { confirmation, More, narrow, Notice, outcome, Part, Pending, TickBox } from "./parts";
 import { card } from "./matchParts";
 
 type Slot = Pick<matching.NumberedEpisode, "season" | "number">;
 const code = (e: Slot) => "S" + e.season + " E" + (e.number ?? "?");
-const minutes = (ms?: number | null) => ms ? Math.round(ms / 60_000) + " min" : "";
+const minutes = (ms?: number | null) => ms ? t("{n} min", { n: Math.round(ms / 60_000) }) : "";
 /** The library must list the episode under the number that is sent. */
 const movable = (f: matching.NumberedFile) =>
   f.disagrees && f.proposed.length > 0 &&
@@ -23,21 +23,22 @@ const movable = (f: matching.NumberedFile) =>
 /** What the file says about itself. */
 const clues = (f: matching.NumberedFile) =>
   [
-    f.video_title && "Title in the video: " + f.video_title,
-    f.nfo_title && "Title in the info file: " + f.nfo_title,
+    f.video_title && t("Title in the video: {videoTitle}", { videoTitle: f.video_title }),
+    f.nfo_title && t("Title in the info file: {nfoTitle}", { nfoTitle: f.nfo_title }),
   ].filter(Boolean).join("\n");
 /** How many files of a season have which clue. */
 const strength = (s: matching.SeasonIssue) =>
   [
-    s.both_files && s.both_files + " with two clues",
-    s.video_title_files && s.video_title_files + " by the title in the video",
-    s.id_files && s.id_files + " by the ID only",
+    s.both_files && plural(s.both_files, "{n} with two clues", "{n} with two clues"),
+    s.video_title_files &&
+    plural(s.video_title_files, "{n} by the title in the video", "{n} by the title in the video"),
+    s.id_files && plural(s.id_files, "{n} by the ID only", "{n} by the ID only"),
   ].filter(Boolean).join("  ·  ");
 
 function EpisodeSide(p: { title: string; list: matching.NumberedEpisode[]; tone: string }) {
   return (
     <View style={{ flex: 1, minWidth: 200, gap: 8 }}>
-      <Text style={[type.mono, { fontSize: 10, color: p.tone }]}>{p.title.toUpperCase()}</Text>
+      <Text style={[type.mono, { fontSize: 10, color: p.tone }]}>{capitals(p.title)}</Text>
       <Each of={p.list} key={(e, i) => (e.id ?? "") + code(e) + i}>
         {(e) => (
           <View style={[row, { gap: 10, alignItems: "flex-start" }]}>
@@ -45,7 +46,7 @@ function EpisodeSide(p: { title: string; list: matching.NumberedEpisode[]; tone:
               <ArtView src={e().still ?? undefined} radius={5} fallbackIcon="movie" />
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text style={[type.label, { numberOfLines: 2 }]}>{e().title || "No title"}</Text>
+              <Text style={[type.label, { numberOfLines: 2 }]}>{e().title || t("No title")}</Text>
               <Text style={[type.meta, { fontSize: 12 }]}>
                 {[code(e()), minutes(e().duration_ms)].filter(Boolean).join("  ·  ")}
               </Text>
@@ -53,7 +54,7 @@ function EpisodeSide(p: { title: string; list: matching.NumberedEpisode[]; tone:
           </View>
         )}
       </Each>
-      {p.list.length ? null : <Text style={type.meta}>Not known</Text>}
+      {p.list.length ? null : <Text style={type.meta}>{t("Not known")}</Text>}
     </View>
   );
 }
@@ -122,26 +123,41 @@ function SeasonFiles(p: {
       const c = plan.carried;
       const along = [
         c.progress &&
-        plural(c.progress, "watched state or position", "watched states and positions"),
-        c.plays && plural(c.plays, "play"),
-        c.list_items && plural(c.list_items, "playlist entry", "playlist entries"),
-        c.edits && plural(c.edits, "episode with your edits", "episodes with your edits"),
+        plural(c.progress, "{n} watched state or position", "{n} watched states and positions"),
+        c.plays && plural(c.plays, "{n} play", "{n} plays"),
+        c.list_items && plural(c.list_items, "{n} playlist entry", "{n} playlist entries"),
+        c.edits && plural(c.edits, "{n} episode with your edits", "{n} episodes with your edits"),
       ].filter(Boolean);
       confirm.ask({
-        title: "Move " + plural(plan.files.length, "file") + "?",
-        text: (along.length ? "These move along: " + along.join(", ") + ". " : "") +
-          "The files on disk stay as they are. You can undo this.",
-        action: "Move",
+        title: plural(plan.files.length, "Move {n} file?", "Move {n} files?"),
+        text: along.length
+          ? t("These move along: {along}. The files on disk stay as they are. You can undo this.", {
+            along: along.join(", "),
+          })
+          : t("The files on disk stay as they are. You can undo this."),
+        action: t("Move"),
         run: async () => {
           const done = await matching.moveFiles(id, body, false);
-          p.done("Moved " + plural(done.files.length, "file") + " of " + p.item.series_title + ".");
+          p.done(
+            plural(
+              done.files.length,
+              "Moved {n} file of {seriesTitle}.",
+              "Moved {n} files of {seriesTitle}.",
+              { seriesTitle: p.item.series_title },
+            ),
+          );
         },
       });
     });
   const keep = () =>
     act("keep", async () => {
       await matching.keepNumbering(id);
-      p.done(p.item.series_title + ", season " + p.item.season_number + ", stays as it is.");
+      p.done(
+        t("{seriesTitle}, season {seasonNumber}, stays as it is.", {
+          seriesTitle: p.item.series_title,
+          seasonNumber: p.item.season_number,
+        }),
+      );
     });
   const undo = () =>
     act("undo", async () => {
@@ -150,9 +166,9 @@ function SeasonFiles(p: {
     });
   return (
     <Modal
-      label="Compare the episodes of a season"
+      label={t("Compare the episodes of a season")}
       title={p.item.series_title}
-      eyebrow={"Season " + p.item.season_number}
+      eyebrow={t("Season {seasonNumber}", { seasonNumber: p.item.season_number })}
       closeId="numbering-close"
       close={p.close}
       width={860}
@@ -160,10 +176,11 @@ function SeasonFiles(p: {
     >
       <View style={{ gap: 14, padding: 20, flex: 1, minHeight: 0 }}>
         <Text style={type.body}>
-          Files with two matching clues are ticked. Play the start of the others before you tick
-          them.
+          {t(
+            "Files with two matching clues are ticked. Play the start of the others before you tick them.",
+          )}
         </Text>
-        <Pending live={state} id="numbering" what="the episodes of this season" />
+        <Pending live={state} id="numbering" what={t("the episodes of this season")} />
         {error() ? <Notice id="numbering-error" tone="poor" text={error()} /> : null}
         <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ gap: 12 }}>
           <Each of={shown()} key={(f) => f.file_id}>
@@ -197,7 +214,7 @@ function SeasonFiles(p: {
                           small
                           quiet
                           id={"numbering-play-" + f().file_id}
-                          label="Play"
+                          label={t("Play")}
                           press={() => {
                             resume = { item: p.item, taps: untracked(taps) };
                             playFile(f().current[0]!.id!, f().file_id, p.item.series_title);
@@ -207,9 +224,15 @@ function SeasonFiles(p: {
                       : null}
                   </View>
                   <View style={[row, { gap: 18, alignItems: "flex-start", flexWrap: "wrap" }]}>
-                    <EpisodeSide title="Now" list={f().current} tone={ink.muted} />
+                    <EpisodeSide title={t("Now")} list={f().current} tone={ink.muted} />
                     {f().disagrees
-                      ? <EpisodeSide title="Seems to be" list={f().proposed} tone={ink.accent} />
+                      ? (
+                        <EpisodeSide
+                          title={t("Seems to be")}
+                          list={f().proposed}
+                          tone={ink.accent}
+                        />
+                      )
                       : null}
                   </View>
                   {f().disagrees ? <Text style={type.meta}>{f().reason}</Text> : null}
@@ -217,14 +240,14 @@ function SeasonFiles(p: {
                   {f().disagrees && !movable(f())
                     ? (
                       <Text style={[type.meta, { color: ink.fair }]}>
-                        This library has no episode to move it to.
+                        {t("This library has no episode to move it to.")}
                       </Text>
                     )
                     : null}
                   {shares(f())
                     ? (
                       <Text style={[type.meta, { color: ink.fair }]}>
-                        Another file is already there. Both stay, as versions of one episode.
+                        {t("Another file is already there. Both stay, as versions of one episode.")}
                       </Text>
                     )
                     : null}
@@ -239,8 +262,8 @@ function SeasonFiles(p: {
                 quiet
                 id="numbering-all"
                 label={everything()
-                  ? "Show only the doubtful files"
-                  : "Show all " + plural(files().length, "file")}
+                  ? t("Show only the doubtful files")
+                  : plural(files().length, "Show all {n} file", "Show all {n} files")}
                 press={() => everything.set(!untracked(everything))}
               />
             )
@@ -253,8 +276,8 @@ function SeasonFiles(p: {
                 quiet
                 id="numbering-undo"
                 label={busy() === "undo"
-                  ? "Undoing…"
-                  : "Undo the last move (" + state.data()!.undo_files + ")"}
+                  ? t("Undoing…")
+                  : t("Undo the last move ({undoFiles})", { undoFiles: state.data()!.undo_files! })}
                 disabled={!!busy()}
                 press={() => void undo()}
               />
@@ -262,14 +285,16 @@ function SeasonFiles(p: {
             : null}
           <Button
             id="numbering-keep"
-            label={busy() === "keep" ? "Saving…" : "All files are right"}
+            label={busy() === "keep" ? t("Saving…") : t("All files are right")}
             disabled={!!busy() || !state.data()}
             press={() => void keep()}
           />
           <Button
             primary
             id="numbering-move"
-            label={busy() === "move" ? "Checking…" : "Move " + plural(chosen().length, "file")}
+            label={busy() === "move"
+              ? t("Checking…")
+              : plural(chosen().length, "Move {n} file", "Move {n} files")}
             disabled={!!busy() || !chosen().length || state.data()?.pending}
             press={() => void move()}
           />
@@ -302,16 +327,17 @@ export function SeasonQueue(p: { library: string; changed?: () => void }) {
         ? (
           <Part
             id="season-queue"
-            title="Episodes that may be mixed up"
+            title={t("Episodes that may be mixed up")}
             note={state.data()?.total ? String(state.data()!.total) : undefined}
           >
-            <Pending live={state} id="season-queue" what="the seasons" />
+            <Pending live={state} id="season-queue" what={t("the seasons")} />
             {result.view("season-result")}
             {state.data()?.pending
               ? (
                 <Text accessibilityLiveRegion="polite" style={type.meta}>
-                  Comparing the files with their titles and IDs. The first time takes up to a
-                  minute.
+                  {t(
+                    "Comparing the files with their titles and IDs. The first time takes up to a minute.",
+                  )}
                 </Text>
               )
               : null}
@@ -326,7 +352,10 @@ export function SeasonQueue(p: { library: string; changed?: () => void }) {
                   </View>
                   <View style={{ flex: 1, minWidth: narrow() ? 180 : 260, gap: 3 }}>
                     <Text style={type.label}>
-                      {s().series_title + "  ·  Season " + s().season_number}
+                      {t("{seriesTitle}  ·  Season {seasonNumber}", {
+                        seriesTitle: s().series_title,
+                        seasonNumber: s().season_number,
+                      })}
                     </Text>
                     <Text style={[type.meta, { numberOfLines: 3 }]}>{s().reason}</Text>
                     <Text style={[type.mono, { fontSize: 11 }]}>{strength(s())}</Text>
@@ -334,7 +363,7 @@ export function SeasonQueue(p: { library: string; changed?: () => void }) {
                   <Button
                     small
                     id={"season-compare-" + s().season_id}
-                    label="Compare"
+                    label={t("Compare")}
                     press={() => open.set([s()])}
                   />
                 </View>

@@ -3,6 +3,8 @@
 // stacked bar with a legend. The charts over time read their exact values
 // under the pointer and with the arrow keys. The others always show them.
 import { Canvas, computed, type JSX, signal, Text, untracked, View } from "nsh";
+import { capitals, inside, number, t, tx } from "../../i18n";
+import { clockTime, dayAndTime, shortMonth } from "../../i18n/dates";
 import { fill, ink, radius, ring, row, type } from "../../theme";
 import { Icon, type SymbolName } from "../../components/Icon";
 
@@ -27,17 +29,17 @@ export function buckets(points: Point[], count = bars): Point[] {
   return kept.filter(Boolean);
 }
 
-const time = (at: number) =>
-  new Date(at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const time = (at: number) => clockTime(new Date(at));
 
 const day = 86_400_000;
 /** The time, with the day once the chart covers more than one. */
-const moment = (at: number, span: number) =>
-  span < day ? time(at) : new Date(at).toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    ...(span < 14 * day ? { hour: "2-digit", minute: "2-digit" } : {}),
-  });
+const moment = (at: number, span: number) => {
+  if (span < day) return time(at);
+  const date = new Date(at);
+  return span < 14 * day
+    ? dayAndTime(date, time(at))
+    : tx("Dec 22", "{month} {day}", { month: shortMonth(date.getMonth()), day: date.getDate() });
+};
 
 /**
  * Runs of points without a hole between them. A server that was off or asleep
@@ -154,9 +156,9 @@ export function Columns(p: {
   const words = (c: Column) =>
     moment(c.at, span()) + ": " +
     (c.values
-      ? p.series.map((s, i) => c.values![i].toLocaleString() + " " + s.name.toLowerCase())
+      ? p.series.map((s, i) => number(c.values![i]) + " " + inside(s.name))
         .join(", ")
-      : "no data");
+      : t("no data"));
   const read = () => {
     const c = over() === null ? undefined : p.columns[over()!];
     return c ? words(c) : "";
@@ -183,9 +185,9 @@ export function Columns(p: {
           id={p.id}
           label={p.title + (read() ? ". " + read() : "")}
           height={96}
-          top={top().toLocaleString()}
+          top={number(top())}
           start={first() ? moment(first().at, span()) : ""}
-          end="Now"
+          end={t("Now")}
           strips={p.columns.map((_, i) => i / p.columns.length)}
           over={over()}
           pick={(i) => over.set(i)}
@@ -301,8 +303,13 @@ export function Trend(p: {
     <View
       testID={p.id}
       accessible
-      accessibilityLabel={p.title + ": " +
-        (latest() ? p.say(latest().value) + ", highest " + p.say(peak()) : "no samples yet")}
+      accessibilityLabel={latest()
+        ? t("{title}: {say}, highest {say2}", {
+          title: p.title,
+          say: p.say(latest().value),
+          say2: p.say(peak()),
+        })
+        : t("{title}: no samples yet", { title: p.title })}
       style={{
         flexGrow: 1,
         flexBasis: p.basis ?? 230,
@@ -318,10 +325,14 @@ export function Trend(p: {
       <View style={[row, { gap: 8 }]}>
         <Icon name={p.icon} size={15} color={p.color ?? ink.muted} />
         <Text style={[type.mono, { fontSize: 10.5, color: ink.secondary, flex: 1 }]}>
-          {p.title.toUpperCase()}
+          {capitals(p.title)}
         </Text>
         <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
-          {over() ? moment(over()!.at, span()) : latest() ? "PEAK " + p.say(peak()) : ""}
+          {over()
+            ? moment(over()!.at, span())
+            : latest()
+            ? capitals(t("Peak")) + " " + p.say(peak())
+            : ""}
         </Text>
       </View>
       <View style={[row, { gap: 8, alignItems: "flex-end" }]}>

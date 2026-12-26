@@ -3,6 +3,7 @@
 import { musicBitrates, pictureLimits } from "../../preferences";
 import { bitrate } from "../../library";
 import { computed, signal, Text, untracked, View } from "nsh";
+import { plural, sentences, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import type { AdminLibrary } from "../../api/admin";
 import { describe } from "../../api/client";
@@ -11,7 +12,7 @@ import { Button, Tap } from "../../components/Controls";
 import { Icon, KindIcon } from "../../components/Icon";
 import { Modal, modalScope } from "../../components/Modal";
 import { ink, radius, row, tint, tintWash, type } from "../../theme";
-import { count, named, plural } from "./format";
+import { count, named } from "./format";
 import { kindIcons } from "./LibraryCards";
 import { Choices, confirmation, Notice, Switch } from "./parts";
 
@@ -21,12 +22,12 @@ type Changes = Parameters<typeof admin.changeUser>[1];
 export function accessText(user: User, total: number) {
   const n = user.library_ids.length;
   const libraries = user.all_libraries
-    ? "All libraries"
+    ? t("All libraries")
     : n
-    ? count(n) + " of " + plural(total, "library", "libraries")
-    : "No libraries";
+    ? plural(total, "{value} of {n} library", "{value} of {n} libraries", { value: count(n) })
+    : t("No libraries");
   const age = ageOf(user).max_age;
-  return age == null ? libraries : libraries + ", up to age " + age;
+  return age == null ? libraries : t("{libraries}, up to age {age}", { libraries, age });
 }
 
 /** The age limit of an account. A server from before age limits sends none. */
@@ -35,10 +36,10 @@ const ageOf = (user: User): User["age"] => user.age ?? {};
 /** Why the role and the sign-in of this account have to stay. */
 function lockedText(user: User, users: User[], self: boolean) {
   if (user.admin && user.enabled && users.filter((u) => u.admin && u.enabled).length === 1) {
-    return "This is the only administrator. Make another account an administrator first.";
+    return t("This is the only administrator. Make another account an administrator first.");
   }
   return self
-    ? "This app is signed in with this account. Another administrator can change it."
+    ? t("This app is signed in with this account. Another administrator can change it.")
     : "";
 }
 
@@ -69,10 +70,12 @@ export function limitsText(limits: Limits) {
   return [
     limits.max_video_height ? limits.max_video_height + "p" : "",
     limits.max_video_kbps ? mbps(limits.max_video_kbps) : "",
-    limits.max_music_kbps ? "music " + mbps(limits.max_music_kbps) : "",
-    limits.max_streams ? plural(limits.max_streams, "stream") : "",
-    limits.may_convert_video === false ? "no conversion" : "",
-  ].filter(Boolean).join(", ") || "No limits";
+    limits.max_music_kbps
+      ? t("music {maxMusicKbps}", { maxMusicKbps: mbps(limits.max_music_kbps) })
+      : "",
+    limits.max_streams ? plural(limits.max_streams, "{n} stream", "{n} streams") : "",
+    limits.may_convert_video === false ? t("no conversion") : "",
+  ].filter(Boolean).join(", ") || t("No limits");
 }
 
 /** One limit: none, a usual value, or the unusual one that is set already. */
@@ -209,7 +212,7 @@ export function EditUser(p: {
     error.set("");
     try {
       await admin.changeUser(user.id, untracked(changes));
-      p.done("Saved the account of " + user.username + ".");
+      p.done(t("Saved the account of {username}.", { username: user.username }));
       p.close();
     } catch (e) {
       error.set(describe(e));
@@ -222,19 +225,21 @@ export function EditUser(p: {
     const next = untracked(changes);
     if (next.admin === undefined && next.enabled !== false) return void send();
     const parts = [
-      next.admin === undefined
-        ? ""
-        : next.admin
-        ? "Give " + user.username + " full control of this server?" +
-          (untracked(lifts) ? " Its limits end." : "")
-        : "Take the administrator role from " + user.username + "?",
-      next.enabled === false ? user.username + " can no longer sign in." : "",
-      "The account signs out on every device.",
+      next.admin === undefined ? "" : next.admin
+        ? sentences(
+          t("Give {username} full control of this server?", { username: user.username }),
+          untracked(lifts) ? t("Its limits end.") : "",
+        )
+        : t("Take the administrator role from {username}?", { username: user.username }),
+      next.enabled === false
+        ? t("{username} can no longer sign in.", { username: user.username })
+        : "",
+      t("The account signs out on every device."),
     ];
     confirm.ask({
-      title: "Save these changes?",
+      title: t("Save these changes?"),
       text: parts.filter(Boolean).join(" "),
-      action: "Save changes",
+      action: t("Save changes"),
       run: send,
     });
   }
@@ -251,7 +256,7 @@ export function EditUser(p: {
   return (
     <Modal
       form
-      label={"Edit " + user.username}
+      label={t("Edit {username}", { username: user.username })}
       title={user.username}
       closeId="close-user"
       close={p.close}
@@ -261,7 +266,7 @@ export function EditUser(p: {
           small
           primary
           id="user-save"
-          label={busy() ? "Saving…" : "Save"}
+          label={busy() ? t("Saving…") : t("Save")}
           disabled={busy() || !dirty()}
           press={save}
         />
@@ -271,9 +276,9 @@ export function EditUser(p: {
         <Choices
           id="user-tab"
           items={[
-            { id: "access", label: "Access" },
-            { id: "streaming", label: "Streaming" },
-            { id: "account", label: "Account" },
+            { id: "access", label: t("Access") },
+            { id: "streaming", label: t("Streaming") },
+            { id: "account", label: t("Account") },
           ]}
           value={tab()}
           choose={(id) => tab.set(id)}
@@ -283,13 +288,13 @@ export function EditUser(p: {
             <View style={{ gap: 14 }}>
               <Switch
                 id="grant-all"
-                name="All libraries, also new ones"
-                description="Libraries you add later open for this account by themselves."
+                name={t("All libraries, also new ones")}
+                description={t("Libraries you add later open for this account by themselves.")}
                 on={all()}
                 change={(on) => all.set(on)}
               />
               {!all() && !p.libraries.length
-                ? <Text style={type.body}>The server has no libraries yet.</Text>
+                ? <Text style={type.body}>{t("The server has no libraries yet.")}</Text>
                 : null}
               <Each of={all() ? [] : groups()} key={(g) => g.kind}>
                 {(g) => (
@@ -304,8 +309,8 @@ export function EditUser(p: {
                             quiet
                             id={"grant-kind-" + g().kind}
                             label={g().libraries.every((l) => chosen().includes(l.id))
-                              ? "None"
-                              : "All"}
+                              ? t("None")
+                              : t("All")}
                             press={() => pick(g().kind)}
                           />
                         )
@@ -334,19 +339,21 @@ export function EditUser(p: {
                 <View style={{ gap: 12 }}>
                   <Limit
                     id="limit-age"
-                    label="Age limit for movies and shows"
-                    none="No limit"
+                    label={t("Age limit for movies and shows")}
+                    none={t("No limit")}
                     values={[7, 10, 13, 16, 18]}
                     value={age().max_age}
-                    say={(n) => "Up to " + n}
+                    say={(n) => t("Up to {value}", { value: n })}
                     change={(max_age) => age.update((now) => ({ ...now, max_age }))}
                   />
                   {limited()
                     ? (
                       <Switch
                         id="age-unrated"
-                        name="Also show titles without a rating"
-                        description="Keep this off for a child. A title without a rating can hold anything."
+                        name={t("Also show titles without a rating")}
+                        description={t(
+                          "Keep this off for a child. A title without a rating can hold anything.",
+                        )}
                         on={!!age().show_unrated}
                         change={(show_unrated) => age.update((now) => ({ ...now, show_unrated }))}
                       />
@@ -355,8 +362,9 @@ export function EditUser(p: {
                   {limited()
                     ? (
                       <Text style={type.meta}>
-                        Music, books and podcasts have no age rating, so the limit does not cover
-                        them. Leave out their libraries if they do not fit.
+                        {t(
+                          "Music, books and podcasts have no age rating, so the limit does not cover them. Leave out their libraries if they do not fit.",
+                        )}
                       </Text>
                     )
                     : null}
@@ -365,7 +373,7 @@ export function EditUser(p: {
               {user.admin
                 ? (
                   <Text style={type.meta}>
-                    Administrators also need a library here to browse and play it.
+                    {t("Administrators also need a library here to browse and play it.")}
                   </Text>
                 )
                 : null}
@@ -375,15 +383,15 @@ export function EditUser(p: {
           ? administrator()
             ? (
               <Text style={type.body}>
-                An administrator has no streaming limits. Limits are for other accounts.
+                {t("An administrator has no streaming limits. Limits are for other accounts.")}
               </Text>
             )
             : (
               <View style={{ gap: 16 }}>
                 <Limit
                   id="limit-height"
-                  label="Best video picture"
-                  none="Original"
+                  label={t("Best video picture")}
+                  none={t("Original")}
                   values={[2160, ...pictureLimits]}
                   value={limits().max_video_height}
                   say={(n) => n === 2160 ? "4K" : n + "p"}
@@ -391,8 +399,8 @@ export function EditUser(p: {
                 />
                 <Limit
                   id="limit-video"
-                  label="Most data for video"
-                  none="No limit"
+                  label={t("Most data for video")}
+                  none={t("No limit")}
                   values={[20000, 8000, 4000, 2000]}
                   value={limits().max_video_kbps}
                   say={mbps}
@@ -400,8 +408,8 @@ export function EditUser(p: {
                 />
                 <Limit
                   id="limit-music"
-                  label="Best music quality"
-                  none="Original"
+                  label={t("Best music quality")}
+                  none={t("Original")}
                   values={musicBitrates}
                   value={limits().max_music_kbps}
                   say={mbps}
@@ -409,8 +417,8 @@ export function EditUser(p: {
                 />
                 <Limit
                   id="limit-streams"
-                  label="Devices that play at once"
-                  none="No limit"
+                  label={t("Devices that play at once")}
+                  none={t("No limit")}
                   values={[1, 2, 3, 5]}
                   value={limits().max_streams}
                   say={count}
@@ -418,14 +426,17 @@ export function EditUser(p: {
                 />
                 <Switch
                   id="limit-convert"
-                  name="May convert video"
-                  description="Off: only video that the device plays as it is. This spares the server's processor."
+                  name={t("May convert video")}
+                  description={t(
+                    "Off: only video that the device plays as it is. This spares the server's processor.",
+                  )}
                   on={limits().may_convert_video ?? true}
                   change={(may_convert_video) => limit({ may_convert_video })}
                 />
                 <Text style={type.meta}>
-                  A stricter limit ends what this account plays now. It can start again within the
-                  new limit.
+                  {t(
+                    "A stricter limit ends what this account plays now. It can start again within the new limit.",
+                  )}
                 </Text>
               </View>
             )
@@ -433,16 +444,18 @@ export function EditUser(p: {
             <View style={{ gap: 12 }}>
               <Switch
                 id="user-admin"
-                name="Administrator"
-                description="Can change libraries, accounts and every server setting."
+                name={t("Administrator")}
+                description={t("Can change libraries, accounts and every server setting.")}
                 on={administrator()}
                 disabled={!!locked()}
                 change={(on) => administrator.set(on)}
               />
               <Switch
                 id="user-enabled"
-                name="Can sign in"
-                description="Off ends every session of this account. Its progress and lists stay."
+                name={t("Can sign in")}
+                description={t(
+                  "Off ends every session of this account. Its progress and lists stay.",
+                )}
                 on={enabled()}
                 disabled={!!locked()}
                 change={(on) => enabled.set(on)}
@@ -452,48 +465,52 @@ export function EditUser(p: {
                 <View style={{ gap: 12 }}>
                   <Switch
                     id="right-download"
-                    name="May keep media on its devices"
-                    description="Off: the account plays from the server only."
+                    name={t("May keep media on its devices")}
+                    description={t("Off: the account plays from the server only.")}
                     on={rights().may_download}
                     change={(may_download) => right({ may_download })}
                   />
                   <Switch
                     id="right-edit"
-                    name="May correct titles"
+                    name={t("May correct titles")}
                     description={limited()
-                      ? "Not with an age limit, because an editor sees every title."
-                      : "Can change names and pictures in its libraries."}
+                      ? t("Not with an age limit, because an editor sees every title.")
+                      : t("Can change names and pictures in its libraries.")}
                     on={allowed().may_edit_metadata}
                     disabled={limited()}
                     change={(may_edit_metadata) => right({ may_edit_metadata })}
                   />
                   <Switch
                     id="right-activity"
-                    name="May see what others play"
-                    description="Can see activity on the server and find titles that nobody has started."
+                    name={t("May see what others play")}
+                    description={t(
+                      "Can see activity on the server and find titles that nobody has started.",
+                    )}
                     on={rights().may_see_activity}
                     change={(may_see_activity) => right({ may_see_activity })}
                   />
                   <Switch
                     id="right-translate"
-                    name="May have lyrics translated"
-                    description="Uses the translation services that you set up under Metadata."
+                    name={t("May have lyrics translated")}
+                    description={t("Uses the translation services that you set up under Metadata.")}
                     on={rights().may_translate}
                     change={(may_translate) => right({ may_translate })}
                   />
                   <Switch
                     id="right-subtitles"
-                    name="May download subtitles"
-                    description="Uses the OpenSubtitles account that you set up under Metadata."
+                    name={t("May download subtitles")}
+                    description={t(
+                      "Uses the OpenSubtitles account that you set up under Metadata.",
+                    )}
                     on={rights().may_fetch_subtitles}
                     change={(may_fetch_subtitles) => right({ may_fetch_subtitles })}
                   />
                   <Switch
                     id="right-share"
-                    name="May show others what it plays"
+                    name={t("May show others what it plays")}
                     description={limiting()
-                      ? "Off with a new age limit. Save first, then you can turn it on."
-                      : "Can share the current title outside this server, as in Discord."}
+                      ? t("Off with a new age limit. Save first, then you can turn it on.")
+                      : t("Can share the current title outside this server, as in Discord.")}
                     on={allowed().may_share_playing}
                     disabled={limiting()}
                     change={(may_share_playing) => right({ may_share_playing })}
@@ -504,7 +521,7 @@ export function EditUser(p: {
                 <Button
                   small
                   id="user-password"
-                  label="Reset password…"
+                  label={t("Reset password…")}
                   press={p.resetPassword}
                 />
                 {locked() ? null : (
@@ -512,7 +529,7 @@ export function EditUser(p: {
                     small
                     quiet
                     id="user-delete"
-                    label="Delete account…"
+                    label={t("Delete account…")}
                     press={p.remove}
                   />
                 )}

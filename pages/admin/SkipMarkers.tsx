@@ -1,6 +1,7 @@
 // Administration › Skip intro/credits: where the times come from, whether
 // Heya asks online, and which libraries look for them ahead of time.
 import { Text, View } from "nsh";
+import { plural, t } from "../../i18n";
 import { row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -46,13 +47,13 @@ export function SkipMarkersPanel() {
         <Ledger
           cells={[
             {
-              label: "Online lookup",
-              value: online.data() ? online.data()!.online_markers ? "On" : "Off" : "—",
+              label: t("Online lookup"),
+              value: online.data() ? online.data()!.online_markers ? t("On") : t("Off") : "—",
             },
-            { label: "From chapters", value: total((c) => c.chapters) },
-            { label: "Found here", value: total((c) => c.detected) },
-            { label: "From services", value: total((c) => c.online) },
-            { label: "Without times", value: total((c) => c.videos - known(c)) },
+            { label: t("From chapters"), value: total((c) => c.chapters) },
+            { label: t("Found here"), value: total((c) => c.detected) },
+            { label: t("From services"), value: total((c) => c.online) },
+            { label: t("Without times"), value: total((c) => c.videos - known(c)) },
           ]}
         />
       </View>
@@ -60,36 +61,38 @@ export function SkipMarkersPanel() {
         <Explain
           id="skip-about"
           text={[
-            "These times are behind the buttons Skip intro, Skip recap and Skip credits in the player.",
-            "Heya takes the chapters in your files first. Then it asks online, if that is on. For what is still missing it compares the sound of the episodes of a season, and in a movie it looks for the dark end credits.",
-            "Each account chooses under Playback whether the player skips by itself.",
+            t("These times are behind the buttons Skip intro, Skip recap and Skip credits in the player."),
+            t("Heya takes the chapters in your files first. Then it asks online, if that is on. For what is still missing it compares the sound of the episodes of a season, and in a movie it looks for the dark end credits."),
+            t("Each account chooses under Playback whether the player skips by itself."),
           ]}
         />
         {say.view("skip-outcome")}
-        <Part id="skip-markers" title="Online">
-          <Pending live={online} id="skip-markers" what="online lookup" />
+        <Part id="skip-markers" title={t("Online")}>
+          <Pending live={online} id="skip-markers" what={t("online lookup")} />
           <Freshness live={online} id="skip-markers" />
           <If when={online.data()}>
             {(s) => (
               <Switch
                 id="online-markers"
-                name="Look up intros and credits online"
-                description="Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account."
+                name={t("Look up intros and credits online")}
+                description={t(
+                  "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.",
+                )}
                 on={s().online_markers}
                 change={(on) =>
                   void change.run("markers", async () => {
                     await admin.setMarkers(on);
                     return on
-                      ? "Heya looks up the times online first."
-                      : "Heya asks no other service. Times it already found stay in use.";
+                      ? t("Heya looks up the times online first.")
+                      : t("Heya asks no other service. Times it already found stay in use.");
                   })}
               />
             )}
           </If>
         </Part>
         <WorkNow queue="markers" />
-        <Part id="skip-libraries" title="Libraries">
-          <Pending live={libraries} id="skip-libraries" what="your libraries" />
+        <Part id="skip-libraries" title={t("Libraries")}>
+          <Pending live={libraries} id="skip-libraries" what={t("your libraries")} />
           <Freshness live={libraries} id="skip-libraries" />
           <If when={libraries.data()}>
             {() => (
@@ -97,12 +100,12 @@ export function SkipMarkersPanel() {
                 id="skip-table"
                 rows={videos()}
                 keyOf={(l) => l.id}
-                empty="No movie or TV library is registered."
+                empty={t("No movie or TV library is registered.")}
                 actionsWidth={250}
                 columns={[
-                  { label: "Library", flex: 1.4, text: (l) => l.name },
+                  { label: t("Library"), flex: 1.4, text: (l) => l.name },
                   {
-                    label: "Videos with times",
+                    label: t("Videos with times"),
                     flex: 2.2,
                     cell: (l) => {
                       const c = of(l.id);
@@ -110,30 +113,39 @@ export function SkipMarkersPanel() {
                       return (
                         <View style={{ gap: 6 }}>
                           <Text style={[type.label, { fontSize: 13 }]}>
-                            {count(known(c)) + " of " + count(c.videos)}
+                            {t("{known} of {videos}", {
+                              known: count(known(c)),
+                              videos: count(c.videos),
+                            })}
                           </Text>
                           <Meter
                             fraction={c.videos ? known(c) / c.videos : 0}
-                            label={l.name + ", videos with times"}
+                            label={t("{name}, videos with times", { name: l.name })}
                           />
                           <Text style={[type.meta, { fontSize: 12 }]}>
-                            {count(c.chapters) + " chapters · " + count(c.detected) +
-                              " found here · " + count(c.online) + " from services"}
+                            {plural(
+                              c.chapters,
+                              "{n} chapters · {detected} found here · {online} from services",
+                              "{n} chapters · {detected} found here · {online} from services",
+                              { detected: count(c.detected), online: count(c.online) },
+                            )}
                           </Text>
                         </View>
                       );
                     },
                   },
                   {
-                    label: "Compares episodes",
+                    label: t("Compares episodes"),
                     flex: 1.2,
                     cell: (l) =>
-                      l.kind === "movies" ? <Text style={type.meta}>Not for movies</Text> : (
-                        <Badge
-                          label={l.detect_markers ? "On" : "Off"}
-                          tone={l.detect_markers ? "good" : "quiet"}
-                        />
-                      ),
+                      l.kind === "movies"
+                        ? <Text style={type.meta}>{t("Not for movies")}</Text>
+                        : (
+                          <Badge
+                            label={l.detect_markers ? t("On") : t("Off")}
+                            tone={l.detect_markers ? "good" : "quiet"}
+                          />
+                        ),
                   },
                 ]}
                 actions={(l) => (
@@ -142,19 +154,19 @@ export function SkipMarkersPanel() {
                       small
                       quiet
                       id={"skip-settings-" + l.id}
-                      label="Settings"
+                      label={t("Settings")}
                       press={() => openAdminLibrary(l.id, "settings")}
                     />
                     <Button
                       small
                       id={"skip-find-" + l.id}
                       icon="play"
-                      label={l.kind === "movies" ? "Find credits now" : "Find intros now"}
+                      label={l.kind === "movies" ? t("Find credits now") : t("Find intros now")}
                       disabled={!!start.busy()}
                       press={() =>
                         void start.run(l.id, async () => {
                           await admin.detectMarkers(l.id);
-                          return l.name + " is queued. Follow it in Activity.";
+                          return t("{name} is queued. Follow it in Activity.", { name: l.name });
                         })}
                     />
                   </View>

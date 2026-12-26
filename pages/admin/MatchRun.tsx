@@ -12,6 +12,7 @@ import {
   untracked,
   View,
 } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import { hydrate } from "../../api/catalog";
 import type { ReviewRow } from "../../api/libraryReview";
 import * as matching from "../../api/matching";
@@ -21,7 +22,7 @@ import { Modal } from "../../components/Modal";
 import { cover } from "../../library";
 import type { Art } from "../../model";
 import { center, ink, radius, row, type } from "../../theme";
-import { count, named, plural } from "./format";
+import { count, named } from "./format";
 import { compared, facts, songTime } from "./matchParts";
 import { narrow } from "./parts";
 import { type Samples, samples } from "./sample";
@@ -190,9 +191,10 @@ export function MatchRun(p: {
 
   return (
     <Modal
-      label={"Matches in " + p.name}
-      title={p.left ? count(p.left) + " to go" : "All done"}
-      eyebrow={p.name + (skipped().size ? "  ·  " + count(skipped().size) + " skipped" : "")}
+      label={t("Matches in {name}", { name: p.name })}
+      title={p.left ? t("{left} to go", { left: count(p.left) }) : t("All done")}
+      eyebrow={p.name +
+        (skipped().size ? ("  ·  " + plural(skipped().size, "{n} skipped", "{n} skipped")) : "")}
       closeId="run-close"
       close={p.close}
       width={1080}
@@ -203,7 +205,7 @@ export function MatchRun(p: {
             small
             id="run-undo"
             icon="restart"
-            label={"Undo " + p.undoes}
+            label={t("Undo {undoes}", { undoes: p.undoes })}
             press={() => p.undo()}
           />
         )
@@ -228,7 +230,7 @@ export function MatchRun(p: {
                 }}
               >
                 <Half
-                  title="Your files"
+                  title={t("Your files")}
                   wide={wide()}
                   picture={known()?.picture}
                   name={item()!.title}
@@ -236,7 +238,7 @@ export function MatchRun(p: {
                     item()!.context,
                     item()!.year,
                     named(item()!.kind),
-                    plural(item()!.files, "file"),
+                    plural(item()!.files, "{n} file", "{n} files"),
                   ])}
                 >
                   {item()!.file_id
@@ -247,14 +249,14 @@ export function MatchRun(p: {
                           id="run-listen"
                           icon={sound.file() ? "pause" : "play"}
                           label={sound.loading()
-                            ? "Getting it ready…"
+                            ? t("Getting it ready…")
                             : sound.file()
-                            ? "Stop"
-                            : "Listen"}
+                            ? t("Stop")
+                            : t("Listen")}
                           press={act((now) => sound.toggle(untracked(sound.file) || now.file_id!))}
                         />
                         <Text style={[type.meta, { flex: 1, fontSize: 12.5 }]}>
-                          {sound.problem() || "Plays 30 seconds of it."}
+                          {sound.problem() || t("Plays 30 seconds of it.")}
                         </Text>
                       </View>
                     )
@@ -264,22 +266,26 @@ export function MatchRun(p: {
                 <Half
                   id="run-suggestion"
                   title={item()!.candidates.length > 1
-                    ? "Suggestion " + (picked() + 1) + " of " + item()!.candidates.length
-                    : "Suggestion"}
+                    ? t("Suggestion {picked} of {candidates}", {
+                      picked: picked() + 1,
+                      candidates: item()!.candidates.length,
+                    })
+                    : t("Suggestion")}
                   wide={wide()}
                   picture={hit()?.poster ?? undefined}
-                  name={hit()?.title ?? (pending() ? "Reading the suggestions…" : "Nothing found")}
+                  name={hit()?.title ??
+                    (pending() ? t("Reading the suggestions…") : t("Nothing found"))}
                   about={hit()
                     ? facts([
                       hit()!.artist,
                       hit()!.album,
                       hit()!.year,
-                      hit()!.runtime_minutes && hit()!.runtime_minutes + " min",
+                      hit()!.runtime_minutes && t("{n} min", { n: hit()!.runtime_minutes! }),
                       hit()!.note,
                     ])
                     : pending()
                     ? ""
-                    : "Search for it, or leave it as it is."}
+                    : t("Search for it, or leave it as it is.")}
                 >
                   {hit() ? <Reasons hit={hit()!} /> : null}
                   {hit()?.edition ? <EditionSongs edition={hit()!.edition!} /> : null}
@@ -318,17 +324,21 @@ export function MatchRun(p: {
               <View style={{ gap: 14, alignItems: "flex-start" }}>
                 <Text style={type.body}>
                   {p.items.length < p.left
-                    ? "Loading more…"
+                    ? t("Loading more…")
                     : skipped().size
-                    ? "You have seen them all. The skipped ones still wait."
-                    : "Nothing waits here."}
+                    ? t("You have seen them all. The skipped ones still wait.")
+                    : t("Nothing waits here.")}
                 </Text>
                 <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                   {skipped().size
                     ? (
                       <Button
                         id="run-skipped"
-                        label={"Look at the " + count(skipped().size) + " skipped"}
+                        label={plural(
+                          skipped().size,
+                          "Look at the {n} skipped",
+                          "Look at the {n} skipped",
+                        )}
                         press={() => skipped.set(new Set())}
                       />
                     )
@@ -346,31 +356,31 @@ export function MatchRun(p: {
               primary
               id="run-yes"
               icon="check"
-              label="Yes, this is it"
+              label={t("Yes, this is it")}
               disabled={!hit() || !item()?.enabled}
               press={yes}
             />
-            <Button id="run-skip" label="Skip" disabled={!id()} press={skip} />
+            <Button id="run-skip" label={t("Skip")} disabled={!id()} press={skip} />
             <Button
               id="run-search"
               icon="search"
-              label="Search"
+              label={t("Search")}
               disabled={!id()}
               press={act(search)}
             />
             <Button
               quiet
               id="run-leave"
-              label="Leave it without a match"
+              label={t("Leave it without a match")}
               disabled={!id()}
               press={act((now) => p.leave(now))}
             />
           </View>
           <Text style={[type.meta, { fontSize: 12, minHeight: 16, numberOfLines: 1 }]}>
             {p.said ||
-              (narrow()
-                ? ""
-                : "Y takes it, → skips, L listens, S searches, N leaves it, ↑ ↓ change the suggestion, U undoes.")}
+              (narrow() ? "" : t(
+                "Y takes it, → skips, L listens, S searches, N leaves it, ↑ ↓ change the suggestion, U undoes.",
+              ))}
           </Text>
         </View>
       </View>
@@ -400,7 +410,7 @@ function Half(p: {
         backgroundColor: ink.raised,
       }}
     >
-      <Text style={type.mono}>{p.title.toUpperCase()}</Text>
+      <Text style={type.mono}>{capitals(p.title)}</Text>
       <View style={[row, { gap: 16, alignItems: "flex-start" }]}>
         <View style={{ width: narrow() ? 96 : 168, aspectRatio: p.wide ? 1 : 2 / 3 }}>
           <ArtView src={p.picture} radius={8} fallbackIcon={p.wide ? "music" : "movie"} />
@@ -449,8 +459,13 @@ function EditionSongs(p: { edition: matching.Edition }) {
     <View testID="run-songs" style={{ gap: 4 }}>
       <Text style={type.label}>
         {here() === songs().length
-          ? "All " + plural(songs().length, "song") + " are here"
-          : count(here()) + " of its " + plural(songs().length, "song") + " are here"}
+          ? plural(songs().length, "All {n} song are here", "All {n} songs are here")
+          : plural(
+            songs().length,
+            "{here} of its {n} song are here",
+            "{here} of its {n} songs are here",
+            { here: count(here()) },
+          )}
       </Text>
       <Text style={[type.meta, { fontSize: 12 }]}>
         {facts([p.edition.date, p.edition.country, p.edition.media])}
@@ -482,7 +497,7 @@ function EditionSongs(p: { edition: matching.Edition }) {
           <Button
             small
             quiet
-            label={"Show all " + count(songs().length)}
+            label={t("Show all {songs}", { songs: count(songs().length) })}
             press={() => all.set(true)}
           />
         )
@@ -503,7 +518,7 @@ function Files(p: { item: ReviewRow; known?: Known; sound: Samples }) {
   return (
     <View style={{ gap: 10 }}>
       <View style={{ gap: 3 }}>
-        <Text style={type.label}>Folder</Text>
+        <Text style={type.label}>{t("Folder")}</Text>
         <Text style={type.meta}>
           {p.item.folder || files()[0]?.folder || p.item.path || p.item.evidence}
         </Text>
@@ -511,22 +526,25 @@ function Files(p: { item: ReviewRow; known?: Known; sound: Samples }) {
       {tags()
         ? (
           <View style={{ gap: 3 }}>
-            <Text style={type.label}>Artist and album of the files</Text>
+            <Text style={type.label}>{t("Artist and album of the files")}</Text>
             <Text style={type.meta}>{tags()}</Text>
           </View>
         )
         : null}
       <View style={{ gap: 4 }}>
-        <Text style={type.label}>{plural(p.known?.total ?? p.item.files, "file")}</Text>
-        {p.known ? null : <Text style={type.meta}>Reading the file names…</Text>}
+        <Text style={type.label}>
+          {plural(p.known?.total ?? p.item.files, "{n} file", "{n} files")}
+        </Text>
+        {p.known ? null : <Text style={type.meta}>{t("Reading the file names…")}</Text>}
         <Each of={files().slice(0, shown)} key={(f) => f.file_id}>
           {(f) => (
             <View style={[row, { gap: 10 }]}>
               {p.item.file_id
                 ? (
                   <Tap
-                    label={(p.sound.file() === f().file_id ? "Stop " : "Listen to ") +
-                      name(f().path)}
+                    label={p.sound.file() === f().file_id
+                      ? t("Stop {path}", { path: name(f().path) })
+                      : t("Listen to {path}", { path: name(f().path) })}
                     press={() => p.sound.toggle(untracked(f).file_id)}
                     style={[center, { width: 24, height: 24, borderRadius: radius.button }]}
                   >
@@ -550,7 +568,11 @@ function Files(p: { item: ReviewRow; known?: Known; sound: Samples }) {
         {(p.known?.total ?? 0) > shown
           ? (
             <Text style={type.meta}>
-              {"and " + count(p.known!.total - Math.min(shown, files().length)) + " more"}
+              {plural(
+                p.known!.total - Math.min(shown, files().length),
+                "and {n} more",
+                "and {n} more",
+              )}
             </Text>
           )
           : null}

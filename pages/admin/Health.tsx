@@ -1,6 +1,7 @@
 // Administration › Diagnostics: whether each part of the server works, in one
 // sentence each, and the slowest requests as bars.
 import { computed, type JSX, Text, View } from "nsh";
+import { capitals, later, plural, said, sentences, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import type { Live } from "../../api/live";
 import { live } from "../../api/live";
@@ -9,7 +10,7 @@ import { Icon } from "../../components/Icon";
 import { ink, radius, row, type } from "../../theme";
 import { Ranking } from "./charts";
 import type { Schema } from "../../api/client";
-import { count, elapsed, engine, plural, when } from "./format";
+import { count, elapsed, engine, when } from "./format";
 import { Freshness, Part, Pending, tones } from "./parts";
 
 interface Check {
@@ -29,64 +30,99 @@ function checks(r: SupportReport): Check[] {
     db
       ? {
         id: "database",
-        name: "Database",
+        name: t("Database"),
         text: db.waiting_on_lock
-          ? plural(db.waiting_on_lock, "query", "queries") + " wait for another one to finish."
-          : "Connected. " + count(db.active) + " of " + plural(db.connections, "connection") +
-            " busy.",
+          ? plural(
+            db.waiting_on_lock,
+            "{n} query wait for another one to finish.",
+            "{n} queries wait for another one to finish.",
+          )
+          : plural(
+            db.connections,
+            "Connected. {active} of {n} connection busy.",
+            "Connected. {active} of {n} connections busy.",
+            { active: count(db.active) },
+          ),
         tone: db.waiting_on_lock ? "fair" : undefined,
       }
       : {
         id: "database",
-        name: "Database",
-        text: "This report has no details about the database.",
+        name: t("Database"),
+        text: t("This report has no details about the database."),
         tone: "fair",
       },
     {
       id: "worker",
-      name: "Background work",
+      name: t("Background work"),
       text: s.workers
-        ? count(r.queue.running) + " running, " + count(r.queue.waiting) + " waiting."
-        : "No worker is running, so scans and other jobs wait.",
+        ? plural(
+          r.queue.running,
+          "{n} running, {waiting} waiting.",
+          "{n} running, {waiting} waiting.",
+          { waiting: count(r.queue.waiting) },
+        )
+        : t("No worker is running, so scans and other jobs wait."),
       tone: s.workers ? undefined : "poor",
     },
     {
       id: "scheduler",
-      name: "Schedules",
+      name: t("Schedules"),
       text: s.schedulers
-        ? plural(s.schedulers, "scheduler") + " running. Tasks start at their times."
-        : "No scheduler is running, so nothing starts by itself.",
+        ? plural(
+          s.schedulers,
+          "{n} scheduler running. Tasks start at their times.",
+          "{n} schedulers running. Tasks start at their times.",
+        )
+        : t("No scheduler is running, so nothing starts by itself."),
       tone: s.schedulers ? undefined : "poor",
     },
     {
       id: "ffmpeg",
-      name: "Video conversion",
+      name: t("Video conversion"),
       text: r.ffmpeg && r.ffprobe
-        ? "FFmpeg and FFprobe are installed. " +
-          (encoders.length
-            ? encoders.map(engine).join(", ") + " can convert in hardware."
-            : "The processor converts video.")
-        : (r.ffmpeg ? "FFprobe is" : r.ffprobe ? "FFmpeg is" : "FFmpeg and FFprobe are") +
-          " missing. The server cannot read or convert video.",
+        ? (encoders.length
+          ? t("FFmpeg and FFprobe are installed. {encoders} can convert in hardware.", {
+            encoders: encoders.map(engine).join(", "),
+          })
+          : t("FFmpeg and FFprobe are installed. The processor converts video."))
+        : (r.ffmpeg || r.ffprobe
+          ? t("{program} is missing. The server cannot read or convert video.", {
+            program: r.ffmpeg ? "FFprobe" : "FFmpeg",
+          })
+          : t("FFmpeg and FFprobe are missing. The server cannot read or convert video.")),
       tone: r.ffmpeg && r.ffprobe ? undefined : "poor",
     },
     {
       id: "metadata",
-      name: "Metadata",
-      text: count(s.pending_snapshots) + " lookups waiting, " + count(s.failed_snapshots) +
-        " failed.",
+      name: t("Metadata"),
+      text: plural(
+        s.pending_snapshots,
+        "{n} lookups waiting, {failedSnapshots} failed.",
+        "{n} lookups waiting, {failedSnapshots} failed.",
+        { failedSnapshots: count(s.failed_snapshots) },
+      ),
       tone: s.failed_snapshots ? "fair" : undefined,
     },
     {
       id: "errors",
-      name: "Errors",
+      name: t("Errors"),
       text: errors
         ? [
-          s.scan_errors_24h ? plural(s.scan_errors_24h, "failed scan") + " in 24 hours" : "",
-          s.playback_errors ? count(s.playback_errors) + " during playback" : "",
-          s.sonic_errors ? count(s.sonic_errors) + " in music analysis" : "",
+          s.scan_errors_24h
+            ? plural(
+              s.scan_errors_24h,
+              "{n} failed scan in 24 hours",
+              "{n} failed scans in 24 hours",
+            )
+            : "",
+          s.playback_errors
+            ? plural(s.playback_errors, "{n} during playback", "{n} during playback")
+            : "",
+          s.sonic_errors
+            ? plural(s.sonic_errors, "{n} in music analysis", "{n} in music analysis")
+            : "",
         ].filter(Boolean).join(", ") + "."
-        : "No failed scan in 24 hours, none in playback or music analysis.",
+        : t("No failed scan in 24 hours, none in playback or music analysis."),
       tone: errors ? "fair" : undefined,
     },
   ];
@@ -107,33 +143,42 @@ const providers: Record<string, string> = {
   tvmaze: "TVmaze",
 };
 const reasons: Record<string, string> = {
-  key_rejected: "it does not accept the key",
-  operator: "someone paused it in the metadata service",
-  requests_refused: "it refused several requests in a row",
-  rate_limited: "it got too many requests",
-  provider_quota: "the requests it allows are used up",
-  mapping_unavailable: "the list that links its titles is not available",
-  banned: "it does not answer this server for a while",
+  key_rejected: later("it does not accept the key"),
+  operator: later("someone paused it in the metadata service"),
+  requests_refused: later("it refused several requests in a row"),
+  rate_limited: later("it got too many requests"),
+  provider_quota: later("the requests it allows are used up"),
+  mapping_unavailable: later("the list that links its titles is not available"),
+  banned: later("it does not answer this server for a while"),
 };
 /** A paused provider goes on by itself at `until`. Without that time a person has to act. */
 function pausedProvider(p: Schema["StoppedProvider"]): Check {
   const name = providers[p.provider] ?? p.provider;
+  const why = said(reasons[p.reason ?? ""]);
   return {
     id: "provider-" + p.provider,
     name,
-    text: "Paused" + (p.since ? " since " + when(p.since) : "") +
-      (reasons[p.reason ?? ""] ? ": " + reasons[p.reason!] : "") + ". " +
-      (p.until
-        ? "Heya asks again on " + when(p.until) +
-          ". Titles that need it wait and go on by themselves."
+    text: sentences(
+      why
+        ? p.since
+          ? t("Paused since {since}: {reason}.", { since: when(p.since), reason: why })
+          : t("Paused: {reason}.", { reason: why })
+        : p.since
+        ? t("Paused since {since}.", { since: when(p.since) })
+        : t("Paused."),
+      p.until
+        ? t("Heya asks again on {time}. Titles that need it wait and go on by themselves.", {
+          time: when(p.until),
+        })
         : p.reason === "key_rejected"
-        ? "Titles that need it wait until the metadata service has a new key."
-        : "Titles that need it wait until someone starts it again."),
+        ? t("Titles that need it wait until the metadata service has a new key.")
+        : t("Titles that need it wait until someone starts it again."),
+    ),
     tone: p.until ? "fair" : "poor",
   };
 }
 
-const words = { good: "Good", fair: "Look at this", poor: "Broken" };
+const words = { good: later("Good"), fair: later("Look at this"), poor: later("Broken") };
 
 /** The checks of the report, with what the metadata service says about its sources. */
 export function healthOf(report: Live<SupportReport>) {
@@ -147,7 +192,7 @@ export function healthOf(report: Live<SupportReport>) {
     if (stopped.error()?.status === 503) {
       all[at] = {
         ...all[at],
-        text: "The metadata service does not answer. New titles wait until it is back.",
+        text: t("The metadata service does not answer. New titles wait until it is back."),
         tone: "poor",
       };
     } else all.splice(at + 1, 0, ...(stopped.data() ?? []).map(pausedProvider));
@@ -163,10 +208,10 @@ export function Health(p: { report: Live<SupportReport>; list: Check[] }) {
     )
   );
   const good = computed(() => p.list.filter((c) => !c.tone));
-  const said = (c: Check) => c.name + ": " + words[c.tone ?? "good"] + ". " + c.text;
+  const spoken = (c: Check) => c.name + ": " + said(words[c.tone ?? "good"]) + ". " + c.text;
   return (
     <View testID="health" style={{ gap: 12 }}>
-      <Pending live={p.report} id="report" what="the server's health" />
+      <Pending live={p.report} id="report" what={t("the server's health")} />
       <Freshness live={p.report} id="report" />
       <View style={[row, { flexWrap: "wrap", gap: 12, alignItems: "stretch" }]}>
         <Each of={troubled()} key={(c) => c.id}>
@@ -174,7 +219,7 @@ export function Health(p: { report: Live<SupportReport>; list: Check[] }) {
             <View
               testID={"health-" + c().id}
               accessible
-              accessibilityLabel={said(c())}
+              accessibilityLabel={spoken(c())}
               style={{
                 flexGrow: 1,
                 flexBasis: 300,
@@ -204,7 +249,7 @@ export function Health(p: { report: Live<SupportReport>; list: Check[] }) {
             <View
               testID={"health-" + c().id}
               accessible
-              accessibilityLabel={said(c())}
+              accessibilityLabel={spoken(c())}
               style={[row, {
                 gap: 8,
                 height: 34,
@@ -237,12 +282,17 @@ export function SlowRequests(p: { extra?: JSX.Element }) {
         key: r.method + " " + r.route,
         name: r.method + " " + r.route,
         value: r.slow_ms,
-        note: plural(r.requests, "request"),
+        note: plural(r.requests, "{n} request", "{n} requests"),
       }))
   );
   return (
-    <Part id="slow-requests" title="Slowest requests" note="SINCE THE START" extra={p.extra}>
-      <Pending live={traffic} id="slow-requests" what="request times" />
+    <Part
+      id="slow-requests"
+      title={t("Slowest requests")}
+      note={capitals(t("Since the start"))}
+      extra={p.extra}
+    >
+      <Pending live={traffic} id="slow-requests" what={t("request times")} />
       <Freshness live={traffic} id="slow-requests" />
       {traffic.data()
         ? rows().length
@@ -250,11 +300,11 @@ export function SlowRequests(p: { extra?: JSX.Element }) {
             <>
               <Ranking id="slow-request-bars" rows={rows()} say={elapsed} />
               <Text style={[type.meta, { fontSize: 12 }]}>
-                95 of 100 requests to an address got their answer within this time.
+                {t("95 of 100 requests to an address got their answer within this time.")}
               </Text>
             </>
           )
-          : <Text style={type.meta}>The server has not answered any requests yet.</Text>
+          : <Text style={type.meta}>{t("The server has not answered any requests yet.")}</Text>
         : null}
     </Part>
   );

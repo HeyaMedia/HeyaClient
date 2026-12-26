@@ -1,30 +1,38 @@
 // One line on what a kind of background work does now, for the page of its settings.
 import { Text, View } from "nsh";
+import { plural, sentences, t } from "../../i18n";
 import { ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { openSection } from "../../store";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import { Badge } from "./parts";
-import { count, plural } from "./format";
+import { count } from "./format";
 
 export function WorkNow(p: { queue: string }) {
   const queues = live(admin.queues, () => 10_000);
   const queue = () => queues.data()?.find((q) => q.name === p.queue);
   const state = (): [string, "quiet" | "good" | "fair" | "accent"] =>
     queue()!.paused
-      ? ["Paused", "fair"]
+      ? [t("Paused"), "fair"]
       : queue()!.running
-      ? ["Running", "accent"]
+      ? [t("Running"), "accent"]
       : queue()!.waiting
-      ? ["Waiting", "quiet"]
-      : ["Nothing to do", "good"];
+      ? [t("Waiting"), "quiet"]
+      : [t("Nothing to do"), "good"];
   const text = () => {
     const q = queue()!;
-    const failed = q.discarded ? " " + plural(q.discarded, "job") + " failed." : "";
-    if (!q.running && !q.waiting) return "No job waits." + failed;
-    return count(q.running) + " running, " + count(q.waiting) + " waiting." +
-      (q.paused ? " They wait until you resume this work." : "") + failed;
+    const failed = q.discarded
+      ? (" " + plural(q.discarded, "{n} job failed.", "{n} jobs failed."))
+      : "";
+    if (!q.running && !q.waiting) return t("No job waits.{failed}", { failed });
+    return sentences(
+      plural(q.running, "{n} running, {waiting} waiting.", "{n} running, {waiting} waiting.", {
+        waiting: count(q.waiting),
+      }),
+      q.paused ? t("They wait until you resume this work.") : "",
+      failed,
+    );
   };
   return (
     <If when={queue()}>
@@ -47,7 +55,7 @@ export function WorkNow(p: { queue: string }) {
             small
             quiet
             id={"work-now-open-" + p.queue}
-            label="Open Activity"
+            label={t("Open Activity")}
             press={() => openSection("Settings", "Activity")}
           />
         </View>

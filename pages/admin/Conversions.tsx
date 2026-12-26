@@ -1,6 +1,7 @@
 // Administration › Conversions: which streams the server converts now, how many
 // may run at once, and the disk space that converted video may take.
 import { Text, View } from "nsh";
+import { plural, sentences, t } from "../../i18n";
 import { ink, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -20,7 +21,7 @@ import {
   Pending,
   Table,
 } from "./parts";
-import { bytes, count, plural } from "./format";
+import { bytes, count } from "./format";
 
 type State = Awaited<ReturnType<typeof admin.conversions>>;
 
@@ -30,18 +31,18 @@ function Now(p: { sessions: Live<admin.Playback[]> }) {
   return (
     <Part
       id="converting-now"
-      title="Converting now"
+      title={t("Converting now")}
       extra={
         <Button
           small
           quiet
           id="converting-dashboard"
-          label="Open Dashboard"
+          label={t("Open Dashboard")}
           press={() => openSection("Settings", "Dashboard")}
         />
       }
     >
-      <Pending live={p.sessions} id="converting" what="the streams" />
+      <Pending live={p.sessions} id="converting" what={t("the streams")} />
       <Freshness live={p.sessions} id="converting" />
       <If when={p.sessions.data()}>
         {() => (
@@ -49,11 +50,13 @@ function Now(p: { sessions: Live<admin.Playback[]> }) {
             id="converting-table"
             rows={converting()}
             keyOf={(s) => s.id}
-            empty="No stream needs a conversion right now. Files that a player can open are sent as they are."
+            empty={t(
+              "No stream needs a conversion right now. Files that a player can open are sent as they are.",
+            )}
             columns={[
-              { label: "Title", flex: 2, text: (s) => s.title ?? "Unknown title" },
-              { label: "Who", flex: 1, text: (s) => s.username },
-              { label: "Player", flex: 1, text: (s) => s.client_name ?? "Unknown player" },
+              { label: t("Title"), flex: 2, text: (s) => s.title ?? t("Unknown title") },
+              { label: t("Who"), flex: 1, text: (s) => s.username },
+              { label: t("Player"), flex: 1, text: (s) => s.client_name ?? t("Unknown player") },
             ]}
           />
         )}
@@ -66,15 +69,15 @@ function Limit(p: { say: Say; state: Live<State> }) {
   const { state } = p;
   const change = changes(p.say, () => state.refresh());
   return (
-    <Part id="conversions" title="Limit">
-      <Pending live={state} id="conversions" what="conversion settings" />
+    <Part id="conversions" title={t("Limit")}>
+      <Pending live={state} id="conversions" what={t("conversion settings")} />
       <Freshness live={state} id="conversions" />
       <If when={state.data()}>
         {(s) => (
           <View style={{ gap: 8 }}>
             <Choices
               id="video-jobs"
-              label="Conversions at once"
+              label={t("Conversions at once")}
               items={steps([1, 2, 3, 4, 6, 8, 12, 16], s().video_jobs).map((n) => ({
                 id: String(n),
                 label: String(n),
@@ -83,12 +86,17 @@ function Limit(p: { say: Say; state: Live<State> }) {
               choose={(n) =>
                 void change.run("jobs", async () => {
                   await admin.setConversions({ video_jobs: Number(n) });
-                  return "Up to " + plural(Number(n), "conversion") + " can run at once.";
+                  return plural(
+                    Number(n),
+                    "Up to {n} conversion can run at once.",
+                    "Up to {n} conversions can run at once.",
+                  );
                 })}
             />
             <Text style={[type.meta, { lineHeight: 19 }]}>
-              Each stream that needs converting takes one. When all are in use, another stream
-              waits. Lower this if the server slows down while people watch.
+              {t(
+                "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.",
+              )}
             </Text>
           </View>
         )}
@@ -112,70 +120,92 @@ function VideoCache(
     return [
       {
         id: "",
-        label: limit_source === "setting" ? "Default" : "Default · " + bytes(limit_bytes),
+        label: limit_source === "setting"
+          ? t("Default")
+          : t("Default · {limit}", { limit: bytes(limit_bytes) }),
       },
       ...steps([5, 10, 25, 50, 100, 250].map((n) => n * gigabyte), own).filter(Boolean)
         .map((n) => ({ id: String(n), label: bytes(n) })),
     ];
   };
   const kept = (n: number) =>
-    n ? " " + plural(n, "file") + " of recent streams stay until those streams end." : "";
+    n
+      ? plural(
+        n,
+        "{n} file of recent streams stay until those streams end.",
+        "{n} files of recent streams stay until those streams end.",
+      )
+      : "";
   return (
     <Part
       id="video-cache"
-      title="Converted video"
+      title={t("Converted video")}
       note={state.data() ? bytes(state.data()!.size_bytes) : undefined}
       extra={
         <Button
           small
           id="video-cache-clear"
-          label="Clear…"
+          label={t("Clear…")}
           disabled={!!change.busy() || !state.data()?.files}
           press={() =>
             confirm.ask({
-              title: "Clear converted video",
-              text: "Delete " + bytes(state.data()?.size_bytes) +
-                " of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.",
-              action: "Clear converted video",
+              title: t("Clear converted video"),
+              text: t(
+                "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.",
+                { size: bytes(state.data()?.size_bytes) },
+              ),
+              action: t("Clear converted video"),
               run: () =>
                 change.run("clear", async () => {
                   const r = await admin.clearVideoCache();
-                  return "Freed " + bytes(r.removed_bytes) + "." + kept(r.kept_files);
+                  return sentences(
+                    t("Freed {removed}.", { removed: bytes(r.removed_bytes) }),
+                    kept(r.kept_files),
+                  );
                 }),
             })}
         />
       }
     >
-      <Pending live={state} id="video-cache" what="the video cache" />
+      <Pending live={state} id="video-cache" what={t("the video cache")} />
       <Freshness live={state} id="video-cache" />
       <If when={state.data()}>
         {(s) => (
           <View style={{ gap: 14 }}>
             <View style={{ gap: 7 }}>
-              <Meter label="Converted video, share of its limit" fraction={used()} />
+              <Meter label={t("Converted video, share of its limit")} fraction={used()} />
               <Text style={type.meta}>
-                {bytes(s().size_bytes) + " of " + bytes(s().limit_bytes) + " in " +
-                  plural(s().files, "file")}
+                {plural(
+                  s().files,
+                  "{size} of {limit} in {n} file",
+                  "{size} of {limit} in {n} files",
+                  { size: bytes(s().size_bytes), limit: bytes(s().limit_bytes) },
+                )}
               </Text>
             </View>
             <Choices
               id="video-cache-limit"
-              label="Use at most"
+              label={t("Use at most")}
               items={limits()}
               value={s().limit_source === "setting" ? String(s().limit_bytes) : ""}
               choose={(id) =>
                 void change.run("limit", async () => {
                   const r = await admin.limitVideoCache(id ? Number(id) : null);
-                  return "Converted video now takes up to " + bytes(r.cache.limit_bytes) + "." +
-                    (r.removed.removed_files
-                      ? " Freed " + bytes(r.removed.removed_bytes) + "."
-                      : "") +
-                    kept(r.removed.kept_files);
+                  return sentences(
+                    t("Converted video now takes up to {limit}.", {
+                      limit: bytes(r.cache.limit_bytes),
+                    }),
+                    r.removed.removed_files
+                      ? t("Freed {removed}.", { removed: bytes(r.removed.removed_bytes) })
+                      : "",
+                    kept(r.removed.kept_files),
+                  );
                 })}
             />
             <Text style={[type.meta, { lineHeight: 19 }]}>
-              Kept so that seeking and replaying start at once. The oldest files go first when it is
-              full.
+              {t(
+                "Kept so that seeking and replaying start at once. The oldest files go first when it is full.",
+              )}
             </Text>
           </View>
         )}
@@ -198,18 +228,24 @@ export function ConversionsPanel() {
         <Ledger
           cells={[
             {
-              label: "Running now",
+              label: t("Running now"),
               value: state.data()
-                ? count(running()) + " of " + count(state.data()!.video_jobs)
+                ? t("{running} of {videoJobs}", {
+                  running: count(running()),
+                  videoJobs: count(state.data()!.video_jobs),
+                })
                 : "—",
               color: full() ? ink.fair : undefined,
             },
-            { label: "Streams", value: sessions.data() ? count(sessions.data()!.length) : "—" },
+            { label: t("Streams"), value: sessions.data() ? count(sessions.data()!.length) : "—" },
             {
-              label: "Converted video",
+              label: t("Converted video"),
               value: cache.data() ? bytes(cache.data()!.size_bytes) : "—",
             },
-            { label: "Space limit", value: cache.data() ? bytes(cache.data()!.limit_bytes) : "—" },
+            {
+              label: t("Space limit"),
+              value: cache.data() ? bytes(cache.data()!.limit_bytes) : "—",
+            },
           ]}
         />
       </View>
@@ -217,8 +253,8 @@ export function ConversionsPanel() {
         <Explain
           id="conversions-about"
           text={[
-            "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.",
-            "It converts a video while it plays when the player cannot open its format, when a lower quality is chosen or set as a limit, or when subtitles have to be drawn into the picture.",
+            t("Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality."),
+            t("It converts a video while it plays when the player cannot open its format, when a lower quality is chosen or set as a limit, or when subtitles have to be drawn into the picture."),
           ]}
         />
         {say.view("conversions-outcome")}

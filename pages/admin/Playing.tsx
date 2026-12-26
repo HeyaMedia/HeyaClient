@@ -2,6 +2,7 @@
 // the title and how the server delivers it. Dashboard and Streaming share it.
 import { bitrate } from "../../library";
 import { signal, Text, untracked, View } from "nsh";
+import { plural, sentences, t } from "../../i18n";
 import { ink, radius, row, type } from "../../theme";
 import { ArtView, Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
@@ -11,7 +12,7 @@ import type { Playback } from "../../api/admin";
 import { type Live } from "../../api/live";
 import type { SymbolName } from "../../components/Icon";
 import { Badge, confirmation, Field, Meter, narrow, Notice, type outcome } from "./parts";
-import { bytes, playbackAction, plural, problem, reason, when } from "./format";
+import { bytes, playbackAction, problem, reason, when } from "./format";
 
 const icons: Record<string, SymbolName> = {
   movie: "movie",
@@ -29,14 +30,16 @@ const cover = (s: Playback) =>
 /** The delivered format: "HLS · H264 1080p · AAC 2 ch · 6 Mbit/s". */
 function describePlan(p: Playback) {
   const media = p.plan.output;
-  if (!media && p.plan.action !== "direct") return "Waiting for output details";
+  if (!media && p.plan.action !== "direct") return t("Waiting for output details");
   const { container, video_codec, height, audio_codec, channels, kbps } = media ?? p.plan;
   return [
     container === "mpegts" ? "HLS" : container.toUpperCase(),
     video_codec ? video_codec.toUpperCase() + (height ? " " + height + "p" : "") : "",
-    audio_codec ? audio_codec.toUpperCase() + (channels ? " " + channels + " ch" : "") : "",
+    audio_codec
+      ? audio_codec.toUpperCase() + (channels ? (" " + t("{n} ch", { n: channels })) : "")
+      : "",
     kbps ? bitrate(kbps * 1000) : "",
-    p.plan.tone_map ? "tone mapped" : "",
+    p.plan.tone_map ? t("tone mapped") : "",
     p.plan.action === "transcode" && p.plan.deinterlace ? "deinterlaced" : "",
   ].filter(Boolean).join(" · ");
 }
@@ -54,12 +57,13 @@ interface Actions {
   pause: (s: Playback) => void;
   message: (s: Playback) => void;
 }
-const who = (s: Playback) => s.username + (s.client_name ? " on " + s.client_name : "");
+const who = (s: Playback) =>
+  s.client_name ? t("{user} on {client}", { user: s.username, client: s.client_name }) : s.username;
 
 function Stream(p: { s: Playback; actions: Actions }) {
   const reachable = () => !!p.s.player;
   const held = () => p.s.player?.paused === true;
-  const about = () => (p.s.title || "Unknown title") + ", " + p.s.username;
+  const about = () => (p.s.title || t("Unknown title")) + ", " + p.s.username;
   const place = () => p.s.position_ms ?? undefined;
   const length = () => p.s.plan.duration_ms;
   return (
@@ -89,18 +93,20 @@ function Stream(p: { s: Playback; actions: Actions }) {
       <View style={{ flex: 1, minWidth: 0, gap: 9, justifyContent: "space-between" }}>
         <View style={[row, { gap: 10, alignItems: "flex-start" }]}>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Text style={[type.title, { numberOfLines: 1 }]}>{p.s.title || "Unknown title"}</Text>
+            <Text style={[type.title, { numberOfLines: 1 }]}>
+              {p.s.title || t("Unknown title")}
+            </Text>
             <Text style={[type.meta, { numberOfLines: 1 }]}>
               {[p.s.parent_title, p.s.username, p.s.client_name].filter(Boolean).join(" · ")}
             </Text>
           </View>
-          {held() ? <Badge label="Paused" tone="quiet" /> : null}
+          {held() ? <Badge label={t("Paused")} tone="quiet" /> : null}
         </View>
         <View style={{ gap: 5 }}>
           {place() !== undefined && length()
             ? (
               <>
-                <Meter label="Place in the title" fraction={place()! / length()} />
+                <Meter label={t("Place in the title")} fraction={place()! / length()} />
                 <View style={[row, { justifyContent: "space-between" }]}>
                   <Text style={[type.time, { fontSize: 11 }]}>{clock(place()!)}</Text>
                   <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
@@ -122,7 +128,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
             {p.s.plan.reasons.length
               ? (
                 <Text style={[type.meta, { fontSize: 12 }]}>
-                  {"Because of " + p.s.plan.reasons.map(reason).join(", ")}
+                  {t("Because of {reasons}", { reasons: p.s.plan.reasons.map(reason).join(", ") })}
                 </Text>
               )
               : null}
@@ -134,12 +140,16 @@ function Stream(p: { s: Playback; actions: Actions }) {
             {[
               // A song that the app kept on its disk plays without a byte from the server.
               p.s.delivered_bytes
-                ? bytes(p.s.delivered_bytes) + " sent"
+                ? t("{delivered} sent", { delivered: bytes(p.s.delivered_bytes) })
                 : place()
-                ? "Plays from this device"
+                ? t("Plays from this device")
                 : "",
-              p.s.last_segment_kbps != null ? bitrate(p.s.last_segment_kbps * 1000) + " now" : "",
-              p.s.seeks ? plural(p.s.seeks, "seek") : "",
+              p.s.last_segment_kbps != null
+                ? t("{lastSegmentKbps} now", {
+                  lastSegmentKbps: bitrate(p.s.last_segment_kbps * 1000),
+                })
+                : "",
+              p.s.seeks ? plural(p.s.seeks, "{n} seek", "{n} seeks") : "",
               [p.s.decoder, p.s.encoder].filter(Boolean).join(" → "),
             ].filter(Boolean).join(" · ")}
           </Text>
@@ -153,7 +163,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
                   quiet
                   id={"pause-playback-" + p.s.id}
                   icon={held() ? "play" : "pause"}
-                  label={held() ? "Resume" : "Pause"}
+                  label={held() ? t("Resume") : t("Pause")}
                   about={about()}
                   press={() => p.actions.pause(p.s)}
                 />
@@ -161,7 +171,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
                   small
                   quiet
                   id={"message-playback-" + p.s.id}
-                  label="Message"
+                  label={t("Message")}
                   about={about()}
                   press={() => p.actions.message(p.s)}
                 />
@@ -173,7 +183,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
             quiet
             id={"stop-playback-" + p.s.id}
             icon="close"
-            label="Stop"
+            label={t("Stop")}
             about={about()}
             press={() => p.actions.stop(p.s)}
           />
@@ -189,7 +199,7 @@ function Message(p: { s: Playback; close: () => void; sent: () => void }) {
   const error = signal("");
   async function send() {
     const body = untracked(text).trim();
-    if (!body) return error.set("Write a message first.");
+    if (!body) return error.set(t("Write a message first."));
     busy.set(true);
     error.set("");
     try {
@@ -205,28 +215,30 @@ function Message(p: { s: Playback; close: () => void; sent: () => void }) {
   return (
     <Modal
       form
-      label="Send a message"
-      title="Send a message"
+      label={t("Send a message")}
+      title={t("Send a message")}
       closeId="close-message"
       close={p.close}
     >
       <View style={{ gap: 16 }}>
-        <Text style={type.body}>{"It shows on the screen of " + who(p.s) + " for a minute."}</Text>
+        <Text style={type.body}>
+          {t("It shows on the screen of {s} for a minute.", { s: who(p.s) })}
+        </Text>
         <Field
           id="message-text"
-          label="Message"
+          label={t("Message")}
           value={text()}
           change={(v) => text.set(v.slice(0, 300))}
-          placeholder="For example, The server restarts in ten minutes."
+          placeholder={t("For example, The server restarts in ten minutes.")}
           submit={() => void send()}
         />
         {error() ? <Notice id="message-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={p.close} />
+          <Button quiet label={t("Cancel")} press={p.close} />
           <Button
             id="message-send"
             primary
-            label={busy() ? "Sending…" : "Send"}
+            label={busy() ? t("Sending…") : t("Send")}
             disabled={busy()}
             press={() => void send()}
           />
@@ -244,14 +256,19 @@ export function Playing(p: {
   const confirm = confirmation();
   const stop = (s: Playback) =>
     confirm.ask({
-      title: "Stop playback",
-      text: "Stop " + (s.title ? "“" + s.title + "”" : "playback") + " for " + s.username +
-        (s.client_name ? " on " + s.client_name : "") + ", started " + when(s.created_at) +
-        "? The player can still play what it buffered.",
-      action: "Stop playback",
+      title: t("Stop playback"),
+      text: sentences(
+        t("Stop {title} for {who}, started {time}?", {
+          title: s.title ? "“" + s.title + "”" : t("playback"),
+          who: who(s),
+          time: when(s.created_at),
+        }),
+        t("The player can still play what it buffered."),
+      ),
+      action: t("Stop playback"),
       run: async () => {
         await admin.stopPlayback(s.id);
-        p.say.say("The playback session of " + s.username + " is stopped.");
+        p.say.say(t("The playback session of {username} is stopped.", { username: s.username }));
         await p.sessions.refresh();
       },
     });
@@ -260,7 +277,11 @@ export function Playing(p: {
     const held = s.player?.paused === true;
     try {
       await admin.commandPlayback(s.id, { command: held ? "play" : "pause" });
-      p.say.say("Playback of " + who(s) + (held ? " resumes." : " is paused."));
+      p.say.say(
+        held
+          ? t("Playback of {who} resumes.", { who: who(s) })
+          : t("Playback of {who} is paused.", { who: who(s) }),
+      );
       // The player reports its new state a moment after it obeys.
       setTimeout(() => void p.sessions.refresh(), 900);
     } catch (e) {
@@ -287,7 +308,10 @@ export function Playing(p: {
           <Message
             s={writing()!}
             close={() => writing.set(null)}
-            sent={() => p.say.say("The message is on its way to " + who(untracked(writing)!) + ".")}
+            sent={() =>
+              p.say.say(
+                t("The message is on its way to {writing}.", { writing: who(untracked(writing)!) }),
+              )}
           />
         )
         : null}

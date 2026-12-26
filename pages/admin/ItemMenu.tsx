@@ -1,6 +1,7 @@
 // The "…" menu of a page: its less common actions, and what an administrator can
 // do to its item. The dialogs sit beside the menu, because a menu drops its content when it closes.
 import { computed, type JSX, signal, View } from "nsh";
+import { t } from "../../i18n";
 import type * as review from "../../api/libraryReview";
 import { mayEdit, rights } from "../../api/rights";
 import { Action, Divider, MoreActions } from "../../components/Cards";
@@ -34,17 +35,21 @@ export function ItemMenu(p: {
     <View>
       {shown()
         ? (
-          <MoreActions filled id={p.kind + "-more"} label={"More actions for " + p.title}>
+          <MoreActions
+            filled
+            id={p.kind + "-more"}
+            label={t("More actions for {title}", { title: p.title })}
+          >
             {p.children}
             {captioned()
-              ? <Action icon="captions" label="Subtitles" run={() => captions.set(true)} />
+              ? <Action icon="captions" label={t("Subtitles")} run={() => captions.set(true)} />
               : null}
             {edits() && everyone() ? <Divider /> : null}
             {edits()
               ? (
                 <Action
                   icon="edit"
-                  label="Edit details and artwork"
+                  label={t("Edit details and artwork")}
                   run={() => editing.set(true)}
                 />
               )
@@ -55,7 +60,7 @@ export function ItemMenu(p: {
                   {p.matched === false ? null : (
                     <Action
                       icon="settings"
-                      label="Fix match"
+                      label={t("Fix match")}
                       run={() =>
                         void findMatch({ id: p.id, library: p.library!, title: p.title })
                           .then((item) => item && match.set([item]))}
@@ -63,7 +68,7 @@ export function ItemMenu(p: {
                   )}
                   <Action
                     icon="restart"
-                    label="Refresh metadata"
+                    label={t("Refresh metadata")}
                     run={() => void refreshMetadata(p)}
                   />
                 </>

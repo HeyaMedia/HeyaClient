@@ -1,6 +1,7 @@
 // Administration › Diagnostics › Database indexes: the largest ones, and a
 // rebuild of one at a time.
 import { Text, View } from "nsh";
+import { sentences, t } from "../../i18n";
 import { row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
@@ -24,15 +25,19 @@ export function Indexes() {
   const last = () => {
     const job = state.data()?.reindex;
     if (!job) return "";
-    if (job.state === "running") return " Rebuilding " + job.index + ".";
-    if (working.includes(job.state)) return " " + job.index + " waits for a free worker.";
-    return (job.state === "completed" ? " Last rebuilt: " : " The last rebuild stopped early: ") +
-      job.index + ", " + when(job.finished_at ?? job.queued_at) + ".";
+    if (job.state === "running") return t("Rebuilding {index}.", { index: job.index });
+    if (working.includes(job.state)) {
+      return t("{index} waits for a free worker.", { index: job.index });
+    }
+    const values = { index: job.index, time: when(job.finished_at ?? job.queued_at) };
+    return job.state === "completed"
+      ? t("Last rebuilt: {index}, {time}.", values)
+      : t("The last rebuild stopped early: {index}, {time}.", values);
   };
   return (
-    <Part id="database-indexes" title="Database indexes">
+    <Part id="database-indexes" title={t("Database indexes")}>
       {say.view("indexes-outcome")}
-      <Pending live={state} id="database-indexes" what="the indexes" />
+      <Pending live={state} id="database-indexes" what={t("the indexes")} />
       <Freshness live={state} id="database-indexes" />
       {state.data()
         ? (
@@ -41,40 +46,44 @@ export function Indexes() {
               id="index-table"
               rows={rows()}
               keyOf={(index) => index.name}
-              empty="PostgreSQL reports no indexes."
+              empty={t("PostgreSQL reports no indexes.")}
               actionsWidth={112}
               columns={[
                 {
-                  label: "Index",
+                  label: t("Index"),
                   flex: 2.2,
                   cell: (index) => (
                     <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                       <Text style={[type.label, { fontSize: 13 }]}>{index.name}</Text>
-                      {index.valid ? null : <Badge label="Needs a rebuild" tone="fair" />}
+                      {index.valid ? null : <Badge label={t("Needs a rebuild")} tone="fair" />}
                     </View>
                   ),
                 },
-                { label: "Table", flex: 1.4, text: (index) => index.table },
-                { label: "Size", figure: true, text: (index) => bytes(index.bytes) },
+                { label: t("Table"), flex: 1.4, text: (index) => index.table },
+                { label: t("Size"), figure: true, text: (index) => bytes(index.bytes) },
               ]}
               actions={(index) => (
                 <Button
                   small
                   id={"reindex-" + index.name}
-                  label={rebuilding() === index.name ? "Rebuilding…" : "Rebuild"}
+                  label={rebuilding() === index.name ? t("Rebuilding…") : t("Rebuild")}
                   disabled={!!rebuilding() || !!change.busy()}
                   press={() =>
                     void change.run("reindex", async () => {
                       await admin.rebuildIndex(index.name);
-                      return "The rebuild is queued. You can keep using Heya while it runs.";
+                      return t("The rebuild is queued. You can keep using Heya while it runs.");
                     })}
                 />
               )}
             />
             <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
-              {"The " + SHOWN +
-                " largest indexes. A rebuild makes an index smaller after many changes." +
-                last()}
+              {sentences(
+                t(
+                  "The {n} largest indexes. A rebuild makes an index smaller after many changes.",
+                  { n: SHOWN },
+                ),
+                last(),
+              )}
             </Text>
           </View>
         )

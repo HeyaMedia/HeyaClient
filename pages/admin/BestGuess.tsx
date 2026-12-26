@@ -1,6 +1,7 @@
 // "Fix it as best you can": the server looks at everything that waits and says which
 // match it would take, and why. A person reads that, starts it, and can take it all back.
 import { computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
+import { capitals, later, plural, said, t } from "../../i18n";
 import { describe } from "../../api/client";
 import type { Schema } from "../../api/client";
 import { live } from "../../api/live";
@@ -8,7 +9,7 @@ import * as matching from "../../api/matching";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { ink, radius, row, type } from "../../theme";
-import { count, named, plural } from "./format";
+import { count, named } from "./format";
 import { facts, Half } from "./matchParts";
 import { Fold, Meter, narrow, outcome } from "./parts";
 
@@ -16,37 +17,38 @@ type Fix = Schema["MatchFix"];
 type Reason = Schema["MatchFixPart"];
 
 const rules: Record<string, string> = {
-  songs: "Every file is a song of the suggested album, by title and length",
-  length: "The song has the same length",
-  most_songs: "More than half of the files are songs of the suggested album",
-  song_count: "The suggested album has as many songs",
-  edition: "Keeps the match it has. Only the song lengths are unusual",
-  only: "The only suggestion, and what is known agrees",
+  songs: later("Every file is a song of the suggested album, by title and length"),
+  length: later("The song has the same length"),
+  most_songs: later("More than half of the files are songs of the suggested album"),
+  song_count: later("The suggested album has as many songs"),
+  edition: later("Keeps the match it has. Only the song lengths are unusual"),
+  only: later("The only suggestion, and what is known agrees"),
 };
 const reasons: Record<string, string> = {
-  no_candidates: "Nothing was found",
-  several_candidates: "Several suggestions fit equally well",
-  same_name: "Several have the same name",
-  kind_mismatch: "The suggestion is something else, such as a single for an album",
-  title_differs: "The title differs",
-  artist_differs: "The artist differs",
-  year_differs: "The year differs",
-  songs_differ: "The songs differ",
-  length_differs: "The length differs",
-  namesake: "It belongs to another artist with the same name",
-  changed: "It changed while Heya looked",
-  unread: "The details could not be read",
+  no_candidates: later("Nothing was found"),
+  several_candidates: later("Several suggestions fit equally well"),
+  same_name: later("Several have the same name"),
+  kind_mismatch: later("The suggestion is something else, such as a single for an album"),
+  title_differs: later("The title differs"),
+  artist_differs: later("The artist differs"),
+  year_differs: later("The year differs"),
+  songs_differ: later("The songs differ"),
+  length_differs: later("The length differs"),
+  namesake: later("It belongs to another artist with the same name"),
+  changed: later("It changed while Heya looked"),
+  unread: later("The details could not be read"),
 };
-const kinds: Record<string, [string, string]> = {
-  album: ["album", "albums"],
-  track: ["song", "songs"],
-  artist: ["artist", "artists"],
-  movie: ["movie", "movies"],
-  series: ["series", "series"],
-  book: ["book", "books"],
-  audiobook: ["audiobook", "audiobooks"],
+const kinds: Record<string, (n: number) => string> = {
+  album: (n) => plural(n, "{n} album", "{n} albums"),
+  track: (n) => plural(n, "{n} song", "{n} songs"),
+  artist: (n) => plural(n, "{n} artist", "{n} artists"),
+  movie: (n) => plural(n, "{n} movie", "{n} movies"),
+  series: (n) => plural(n, "{n} series", "{n} series"),
+  book: (n) => plural(n, "{n} book", "{n} books"),
+  audiobook: (n) => plural(n, "{n} audiobook", "{n} audiobooks"),
 };
-const things = (n: number, kind: string) => plural(n, ...(kinds[kind] ?? ["item", "items"]));
+const things = (n: number, kind: string) =>
+  (kinds[kind] ?? ((n) => plural(n, "{n} item", "{n} items")))(n);
 const moving = (fix?: Fix | null) =>
   !!fix && !fix.paused && ["looking", "fixing"].includes(fix.state);
 
@@ -109,8 +111,13 @@ export function BestGuess(p: {
     void act(async () => {
       const { restored, kept } = await matching.undo(p.library, run);
       result.say(facts([
-        plural(restored.length, "item waits", "items wait") + " again.",
-        kept.length && plural(kept.length, "item") + " changed since then and stayed.",
+        plural(restored.length, "{n} item waits again.", "{n} items wait again."),
+        kept.length &&
+        plural(
+          kept.length,
+          "{n} item changed since then and stayed.",
+          "{n} items changed since then and stayed.",
+        ),
       ]));
       p.changed();
     });
@@ -126,36 +133,49 @@ export function BestGuess(p: {
     switch (now?.state) {
       case "looking":
         return [
-          now.paused ? "Paused" : "Looking at everything that waits",
-          "Looked at " + count(now.examined) + " of " + count(now.total) +
-          ". Nothing changes yet.",
+          now.paused ? t("Paused") : t("Looking at everything that waits"),
+          t("Looked at {examined} of {total}. Nothing changes yet.", {
+            examined: count(now.examined),
+            total: count(now.total),
+          }),
         ];
       case "found":
         return now.fixable
           ? [
-            "Heya can fix " + count(now.fixable) + " of " + count(now.total),
-            "Look at what it would do. Nothing has changed yet.",
+            t("Heya can fix {fixable} of {total}", {
+              fixable: count(now.fixable),
+              total: count(now.total),
+            }),
+            t("Look at what it would do. Nothing has changed yet."),
           ]
-          : ["Heya can't fix any of these safely", "They need a look by you."];
+          : [t("Heya can't fix any of these safely"), t("They need a look by you.")];
       case "fixing":
         return [
-          now.paused ? "Paused" : "Fixing",
-          "Fixed " + count(now.fixed) + " of " + count(now.fixable) + ".",
+          now.paused ? t("Paused") : t("Fixing"),
+          t("Fixed {fixed} of {fixable}.", {
+            fixed: count(now.fixed),
+            fixable: count(now.fixable),
+          }),
         ];
       case "done":
         if (now.fixed && now.undone >= now.fixed) break;
         return [
-          "Fixed " + count(now.fixed),
+          t("Fixed {fixed}", { fixed: count(now.fixed) }),
           now.undone
-            ? count(now.undone) + " of them were taken back."
-            : "The rest needs a look by you.",
+            ? t("{undone} of them were taken back.", { undone: count(now.undone) })
+            : t("The rest needs a look by you."),
         ];
       case "cancelled":
-        if (undoable()) return ["Stopped", "Fixed " + count(now.fixed) + " before that."];
+        if (undoable()) {
+          return [
+            t("Stopped"),
+            plural(now.fixed, "Fixed {n} before that.", "Fixed {n} before that."),
+          ];
+        }
     }
     return [
-      "Let Heya fix what it can",
-      "It compares titles, artists, years and song lengths, and shows you the result first.",
+      t("Let Heya fix what it can"),
+      t("It compares titles, artists, years and song lengths, and shows you the result first."),
     ];
   };
   return (
@@ -184,7 +204,7 @@ export function BestGuess(p: {
                     <Button
                       small
                       id="guess-pause"
-                      label={fix()!.paused ? "Go on" : "Pause"}
+                      label={fix()!.paused ? t("Go on") : t("Pause")}
                       disabled={busy()}
                       press={() => steer(untracked(fix)!.paused ? "resume" : "pause")()}
                     />
@@ -192,7 +212,7 @@ export function BestGuess(p: {
                       small
                       quiet
                       id="guess-stop"
-                      label="Stop"
+                      label={t("Stop")}
                       disabled={busy()}
                       press={steer("cancel")}
                     />
@@ -206,7 +226,7 @@ export function BestGuess(p: {
                           primary
                           small
                           id="guess-open"
-                          label={fix()!.fixable ? "See what it would do" : "See why"}
+                          label={fix()!.fixable ? t("See what it would do") : t("See why")}
                           press={() => open.set(true)}
                         />
                       )
@@ -217,7 +237,7 @@ export function BestGuess(p: {
                           small
                           quiet
                           id="guess-open"
-                          label="Details"
+                          label={t("Details")}
                           press={() => open.set(true)}
                         />
                       )
@@ -228,7 +248,7 @@ export function BestGuess(p: {
                           small
                           id="guess-undo"
                           icon="restart"
-                          label={"Undo " + count(fix()!.fixed - fix()!.undone)}
+                          label={t("Undo {fixed}", { fixed: count(fix()!.fixed - fix()!.undone) })}
                           disabled={busy()}
                           press={undo}
                         />
@@ -240,8 +260,8 @@ export function BestGuess(p: {
                       quiet={phase() === "found" || phase() === "done"}
                       id="guess-look"
                       label={phase() === "found" || phase() === "done"
-                        ? "Look again"
-                        : "Fix it as best you can"}
+                        ? t("Look again")
+                        : t("Fix it as best you can")}
                       disabled={busy()}
                       press={look}
                     />
@@ -249,10 +269,10 @@ export function BestGuess(p: {
                 )}
             </View>
             {phase() === "looking"
-              ? <Meter label="Looked at" fraction={fix()!.examined / (fix()!.total || 1)} />
+              ? <Meter label={t("Looked at")} fraction={fix()!.examined / (fix()!.total || 1)} />
               : null}
             {phase() === "fixing"
-              ? <Meter label="Fixed" fraction={fix()!.fixed / (fix()!.fixable || 1)} />
+              ? <Meter label={t("Fixed")} fraction={fix()!.fixed / (fix()!.fixable || 1)} />
               : null}
             {result.view("guess-result")}
           </View>
@@ -269,11 +289,14 @@ function Plan(p: { fix: Fix; start: () => void; close: () => void }) {
   const left = () => p.fix.left.reduce((sum, part) => sum + part.count, 0);
   return (
     <Modal
-      label="What Heya would fix"
+      label={t("What Heya would fix")}
       title={found()
-        ? "Heya can fix " + count(p.fix.fixable) + " of " + count(p.fix.total)
-        : "Fixed " + count(p.fix.fixed)}
-      eyebrow="Your files → the match"
+        ? t("Heya can fix {fixable} of {total}", {
+          fixable: count(p.fix.fixable),
+          total: count(p.fix.total),
+        })
+        : t("Fixed {fixed}", { fixed: count(p.fix.fixed) })}
+      eyebrow={t("Your files → the match")}
       closeId="plan-close"
       close={p.close}
       width={860}
@@ -283,12 +306,14 @@ function Plan(p: { fix: Fix; start: () => void; close: () => void }) {
         {p.fix.rules.length
           ? (
             <View style={{ gap: 6 }}>
-              <Text role="header" style={type.mono}>{found() ? "WOULD BE FIXED" : "FIXED"}</Text>
+              <Text role="header" style={type.mono}>
+                {found() ? capitals(t("Would be fixed")) : capitals(t("Fixed"))}
+              </Text>
               <Each of={p.fix.rules} key={(part) => part.kind + part.code}>
                 {(part, i) => (
                   <Group
                     part={part()}
-                    text={rules[part().code] ?? named(part().code)}
+                    text={said(rules[part().code]) ?? named(part().code)}
                     open={!i()}
                   />
                 )}
@@ -299,12 +324,14 @@ function Plan(p: { fix: Fix; start: () => void; close: () => void }) {
         {left()
           ? (
             <View style={{ gap: 6 }}>
-              <Text role="header" style={type.mono}>{"LEFT FOR YOU  " + count(left())}</Text>
+              <Text role="header" style={type.mono}>
+                {capitals(t("Left for you")) + "  " + count(left())}
+              </Text>
               <Each of={p.fix.left} key={(part) => part.kind + part.code}>
                 {(part) => (
                   <Group
                     part={part()}
-                    text={reasons[part().code] ?? named(part().code)}
+                    text={said(reasons[part().code]) ?? named(part().code)}
                   />
                 )}
               </Each>
@@ -316,20 +343,21 @@ function Plan(p: { fix: Fix; start: () => void; close: () => void }) {
         {found()
           ? (
             <Text style={type.meta}>
-              Some of these can be wrong. Undo takes all of them back for 30 days. No file is
-              changed or deleted, and what you decided yourself stays.
+              {t(
+                "Some of these can be wrong. Undo takes all of them back for 30 days. No file is changed or deleted, and what you decided yourself stays.",
+              )}
             </Text>
           )
           : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-          <Button quiet id="plan-cancel" label="Close" press={p.close} />
+          <Button quiet id="plan-cancel" label={t("Close")} press={p.close} />
           {found() && p.fix.fixable
             ? (
               <Button
                 primary
                 id="plan-start"
                 icon="check"
-                label={"Fix " + count(p.fix.fixable)}
+                label={t("Fix {fixable}", { fixable: count(p.fix.fixable) })}
                 press={p.start}
               />
             )
@@ -350,7 +378,7 @@ function Group(p: { part: Reason; text: string; open?: boolean }) {
     >
       <View style={{ gap: 10, paddingLeft: 34, paddingBottom: 8 }}>
         <Text style={type.meta}>
-          {p.text + (p.part.count > p.part.examples.length ? ". For example:" : ".")}
+          {p.text + (p.part.count > p.part.examples.length ? t(". For example:") : ".")}
         </Text>
         <Each of={p.part.examples} key={(x) => x.id}>
           {(x) => (
@@ -363,8 +391,8 @@ function Group(p: { part: Reason; text: string; open?: boolean }) {
                 note={facts([
                   x().record_artist,
                   x().record_year,
-                  x().result === "changed" && "Changed since then",
-                  x().result === "failed" && "Did not work",
+                  x().result === "changed" && t("Changed since then"),
+                  x().result === "failed" && t("Did not work"),
                 ])}
               />
             </View>

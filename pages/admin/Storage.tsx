@@ -1,6 +1,7 @@
 // Administration › Storage: free space on each disk, what the libraries take,
 // and what the server keeps for itself.
 import { Text, View } from "nsh";
+import { t } from "../../i18n";
 import { ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -15,20 +16,23 @@ import { bytes, count, named, when } from "./format";
 /** Fixed colors for parts of a whole, in order. Checked for color blindness on the card. */
 const parts = ["#9085e9", "#199e70", "#c98500", "#3987e5", "#d55181"];
 
-const folders: Record<string, [string, string]> = {
-  artwork: ["Artwork", "Posters, covers and backdrops. Heya downloads them again when needed."],
-  video: ["Video cache", "Converted video kept for replay and seeking."],
-  models: ["Analysis models", "Models for music analysis."],
-  metadata: ["Metadata", "Details of matched titles."],
-  backups: ["Backups", "Database backups. Heya does not remove them."],
-  "previews-v1": ["Trickplay", "Small pictures shown while you drag along the timeline."],
-  "accelerator-v1": ["Conversion timings", "Measured hardware paths."],
-  subtitles: ["Subtitles", "Downloaded and extracted subtitles."],
-  markers: ["Skip markers", "Audio fingerprints of intros and credits."],
-  listen: ["Podcasts", "Podcast feeds."],
-  keys: ["Keys", "Encryption keys. Keep these with your backups."],
-};
-const folderName = (name: string) => folders[name]?.[0] ?? named(name);
+const folders = (): Record<string, [string, string]> => ({
+  artwork: [
+    t("Artwork"),
+    t("Posters, covers and backdrops. Heya downloads them again when needed."),
+  ],
+  video: [t("Video cache"), t("Converted video kept for replay and seeking.")],
+  models: [t("Analysis models"), t("Models for music analysis.")],
+  metadata: [t("Metadata"), t("Details of matched titles.")],
+  backups: [t("Backups"), t("Database backups. Heya does not remove them.")],
+  "previews-v1": ["Trickplay", t("Small pictures shown while you drag along the timeline.")],
+  "accelerator-v1": [t("Conversion timings"), t("Measured hardware paths.")],
+  subtitles: [t("Subtitles"), t("Downloaded and extracted subtitles.")],
+  markers: [t("Skip markers"), t("Audio fingerprints of intros and credits.")],
+  listen: [t("Podcasts"), t("Podcast feeds.")],
+  keys: [t("Keys"), t("Encryption keys. Keep these with your backups.")],
+});
+const folderName = (name: string) => folders()[name]?.[0] ?? named(name);
 
 export const lowDisk = (d: StorageReport["disks"][number]) =>
   d.total_bytes > 0 &&
@@ -41,7 +45,7 @@ export function slices(all: { name: string; value: number }[]): Slice[] {
   const rest = sorted.slice(head.length).reduce((n, x) => n + x.value, 0);
   return [
     ...head.map((x, i) => ({ ...x, color: parts[i] })),
-    ...(rest ? [{ name: "Other", value: rest, color: ink.muted }] : []),
+    ...(rest ? [{ name: t("Other"), value: rest, color: ink.muted }] : []),
   ];
 }
 
@@ -67,20 +71,20 @@ export function DiskCard(p: { disk: StorageReport["disks"][number] }) {
         <Icon name="server" size={16} color={ink.muted} />
         <Text style={[type.title, { flex: 1, numberOfLines: 1 }]}>{p.disk.mount}</Text>
         {lowDisk(p.disk)
-          ? <Badge label="Almost full" tone="poor" />
+          ? <Badge label={t("Almost full")} tone="poor" />
           : tight()
-          ? <Badge label="Getting full" tone="fair" />
+          ? <Badge label={t("Getting full")} tone="fair" />
           : null}
       </View>
       <View style={[row, { gap: 8, alignItems: "flex-end" }]}>
         <Text style={[type.figure, { fontSize: 26 }]}>{bytes(p.disk.available_bytes)}</Text>
         <Text style={[type.meta, { paddingBottom: 4 }]}>
-          {"free of " + bytes(p.disk.total_bytes)}
+          {t("free of {total}", { total: bytes(p.disk.total_bytes) })}
         </Text>
       </View>
       <View
         role="progressbar"
-        accessibilityLabel={p.disk.mount + " space used"}
+        accessibilityLabel={t("{mount} space used", { mount: p.disk.mount })}
         accessibilityValue={{
           min: 0,
           max: 100,
@@ -98,7 +102,7 @@ export function DiskCard(p: { disk: StorageReport["disks"][number] }) {
         />
       </View>
       <Text style={[type.meta, { lineHeight: 18 }]}>
-        {[p.disk.data ? "Server data" : "", ...p.disk.libraries].filter(Boolean).join(" · ")}
+        {[p.disk.data ? t("Server data") : "", ...p.disk.libraries].filter(Boolean).join(" · ")}
       </Text>
     </View>
   );
@@ -114,33 +118,33 @@ export function StoragePanel() {
         ? (
           <Ledger
             cells={[
-              { label: "Media", value: bytes(media()) },
+              { label: t("Media"), value: bytes(media()) },
               {
-                label: "Files",
+                label: t("Files"),
                 value: count(report.data()!.libraries.reduce((n, l) => n + l.files, 0)),
               },
-              { label: "Server data", value: bytes(own()) },
-              { label: "Database", value: bytes(report.data()!.database_bytes) },
+              { label: t("Server data"), value: bytes(own()) },
+              { label: t("Database"), value: bytes(report.data()!.database_bytes) },
             ]}
           />
         )
         : null}
       <Panel wide>
-        <Pending live={report} id="storage" what="disk use" />
+        <Pending live={report} id="storage" what={t("disk use")} />
         <Freshness live={report} id="storage" />
         <If when={report.data()}>
           {(r) => (
             <>
               <Part
                 id="storage-disks"
-                title="Disks"
+                title={t("Disks")}
                 note={String(r().disks.length)}
                 extra={
                   <Button
                     small
                     id="storage-refresh"
                     icon="restart"
-                    label="Refresh"
+                    label={t("Refresh")}
                     press={() => void report.refresh()}
                   />
                 }
@@ -153,14 +157,14 @@ export function StoragePanel() {
                       </Each>
                     </View>
                   )
-                  : <Text style={type.meta}>The server could not read its disks.</Text>}
+                  : <Text style={type.meta}>{t("The server could not read its disks.")}</Text>}
                 <Text style={[type.meta, { fontSize: 12 }]}>
-                  Network shares that Heya opens itself do not report their free space.
+                  {t("Network shares that Heya opens itself do not report their free space.")}
                 </Text>
               </Part>
-              <Part id="storage-libraries" title="Libraries" note={bytes(media())}>
+              <Part id="storage-libraries" title={t("Libraries")} note={bytes(media())}>
                 <Split
-                  label="Library sizes"
+                  label={t("Library sizes")}
                   total={media()}
                   say={bytes}
                   slices={slices(r().libraries.map((l) => ({ name: l.name, value: l.bytes })))}
@@ -169,23 +173,23 @@ export function StoragePanel() {
                   id="storage-library-table"
                   rows={r().libraries}
                   keyOf={(l) => l.id}
-                  empty="No library is registered."
+                  empty={t("No library is registered.")}
                   columns={[
-                    { label: "Library", flex: 1.6, text: (l) => l.name },
-                    { label: "Kind", text: (l) => named(l.kind) },
-                    { label: "Files", figure: true, text: (l) => count(l.files) },
+                    { label: t("Library"), flex: 1.6, text: (l) => l.name },
+                    { label: t("Kind"), text: (l) => named(l.kind) },
+                    { label: t("Files"), figure: true, text: (l) => count(l.files) },
                     {
-                      label: "Average file",
+                      label: t("Average file"),
                       figure: true,
                       text: (l) => l.files ? bytes(Math.round(l.bytes / l.files)) : "—",
                     },
-                    { label: "Size", figure: true, text: (l) => bytes(l.bytes) },
+                    { label: t("Size"), figure: true, text: (l) => bytes(l.bytes) },
                   ]}
                 />
               </Part>
-              <Part id="storage-data" title="Server data" note={bytes(own())}>
+              <Part id="storage-data" title={t("Server data")} note={bytes(own())}>
                 <Split
-                  label="Server data"
+                  label={t("Server data")}
                   total={own()}
                   say={bytes}
                   slices={slices(
@@ -196,32 +200,37 @@ export function StoragePanel() {
                   id="storage-folder-table"
                   rows={r().folders}
                   keyOf={(f) => f.name}
-                  empty="The data directory is empty."
+                  empty={t("The data directory is empty.")}
                   columns={[
                     {
-                      label: "Folder",
+                      label: t("Folder"),
                       flex: 2.6,
                       cell: (f) => (
                         <View style={{ gap: 3 }}>
                           <Text style={type.label}>{folderName(f.name)}</Text>
-                          {folders[f.name]
+                          {folders()[f.name]
                             ? (
                               <Text style={[type.meta, { fontSize: 12 }]}>
-                                {folders[f.name][1]}
+                                {folders()[f.name][1]}
                               </Text>
                             )
                             : null}
                         </View>
                       ),
                     },
-                    { label: "Files", figure: true, text: (f) => count(f.files) },
-                    { label: "Size", figure: true, text: (f) => bytes(f.bytes) },
+                    { label: t("Files"), figure: true, text: (f) => count(f.files) },
+                    { label: t("Size"), figure: true, text: (f) => bytes(f.bytes) },
                   ]}
                 />
                 <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
-                  {"In " + r().data_path + ". Measured " + when(r().measured_at) +
-                    ", at most every ten minutes. The " + bytes(r().database_bytes) +
-                    " database is kept by PostgreSQL."}
+                  {t(
+                    "In {dataPath}. Measured {measuredAt}, at most every ten minutes. The {database} database is kept by PostgreSQL.",
+                    {
+                      dataPath: r().data_path,
+                      measuredAt: when(r().measured_at),
+                      database: bytes(r().database_bytes),
+                    },
+                  )}
                 </Text>
               </Part>
             </>

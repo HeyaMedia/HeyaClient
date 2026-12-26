@@ -1,6 +1,7 @@
 // What a person decides about one item of the review: whether the match it has is right, or
 // which title it is. The words for its state and its reason are here too.
 import { Text, View } from "nsh";
+import { later, said, t } from "../../i18n";
 import type { MatchAssessment, ReviewRow } from "../../api/libraryReview";
 import type { Schema } from "../../api/client";
 import { ArtView, Button } from "../../components/Controls";
@@ -19,43 +20,45 @@ export const decided = (item: ReviewRow) => item.kept || item.status === "reject
 
 /** Where the item stands, by what a person can do about it. */
 export function standing(item: ReviewRow) {
-  if (item.kept) return "Match kept";
+  if (item.kept) return t("Match kept");
   switch (item.status) {
     case "pending":
       return hasMatch(item)
-        ? "Is this match right?"
+        ? t("Is this match right?")
         : ["queued", "pending"].includes(item.state ?? "")
-        ? "Looking it up"
-        : "Needs your choice";
+        ? t("Looking it up")
+        : t("Needs your choice");
     case "matched":
-      return "Matched";
+      return t("Matched");
     case "rejected":
-      return hasMatch(item) ? "Match kept" : "Left without a match";
+      return hasMatch(item) ? t("Match kept") : t("Left without a match");
     case "retryable":
-      return "Can be tried again";
+      return t("Can be tried again");
     case "blocked":
-      return item.enabled ? "Waits for another item" : "Lookups are off";
+      return item.enabled ? t("Waits for another item") : t("Lookups are off");
     default:
       return named(item.status);
   }
 }
 
 const reasons: Record<string, string> = {
-  sidecar_conflict: "The NFO file and the file or folder name say different things.",
-  sidecar_unverified: "Nothing in the file or folder name confirms what the NFO file says.",
-  invalid_sidecar: "Heya could not read the NFO file.",
+  sidecar_conflict: later("The NFO file and the file or folder name say different things."),
+  sidecar_unverified: later("Nothing in the file or folder name confirms what the NFO file says."),
+  invalid_sidecar: later("Heya could not read the NFO file."),
 };
 export const why = (item: ReviewRow) =>
-  item.reason === "ready" ? "" : reasons[item.reason] ?? (item.reason_text || problem(item.reason));
+  item.reason === "ready"
+    ? ""
+    : said(reasons[item.reason]) ?? (item.reason_text || problem(item.reason));
 
 /** The counters above the list: what there is to do, and only where there is something. */
 export const tallies = (counts: Schema["ReviewCounts"]) =>
   [
-    { label: "Need a decision", value: counts.pending },
-    { label: "Can be tried again", value: counts.retryable },
-    { label: "Wait for another item", value: counts.blocked },
-    { label: "Decided by you", value: counts.rejected },
-    { label: "Matched", value: counts.matched },
+    { label: t("Need a decision"), value: counts.pending },
+    { label: t("Can be tried again"), value: counts.retryable },
+    { label: t("Wait for another item"), value: counts.blocked },
+    { label: t("Decided by you"), value: counts.rejected },
+    { label: t("Matched"), value: counts.matched },
   ].filter((cell) => cell.value > 0);
 
 interface Side {
@@ -64,21 +67,21 @@ interface Side {
   facts: string;
 }
 const places: Record<Schema["NoteSource"], string> = {
-  file: "The file name says",
-  folder: "The folder says",
-  nfo: "The NFO file says",
-  tags: "The tags say",
-  heya: "Heya shows",
+  file: later("The file name says"),
+  folder: later("The folder says"),
+  nfo: later("The NFO file says"),
+  tags: later("The tags say"),
+  heya: later("Heya shows"),
 };
 /** What each place says when the server names them, Heya last. */
 const saidBy = (conflict: Schema["NoteConflict"]): Side[] =>
   conflict.sides.map((side) => ({
-    from: places[side.from],
+    from: said(places[side.from]),
     title: side.title ?? "",
     facts: [
       side.year,
-      side.season == null ? "" : "Season " + side.season,
-      side.episode == null ? "" : "Episode " + side.episode,
+      side.season == null ? "" : t("Season {season}", { season: side.season }),
+      side.episode == null ? "" : t("Episode {episode}", { episode: side.episode }),
       ...side.ids.map((id) => named(id.scheme) + " " + id.value),
     ].filter(Boolean).join("  ·  "),
   })).filter((side) => side.title || side.facts);
@@ -92,14 +95,14 @@ function sidesOf(item: ReviewRow, match?: MatchAssessment): Side[] {
     all.filter(Boolean).join("  ·  ");
   return [
     {
-      from: "The file or folder name says",
+      from: t("The file or folder name says"),
       title: item.parsed.title ?? match.local_title,
       facts: facts(item.parsed.year, ...ids("local")),
     },
-    { from: "The NFO file says", title: match.sidecar_titles.join(" · "), facts: "" },
-    { from: "The tags say", title: match.embedded_titles.join(" · "), facts: "" },
+    { from: t("The NFO file says"), title: match.sidecar_titles.join(" · "), facts: "" },
+    { from: t("The tags say"), title: match.embedded_titles.join(" · "), facts: "" },
     {
-      from: "Heya shows",
+      from: t("Heya shows"),
       title: match.display_title ?? item.title,
       facts: facts(item.year, ...ids("provider")),
     },
@@ -113,7 +116,7 @@ export function Sides(p: { item: ReviewRow; match?: MatchAssessment }) {
   return (
     <View style={{ gap: 12 }}>
       {p.item.conflict && p.item.conflict.about !== p.item.kind
-        ? <Text style={type.label}>{"The " + p.item.conflict.about}</Text>
+        ? <Text style={type.label}>{t("The {about}", { about: p.item.conflict.about })}</Text>
         : null}
       <View style={[row, { gap: 10, flexWrap: "wrap", alignItems: "stretch" }]}>
         <Each of={sidesOf(p.item, p.match)} key={(side) => side.from}>
@@ -140,7 +143,7 @@ export function Sides(p: { item: ReviewRow; match?: MatchAssessment }) {
       {same
         ? (
           <Text style={type.body}>
-            Both sides have the same ID, so this is very likely the right title.
+            {t("Both sides have the same ID, so this is very likely the right title.")}
           </Text>
         )
         : null}
@@ -160,7 +163,7 @@ export function Suggestion(p: {
   const hit = p.hit;
   return (
     <View style={{ gap: 8 }}>
-      <Text style={type.label}>Is it this one?</Text>
+      <Text style={type.label}>{t("Is it this one?")}</Text>
       <View
         testID="review-suggestion"
         style={[row, {
@@ -189,7 +192,7 @@ export function Suggestion(p: {
           primary
           small
           id="review-yes"
-          label="Yes, this is it"
+          label={t("Yes, this is it")}
           about={hit.title}
           disabled={p.locked}
           press={() => p.take(hit.choice)}

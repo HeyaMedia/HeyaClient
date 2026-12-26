@@ -1,13 +1,14 @@
 // Administration › Diagnostics › Traffic: how fast the server answers, which requests are
 // slow or fail, who is connected, and the sign-ins it refused.
 import { computed, signal, Text, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import type { Schema } from "../../api/client";
 import { Button } from "../../components/Controls";
 import { ink, row, type } from "../../theme";
 import { Trend } from "./charts";
-import { ago, bytes, count, elapsed, plural, stamp } from "./format";
+import { ago, bytes, count, elapsed, stamp } from "./format";
 import {
   Card,
   Choices,
@@ -27,7 +28,7 @@ type Refused = Schema["Refused"];
 
 const time = (ms?: number | null) => ms == null ? "—" : elapsed(ms);
 const failures = (r: Route) => r.server_errors + r.client_errors;
-const nameOf = (r: Route) => r.route ? r.method + " " + r.route : "Unknown addresses";
+const nameOf = (r: Route) => r.route ? r.method + " " + r.route : t("Unknown addresses");
 const slowTone = (ms?: number | null) =>
   ms == null || ms < 750 ? ink.text : ms < 2000 ? ink.fair : ink.poor;
 
@@ -51,31 +52,31 @@ function Hour(p: { r: () => Report }) {
   );
   const failed = computed(points((m) => m.server_errors));
   return (
-    <Part id="traffic-hour" title="Requests" note="LAST HOUR">
+    <Part id="traffic-hour" title={t("Requests")} note={capitals(t("Last hour"))}>
       <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
         <Trend
           id="traffic-requests"
-          title="Requests"
+          title={t("Requests")}
           icon="activity"
           points={requests()}
           say={count}
-          note="this minute"
+          note={t("this minute")}
         />
         <Trend
           id="traffic-slow"
-          title="Slow answers"
+          title={t("Slow answers")}
           icon="gauge"
           points={slow()}
           say={(n) => n ? time(n) : "—"}
-          note="95 of 100 are faster"
+          note={t("95 of 100 are faster")}
         />
         <Trend
           id="traffic-errors"
-          title="Server errors"
+          title={t("Server errors")}
           icon="info"
           points={failed()}
           say={count}
-          note="this minute"
+          note={t("this minute")}
         />
       </View>
     </Part>
@@ -83,24 +84,26 @@ function Hour(p: { r: () => Report }) {
 }
 
 function Totals(p: { r: () => Report }) {
-  const t = () => p.r().totals;
+  const item = () => p.r().totals;
   const connected = () => p.r().listeners.reduce((sum, l) => sum + l.streams, 0);
   return (
     <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
-      <Card id="traffic-connected" title="Connected now" icon="devices">
-        <Figure value={count(connected())} note={connected() === 1 ? "client" : "clients"} />
+      <Card id="traffic-connected" title={t("Connected now")} icon="devices">
+        <Figure value={count(connected())} note={connected() === 1 ? t("client") : t("clients")} />
         {p.r().listeners.length
           ? (
             <Pairs
-              rows={p.r().listeners.map((l) => [l.username, plural(l.streams, "client")])}
+              rows={p.r().listeners.map((
+                l,
+              ) => [l.username, plural(l.streams, "{n} client", "{n} clients")])}
             />
           )
-          : <Text style={type.meta}>No client receives live changes.</Text>}
+          : <Text style={type.meta}>{t("No client receives live changes.")}</Text>}
       </Card>
-      <Card id="traffic-answers" title="Answer times" icon="gauge">
+      <Card id="traffic-answers" title={t("Answer times")} icon="gauge">
         <Figure
           value={time(p.r().requests.median_ms)}
-          note="typical, last hour"
+          note={t("typical, last hour")}
         />
         <Pairs
           rows={[
@@ -109,18 +112,30 @@ function Totals(p: { r: () => Report }) {
               time(p.r().requests.slow_ms),
               (p.r().requests.slow_ms ?? 0) >= 2000 ? "poor" : undefined,
             ],
-            ["Waiting for an answer", count(Math.max(0, p.r().requests.waiting - 1))],
+            [t("Waiting for an answer"), count(Math.max(0, p.r().requests.waiting - 1))],
           ]}
         />
       </Card>
-      <Card id="traffic-totals" title="Since the start" icon="server">
-        <Figure value={count(t().requests)} note="requests" />
+      <Card id="traffic-totals" title={t("Since the start")} icon="server">
+        <Figure value={count(item().requests)} note={t("requests")} />
         <Pairs
           rows={[
-            ["Refused or not found", count(t().client_errors)],
-            ["Server errors", count(t().server_errors), t().server_errors ? "poor" : undefined],
-            ["Media sent", bytes(t().media_bytes_read)],
-            ["Transfers", count(t().transfers) + " (" + count(t().active_transfers) + " active)"],
+            [t("Refused or not found"), count(item().client_errors)],
+            [
+              t("Server errors"),
+              count(item().server_errors),
+              item().server_errors ? "poor" : undefined,
+            ],
+            [t("Media sent"), bytes(item().media_bytes_read)],
+            [
+              t("Transfers"),
+              plural(
+                item().active_transfers,
+                "{transfers} ({n} active)",
+                "{transfers} ({n} active)",
+                { transfers: count(item().transfers) },
+              ),
+            ],
           ]}
         />
       </Card>
@@ -140,15 +155,15 @@ function Routes(p: { r: () => Report }) {
   return (
     <Part
       id="traffic-routes"
-      title="By address"
-      note="SINCE THE START"
+      title={t("By address")}
+      note={capitals(t("Since the start"))}
       extra={
         <Choices
           id="traffic-order"
           items={[
-            { id: "busiest", label: "Busiest" },
-            { id: "slowest", label: "Slowest" },
-            { id: "failing", label: "Failing" },
+            { id: "busiest", label: t("Busiest") },
+            { id: "slowest", label: t("Slowest") },
+            { id: "failing", label: t("Failing") },
           ]}
           value={order()}
           choose={(id) => order.set(id as Order)}
@@ -161,7 +176,7 @@ function Routes(p: { r: () => Report }) {
         keyOf={nameOf}
         columns={[
           {
-            label: "Address",
+            label: t("Address"),
             flex: 3,
             cell: (r) => (
               <View style={[row, { gap: 10 }]}>
@@ -169,15 +184,15 @@ function Routes(p: { r: () => Report }) {
                   {r.method || "—"}
                 </Text>
                 <Text style={[type.time, { fontSize: 12.5, flex: 1, numberOfLines: 1 }]}>
-                  {r.route || "Unknown addresses"}
+                  {r.route || t("Unknown addresses")}
                 </Text>
               </View>
             ),
           },
-          { label: "Requests", figure: true, text: (r) => count(r.requests) },
-          { label: "Typical", figure: true, text: (r) => time(r.median_ms) },
+          { label: t("Requests"), figure: true, text: (r) => count(r.requests) },
+          { label: t("Typical"), figure: true, text: (r) => time(r.median_ms) },
           {
-            label: "Slow",
+            label: t("Slow"),
             figure: true,
             cell: (r) => (
               <Text
@@ -191,9 +206,9 @@ function Routes(p: { r: () => Report }) {
               </Text>
             ),
           },
-          { label: "Refused", figure: true, text: (r) => count(r.client_errors) },
+          { label: t("Refused"), figure: true, text: (r) => count(r.client_errors) },
           {
-            label: "Errors",
+            label: t("Errors"),
             figure: true,
             cell: (r) => (
               <Text
@@ -208,7 +223,7 @@ function Routes(p: { r: () => Report }) {
             ),
           },
         ]}
-        empty={order() === "failing" ? "No request failed." : "No requests yet."}
+        empty={order() === "failing" ? t("No request failed.") : t("No requests yet.")}
       />
       {rows().length > few
         ? (
@@ -216,7 +231,7 @@ function Routes(p: { r: () => Report }) {
             <Button
               small
               id="traffic-all"
-              label={all() ? "Show fewer" : "Show all " + rows().length}
+              label={all() ? t("Show fewer") : t("Show all {rows}", { rows: rows().length })}
               press={() => all.set(!all())}
             />
           </View>
@@ -229,38 +244,59 @@ function Routes(p: { r: () => Report }) {
 function SignIns(p: { r: () => Report }) {
   const s = () => p.r().sign_ins;
   return (
-    <Part id="traffic-sign-ins" title="Refused sign-ins" note="SINCE THE START">
+    <Part id="traffic-sign-ins" title={t("Refused sign-ins")} note={capitals(t("Since the start"))}>
       {s().limited
         ? (
           <Notice
             id="sign-ins-limited"
             tone="fair"
-            text={"The server refused " + plural(s().limited, "attempt") +
-              " without checking the password, because there were too many wrong ones."}
+            text={plural(
+              s().limited,
+              "The server refused {n} attempt without checking the password, because there were too many wrong ones.",
+              "The server refused {n} attempts without checking the password, because there were too many wrong ones.",
+            )}
           />
         )
         : null}
       <Text style={type.meta}>
-        {plural(s().accepted, "sign-in") + " accepted, " + count(s().failed) +
-          " with a wrong name or password. After 10 wrong passwords for one account, or 20 from " +
-          "one address, the next attempt has to wait."}
+        {plural(
+          s().accepted,
+          "{n} sign-in accepted, {failed} with a wrong name or password. After 10 wrong passwords for one account, or 20 from one address, the next attempt has to wait.",
+          "{n} sign-ins accepted, {failed} with a wrong name or password. After 10 wrong passwords for one account, or 20 from one address, the next attempt has to wait.",
+          { failed: count(s().failed) },
+        )}
       </Text>
       <Table
         id="refused"
         rows={s().recent}
-        keyOf={(r: Refused) => r.at + (r.address ?? "")}
+        keyOf={(r: Refused) =>
+          r.at + (r.address ?? "")}
         columns={[
-          { label: "Account", flex: 1.4, text: (r) => r.username ?? "Unknown name" },
-          { label: "Address", flex: 1.4, text: (r) => r.address ?? "" },
-          { label: "Device", flex: 1.4, text: (r) => r.client_name ?? "" },
           {
-            label: "Reason",
+            label: t("Account"),
+            flex: 1.4,
             text: (r) =>
-              r.limited ? "Too many attempts" : r.username ? "Wrong password" : "Wrong name",
+              r.username ?? t("Unknown name"),
           },
-          { label: "When", figure: true, text: (r) => ago(stamp(r.at)) },
+          {
+            label: t("Address"),
+            flex: 1.4,
+            text: (r) =>
+              r.address ?? "",
+          },
+          { label: t("Device"), flex: 1.4, text: (r) => r.client_name ?? "" },
+          {
+            label: t("Reason"),
+            text: (r) =>
+              r.limited
+                ? t("Too many attempts")
+                : r.username
+                ? t("Wrong password")
+                : t("Wrong name"),
+          },
+          { label: t("When"), figure: true, text: (r) => ago(stamp(r.at)) },
         ]}
-        empty="No sign-in was refused."
+        empty={t("No sign-in was refused.")}
       />
     </Part>
   );
@@ -271,7 +307,7 @@ export function TrafficPanel() {
   return (
     <Panel wide>
       <Freshness live={report} id="traffic" />
-      <Pending live={report} id="traffic" what="the traffic report" />
+      <Pending live={report} id="traffic" what={t("the traffic report")} />
       <If when={report.data()}>
         {(r) => (
           <View style={{ gap: 30 }}>

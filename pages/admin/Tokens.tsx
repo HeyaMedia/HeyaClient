@@ -1,6 +1,7 @@
 // API tokens in Settings › Server: a script or another app signs in with one
 // in place of a password. The server shows the secret once, when it is made.
 import { signal, Text, untracked, View } from "nsh";
+import { capitals, later, said, t } from "../../i18n";
 import { failure } from "../../api/client";
 import { live } from "../../api/live";
 import { type ApiToken, createToken, listTokens, revokeToken } from "../../api/sessions";
@@ -14,9 +15,9 @@ import { when } from "./format";
 import { confirmation, Field, Notice, Pending } from "./parts";
 
 const lifetimes: Record<string, number | undefined> = {
-  "30 days": 30,
-  "A year": 365,
-  "No end": undefined,
+  [later("30 days")]: 30,
+  [later("A year")]: 365,
+  [later("No end")]: undefined,
 };
 
 /** `close` gets the token that was made. The list behind the dialog changes only then. */
@@ -31,7 +32,7 @@ function Create(p: { close: (made?: ApiToken) => void }) {
   async function save() {
     if (untracked(busy)) return;
     const wanted = untracked(name).trim();
-    if (!wanted) return error.set("Name the token after the app or script that uses it.");
+    if (!wanted) return error.set(t("Name the token after the app or script that uses it."));
     busy.set(true);
     error.set("");
     try {
@@ -45,15 +46,15 @@ function Create(p: { close: (made?: ApiToken) => void }) {
     }
   }
   async function copy() {
-    if (!await copyText(untracked(secret), "The token is on the clipboard.")) {
-      error.set("The clipboard refused the token. Select it and copy it by hand.");
+    if (!await copyText(untracked(secret), t("The token is on the clipboard."))) {
+      error.set(t("The clipboard refused the token. Select it and copy it by hand."));
     }
   }
   return (
     <Modal
       form
-      label="Create API token"
-      title={secret() ? "Copy your token" : "Create API token"}
+      label={t("Create API token")}
+      title={secret() ? t("Copy your token") : t("Create API token")}
       closeId="close-token"
       close={close}
     >
@@ -62,7 +63,7 @@ function Create(p: { close: (made?: ApiToken) => void }) {
           ? (
             <>
               <Text style={type.body}>
-                Copy it now. The server keeps only a fingerprint and cannot show it again.
+                {t("Copy it now. The server keeps only a fingerprint and cannot show it again.")}
               </Text>
               <View
                 style={{
@@ -81,7 +82,7 @@ function Create(p: { close: (made?: ApiToken) => void }) {
                 </Text>
               </View>
               <Text style={type.meta}>
-                Send it as “Authorization: Bearer” followed by the token.
+                {t("Send it as “Authorization: Bearer” followed by the token.")}
               </Text>
             </>
           )
@@ -89,24 +90,27 @@ function Create(p: { close: (made?: ApiToken) => void }) {
             <>
               <Field
                 id="token-name"
-                label="Name"
+                label={t("Name")}
                 value={name()}
                 change={(v) => name.set(v)}
-                placeholder="For example, Home automation"
+                placeholder={t("For example, Home automation")}
                 submit={() => void save()}
               />
               <View style={{ gap: 7 }}>
-                <Text style={[type.mono, { fontSize: 10.5 }]}>WORKS FOR</Text>
+                <Text style={[type.mono, { fontSize: 10.5 }]}>{capitals(t("Works for"))}</Text>
                 <Segments
-                  name="Works for"
+                  name={t("Works for")}
                   id="token-lasts"
-                  options={Object.keys(lifetimes)}
-                  value={lasts()}
-                  choose={(v) => lasts.set(v)}
+                  options={Object.keys(lifetimes).map((name) => said(name))}
+                  value={said(lasts())}
+                  choose={(v) =>
+                    lasts.set(Object.keys(lifetimes).find((name) => said(name) === v)!)}
                 />
               </View>
               <Text style={type.meta}>
-                A token can do what you can, except manage accounts, passwords, sign-ins and tokens.
+                {t(
+                  "A token can do what you can, except manage accounts, passwords, sign-ins and tokens.",
+                )}
               </Text>
             </>
           )}
@@ -115,17 +119,17 @@ function Create(p: { close: (made?: ApiToken) => void }) {
           {secret()
             ? (
               <>
-                <Button id="token-done" quiet label="Done" press={close} />
-                <Button id="token-copy" primary label="Copy token" press={() => void copy()} />
+                <Button id="token-done" quiet label={t("Done")} press={close} />
+                <Button id="token-copy" primary label={t("Copy token")} press={() => void copy()} />
               </>
             )
             : (
               <>
-                <Button quiet label="Cancel" press={close} />
+                <Button quiet label={t("Cancel")} press={close} />
                 <Button
                   id="token-save"
                   primary
-                  label={busy() ? "Creating…" : "Create token"}
+                  label={busy() ? t("Creating…") : t("Create token")}
                   disabled={busy()}
                   press={() => void save()}
                 />
@@ -143,42 +147,48 @@ export function Tokens() {
   const ask = confirmation();
   return (
     <>
-      <Pending live={tokens} id="tokens" what="API tokens" />
+      <Pending live={tokens} id="tokens" what={t("API tokens")} />
       {tokens.data()
         ? (
           <Group
-            title="API tokens"
+            title={t("API tokens")}
             note={tokens.data()!.length ? String(tokens.data()!.length) : undefined}
-            footer="For scripts and other apps that use your account without your password."
+            footer={t("For scripts and other apps that use your account without your password.")}
           >
-            <Each of={tokens.data()!} key={(t) => t.id}>
-              {(t) => (
+            <Each of={tokens.data()!} key={(item) => item.id}>
+              {(item) => (
                 <Row
-                  id={"token-" + t().id}
-                  name={t().name}
+                  id={"token-" + item().id}
+                  name={item().name}
                   description={[
-                    t().last_used_at ? "Last used " + when(t().last_used_at) : "Never used",
-                    t().expires_at
-                      ? "Ends " + longDate(t().expires_at!.slice(0, 10))
-                      : "Does not end",
+                    item().last_used_at
+                      ? t("Last used {lastUsedAt}", { lastUsedAt: when(item().last_used_at) })
+                      : t("Never used"),
+                    item().expires_at
+                      ? t("Ends {expiresAt}", {
+                        expiresAt: longDate(item().expires_at!.slice(0, 10)),
+                      })
+                      : t("Does not end"),
                   ].join("  ·  ")}
                 >
                   <Button
                     small
-                    id={"token-revoke-" + t().id}
-                    label="Revoke"
-                    about={t().name}
+                    id={"token-revoke-" + item().id}
+                    label={t("Revoke")}
+                    about={item().name}
                     press={() => {
-                      const { id, name } = untracked(t);
+                      const { id, name } = untracked(item);
                       ask.ask({
-                        title: "Revoke " + name,
-                        text: "Revoke the token “" + name +
-                          "”? Whatever uses it loses access at once. This cannot be undone.",
-                        action: "Revoke token",
+                        title: t("Revoke {name}", { name }),
+                        text: t(
+                          "Revoke the token “{name}”? Whatever uses it loses access at once. This cannot be undone.",
+                          { name },
+                        ),
+                        action: t("Revoke token"),
                         run: async () => {
                           await revokeToken(id);
                           tokens.set((untracked(tokens.data) ?? []).filter((x) => x.id !== id));
-                          notify("Revoked " + name + ".", { tone: "good" });
+                          notify(t("Revoked {name}.", { name }), { tone: "good" });
                         },
                       });
                     }}
@@ -187,10 +197,12 @@ export function Tokens() {
               )}
             </Each>
             <Row
-              name={tokens.data()!.length ? "Another app" : "No tokens yet"}
-              description="Give each app its own token, so you can revoke one without the others."
+              name={tokens.data()!.length ? t("Another app") : t("No tokens yet")}
+              description={t(
+                "Give each app its own token, so you can revoke one without the others.",
+              )}
             >
-              <Button small id="token-create" label="Create" press={() => making.set(true)} />
+              <Button small id="token-create" label={t("Create")} press={() => making.set(true)} />
             </Row>
           </Group>
         )

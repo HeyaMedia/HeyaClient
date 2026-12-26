@@ -1,6 +1,7 @@
 // Administration › Diagnostics, its first tab: how the server is doing at a glance.
 // Every box leads to the tab that has the details.
 import { computed, Text, View } from "nsh";
+import { plural, said, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import { Button } from "../../components/Controls";
@@ -8,7 +9,7 @@ import { type Cell, Ledger } from "../../components/Details";
 import { openSection } from "../../store";
 import { ink, row, type } from "../../theme";
 import { Columns, Split } from "./charts";
-import { bytes, count, plural, span } from "./format";
+import { bytes, count, span } from "./format";
 import { Health, healthOf, SlowRequests } from "./Health";
 import { LoadHistory } from "./History";
 import { logColumns } from "./Logs";
@@ -23,7 +24,7 @@ function Open(p: { area: string }) {
       small
       quiet
       id={"glance-" + p.area}
-      label={"Open " + p.area}
+      label={t("Open {area}", { area: said(p.area) })}
       press={() => openSection("Settings", p.area)}
     />
   );
@@ -35,8 +36,8 @@ function Disks() {
     d.total_bytes ? (d.total_bytes - d.available_bytes) / d.total_bytes * 100 : 0;
   const media = () => (report.data()?.libraries ?? []).reduce((n, l) => n + l.bytes, 0);
   return (
-    <Part id="glance-storage" title="Storage" extra={<Open area="Storage" />}>
-      <Pending live={report} id="glance-storage" what="disk use" />
+    <Part id="glance-storage" title={t("Storage")} extra={<Open area="Storage" />}>
+      <Pending live={report} id="glance-storage" what={t("disk use")} />
       <Freshness live={report} id="glance-storage" />
       <If when={report.data()}>
         {(r) => (
@@ -45,8 +46,17 @@ function Disks() {
               {(d) => (
                 <View
                   accessible
-                  accessibilityLabel={d().mount + ": " + bytes(d().available_bytes) +
-                    " free of " + bytes(d().total_bytes) + (lowDisk(d()) ? ", almost full" : "")}
+                  accessibilityLabel={lowDisk(d())
+                    ? t("{mount}: {available} free of {total}, almost full", {
+                      mount: d().mount,
+                      available: bytes(d().available_bytes),
+                      total: bytes(d().total_bytes),
+                    })
+                    : t("{mount}: {available} free of {total}", {
+                      mount: d().mount,
+                      available: bytes(d().available_bytes),
+                      total: bytes(d().total_bytes),
+                    })}
                   style={{ gap: 6 }}
                 >
                   <View style={[row, { gap: 10 }]}>
@@ -54,7 +64,10 @@ function Disks() {
                       {d().mount}
                     </Text>
                     <Text style={[type.meta, { color: lowDisk(d()) ? ink.poor : ink.secondary }]}>
-                      {bytes(d().available_bytes) + " free of " + bytes(d().total_bytes)}
+                      {t("{available} free of {total}", {
+                        available: bytes(d().available_bytes),
+                        total: bytes(d().total_bytes),
+                      })}
                     </Text>
                   </View>
                   <View
@@ -79,7 +92,7 @@ function Disks() {
             {media()
               ? (
                 <Split
-                  label="Library sizes"
+                  label={t("Library sizes")}
                   total={media()}
                   say={bytes}
                   slices={slices(r().libraries.map((l) => ({ name: l.name, value: l.bytes })))}
@@ -98,22 +111,27 @@ function Troubles() {
   const columns = computed(() => summary.data() ? logColumns(summary.data()!, false) : []);
   const total = (i: number) => columns().reduce((n, c) => n + (c.values?.[i] ?? 0), 0);
   return (
-    <Part id="glance-log" title="Warnings and errors" extra={<Open area="Logs" />}>
-      <Pending live={summary} id="glance-log" what="the log" />
+    <Part id="glance-log" title={t("Warnings and errors")} extra={<Open area="Logs" />}>
+      <Pending live={summary} id="glance-log" what={t("the log")} />
       <Freshness live={summary} id="glance-log" />
       {summary.data()
         ? columns().length
           ? (
             <>
               <Text style={type.meta}>
-                {plural(total(1), "warning") + " and " + plural(total(2), "error") + " in the log."}
+                {plural(
+                  total(1),
+                  "{n} warning and {total} in the log.",
+                  "{n} warnings and {total} in the log.",
+                  { total: plural(total(2), "{n} error", "{n} errors") },
+                )}
               </Text>
               <Columns
                 id="glance-log-columns"
-                title="Warnings and errors over time"
+                title={t("Warnings and errors over time")}
                 series={[
-                  { name: "Warnings", color: ink.fair },
-                  { name: "Errors", color: ink.poor },
+                  { name: t("Warnings"), color: ink.fair },
+                  { name: t("Errors"), color: ink.poor },
                 ]}
                 columns={columns().map((c) => ({ at: c.at, values: c.values?.slice(1) }))}
                 step={summary.data()!.step_seconds * 1000}
@@ -121,7 +139,7 @@ function Troubles() {
               />
             </>
           )
-          : <Text style={type.meta}>The log has no warnings or errors.</Text>
+          : <Text style={type.meta}>{t("The log has no warnings or errors.")}</Text>
         : null}
     </Part>
   );
@@ -137,8 +155,12 @@ export function GlancePanel() {
   const failed = () => overview.data()?.traffic.server_errors ?? 0;
   const cells = (): Cell[] => [
     {
-      label: "Health",
-      value: !health().length ? "—" : troubled() ? troubled() + " to look at" : "All good",
+      label: t("Health"),
+      value: !health().length
+        ? "—"
+        : troubled()
+        ? t("{troubled} to look at", { troubled: troubled() })
+        : t("All good"),
       color: !health().length
         ? undefined
         : health().some((c) => c.tone === "poor")
@@ -148,12 +170,12 @@ export function GlancePanel() {
         : ink.good,
     },
     {
-      label: "Running for",
+      label: t("Running for"),
       value: system.data() ? span(system.data()!.server_uptime_seconds) : "—",
     },
-    { label: "Jobs waiting", value: overview.data() ? count(waiting()) : "—" },
+    { label: t("Jobs waiting"), value: overview.data() ? count(waiting()) : "—" },
     {
-      label: "Server errors",
+      label: t("Server errors"),
       value: overview.data() ? count(failed()) : "—",
       color: failed() ? ink.poor : undefined,
     },

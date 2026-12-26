@@ -1,12 +1,12 @@
 // The songs of a library whose file is much shorter than the matched record.
 import { computed, signal, Text, untracked, View } from "nsh";
+import { plural, t } from "../../i18n";
 import { row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { notify } from "../../components/Toast";
 import * as admin from "../../api/admin";
 import type { ShortSong, ShortSongGroup } from "../../api/admin";
 import { describe } from "../../api/client";
-import { plural } from "./format";
 import { Badge, Choices, More, Notice, Part, Table } from "./parts";
 import { Retry } from "../../components/Retry";
 
@@ -55,9 +55,14 @@ export function ShortSongs(p: { library: string }) {
     } catch (e) {
       return notify(describe(e), { tone: "poor" });
     }
-    notify(on ? "Hid " + song.title : song.title + " is listed again", {
-      action: on ? { label: "Undo", run: () => void hide(song, false) } : undefined,
-    });
+    notify(
+      on
+        ? t("Hid {title}", { title: song.title })
+        : t("{title} is listed again", { title: song.title }),
+      {
+        action: on ? { label: t("Undo"), run: () => void hide(song, false) } : undefined,
+      },
+    );
     await load(true);
   }
 
@@ -69,22 +74,28 @@ export function ShortSongs(p: { library: string }) {
   // A library without such songs does not need the section.
   const needed = computed(() => !!error() || all() > 0 || !!counts()?.hidden);
   const filters = () => [
-    { id: "", label: "All " + all() },
-    { id: "ends_early", label: "Ends early " + (counts()?.ends_early ?? 0) },
-    { id: "shorter", label: "Only shorter " + (counts()?.shorter ?? 0) },
+    { id: "", label: t("All {all}", { all: all() }) },
+    {
+      id: "ends_early",
+      label: t("Ends early {endsEarly}", { endsEarly: counts()?.ends_early ?? 0 }),
+    },
+    { id: "shorter", label: t("Only shorter {shorter}", { shorter: counts()?.shorter ?? 0 }) },
     ...(counts()?.unchecked
-      ? [{ id: "unchecked", label: "Not checked yet " + counts()!.unchecked }]
+      ? [{
+        id: "unchecked",
+        label: t("Not checked yet {unchecked}", { unchecked: counts()!.unchecked }),
+      }]
       : []),
   ];
   return (
     <>
       {needed()
         ? (
-          <Part id="short-songs-part" title="Songs shorter than their record">
+          <Part id="short-songs-part" title={t("Songs shorter than their record")}>
             <Text style={type.body}>
-              “Ends early” stops while the music is still loud, so the file may be cut off. “Only
-              shorter” fades out or ends in silence, and is often another version of the song. Heya
-              does not change these files.
+              {t(
+                "“Ends early” stops while the music is still loud, so the file may be cut off. “Only shorter” fades out or ends in silence, and is often another version of the song. Heya does not change these files.",
+              )}
             </Text>
             <View style={[row, { gap: 16, flexWrap: "wrap" }]}>
               <Choices
@@ -103,8 +114,8 @@ export function ShortSongs(p: { library: string }) {
                     quiet
                     id="short-songs-hidden"
                     label={hidden()
-                      ? "Leave out hidden"
-                      : "Show " + plural(counts()!.hidden, "hidden song")}
+                      ? t("Leave out hidden")
+                      : plural(counts()!.hidden, "Show {n} hidden song", "Show {n} hidden songs")}
                     press={() => {
                       hidden.set(!untracked(hidden));
                       void load(true);
@@ -123,7 +134,7 @@ export function ShortSongs(p: { library: string }) {
                     <Retry
                       small
                       id="short-songs-retry"
-                      label="Retry"
+                      label={t("Retry")}
                       press={() => void load(true)}
                     />
                   }
@@ -135,10 +146,10 @@ export function ShortSongs(p: { library: string }) {
               long
               rows={page()?.songs ?? []}
               keyOf={(song) => song.file_id}
-              empty={busy() ? "Loading songs…" : "No songs in this group."}
+              empty={busy() ? t("Loading songs…") : t("No songs in this group.")}
               columns={[
                 {
-                  label: "Song",
+                  label: t("Song"),
                   flex: 2,
                   cell: (song) => (
                     <View style={{ gap: 2, minWidth: 0 }}>
@@ -151,30 +162,35 @@ export function ShortSongs(p: { library: string }) {
                     </View>
                   ),
                 },
-                { label: "File", figure: true, flex: 0.6, text: (song) => clock(song.duration_ms) },
                 {
-                  label: "Record",
+                  label: t("File"),
+                  figure: true,
+                  flex: 0.6,
+                  text: (song) => clock(song.duration_ms),
+                },
+                {
+                  label: t("Record"),
                   figure: true,
                   flex: 0.6,
                   text: (song) => clock(song.record_length_ms),
                 },
                 {
-                  label: "Ending",
+                  label: t("Ending"),
                   flex: 1.1,
                   cell: (song) => (
                     <Badge
                       label={song.hidden
-                        ? "Hidden"
+                        ? t("Hidden")
                         : song.group === "ends_early"
-                        ? "Ends early"
+                        ? t("Ends early")
                         : song.group === "shorter"
-                        ? "Only shorter"
-                        : "Not checked yet"}
+                        ? t("Only shorter")
+                        : t("Not checked yet")}
                       tone={!song.hidden && song.group === "ends_early" ? "fair" : "quiet"}
                     />
                   ),
                 },
-                { label: "Path", flex: 2.4, text: (song) => song.path },
+                { label: t("Path"), flex: 2.4, text: (song) => song.path },
               ]}
               actionsWidth={84}
               actions={(song) => (
@@ -182,7 +198,7 @@ export function ShortSongs(p: { library: string }) {
                   small
                   quiet
                   id={"short-song-hide-" + song.file_id}
-                  label={song.hidden ? "Show" : "Hide"}
+                  label={song.hidden ? t("Show") : t("Hide")}
                   press={() => void hide(song, !song.hidden)}
                 />
               )}

@@ -13,12 +13,12 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { later, plural, said, t } from "../../../i18n";
 import { describe } from "../../../api/client";
 import * as editor from "../../../api/editor";
 import { Button } from "../../../components/Controls";
 import { notify } from "../../../components/Toast";
 import { ink, row, type } from "../../../theme";
-import { plural } from "../format";
 import { Choices } from "../parts";
 import { Artwork } from "./Artwork";
 import { Details } from "./Details";
@@ -28,15 +28,15 @@ import { rowName, type Tree } from "./tree";
 import { signs } from "./TreeView";
 
 const kinds: Record<string, string> = {
-  movie: "Movie",
-  series: "Series",
-  season: "Season",
-  episode: "Episode",
-  artist: "Artist",
-  album: "Album",
-  track: "Song",
-  book: "Book",
-  audiobook: "Audiobook",
+  movie: later("Movie"),
+  series: later("Series"),
+  season: later("Season"),
+  episode: later("Episode"),
+  artist: later("Artist"),
+  album: later("Album"),
+  track: later("Song"),
+  book: later("Book"),
+  audiobook: later("Audiobook"),
 };
 /** The part that was open last, so the next item shows the same one. */
 const part = signal("details");
@@ -69,19 +69,19 @@ export function Panel(p: {
   async function save(next = false) {
     if (untracked(busy)) return;
     const now = untracked(id);
-    if (untracked(wrong)) return error.set("Correct the marked field first.");
+    if (untracked(wrong)) return error.set(t("Correct the marked field first."));
     busy.set(true);
     error.set("");
     try {
       if (untracked(count)) {
         await drafts.save(now);
         p.redraw(now);
-        notify("Saved. Scans and refreshes keep your changes.", { tone: "good" });
+        notify(t("Saved. Scans and refreshes keep your changes."), { tone: "good" });
       }
       if (next) {
         const row = await (p.after ?? tree.after)(now);
         if (row) p.choose(row);
-        else notify("This is the last one.");
+        else notify(t("This is the last one."));
       }
     } catch (e) {
       error.set(describe(e));
@@ -102,7 +102,7 @@ export function Panel(p: {
             <Text style={[type.title, { fontSize: 18, numberOfLines: 1 }]}>{rowName(item())}</Text>
             <Text style={[type.meta, { fontSize: 12.5, numberOfLines: 1 }]}>
               {[
-                kinds[item().kind] ?? item().kind,
+                said(kinds[item().kind]) ?? item().kind,
                 p.under,
                 item().year,
                 ...signs(item(), count() > 0),
@@ -113,11 +113,11 @@ export function Panel(p: {
         </View>
         <Choices
           id="edit-tab"
-          name="Part"
+          name={t("Part")}
           items={[
-            { id: "details", label: "Details" },
-            { id: "artwork", label: "Artwork" },
-            { id: "files", label: "Files" },
+            { id: "details", label: t("Details") },
+            { id: "artwork", label: t("Artwork") },
+            { id: "files", label: t("Files") },
           ]}
           value={part()}
           choose={(v) => part.set(v)}
@@ -153,11 +153,11 @@ export function Panel(p: {
           }]}
         >
           {error() || (count()
-            ? plural(count(), "change") + " not saved"
+            ? plural(count(), "{n} change not saved", "{n} changes not saved")
             : part() === "artwork"
-            ? "A chosen picture counts at once."
+            ? t("A chosen picture counts at once.")
             : part() === "details"
-            ? "Only this server uses your changes."
+            ? t("Only this server uses your changes.")
             : "")}
         </Text>
         {count()
@@ -166,7 +166,7 @@ export function Panel(p: {
               small
               quiet
               id="edit-undo"
-              label="Undo the changes"
+              label={t("Undo the changes")}
               disabled={busy()}
               press={() => drafts.drop(untracked(id))}
             />
@@ -177,7 +177,7 @@ export function Panel(p: {
             <Button
               small
               id="save-next"
-              label={count() ? "Save and next" : "Next"}
+              label={count() ? t("Save and next") : t("Next")}
               disabled={busy()}
               press={() => void save(true)}
             />
@@ -189,7 +189,7 @@ export function Panel(p: {
               small
               primary
               id="save-edit"
-              label={busy() ? "Saving…" : "Save"}
+              label={busy() ? t("Saving…") : t("Save")}
               disabled={busy() || !count() || wrong()}
               press={() => void save()}
             />

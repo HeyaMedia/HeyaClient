@@ -2,6 +2,7 @@
 // sessions; new standard accounts; role, state, password and grant changes;
 // and every unexpired sign-in with a revoke action.
 import { computed, signal, Text, untracked, View } from "nsh";
+import { plural, t } from "../../i18n";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -33,8 +34,8 @@ const playedTime = (ms: number) =>
 
 export function passwordError(value: string) {
   const bytes = new TextEncoder().encode(value).length;
-  if (bytes === 0) return "Enter a password.";
-  if (bytes > 1024) return "Password is too long. Use at most 1024 UTF-8 bytes.";
+  if (bytes === 0) return t("Enter a password.");
+  if (bytes > 1024) return t("Password is too long. Use at most 1024 UTF-8 bytes.");
   return "";
 }
 
@@ -51,11 +52,11 @@ function SuggestPassword(p: { choose: (password: string) => void }) {
       <Button
         small
         id="suggest-password"
-        label="Generate and copy a password"
+        label={t("Generate and copy a password")}
         press={() => {
           const password = newPassword();
           p.choose(password);
-          void copyText(password, "Copied the new password.", "Could not copy the password.");
+          void copyText(password, t("Copied the new password."), t("Could not copy the password."));
         }}
       />
     </View>
@@ -71,7 +72,7 @@ function CreateUser(
   const error = signal("");
   async function create() {
     const n = untracked(name).trim();
-    if (!n) return error.set("Enter a username.");
+    if (!n) return error.set(t("Enter a username."));
     const problem = passwordError(untracked(password));
     if (problem) return error.set(problem);
     busy.set(true);
@@ -97,9 +98,11 @@ function CreateUser(
       const f = failure(e);
       error.set(
         f.kind === "conflict"
-          ? "The username “" + n + "” is taken (HTTP 409)."
+          ? t("The username “{value}” is taken (HTTP 409).", { value: n })
           : f.kind === "invalid"
-          ? "The server did not accept this username or password (HTTP 400). Check the username for invalid characters."
+          ? t(
+            "The server did not accept this username or password (HTTP 400). Check the username for invalid characters.",
+          )
           : f.message,
       );
     } finally {
@@ -109,40 +112,40 @@ function CreateUser(
   return (
     <Modal
       form
-      label="Create account"
-      title="Create account"
-      eyebrow="Standard account"
+      label={t("Create account")}
+      title={t("Create account")}
+      eyebrow={t("Standard account")}
       closeId="close-create-user"
       close={p.close}
     >
       <View style={{ gap: 14 }}>
         <Field
           id="new-username"
-          label="Username"
+          label={t("Username")}
           value={name()}
           change={(v) => name.set(v)}
           autoComplete="off"
         />
         <Field
           id="new-password"
-          label="Password"
+          label={t("Password")}
           value={password()}
           change={(v) => password.set(v)}
           masked
           autoComplete="new-password"
-          hint="A long phrase is harder to guess than a short, complicated word."
+          hint={t("A long phrase is harder to guess than a short, complicated word.")}
           submit={() => void create()}
         />
         <SuggestPassword choose={password.set} />
-        <Text style={type.meta}>You choose its libraries in the next step.</Text>
+        <Text style={type.meta}>{t("You choose its libraries in the next step.")}</Text>
         {error() ? <Notice id="create-user-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={p.close} />
+          <Button quiet label={t("Cancel")} press={p.close} />
           <Button
             id="create-user-save"
             primary
             icon="plus"
-            label={busy() ? "Creating…" : "Create account"}
+            label={busy() ? t("Creating…") : t("Create account")}
             disabled={busy()}
             press={() => void create()}
           />
@@ -165,7 +168,9 @@ function ResetPassword(p: { user: User; close: () => void; done: (text: string) 
       await admin.changeUser(p.user.id, { password: untracked(password) });
       password.set("");
       p.done(
-        "The password of " + p.user.username + " is reset. Every session of the account ended.",
+        t("The password of {username} is reset. Every session of the account ended.", {
+          username: p.user.username,
+        }),
       );
       p.close();
     } catch (e) {
@@ -177,35 +182,37 @@ function ResetPassword(p: { user: User; close: () => void; done: (text: string) 
   return (
     <Modal
       form
-      label={"Reset password of " + p.user.username}
+      label={t("Reset password of {username}", { username: p.user.username })}
       title={p.user.username}
-      eyebrow="Reset password"
+      eyebrow={t("Reset password")}
       closeId="close-reset"
       close={p.close}
     >
       <View style={{ gap: 14 }}>
         <Field
           id="reset-password"
-          label="New password"
+          label={t("New password")}
           value={password()}
           change={(v) => password.set(v)}
           masked
           autoComplete="new-password"
-          hint="A long phrase is harder to guess than a short, complicated word."
+          hint={t("A long phrase is harder to guess than a short, complicated word.")}
           submit={() => void save()}
         />
         <SuggestPassword choose={password.set} />
         <Notice
           tone="fair"
-          text={"Resetting the password signs " + p.user.username + " out on every device."}
+          text={t("Resetting the password signs {username} out on every device.", {
+            username: p.user.username,
+          })}
         />
         {error() ? <Notice id="reset-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={p.close} />
+          <Button quiet label={t("Cancel")} press={p.close} />
           <Button
             id="reset-save"
             primary
-            label={busy() ? "Saving…" : "Reset password"}
+            label={busy() ? t("Saving…") : t("Reset password")}
             disabled={busy()}
             press={() => void save()}
           />
@@ -232,13 +239,14 @@ export function AccountsPanel() {
   };
   const remove = (u: User) =>
     confirm.ask({
-      title: "Delete " + u.username + "?",
-      text:
+      title: t("Delete {username}?", { username: u.username }),
+      text: t(
         "This permanently removes the account, saved progress, library access, and all sessions. Media files stay on disk.",
-      action: "Delete account",
+      ),
+      action: t("Delete account"),
       run: async () => {
         await admin.deleteUser(u.id);
-        say.say("Deleted the account for " + u.username + ".");
+        say.say(t("Deleted the account for {username}.", { username: u.username }));
         refresh();
       },
     });
@@ -247,14 +255,14 @@ export function AccountsPanel() {
     const sessionList = sessions.data() ?? [];
     const disabledCount = userList.filter((u) => !u.enabled).length;
     return [
-      { label: "Accounts", value: count(userList.length) },
-      { label: "Administrators", value: count(userList.filter((u) => u.admin).length) },
+      { label: t("Accounts"), value: count(userList.length) },
+      { label: t("Administrators"), value: count(userList.filter((u) => u.admin).length) },
       {
-        label: "Disabled",
+        label: t("Disabled"),
         value: count(disabledCount),
         color: disabledCount ? ink.poor : undefined,
       },
-      { label: "Active sessions", value: count(sessionList.length) },
+      { label: t("Active sessions"), value: count(sessionList.length) },
     ];
   };
   return (
@@ -266,13 +274,14 @@ export function AccountsPanel() {
         {say.view("accounts-outcome")}
         <Choices
           id="users-tab"
-          name="Users"
+          name={t("Users")}
           items={[
-            { id: "accounts", label: "Accounts" },
+            { id: "accounts", label: t("Accounts") },
             {
               id: "devices",
-              label: "Signed-in devices" +
-                (sessions.data() ? " " + count(sessions.data()!.length) : ""),
+              label: sessions.data()
+                ? t("Signed-in devices {data}", { data: count(sessions.data()!.length) })
+                : t("Signed-in devices"),
             },
           ]}
           value={tab()}
@@ -282,7 +291,7 @@ export function AccountsPanel() {
           ? (
             <Part
               id="users"
-              title="Accounts"
+              title={t("Accounts")}
               note={users.data() ? count(users.data()!.length) : undefined}
               extra={
                 <Button
@@ -290,12 +299,12 @@ export function AccountsPanel() {
                   primary
                   id="create-user"
                   icon="plus"
-                  label="Create account"
+                  label={t("Create account")}
                   press={() => dialog.set({ kind: "create" })}
                 />
               }
             >
-              <Pending live={users} id="users" what="accounts" />
+              <Pending live={users} id="users" what={t("accounts")} />
               <Freshness live={users} id="users" />
               {users.data()
                 ? (
@@ -303,20 +312,20 @@ export function AccountsPanel() {
                     id="user-table"
                     rows={users.data()!}
                     keyOf={(u) => u.id}
-                    empty="No accounts yet. Create an account to get started."
+                    empty={t("No accounts yet. Create an account to get started.")}
                     emptyAction={
                       <Button
                         small
                         primary
                         icon="plus"
-                        label="Create account"
+                        label={t("Create account")}
                         press={() => dialog.set({ kind: "create" })}
                       />
                     }
                     actionsWidth={110}
                     columns={[
                       {
-                        label: "Account",
+                        label: t("Account"),
                         flex: 2,
                         // Only what sets an account apart gets a badge.
                         cell: (u) => (
@@ -326,38 +335,42 @@ export function AccountsPanel() {
                               ? (
                                 <Badge
                                   id={"role-" + u.username}
-                                  label="Administrator"
+                                  label={t("Administrator")}
                                   tone="accent"
                                 />
                               )
                               : null}
-                            {u.enabled
-                              ? null
-                              : <Badge id={"state-" + u.username} label="Disabled" tone="poor" />}
-                            {u.id === self() ? <Badge label="This app" tone="quiet" /> : null}
+                            {u.enabled ? null : (
+                              <Badge
+                                id={"state-" + u.username}
+                                label={t("Disabled")}
+                                tone="poor"
+                              />
+                            )}
+                            {u.id === self() ? <Badge label={t("This app")} tone="quiet" /> : null}
                           </View>
                         ),
                       },
                       {
-                        label: "Libraries",
+                        label: t("Libraries"),
                         flex: 1.2,
                         text: (u) =>
                           accessText(u, libraries.data()?.length ?? u.library_ids.length),
                       },
-                      { label: "Streaming", flex: 1.1, text: (u) => limitsText(u.streaming) },
+                      { label: t("Streaming"), flex: 1.1, text: (u) => limitsText(u.streaming) },
                       {
-                        label: "Last played",
+                        label: t("Last played"),
                         flex: 1,
-                        text: (u) => u.last_played_at ? when(u.last_played_at) : "Never",
+                        text: (u) => u.last_played_at ? when(u.last_played_at) : t("Never"),
                       },
                       {
-                        label: "30 days",
+                        label: t("30 days"),
                         flex: 0.7,
                         figure: true,
                         text: (u) => u.played_ms_30d ? playedTime(u.played_ms_30d) : "–",
                       },
                       {
-                        label: "Sessions",
+                        label: t("Sessions"),
                         flex: 0.9,
                         figure: true,
                         text: (u) => count(u.sessions),
@@ -367,7 +380,7 @@ export function AccountsPanel() {
                       <Button
                         small
                         id={"edit-user-" + u.username}
-                        label="Edit"
+                        label={t("Edit")}
                         about={u.username}
                         press={() => dialog.set({ kind: "edit", user: u })}
                       />
@@ -376,17 +389,19 @@ export function AccountsPanel() {
                 )
                 : null}
               <Text style={[type.meta, { fontSize: 12 }]}>
-                A role change, password reset or disabling signs the account out on every device.
+                {t(
+                  "A role change, password reset or disabling signs the account out on every device.",
+                )}
               </Text>
             </Part>
           )
           : (
             <Part
               id="sessions"
-              title="Signed-in devices"
+              title={t("Signed-in devices")}
               note={sessions.data() ? count(sessions.data()!.length) : undefined}
             >
-              <Pending live={sessions} id="sessions" what="sessions" />
+              <Pending live={sessions} id="sessions" what={t("sessions")} />
               <Freshness live={sessions} id="sessions" />
               {sessions.data()
                 ? (
@@ -395,32 +410,33 @@ export function AccountsPanel() {
                     long
                     rows={sessions.data()!}
                     keyOf={(s) => s.id}
-                    empty="No active sessions."
+                    empty={t("No active sessions.")}
                     actionsWidth={110}
                     columns={[
                       {
-                        label: "Account",
+                        label: t("Account"),
                         flex: 1.2,
                         cell: (s) => (
                           <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                             <Text style={[type.title, { fontSize: 14 }]}>{s.username}</Text>
                             {s.client_name ? <Text style={type.meta}>{s.client_name}</Text> : null}
                             {s.current
-                              ? <Badge id="current-session" label="This app" tone="accent" />
+                              ? <Badge id="current-session" label={t("This app")} tone="accent" />
                               : null}
-                            {s.api_token ? <Badge label="API token" tone="quiet" /> : null}
+                            {s.api_token ? <Badge label={t("API token")} tone="quiet" /> : null}
                           </View>
                         ),
                       },
-                      { label: "Signed in", flex: 1, text: (s) => when(s.created_at) },
+                      { label: t("Signed in"), flex: 1, text: (s) => when(s.created_at) },
                       {
-                        label: "Expires",
+                        label: t("Expires"),
                         flex: 1,
                         // A token without an end is stored with a date in the year 9999.
-                        text: (s) => s.expires_at.startsWith("9999") ? "Never" : when(s.expires_at),
+                        text: (s) =>
+                          s.expires_at.startsWith("9999") ? t("Never") : when(s.expires_at),
                       },
                       {
-                        label: "File links",
+                        label: t("File links"),
                         flex: 0.7,
                         figure: true,
                         text: (s) => count(s.valid_tickets),
@@ -430,28 +446,53 @@ export function AccountsPanel() {
                       <Button
                         small
                         id={"revoke-" + s.id}
-                        label="Revoke"
-                        about={s.username + ", signed in " + when(s.created_at)}
+                        label={t("Revoke")}
+                        about={t("{username}, signed in {createdAt}", {
+                          username: s.username,
+                          createdAt: when(s.created_at),
+                        })}
                         press={() =>
                           confirm.ask({
-                            title: s.api_token ? "Revoke API token" : "Revoke session",
+                            title: s.api_token ? t("Revoke API token") : t("Revoke session"),
                             text: s.api_token
-                              ? "Revoke the token “" + (s.client_name ?? "") + "” of " +
-                                s.username +
-                                "? Whatever uses it loses access at once."
+                              ? t(
+                                "Revoke the token “{client}” of {username}? Whatever uses it loses access at once.",
+                                { client: s.client_name ?? "", username: s.username },
+                              )
                               : s.current
-                              ? "Revoke the session this app uses? The app signs out, and you need to sign in again in Settings › Server."
-                              : "Revoke the session of " + s.username +
-                                (s.client_name ? " on " + s.client_name : "") + " from " +
-                                when(s.created_at) + "? That device signs out, and its " +
-                                count(s.valid_tickets) + " open file links stop working.",
-                            action: s.api_token ? "Revoke token" : "Revoke session",
+                              ? t(
+                                "Revoke the session this app uses? The app signs out, and you need to sign in again in Settings › Server.",
+                              )
+                              : (s.client_name
+                                ? plural(
+                                  s.valid_tickets,
+                                  "Revoke the session of {username} on {client} from {createdAt}? That device signs out, and its {n} open file links stop working.",
+                                  "Revoke the session of {username} on {client} from {createdAt}? That device signs out, and its {n} open file links stop working.",
+                                  {
+                                    username: s.username,
+                                    client: s.client_name,
+                                    createdAt: when(s.created_at),
+                                  },
+                                )
+                                : plural(
+                                  s.valid_tickets,
+                                  "Revoke the session of {username} from {createdAt}? That device signs out, and its {n} open file links stop working.",
+                                  "Revoke the session of {username} from {createdAt}? That device signs out, and its {n} open file links stop working.",
+                                  { username: s.username, createdAt: when(s.created_at) },
+                                )),
+                            action: s.api_token ? t("Revoke token") : t("Revoke session"),
                             run: async () => {
                               await admin.revokeSession(s.id);
                               say.say(
-                                (s.api_token ? "The token of " : "The session of ") + s.username +
-                                  " from " + when(s.created_at) +
-                                  " is revoked.",
+                                s.api_token
+                                  ? t("The token of {username} from {createdAt} is revoked.", {
+                                    username: s.username,
+                                    createdAt: when(s.created_at),
+                                  })
+                                  : t("The session of {username} from {createdAt} is revoked.", {
+                                    username: s.username,
+                                    createdAt: when(s.created_at),
+                                  }),
                               );
                               refresh();
                             },
@@ -468,7 +509,7 @@ export function AccountsPanel() {
             <CreateUser
               close={() => dialog.set(null)}
               created={(user, name) => {
-                say.say("Created " + name + ". Choose the libraries it can open.");
+                say.say(t("Created {name}. Choose the libraries it can open.", { name }));
                 void users.refresh();
                 // Its libraries are the next thing to choose.
                 queueMicrotask(() => dialog.set(user ? { kind: "edit", user } : null));
@@ -480,8 +521,8 @@ export function AccountsPanel() {
             <ResetPassword
               user={dialog()!.user!}
               close={() => dialog.set(null)}
-              done={(t) => {
-                say.say(t);
+              done={(item) => {
+                say.say(item);
                 refresh();
               }}
             />
@@ -500,8 +541,8 @@ export function AccountsPanel() {
                 remove(user);
               }}
               close={() => dialog.set(null)}
-              done={(t) => {
-                say.say(t);
+              done={(item) => {
+                say.say(item);
                 refresh();
               }}
             />

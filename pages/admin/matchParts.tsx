@@ -1,8 +1,9 @@
 // What the review queue and its lists share: an item beside its record, in words.
 import { Text, View } from "nsh";
+import { plural, t } from "../../i18n";
 import type * as matching from "../../api/matching";
 import { ink, radius, type } from "../../theme";
-import { count, plural } from "./format";
+import { count } from "./format";
 import { narrow } from "./parts";
 
 export const card = {
@@ -28,20 +29,34 @@ export const compared = (c: matching.Candidate) =>
     c.duration_here_ms == null || c.duration_ms == null
       ? ""
       : Math.abs(c.duration_here_ms - c.duration_ms) > 5000
-      ? "The length differs: " + songTime(c.duration_here_ms) + " here, " +
-        songTime(c.duration_ms) + " there."
-      : "The same length, " + songTime(c.duration_here_ms) + ".",
+      ? t("The length differs: {durationHere} here, {duration} there.", {
+        durationHere: songTime(c.duration_here_ms),
+        duration: songTime(c.duration_ms),
+      })
+      : t("The same length, {durationHere}.", { durationHere: songTime(c.duration_here_ms) }),
     c.songs_here == null || c.songs_there == null
       ? ""
       : c.songs_there_to != null && c.songs_there_to !== c.songs_there
-      ? plural(c.songs_here, "song") + " here, " + count(c.songs_there) + " to " +
-        count(c.songs_there_to) + " there."
+      ? plural(
+        c.songs_here,
+        "{n} song here, {songsThere} to {songsThereTo} there.",
+        "{n} songs here, {songsThere} to {songsThereTo} there.",
+        { songsThere: count(c.songs_there), songsThereTo: count(c.songs_there_to) },
+      )
       : c.songs_here === c.songs_there
-      ? "Both have " + plural(c.songs_here, "song") + "."
-      : plural(c.songs_here, "song") + " here, " + count(c.songs_there) + " there.",
+      ? plural(c.songs_here, "Both have {n} song.", "Both have {n} songs.")
+      : plural(
+        c.songs_here,
+        "{n} song here, {songsThere} there.",
+        "{n} songs here, {songsThere} there.",
+        { songsThere: count(c.songs_there) },
+      ),
     c.year_here == null || c.year_there == null || c.year_here === c.year_there
       ? ""
-      : c.year_here + " here, " + c.year_there + " there.",
+      : t("{yearHere} here, {yearThere} there.", {
+        yearHere: c.year_here,
+        yearThere: c.year_there,
+      }),
   ].filter(Boolean);
 /** One side of a match. */
 export function Half(p: { title: string; note: string }) {

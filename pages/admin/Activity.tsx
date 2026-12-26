@@ -3,6 +3,8 @@
 // Edit holds the hours, the schedule and the number of jobs at once.
 import { scanAll, stopScans } from "./ScanTracker";
 import { computed, signal, Text, untracked, View } from "nsh";
+import { capitals, inside, later, plural, said, sentences, t } from "../../i18n";
+import { clockTime, monthDay } from "../../i18n/dates";
 import * as admin from "../../api/admin";
 import { shared } from "../../api/catalog";
 import { describe, failure, type Schema, username } from "../../api/client";
@@ -19,7 +21,6 @@ import { Group } from "../settings/controls";
 import {
   count,
   named,
-  plural,
   queueName,
   serverClock,
   span,
@@ -69,12 +70,13 @@ const scheduled = (name: string, said: string) => async () => {
   return said;
 };
 
-const known: Work[] = [
+const known = (): Work[] => [
   {
     id: "library",
-    name: "Library scans",
-    about:
+    name: t("Library scans"),
+    about: t(
       "Finds new, changed and removed files. The schedule scans every library that has scheduled scans on.",
+    ),
     icon: "folder",
     tint: "scans",
     queue: "library",
@@ -84,8 +86,8 @@ const known: Work[] = [
   },
   {
     id: "library_processing",
-    name: "File details",
-    about: "Reads the files that a scan found.",
+    name: t("File details"),
+    about: t("Reads the files that a scan found."),
     icon: "libraryList",
     tint: "files",
     queue: "library_processing",
@@ -93,18 +95,18 @@ const known: Work[] = [
   },
   {
     id: "metadata_refresh",
-    name: "Matching and details",
-    about: "Finds titles, descriptions and people for your files, and updates them.",
+    name: t("Matching and details"),
+    about: t("Finds titles, descriptions and people for your files, and updates them."),
     icon: "globe",
     tint: "matching",
     schedule: "metadata_refresh",
     kinds: ["metadata_matching", "metadata_refresh"],
-    run: scheduled("metadata_refresh", "Heya looks for newer details now."),
+    run: scheduled("metadata_refresh", t("Heya looks for newer details now.")),
   },
   {
     id: "artwork",
-    name: "Artwork",
-    about: "Downloads and resizes posters and covers.",
+    name: t("Artwork"),
+    about: t("Downloads and resizes posters and covers."),
     icon: "grid",
     tint: "artwork",
     queue: "artwork",
@@ -112,8 +114,8 @@ const known: Work[] = [
   },
   {
     id: "audio_preparation",
-    name: "Loudness",
-    about: "Measures songs, so that they play equally loud, and recognizes them by sound.",
+    name: t("Loudness"),
+    about: t("Measures songs, so that they play equally loud, and recognizes them by sound."),
     icon: "volume",
     tint: "loudness",
     queue: "audio_preparation",
@@ -121,41 +123,44 @@ const known: Work[] = [
   },
   {
     id: "sonic",
-    name: "Music analysis",
-    about: "Listens to songs for mixes, moods and radio.",
+    name: t("Music analysis"),
+    about: t("Listens to songs for mixes, moods and radio."),
     icon: "equalizer",
     tint: "analysis",
     queue: "sonic",
     schedule: "sonic_analysis",
     kinds: ["sonic_analysis"],
-    run: scheduled("sonic_analysis", "Music analysis starts now."),
-    more: { label: "Music analysis settings", page: "Music analysis" },
+    run: scheduled("sonic_analysis", t("Music analysis starts now.")),
+    more: { label: t("Music analysis settings"), page: "Music analysis" },
   },
   {
     id: "video_preparation",
     name: "Trickplay",
-    about: "Makes the small pictures you see while you drag along the timeline.",
+    about: t("Makes the small pictures you see while you drag along the timeline."),
     icon: "movie",
     tint: "previews",
     queue: "video_preparation",
     kinds: ["video_trickplay", "video_keyframes"],
-    more: { label: "Trickplay settings", page: "Trickplay" },
+    more: { label: t("Trickplay settings"), page: "Trickplay" },
   },
   {
     id: "markers",
-    name: "Intros and credits",
-    about: "Finds intros and credits: online first if that is on, then by comparing the episodes.",
+    name: t("Intros and credits"),
+    about: t(
+      "Finds intros and credits: online first if that is on, then by comparing the episodes.",
+    ),
     icon: "next",
     tint: "markers",
     queue: "markers",
     kinds: ["detect_markers"],
-    more: { label: "Skip settings", page: "Skip intro/credits" },
+    more: { label: t("Skip settings"), page: "Skip intro/credits" },
   },
   {
     id: "beside",
-    name: "Saving beside the media",
-    about:
+    name: t("Saving beside the media"),
+    about: t(
       "Puts pictures and NFO files into your media folders, for the libraries that ask for it.",
+    ),
     icon: "folder",
     tint: "files",
     queue: "beside",
@@ -163,24 +168,24 @@ const known: Work[] = [
   },
   {
     id: "maintenance",
-    name: "Cleanup and schedules",
-    about: "Removes old records and starts the work that runs on a schedule.",
+    name: t("Cleanup and schedules"),
+    about: t("Removes old records and starts the work that runs on a schedule."),
     icon: "settings",
     tint: "upkeep",
     queue: "maintenance",
     schedule: "cleanup",
     kinds: ["cleanup", "maintenance"],
-    run: scheduled("cleanup", "Cleanup starts now."),
+    run: scheduled("cleanup", t("Cleanup starts now.")),
   },
 ];
 
 type State = "running" | "waiting" | "queued" | "paused" | "idle";
-const states: Record<Exclude<State, "idle">, [string, Tone]> = {
-  running: ["Running", "good"],
-  waiting: ["Waiting", "fair"],
-  queued: ["Queued", "accent"],
-  paused: ["Paused", "quiet"],
-};
+const states = (): Record<Exclude<State, "idle">, [string, Tone]> => ({
+  running: [t("Running"), "good"],
+  waiting: [t("Waiting"), "fair"],
+  queued: [t("Queued"), "accent"],
+  paused: [t("Paused"), "quiet"],
+});
 
 /** The measured part of several jobs together, when they count the same thing. */
 function measured(entries: AdminActivity[]) {
@@ -205,11 +210,18 @@ function pausedText(q: WorkQueue) {
   const at = q.paused_since ? new Date(q.paused_since) : undefined;
   const today = at?.toDateString() === new Date().toDateString();
   const since = at &&
-    (today
-      ? at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-      : at.toLocaleDateString(undefined, { day: "numeric", month: "long" }));
-  const by = q.paused_by && (q.paused_by === username() ? "you" : q.paused_by);
-  return "Paused" + (by ? " by " + by : "") + (since ? " since " + since : "") + ". ";
+    (today ? clockTime(at) : monthDay(at.getMonth(), at.getDate()));
+  if (q.paused_by && q.paused_by === username()) {
+    return since ? t("Paused by you since {since}.", { since }) : t("Paused by you.");
+  }
+  const by = q.paused_by;
+  return by
+    ? since
+      ? t("Paused by {person} since {since}.", { person: by, since })
+      : t("Paused by {person}.", { person: by })
+    : since
+    ? t("Paused since {since}.", { since })
+    : t("Paused.");
 }
 
 /** What the server says about one kind of work now. */
@@ -241,7 +253,7 @@ function facts(work: Work, now: Now) {
     return {
       done: sum("folders_done"),
       total: sum("folders_total"),
-      unit: "folders",
+      unit: later("folders"),
       library: scans.length === 1 ? scans[0].library : undefined,
       seconds: 0,
     };
@@ -253,30 +265,57 @@ function facts(work: Work, now: Now) {
     const times = entries().map((e) => stamp(e.resumes_at) ?? 0).filter((at) => at > Date.now());
     return times.length && times.length === entries().length ? Math.min(...times) : undefined;
   };
-  const wait = (n: number) => plural(n, "job") + (n === 1 ? " waits" : " wait");
+  const wait = (n: number) => plural(n, "{n} job waits", "{n} jobs wait");
   const text = () => {
     const now = state();
     const left = waiting();
-    if (now === "paused") return pausedText(queue()!) + (left ? wait(left) + "." : "");
-    if (now === "waiting") return wait(left) + " until " + queue()?.window?.start + ".";
-    if (matching() && left) return plural(left, "title") + " to look up.";
-    if (now === "queued") {
-      return wait(left) + " " + (resumes() ? until(resumes()!) : "to start") + ".";
+    if (now === "paused") {
+      return sentences(
+        pausedText(queue()!),
+        left ? plural(left, "{n} job waits.", "{n} jobs wait.") : "",
+      );
     }
-    if (now === "idle") return "Nothing to do.";
+    if (now === "waiting") {
+      return t("{left} until {start}.", {
+        left: wait(left),
+        start: queue()?.window?.start ?? "",
+      });
+    }
+    if (matching() && left) return plural(left, "{n} title to look up.", "{n} titles to look up.");
+    if (now === "queued") {
+      return resumes()
+        ? plural(left, "{n} job waits {until}.", "{n} jobs wait {until}.", {
+          until: until(resumes()!),
+        })
+        : plural(left, "{n} job waits to start.", "{n} jobs wait to start.");
+    }
+    if (now === "idle") return t("Nothing to do.");
     const p = progress();
     const more = left ? ", " + wait(left) : "";
-    if (!p) return plural(queue()?.running || running().length, "job") + " running" + more + ".";
-    return (p.library ? p.library + ": " : "") + count(p.done) + " of " + count(p.total) +
-      (p.unit ? " " + p.unit : "") +
-      (p.seconds ? ", about " + span(p.seconds) + " left" : "") + more + ".";
+    if (!p) {
+      return plural(
+        queue()?.running || running().length,
+        "{n} job running{more}.",
+        "{n} jobs running{more}.",
+        { more },
+      );
+    }
+    const amount = p.unit
+      ? t("{done} of {total} {unit}", {
+        done: count(p.done),
+        total: count(p.total),
+        unit: said(p.unit) ?? "",
+      })
+      : t("{done} of {total}", { done: count(p.done), total: count(p.total) });
+    const rest = p.seconds ? ", " + t("about {time} left", { time: span(p.seconds) }) : "";
+    return (p.library ? p.library + ": " : "") + amount + rest + more + ".";
   };
   const last = () => schedule()?.last_run ? when(schedule()!.last_run) : "";
   const next = () => {
     const window = queue()?.window;
-    if (state() === "paused") return "When you resume";
+    if (state() === "paused") return t("When you resume");
     if (schedule()?.next_run) return when(schedule()!.next_run);
-    return window ? window.start + "–" + window.end : "When needed";
+    return window ? window.start + "–" + window.end : t("When needed");
   };
   const serverTime = () => serverClock(now.data());
   return { queue, schedule, state, progress, text, last, next, failed, serverTime };
@@ -302,11 +341,11 @@ function WorkRow(p: {
   const action = () => {
     const now = state();
     // Paused work offers only Resume, so nothing goes round a pause unnoticed.
-    if (now === "paused") return { id: "resume-", icon: "play" as const, label: "Resume" };
+    if (now === "paused") return { id: "resume-", icon: "play" as const, label: t("Resume") };
     if (work.run && (now === "idle" || !work.queue)) {
-      return { id: "run-", icon: "play" as const, label: "Run now" };
+      return { id: "run-", icon: "play" as const, label: t("Run now") };
     }
-    return { id: "pause-", icon: "pause" as const, label: "Pause" };
+    return { id: "pause-", icon: "pause" as const, label: t("Pause") };
   };
   return (
     <View
@@ -329,20 +368,22 @@ function WorkRow(p: {
           {state() === "idle" ? null : (
             <Badge
               id={"work-state-" + work.id}
-              label={states[state() as Exclude<State, "idle">][0]}
-              tone={states[state() as Exclude<State, "idle">][1]}
+              label={states()[state() as Exclude<State, "idle">][0]}
+              tone={states()[state() as Exclude<State, "idle">][1]}
             />
           )}
         </View>
         <Text style={[type.meta, { lineHeight: 18 }]}>
-          {f.text() + (failed() ? " " + count(failed()) + " failed." : "")}
+          {f.text() + (failed() ? (" " + plural(failed(), "{n} failed.", "{n} failed.")) : "")}
         </Text>
-        {moving() ? <Meter fraction={fraction()} label={work.name + " progress"} /> : null}
+        {moving()
+          ? <Meter fraction={fraction()} label={t("{name} progress", { name: work.name })} />
+          : null}
       </View>
       {narrow() ? null : (
         <View style={{ width: 184, gap: 4 }}>
-          {f.last() ? <Text style={type.meta}>{"Last  " + f.last()}</Text> : null}
-          <Text style={type.meta}>{"Next  " + f.next()}</Text>
+          {f.last() ? <Text style={type.meta}>{t("Last  {last}", { last: f.last() })}</Text> : null}
+          <Text style={type.meta}>{t("Next  {next}", { next: f.next() })}</Text>
         </View>
       )}
       {/* One width for every action, so that the buttons of all rows line up. */}
@@ -358,7 +399,14 @@ function WorkRow(p: {
             press={() => untracked(action).id === "run-" ? p.run() : p.toggle()}
           />
         </View>
-        <Button small quiet id={"edit-" + work.id} label="Edit" about={work.name} press={p.edit} />
+        <Button
+          small
+          quiet
+          id={"edit-" + work.id}
+          label={t("Edit")}
+          about={work.name}
+          press={p.edit}
+        />
       </View>
     </View>
   );
@@ -392,8 +440,10 @@ function EditWork(p: {
     const start = timeOfDay(from());
     const end = timeOfDay(to());
     if (kind && limited()) {
-      if (!start || !end) return error.set("Write each time as hours and minutes, such as 01:30.");
-      if (start === end) return error.set("Choose two different times.");
+      if (!start || !end) {
+        return error.set(t("Write each time as hours and minutes, such as 01:30."));
+      }
+      if (start === end) return error.set(t("Choose two different times."));
     }
     const plan = form && automatic() ? form.result() : undefined;
     if (plan && "problem" in plan) return error.set(plan.problem);
@@ -417,7 +467,7 @@ function EditWork(p: {
         }
       }
       await p.changed();
-      p.saved("Saved. " + work.name + " uses the new settings.");
+      p.saved(t("Saved. {name} uses the new settings.", { name: work.name }));
       p.close();
     } catch (e) {
       error.set(describe(e));
@@ -430,7 +480,7 @@ function EditWork(p: {
   return (
     <Modal
       form
-      label={"Edit " + work.name}
+      label={t("Edit {name}", { name: work.name })}
       title={work.name}
       closeId="close-work"
       close={p.close}
@@ -440,7 +490,7 @@ function EditWork(p: {
           id="work-save"
           small
           primary
-          label={busy() ? "Saving…" : "Save"}
+          label={busy() ? t("Saving…") : t("Save")}
           disabled={busy()}
           press={() => void save()}
         />
@@ -454,8 +504,10 @@ function EditWork(p: {
             <View style={{ gap: 14 }}>
               <Switch
                 id="work-automatic"
-                name="Run on a schedule"
-                description={automatic() ? form!.note() : "Does not start by itself at set times."}
+                name={t("Run on a schedule")}
+                description={automatic()
+                  ? form!.note()
+                  : t("Does not start by itself at set times.")}
                 on={automatic()}
                 change={(on) => automatic.set(on)}
               />
@@ -468,10 +520,10 @@ function EditWork(p: {
             <View style={{ gap: 12 }}>
               <Choices
                 id="work-hours"
-                label="Hours"
+                label={t("Hours")}
                 items={[
-                  { id: "any", label: "Any time" },
-                  { id: "limited", label: "Only between" },
+                  { id: "any", label: t("Any time") },
+                  { id: "limited", label: t("Only between") },
                 ]}
                 value={limited() ? "limited" : "any"}
                 choose={(id) => limited.set(id === "limited")}
@@ -482,7 +534,7 @@ function EditWork(p: {
                     <View style={{ flex: 1 }}>
                       <Field
                         id="work-from"
-                        label="From"
+                        label={t("From")}
                         value={from()}
                         change={(v) => from.set(v)}
                         submit={() => void save()}
@@ -491,7 +543,7 @@ function EditWork(p: {
                     <View style={{ flex: 1 }}>
                       <Field
                         id="work-to"
-                        label="To"
+                        label={t("To")}
                         value={to()}
                         change={(v) => to.set(v)}
                         submit={() => void save()}
@@ -503,10 +555,14 @@ function EditWork(p: {
               {limited()
                 ? (
                   <Text style={[type.meta, { lineHeight: 18 }]}>
-                    {(f.serverTime()
-                      ? "These are the server's hours. Its clock shows " + f.serverTime() + " now. "
-                      : "") +
-                      "Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away."}
+                    {f.serverTime()
+                      ? t(
+                        "These are the server's hours. Its clock shows {serverTime} now. Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.",
+                        { serverTime: f.serverTime()! },
+                      )
+                      : t(
+                        "Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.",
+                      )}
                   </Text>
                 )
                 : null}
@@ -517,12 +573,12 @@ function EditWork(p: {
           ? (
             <View style={{ gap: 8 }}>
               <Text style={[type.mono, label]}>
-                {work.id === "sonic" ? "SONGS AT ONCE" : "JOBS AT ONCE"}
+                {work.id === "sonic" ? capitals(t("Songs at once")) : capitals(t("Jobs at once"))}
               </Text>
               <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                 <Step
                   id="work-fewer"
-                  label="Fewer jobs at once"
+                  label={t("Fewer jobs at once")}
                   sign="−"
                   disabled={atOnce() <= 1}
                   press={() => atOnce.update((n) => n - 1)}
@@ -535,14 +591,16 @@ function EditWork(p: {
                 </Text>
                 <Step
                   id="work-more"
-                  label="More jobs at once"
+                  label={t("More jobs at once")}
                   sign="+"
                   disabled={atOnce() >= queue.max_workers}
                   press={() => atOnce.update((n) => n + 1)}
                 />
                 <Text style={[type.meta, { flex: 1, minWidth: 180 }]}>
-                  {"Default " + queue.default_workers +
-                    ". More finish sooner and leave less power for playback."}
+                  {t(
+                    "Default {defaultWorkers}. More finish sooner and leave less power for playback.",
+                    { defaultWorkers: queue.default_workers },
+                  )}
                 </Text>
               </View>
             </View>
@@ -555,13 +613,13 @@ function EditWork(p: {
                 small
                 id="work-toggle"
                 icon={f.queue()?.paused ? "play" : "pause"}
-                label={f.queue()?.paused ? "Resume" : "Pause"}
+                label={f.queue()?.paused ? t("Resume") : t("Pause")}
                 press={p.toggle}
               />
             )
             : null}
           {work.id === "library" && (f.queue()?.running || f.queue()?.waiting)
-            ? <Button small id="work-stop-scans" label="Stop all scans" press={p.stopScans} />
+            ? <Button small id="work-stop-scans" label={t("Stop all scans")} press={p.stopScans} />
             : null}
           {work.more
             ? (
@@ -583,7 +641,7 @@ function EditWork(p: {
                 small
                 quiet
                 id="work-failed"
-                label={"Show " + plural(failed(), "failed job")}
+                label={plural(failed(), "Show {n} failed job", "Show {n} failed jobs")}
                 press={p.showFailed}
               />
             )
@@ -606,15 +664,17 @@ function ResumeAll(p: {
   const busy = signal(false);
   const error = signal("");
   const groups = [
-    { title: "Paused with Pause all", works: works.filter((w) => together.includes(w.queue!)) },
-    { title: "Paused on its own", works: works.filter((w) => !together.includes(w.queue!)) },
+    { title: t("Paused with Pause all"), works: works.filter((w) => together.includes(w.queue!)) },
+    { title: t("Paused on its own"), works: works.filter((w) => !together.includes(w.queue!)) },
   ].filter((g) => g.works.length);
   const waits = (w: Work) => {
     const queue = queues.find((q) => q.queue === w.queue)!;
     const n = queue.waiting;
-    return (together.includes(queue.queue) ? "" : pausedText(queue)) +
-      (n ? plural(n, "job") + (n === 1 ? " waits." : " wait.") : "Nothing waits.") +
-      (heavy.includes(w.queue!) ? " Heavy work." : "");
+    return sentences(
+      together.includes(queue.queue) ? "" : pausedText(queue),
+      n ? plural(n, "{n} job waits.", "{n} jobs wait.") : t("Nothing waits."),
+      heavy.includes(w.queue!) ? t("Heavy work.") : "",
+    );
   };
   async function go() {
     busy.set(true);
@@ -630,8 +690,8 @@ function ResumeAll(p: {
   }
   return (
     <Modal
-      label="Resume work"
-      title="Resume work?"
+      label={t("Resume work")}
+      title={t("Resume work?")}
       closeId="close-resume"
       close={p.close}
       width={540}
@@ -640,7 +700,11 @@ function ResumeAll(p: {
           id="resume-chosen"
           small
           primary
-          label={busy() ? "Working…" : chosen().length ? "Resume " + chosen().length : "Resume"}
+          label={busy()
+            ? t("Working…")
+            : chosen().length
+            ? t("Resume {chosen}", { chosen: chosen().length })
+            : t("Resume")}
           disabled={busy() || !chosen().length}
           press={() => void go()}
         />
@@ -648,13 +712,13 @@ function ResumeAll(p: {
     >
       <View style={{ gap: 18 }}>
         <Text style={type.body}>
-          Heavy work uses a lot of processor and graphics power, often for hours.
+          {t("Heavy work uses a lot of processor and graphics power, often for hours.")}
         </Text>
         {error() ? <Notice id="resume-error" tone="poor" text={error()} /> : null}
         <Each of={groups} key={(g) => g.title}>
           {(g) => (
             <View style={{ gap: 8 }}>
-              <Text style={[type.mono, { fontSize: 10.5 }]}>{g().title.toUpperCase()}</Text>
+              <Text style={[type.mono, { fontSize: 10.5 }]}>{capitals(g().title)}</Text>
               <Each of={g().works} key={(w) => w.id}>
                 {(w) => (
                   <Switch
@@ -680,7 +744,7 @@ function ResumeAll(p: {
 const plain = (q: WorkQueue): Work => ({
   id: q.queue,
   name: queueName(q.queue),
-  about: "Other background work.",
+  about: t("Other background work."),
   icon: "settings",
   tint: "upkeep",
   queue: q.queue,
@@ -689,12 +753,12 @@ const plain = (q: WorkQueue): Work => ({
 const alone = (s: Schedule): Work => ({
   id: s.name,
   name: named(s.name),
-  about: "Runs on a schedule.",
+  about: t("Runs on a schedule."),
   icon: "restart",
   tint: "upkeep",
   schedule: s.name,
   kinds: [s.name],
-  run: scheduled(s.name, named(s.name) + " starts now."),
+  run: scheduled(s.name, t("{name} starts now.", { name: named(s.name) })),
 });
 
 // Its counts cover every job that the server still keeps, not only current work.
@@ -721,12 +785,12 @@ export function ActivityPanel() {
 
   // Known work keeps its order. A queue or schedule from a newer server follows it.
   const works = computed(() => [
-    ...known.filter((w) => !w.queue || queues().some((q) => q.queue === w.queue)),
+    ...known().filter((w) => !w.queue || queues().some((q) => q.queue === w.queue)),
     ...queues().filter((q) =>
-      !known.some((w) => w.queue === q.queue) &&
+      !known().some((w) => w.queue === q.queue) &&
       (q.waiting || q.running || q.failed || q.paused)
     ).map(plain),
-    ...(now.data()?.schedules ?? []).filter((s) => !known.some((w) => w.schedule === s.name))
+    ...(now.data()?.schedules ?? []).filter((s) => !known().some((w) => w.schedule === s.name))
       .map(alone),
   ]);
   const held = new Map<string, Facts>();
@@ -741,15 +805,18 @@ export function ActivityPanel() {
     works().filter((w) => queues().find((q) => q.queue === w.queue)?.paused === false)
   );
   const failed = () => queues().reduce((n, q) => n + q.failed, 0);
-  const scanning = () => of(known[0]).state() === "running" || of(known[0]).state() === "queued";
+  const scanning = () =>
+    of(known()[0]).state() === "running" || of(known()[0]).state() === "queued";
   const summary = () => {
     const all = works().map((w) => of(w).state());
     const of_ = (s: State) => all.filter((x) => x === s).length;
     return [
-      of_("running") ? of_("running") + " running" : "Nothing runs now",
-      of_("waiting") ? of_("waiting") + " outside their hours" : "",
-      of_("paused") ? of_("paused") + " paused" : "",
-      failed() ? plural(failed(), "failed job") : "",
+      of_("running") ? plural(of_("running"), "{n} running", "{n} running") : t("Nothing runs now"),
+      of_("waiting")
+        ? plural(of_("waiting"), "{n} outside their hours", "{n} outside their hours")
+        : "",
+      of_("paused") ? plural(of_("paused"), "{n} paused", "{n} paused") : "",
+      failed() ? plural(failed(), "{n} failed job", "{n} failed jobs") : "",
     ].filter(Boolean).join(", ") + ".";
   };
   const show = (name: string, queue = "") =>
@@ -772,30 +839,39 @@ export function ActivityPanel() {
   const pause = (work: Work, on: boolean) =>
     act(work.id, async () => {
       await admin.pauseQueues([work.queue!], on);
-      return on ? work.name + " is paused. Running jobs can finish." : work.name + " runs again.";
+      return on
+        ? t("{name} is paused. Running jobs can finish.", { name: work.name })
+        : t("{name} runs again.", { name: work.name });
     });
   function toggle(work: Work) {
     const queue = untracked(of(work).queue);
     if (!queue) return;
     if (!queue.paused || !heavy.includes(queue.queue)) return void pause(work, !queue.paused);
     confirm.ask({
-      title: "Resume " + work.name.toLowerCase() + "?",
-      text: "This work uses a lot of processor and graphics power. " +
-        (queue.waiting ? plural(queue.waiting, "job") + " can start now." : "No job waits now."),
-      action: "Resume",
-      cancel: "Keep paused",
+      title: t("Resume {name}?", { name: inside(work.name) }),
+      text: queue.waiting
+        ? plural(
+          queue.waiting,
+          "This work uses a lot of processor and graphics power. {n} job can start now.",
+          "This work uses a lot of processor and graphics power. {n} jobs can start now.",
+        )
+        : t("This work uses a lot of processor and graphics power. No job waits now."),
+      action: t("Resume"),
+      cancel: t("Keep paused"),
       run: () => pause(work, false),
     });
   }
   const pauseAll = () =>
     act("all", async () => {
       await admin.pauseQueues(untracked(open).map((work) => work.queue!), true, true);
-      return "All background work is paused. Running jobs can finish.";
+      return t("All background work is paused. Running jobs can finish.");
     });
   async function resumeAll(names: string[]) {
     try {
       await admin.pauseQueues(names, false);
-      say.say(plural(names.length, "kind") + " of work can run again.");
+      say.say(
+        plural(names.length, "{n} kind of work can run again.", "{n} kinds of work can run again."),
+      );
     } finally {
       void now.refresh();
     }
@@ -813,7 +889,7 @@ export function ActivityPanel() {
             small
             id={scanning() ? "activity-stop-scans" : "activity-scan-all"}
             icon={scanning() ? "close" : "search"}
-            label={scanning() ? "Stop scans" : "Scan all"}
+            label={scanning() ? t("Stop scans") : t("Scan all")}
             disabled={!!busy()}
             press={() => untracked(scanning) ? void stopAll() : void act("library", scanAll)}
           />
@@ -823,7 +899,7 @@ export function ActivityPanel() {
                 small
                 id="resume-all"
                 icon="play"
-                label="Resume all…"
+                label={t("Resume all…")}
                 disabled={!!busy()}
                 press={() => resuming.set(true)}
               />
@@ -835,7 +911,7 @@ export function ActivityPanel() {
                 small
                 id="pause-all"
                 icon="pause"
-                label="Pause all"
+                label={t("Pause all")}
                 disabled={!!busy()}
                 press={() => void pauseAll()}
               />
@@ -845,12 +921,15 @@ export function ActivityPanel() {
       </View>
       <Choices
         id="activity"
-        name="Activity"
+        name={t("Activity")}
         items={[
-          { id: "work", label: "Work" },
-          { id: "jobs", label: "Jobs" },
-          { id: "failed", label: failed() ? "Failed " + count(failed()) : "Failed" },
-          { id: "history", label: "History" },
+          { id: "work", label: t("Work") },
+          { id: "jobs", label: t("Jobs") },
+          {
+            id: "failed",
+            label: failed() ? t("Failed {failed}", { failed: count(failed()) }) : t("Failed"),
+          },
+          { id: "history", label: t("History") },
         ]}
         value={tab()}
         choose={(name) => selectView("activity", name, "work", "activity-" + name)}
@@ -864,7 +943,7 @@ export function ActivityPanel() {
         ? <HistoryTab />
         : (
           <>
-            <Pending live={now} id="activity" what="background work" />
+            <Pending live={now} id="activity" what={t("background work")} />
             <Freshness live={now} id="activity" />
             {now.data()
               ? (

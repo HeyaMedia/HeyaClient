@@ -1,19 +1,20 @@
 // Administration › Diagnostics › System: the computer that the server runs on,
 // and what each of its processes uses.
 import { Text, View } from "nsh";
+import { later, plural, said, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import { row, type } from "../../theme";
-import { bytes, count, engine, plural, span } from "./format";
+import { bytes, count, engine, span } from "./format";
 import { ServerFacts } from "./Overview";
 import { Card, Figure, Freshness, Pairs, Panel, Pending } from "./parts";
 import { Processes } from "./Processes";
 
 const names: Record<string, string> = {
   aarch64: "ARM, 64-bit",
-  x86_64: "Intel or AMD, 64-bit",
+  x86_64: later("Intel or AMD, 64-bit"),
 };
-const readable = (name?: string) => name ? names[name] ?? name : "—";
+const readable = (name?: string) => name ? said(names[name]) ?? name : "—";
 
 export function SystemPanel() {
   const overview = live(admin.overview, () => 30_000);
@@ -25,46 +26,50 @@ export function SystemPanel() {
   return (
     <Panel wide>
       <Freshness live={system} id="system" />
-      <Pending live={system} id="system" what="the system" />
+      <Pending live={system} id="system" what={t("the system")} />
       <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
         <Card id="system-server" title="Heya" icon="server">
-          <Figure value={s()?.version ?? "—"} note="version" />
+          <Figure value={s()?.version ?? "—"} note={t("version")} />
           <Pairs
             rows={[
-              ["Running for", lasted(s()?.server_uptime_seconds)],
-              ["Database", bytes(overview.data()?.database.size_bytes)],
+              [t("Running for"), lasted(s()?.server_uptime_seconds)],
+              [t("Database"), bytes(overview.data()?.database.size_bytes)],
             ]}
           />
         </Card>
-        <Card id="system-computer" title="Computer" icon="gauge">
-          <Figure value={bytes(s()?.memory_total_bytes)} note="memory" />
+        <Card id="system-computer" title={t("Computer")} icon="gauge">
+          <Figure value={bytes(s()?.memory_total_bytes)} note={t("memory")} />
           <Pairs
             rows={[
-              ["System", s()?.os ?? "—"],
-              ["Processor", s()?.processor ?? readable(s()?.architecture)],
+              [t("System"), s()?.os ?? "—"],
+              [t("Processor"), s()?.processor ?? readable(s()?.architecture)],
               [
-                "Cores",
+                t("Cores"),
                 s()
-                  ? (s()!.cores ? count(s()!.cores!) + ", " : "") + plural(s()!.threads, "thread")
+                  ? (s()!.cores
+                    ? plural(s()!.threads, "{cores}, {n} thread", "{cores}, {n} threads", {
+                      cores: count(s()!.cores!),
+                    })
+                    : plural(s()!.threads, "{n} thread", "{n} threads"))
                   : "—",
               ],
               ...(s()?.graphics.length
-                ? [["Graphics", s()!.graphics.join(", ")] as [string, string]]
+                ? [[t("Graphics"), s()!.graphics.join(", ")] as [string, string]]
                 : []),
-              ["Running for", lasted(s()?.computer_uptime_seconds)],
+              [t("Running for"), lasted(s()?.computer_uptime_seconds)],
             ]}
           />
         </Card>
-        <Card id="system-video" title="Video conversion" icon="play">
+        <Card id="system-video" title={t("Video conversion")} icon="play">
           <Figure
-            value={engines().length ? count(engines().length) : report.data() ? "None" : "—"}
-            note={engines().length === 1 ? "hardware encoder" : "hardware encoders"}
+            value={engines().length ? count(engines().length) : report.data() ? t("None") : "—"}
+            note={engines().length === 1 ? t("hardware encoder") : t("hardware encoders")}
           />
           <Text style={[type.meta, { fontSize: 12.5, lineHeight: 18 }]}>
             {engines().length
               ? engines().map(engine).join(", ")
               : report.data()
-              ? "The processor converts video. That takes more power than hardware."
+              ? t("The processor converts video. That takes more power than hardware.")
               : ""}
           </Text>
         </Card>

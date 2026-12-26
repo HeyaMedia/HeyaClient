@@ -4,6 +4,7 @@
 // an account.
 import { Nearby, type NearbyServer } from "heya-native";
 import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
+import { plural, sentences, t } from "../../i18n";
 import { center, ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import {
@@ -35,7 +36,7 @@ import { notify } from "../../components/Toast";
 import { Modal } from "../../components/Modal";
 import { passwordError } from "./Accounts";
 import { Badge, confirmation, Field, Notice, Panel, Pending } from "./parts";
-import { plural, when } from "./format";
+import { when } from "./format";
 import { Group, Row, SwitchChoice, Value } from "../settings/controls";
 import { AppPasswords } from "./AppPasswords";
 import { Tokens } from "./Tokens";
@@ -45,19 +46,23 @@ import { Retry } from "../../components/Retry";
 function signInMessage(e: ApiError, address: string) {
   if (e.kind === "address") return e.message;
   if (e.kind === "offline") {
-    return "No Heya server answers at " + address + ". Check the address and that the server runs.";
+    return t("No Heya server answers at {address}. Check the address and that the server runs.", {
+      address,
+    });
   }
   if (e.kind === "timeout") {
-    return "The server at " + address + " took too long to answer. Try again.";
+    return t("The server at {address} took too long to answer. Try again.", { address });
   }
   if (e.kind === "unauthorized") {
-    return "The username or password is wrong, or the account is disabled (HTTP 401).";
+    return t("The username or password is wrong, or the account is disabled (HTTP 401).");
   }
   if (e.kind === "busy" && e.code !== "too_many_attempts") {
-    return "The server is busy with other sign-ins. Try again in a moment (HTTP 429).";
+    return t("The server is busy with other sign-ins. Try again in a moment (HTTP 429).");
   }
   if (e.kind === "missing") {
-    return "This address answers, but not as a Heya server (HTTP 404). Check the address and port.";
+    return t(
+      "This address answers, but not as a Heya server (HTTP 404). Check the address and port.",
+    );
   }
   return e.message;
 }
@@ -82,9 +87,11 @@ function NearbyServers(p: { choose: (address: string) => void; disabled: boolean
   }
   const note = () =>
     state() === "failed"
-      ? "This device could not look for servers. Enter the address instead."
+      ? t("This device could not look for servers. Enter the address instead.")
       : state() === "done" && !found().length
-      ? "No server announces itself here. Enter the address, or turn on Home network in Administration › Network."
+      ? t(
+        "No server announces itself here. Enter the address, or turn on Home network in Administration › Network.",
+      )
       : "";
   return (
     <View style={{ gap: 10, alignItems: "flex-start" }}>
@@ -92,7 +99,7 @@ function NearbyServers(p: { choose: (address: string) => void; disabled: boolean
         id="find-servers"
         small
         icon="search"
-        label={state() === "busy" ? "Looking…" : "Find servers on this network"}
+        label={state() === "busy" ? t("Looking…") : t("Find servers on this network")}
         disabled={p.disabled || state() === "busy"}
         press={() => void find()}
       />
@@ -100,14 +107,14 @@ function NearbyServers(p: { choose: (address: string) => void; disabled: boolean
       {found().length
         ? (
           <View style={{ alignSelf: "stretch" }}>
-            <Group title="Servers on this network">
+            <Group title={t("Servers on this network")}>
               <Each of={found()} key={(s) => s.address}>
                 {(s) => (
                   <Row name={s().name} description={s().address}>
                     <Button
                       small
                       id={"found-" + s().address}
-                      label="Use this server"
+                      label={t("Use this server")}
                       disabled={p.disabled}
                       press={() => p.choose(s().address)}
                     />
@@ -138,13 +145,15 @@ function Servers(p: { add?: () => void }) {
     try {
       await switchServer(address);
       farewell.set("");
-      notify("Heya now uses " + bare(address) + ".", { tone: "good" });
+      notify(t("Heya now uses {address}.", { address: bare(address) }), { tone: "good" });
     } catch (e) {
       const f = failure(e);
       error.set(
         f.kind === "unauthorized"
-          ? "Your session on " + bare(address) + " has ended. Add the server again to sign in."
-          : bare(address) + " does not answer, so nothing changed.",
+          ? t("Your session on {address} has ended. Add the server again to sign in.", {
+            address: bare(address),
+          })
+          : t("{address} does not answer, so nothing changed.", { address: bare(address) }),
       );
     } finally {
       busy.set("");
@@ -152,21 +161,27 @@ function Servers(p: { add?: () => void }) {
   }
   return (
     <View style={{ gap: 12 }}>
-      <Group title="Servers">
+      <Group title={t("Servers")}>
         {p.add
           ? (
-            <Row name={bare(server())} description={"Signed in as " + username()}>
-              <Badge id="server-in-use" label="In use" tone="good" />
+            <Row
+              name={bare(server())}
+              description={t("Signed in as {username}", { username: username() })}
+            >
+              <Badge id="server-in-use" label={t("In use")} tone="good" />
             </Row>
           )
           : null}
         <Each of={otherServers()} key={(s) => s.address}>
           {(s) => (
-            <Row name={bare(s().address)} description={"Signed in as " + s().username}>
+            <Row
+              name={bare(s().address)}
+              description={t("Signed in as {username}", { username: s().username })}
+            >
               <Button
                 small
                 id={"switch-" + s().address}
-                label={busy() === s().address ? "Switching…" : "Switch"}
+                label={busy() === s().address ? t("Switching…") : t("Switch")}
                 disabled={!!busy()}
                 press={() => void change(s().address)}
               />
@@ -174,7 +189,7 @@ function Servers(p: { add?: () => void }) {
                 small
                 quiet
                 id={"remove-" + s().address}
-                label="Sign out"
+                label={t("Sign out")}
                 about={bare(s().address)}
                 disabled={!!busy()}
                 press={() => void removeServer(s().address)}
@@ -187,7 +202,7 @@ function Servers(p: { add?: () => void }) {
       {p.add
         ? (
           <View style={row}>
-            <Button small id="add-server" icon="plus" label="Add a server" press={p.add} />
+            <Button small id="add-server" icon="plus" label={t("Add a server")} press={p.add} />
           </View>
         )
         : null}
@@ -227,15 +242,15 @@ export function SignInForm(p: { added?: () => void }) {
     const first = untracked(firstAccount);
     const account = { username: untracked(name).trim(), password: untracked(password) };
     const problem = first && !untracked(code).trim()
-      ? "Enter the code from the server log."
+      ? t("Enter the code from the server log.")
       : !account.username || !account.password
-      ? "Enter a username and a password."
+      ? t("Enter a username and a password.")
       : !first
       ? ""
       : [...account.username].length > 100
-      ? "Use at most 100 characters for the username."
+      ? t("Use at most 100 characters for the username.")
       : passwordError(account.password) ||
-        (account.password !== untracked(again) ? "The two passwords differ." : "");
+        (account.password !== untracked(again) ? t("The two passwords differ.") : "");
     if (problem) return error.set(problem);
     busy.set(true);
     error.set("");
@@ -253,11 +268,11 @@ export function SignInForm(p: { added?: () => void }) {
       const f = failure(e);
       if (first && f.kind === "missing") {
         firstAccount.set(false);
-        error.set("This server has an account already. Sign in with it.");
+        error.set(t("This server has an account already. Sign in with it."));
       } else if (first && f.code === "too_many_attempts") {
-        error.set("There were too many wrong codes. Wait a minute, then try again (HTTP 429).");
+        error.set(t("There were too many wrong codes. Wait a minute, then try again (HTTP 429)."));
       } else {
-        error.set(signInMessage(f, untracked(address).trim() || "this address"));
+        error.set(signInMessage(f, untracked(address).trim() || t("this address")));
         // The server may have started, or lost its accounts, since the address was typed.
         void ask();
       }
@@ -273,20 +288,22 @@ export function SignInForm(p: { added?: () => void }) {
           <Notice
             id="session-ended"
             tone="fair"
-            text="Your session expired. Sign in again to continue."
+            text={t("Your session expired. Sign in again to continue.")}
           />
         )
         : null}
       <Field
         id="server-address"
-        label="Server address"
+        label={t("Server address")}
         value={address()}
         change={(v) => address.set(v)}
         placeholder="http://192.168.1.20:3070"
         autoComplete="url"
         hint={exposed(address().trim())
-          ? "This address uses HTTP. Use HTTPS when the server is on another network, so the password stays private."
-          : "The address and port of the Heya server, such as http://127.0.0.1:3070."}
+          ? t(
+            "This address uses HTTP. Use HTTPS when the server is on another network, so the password stays private.",
+          )
+          : t("The address and port of the Heya server, such as http://127.0.0.1:3070.")}
         submit={() => void submit()}
       />
       {Nearby.available()
@@ -296,12 +313,13 @@ export function SignInForm(p: { added?: () => void }) {
         ? (
           <>
             <Text testID="first-account" style={[type.body, { color: ink.secondary }]}>
-              This server has no account yet. Create the administrator with the code from the server
-              log. The server prints the code each time it starts.
+              {t(
+                "This server has no account yet. Create the administrator with the code from the server log. The server prints the code each time it starts.",
+              )}
             </Text>
             <Field
               id="setup-code"
-              label="Code from the server log"
+              label={t("Code from the server log")}
               value={code()}
               change={(v) => code.set(v)}
               autoComplete="off"
@@ -313,7 +331,7 @@ export function SignInForm(p: { added?: () => void }) {
       <View style={[row, { gap: 14, flexWrap: "wrap", alignItems: "flex-start" }]}>
         <Field
           id="server-username"
-          label="Username"
+          label={t("Username")}
           value={name()}
           change={(v) => name.set(v)}
           autoComplete="username"
@@ -321,7 +339,7 @@ export function SignInForm(p: { added?: () => void }) {
         />
         <Field
           id="server-password"
-          label="Password"
+          label={t("Password")}
           value={password()}
           change={(v) => password.set(v)}
           masked
@@ -332,7 +350,7 @@ export function SignInForm(p: { added?: () => void }) {
           ? (
             <Field
               id="setup-password-again"
-              label="Repeat the password"
+              label={t("Repeat the password")}
               value={again()}
               change={(v) => again.set(v)}
               masked
@@ -345,9 +363,9 @@ export function SignInForm(p: { added?: () => void }) {
       {firstAccount()
         ? (
           <Text testID="setup-online" style={[type.meta, { lineHeight: 19 }]}>
-            Heya looks up intros and credits at TheIntroDB and AniSkip. In time they see the titles
-            of your movies and series, and the address of this server. You can turn it off in
-            Settings, under Skip intro/credits.
+            {t(
+              "Heya looks up intros and credits at TheIntroDB and AniSkip. In time they see the titles of your movies and series, and the address of this server. You can turn it off in Settings, under Skip intro/credits.",
+            )}
           </Text>
         )
         : null}
@@ -358,10 +376,10 @@ export function SignInForm(p: { added?: () => void }) {
           primary
           icon="server"
           label={firstAccount()
-            ? busy() ? "Creating…" : "Create administrator"
+            ? busy() ? t("Creating…") : t("Create administrator")
             : busy()
-            ? "Signing in…"
-            : "Sign in"}
+            ? t("Signing in…")
+            : t("Sign in")}
           disabled={busy()}
           press={() => void submit()}
         />
@@ -370,7 +388,7 @@ export function SignInForm(p: { added?: () => void }) {
             <Button
               id="use-local"
               quiet
-              label="Use local server"
+              label={t("Use local server")}
               press={() => address.set("http://127.0.0.1:3070")}
               disabled={busy()}
             />
@@ -381,7 +399,7 @@ export function SignInForm(p: { added?: () => void }) {
             <Button
               id="forget-server"
               quiet
-              label="Forget address"
+              label={t("Forget address")}
               press={() => {
                 address.set("");
                 void forget();
@@ -406,10 +424,12 @@ function MusicCount(p: { id: string; artists: number }) {
   return (
     <Value
       text={totals()?.track != null
-        ? plural(totals()!.album ?? 0, "album") + ", " + plural(totals()!.track, "song")
+        ? plural(totals()!.album ?? 0, "{n} album, {track}", "{n} albums, {track}", {
+          track: plural(totals()!.track, "{n} song", "{n} songs"),
+        })
         : page.loading()
         ? ""
-        : plural(p.artists, "artist")}
+        : plural(p.artists, "{n} artist", "{n} artists")}
     />
   );
 }
@@ -422,13 +442,13 @@ function Access() {
         ? (
           libraries.data()!.length
             ? (
-              <Group title="Library access">
+              <Group title={t("Library access")}>
                 <Each of={libraries.data()!} key={(l) => l.id}>
                   {(l) => (
                     <Row name={l().name}>
                       {l().kind === "music"
                         ? <MusicCount id={l().id} artists={l().roots} />
-                        : <Value text={plural(l().roots, "title")} />}
+                        : <Value text={plural(l().roots, "{n} title", "{n} titles")} />}
                     </Row>
                   )}
                 </Each>
@@ -438,7 +458,9 @@ function Access() {
               <Notice
                 id="no-library-access"
                 tone="fair"
-                text="This account has no library access, so it cannot browse or play media. A server administrator can grant libraries in Administration › Users. Administrators need a grant too."
+                text={t(
+                  "This account has no library access, so it cannot browse or play media. A server administrator can grant libraries in Administration › Users. Administrators need a grant too.",
+                )}
               />
             )
         )
@@ -453,13 +475,14 @@ function Access() {
                 small
                 id="library-access-retry"
                 icon="restart"
-                label="Retry"
+                label={t("Retry")}
                 press={() => void libraries.refresh()}
               />
             }
           />
         )
-        : <Text style={[type.meta, { paddingHorizontal: 2 }]}>Checking library access…</Text>}
+        : <Text style={[type.meta, { paddingHorizontal: 2 }]}>{t("Checking library access…")}
+        </Text>}
     </>
   );
 }
@@ -475,22 +498,25 @@ function ChangePassword(p: { close: () => void }) {
   async function save() {
     if (untracked(busy)) return;
     const password = untracked(next);
-    const problem = !untracked(old) ? "Enter your current password." : passwordError(password) ||
-      (password !== untracked(again) ? "The two new passwords differ." : "");
+    const problem = !untracked(old) ? t("Enter your current password.") : passwordError(password) ||
+      (password !== untracked(again) ? t("The two new passwords differ.") : "");
     if (problem) return error.set(problem);
     busy.set(true);
     error.set("");
     try {
       await changePassword(untracked(old), password, untracked(tokens));
       notify(
-        "Your password is changed. Your other devices are signed out" +
-          (untracked(tokens) ? " and your API tokens are revoked." : "."),
+        untracked(tokens)
+          ? t(
+            "Your password is changed. Your other devices are signed out and your API tokens are revoked.",
+          )
+          : t("Your password is changed. Your other devices are signed out."),
         { tone: "good" },
       );
       p.close();
     } catch (e) {
       const f = failure(e);
-      error.set(f.code === "wrong_password" ? "The current password is not right." : f.message);
+      error.set(f.code === "wrong_password" ? t("The current password is not right.") : f.message);
     } finally {
       busy.set(false);
     }
@@ -498,15 +524,15 @@ function ChangePassword(p: { close: () => void }) {
   return (
     <Modal
       form
-      label="Change password"
-      title="Change password"
+      label={t("Change password")}
+      title={t("Change password")}
       closeId="close-change-password"
       close={p.close}
     >
       <View style={{ gap: 14 }}>
         <Field
           id="password-current"
-          label="Current password"
+          label={t("Current password")}
           value={old()}
           change={(v) => old.set(v)}
           masked
@@ -514,16 +540,16 @@ function ChangePassword(p: { close: () => void }) {
         />
         <Field
           id="password-new"
-          label="New password"
+          label={t("New password")}
           value={next()}
           change={(v) => next.set(v)}
           masked
           autoComplete="new-password"
-          hint="A long phrase is harder to guess than a short, complicated word."
+          hint={t("A long phrase is harder to guess than a short, complicated word.")}
         />
         <Field
           id="password-again"
-          label="New password again"
+          label={t("New password again")}
           value={again()}
           change={(v) => again.set(v)}
           masked
@@ -532,19 +558,21 @@ function ChangePassword(p: { close: () => void }) {
         />
         <SwitchChoice
           id="password-tokens"
-          name="Revoke my API tokens too"
-          description="Turn this on if someone else may know your password."
+          name={t("Revoke my API tokens too")}
+          description={t("Turn this on if someone else may know your password.")}
           checked={tokens()}
           change={(on) => tokens.set(on)}
         />
-        <Text style={type.meta}>This device stays signed in. Your other devices sign out.</Text>
+        <Text style={type.meta}>
+          {t("This device stays signed in. Your other devices sign out.")}
+        </Text>
         {error() ? <Notice id="password-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={p.close} />
+          <Button quiet label={t("Cancel")} press={p.close} />
           <Button
             id="password-save"
             primary
-            label={busy() ? "Changing…" : "Change password"}
+            label={busy() ? t("Changing…") : t("Change password")}
             disabled={busy()}
             press={() => void save()}
           />
@@ -558,7 +586,7 @@ function ChangePassword(p: { close: () => void }) {
 function Devices(p: { leave: () => Promise<void> }) {
   const sessions = live(() => listSessions());
   const ask = confirmation();
-  const name = (s: DeviceSession) => s.client_name?.trim() || "Unknown device";
+  const name = (s: DeviceSession) => s.client_name?.trim() || t("Unknown device");
   const others = () => (sessions.data() ?? []).filter((s) => !s.current).length;
   const sorted = () =>
     (sessions.data() ?? []).filter((s) => s.app !== "subsonic").sort((a, b) =>
@@ -568,79 +596,86 @@ function Devices(p: { leave: () => Promise<void> }) {
   const elsewhere = () => {
     const devices = others() - apps().length;
     const parts = [
-      devices ? plural(devices, "other device") : "",
-      apps().length ? plural(apps().length, "music app") : "",
+      devices ? plural(devices, "{n} other device", "{n} other devices") : "",
+      apps().length ? plural(apps().length, "{n} music app", "{n} music apps") : "",
     ];
-    return parts.filter(Boolean).join(" and ");
+    return parts.filter(Boolean).join(" " + t("and") + " ");
   };
   const music = computed(() => !!rights()?.subsonic || apps().length > 0);
   const removeApp = (s: DeviceSession) =>
     ask.ask({
-      title: "Remove " + name(s),
-      text: "Remove the password of " + name(s) +
-        "? The app stops playing and can no longer sign in. This cannot be undone.",
-      action: "Remove app",
+      title: t("Remove {name}", { name: name(s) }),
+      text: t(
+        "Remove the password of {name}? The app stops playing and can no longer sign in. This cannot be undone.",
+        { name: name(s) },
+      ),
+      action: t("Remove app"),
       run: async () => {
         await revokeSession(s.id);
         sessions.set((untracked(sessions.data) ?? []).filter((x) => x.id !== s.id));
-        notify("Removed " + name(s) + ".", { tone: "good" });
+        notify(t("Removed {name}.", { name: name(s) }), { tone: "good" });
       },
     });
   const end = (s: DeviceSession) =>
     s.current
       ? ask.ask({
-        title: "Sign out of this device",
-        text: "Sign out of " + server().replace(/^https?:\/\//, "") +
-          " on this device? You need your password to sign in again.",
-        action: "Sign out",
+        title: t("Sign out of this device"),
+        text: t("Sign out of {server} on this device? You need your password to sign in again.", {
+          server: server().replace(/^https?:\/\//, ""),
+        }),
+        action: t("Sign out"),
         run: p.leave,
       })
       : ask.ask({
-        title: "Sign out " + name(s),
-        text: "Sign out " +
-          name(s) +
-          "? " +
-          (s.valid_tickets
-            ? "Its session and " + plural(s.valid_tickets, "open file link") + " end now."
-            : "Its session ends now.") +
-          " Signing in again there needs your password.",
-        action: "Sign out device",
+        title: t("Sign out {name}", { name: name(s) }),
+        text: s.valid_tickets
+          ? plural(
+            s.valid_tickets,
+            "Sign out {name}? Its session and {n} open file link end now. Signing in again there needs your password.",
+            "Sign out {name}? Its session and {n} open file links end now. Signing in again there needs your password.",
+            { name: name(s) },
+          )
+          : t(
+            "Sign out {name}? Its session ends now. Signing in again there needs your password.",
+            { name: name(s) },
+          ),
+        action: t("Sign out device"),
         run: async () => {
           await revokeSession(s.id);
           sessions.set((untracked(sessions.data) ?? []).filter((x) => x.id !== s.id));
-          notify("Signed out " + name(s) + ".", { tone: "good" });
+          notify(t("Signed out {name}.", { name: name(s) }), { tone: "good" });
         },
       });
   return (
     <>
-      <Pending live={sessions} id="sessions" what="signed-in devices" />
+      <Pending live={sessions} id="sessions" what={t("signed-in devices")} />
       {sessions.data()
         ? (
           <Group
-            title="Signed-in devices"
+            title={t("Signed-in devices")}
             note={String(sorted().length)}
-            footer="Signing out a device ends its session and the file links it opened."
+            footer={t("Signing out a device ends its session and the file links it opened.")}
           >
             <Each of={sorted()} key={(s) => s.id}>
               {(s) => (
                 <Row
                   id={"session-" + s().id}
                   name={name(s())}
-                  description={"Signed in " +
-                    when(s().created_at) +
-                    "  ·  Expires " +
-                    when(s().expires_at) +
-                    "  ·  " +
-                    plural(s().valid_tickets, "open file link")}
+                  description={plural(
+                    s().valid_tickets,
+                    "Signed in {createdAt}  ·  Expires {expiresAt}  ·  {n} open file link",
+                    "Signed in {createdAt}  ·  Expires {expiresAt}  ·  {n} open file links",
+                    { createdAt: when(s().created_at), expiresAt: when(s().expires_at) },
+                  )}
                 >
                   <View style={[row, { gap: 10 }]}>
                     {s().current
-                      ? <Badge id="session-current" label="This device" tone="accent" />
+                      ? <Badge id="session-current" label={t("This device")} tone="accent" />
                       : null}
                     <Button
                       small
                       id={"session-sign-out-" + s().id}
-                      label="Sign out"
+                      label={t("Sign out")}
                       press={() => end(s())}
                     />
                   </View>
@@ -650,28 +685,35 @@ function Devices(p: { leave: () => Promise<void> }) {
             {others()
               ? (
                 <Row
-                  name="Everywhere else"
-                  description={"Sign out " + elsewhere() + " at once."}
+                  name={t("Everywhere else")}
+                  description={t("Sign out {elsewhere} at once.", { elsewhere: elsewhere() })}
                 >
                   <Button
                     small
                     id="sessions-sign-out-others"
-                    label="Sign out others"
+                    label={t("Sign out others")}
                     press={() =>
                       ask.ask({
-                        title: "Sign out other devices",
-                        text: "Sign out " + elsewhere() +
-                          "? What they play stops, and signing in again needs your password. This device stays signed in." +
-                          (apps().length
-                            ? " The passwords of your music apps stop working too."
-                            : ""),
-                        action: "Sign out other devices",
+                        title: t("Sign out other devices"),
+                        text: sentences(
+                          t(
+                            "Sign out {elsewhere}? What they play stops, and signing in again needs your password. This device stays signed in.",
+                            { elsewhere: elsewhere() },
+                          ),
+                          apps().length
+                            ? t("The passwords of your music apps stop working too.")
+                            : "",
+                        ),
+                        action: t("Sign out other devices"),
                         run: async () => {
                           const { revoked } = await signOutOthers();
                           sessions.set((untracked(sessions.data) ?? []).filter((x) => x.current));
-                          notify("Signed out " + plural(revoked, "device") + ".", {
-                            tone: "good",
-                          });
+                          notify(
+                            plural(revoked, "Signed out {n} device.", "Signed out {n} devices."),
+                            {
+                              tone: "good",
+                            },
+                          );
                         },
                       })}
                   />
@@ -706,7 +748,7 @@ function SignedIn() {
     leaving.set(false);
     if (!confirmed) {
       farewell.set(
-        "Signed out on this device. The server did not answer, so the session stays valid there until it expires or an administrator revokes it.",
+        t("Signed out on this device. The server did not answer, so the session stays valid there until it expires or an administrator revokes it."),
       );
     }
   }
@@ -734,7 +776,7 @@ function SignedIn() {
           </Text>
         </View>
         <View style={{ flex: 1, minWidth: 180, gap: 4 }}>
-          <Text style={[type.section, { numberOfLines: 1 }]}>{username() || "Signed in"}</Text>
+          <Text style={[type.section, { numberOfLines: 1 }]}>{username() || t("Signed in")}</Text>
           <Text style={[type.meta, { numberOfLines: 1 }]}>
             {server().replace(/^https?:\/\//, "")}
           </Text>
@@ -742,7 +784,7 @@ function SignedIn() {
         <View style={{ alignSelf: "center" }}>
           <Badge
             id="connection"
-            label={link() === "offline" ? "Server unreachable" : "Signed in"}
+            label={link() === "offline" ? t("Server unreachable") : t("Signed in")}
             tone={link() === "offline" ? "fair" : "good"}
           />
         </View>
@@ -755,13 +797,13 @@ function SignedIn() {
         <Button
           id="change-password"
           icon="settings"
-          label="Change password"
+          label={t("Change password")}
           press={() => changing.set(true)}
         />
         <Button
           id="sign-out"
           icon="close"
-          label={leaving() ? "Signing out…" : "Sign out"}
+          label={leaving() ? t("Signing out…") : t("Sign out")}
           disabled={leaving()}
           press={() => void leave()}
         />
@@ -771,8 +813,8 @@ function SignedIn() {
         ? (
           <Modal
             form
-            label="Add a server"
-            title="Add a server"
+            label={t("Add a server")}
+            title={t("Add a server")}
             closeId="close-add-server"
             close={() => adding.set(false)}
           >
@@ -794,7 +836,7 @@ export function ServerPanel() {
           {link() === "none"
             ? (
               <Text style={[type.body, { maxWidth: 640 }]}>
-                Sign in to browse the libraries shared with your account.
+                {t("Sign in to browse the libraries shared with your account.")}
               </Text>
             )
             : null}

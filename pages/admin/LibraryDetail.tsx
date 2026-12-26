@@ -1,4 +1,5 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
+import { later, plural, said, sentences, t } from "../../i18n";
 import { compact, ink, radius, row, type } from "../../theme";
 import { Page } from "../../components/Layout";
 import { Path } from "../../components/Path";
@@ -35,7 +36,7 @@ import {
   shareNote,
   storageLabel,
 } from "./Smb";
-import { count, duration, named, plural, problem, scanState, stage, stamp, when } from "./format";
+import { count, duration, named, problem, scanState, stage, stamp, when } from "./format";
 import {
   Badge,
   Choices,
@@ -57,56 +58,62 @@ import {
 import { Retry } from "../../components/Retry";
 
 /** Languages with good coverage. The command line accepts more. */
-const metadataLanguages = [
-  { id: "en-US", label: "English" },
-  { id: "ar-SA", label: "Arabic" },
-  { id: "zh-CN", label: "Chinese (Simplified)" },
-  { id: "zh-TW", label: "Chinese (Traditional)" },
-  { id: "cs-CZ", label: "Czech" },
-  { id: "da-DK", label: "Danish" },
-  { id: "nl-NL", label: "Dutch" },
-  { id: "fi-FI", label: "Finnish" },
-  { id: "fr-FR", label: "French" },
-  { id: "de-DE", label: "German" },
-  { id: "el-GR", label: "Greek" },
-  { id: "he-IL", label: "Hebrew" },
-  { id: "hu-HU", label: "Hungarian" },
-  { id: "it-IT", label: "Italian" },
-  { id: "ja-JP", label: "Japanese" },
-  { id: "ko-KR", label: "Korean" },
-  { id: "no-NO", label: "Norwegian" },
-  { id: "pl-PL", label: "Polish" },
-  { id: "pt-BR", label: "Portuguese (Brazil)" },
-  { id: "pt-PT", label: "Portuguese (Portugal)" },
-  { id: "ro-RO", label: "Romanian" },
-  { id: "ru-RU", label: "Russian" },
-  { id: "es-ES", label: "Spanish" },
-  { id: "sv-SE", label: "Swedish" },
-  { id: "th-TH", label: "Thai" },
-  { id: "tr-TR", label: "Turkish" },
-  { id: "uk-UA", label: "Ukrainian" },
-  { id: "vi-VN", label: "Vietnamese" },
+const metadataLanguages = () => [
+  { id: "en-US", label: t("English") },
+  { id: "ar-SA", label: t("Arabic") },
+  { id: "zh-CN", label: t("Chinese (Simplified)") },
+  { id: "zh-TW", label: t("Chinese (Traditional)") },
+  { id: "cs-CZ", label: t("Czech") },
+  { id: "da-DK", label: t("Danish") },
+  { id: "nl-NL", label: t("Dutch") },
+  { id: "fi-FI", label: t("Finnish") },
+  { id: "fr-FR", label: t("French") },
+  { id: "de-DE", label: t("German") },
+  { id: "el-GR", label: t("Greek") },
+  { id: "he-IL", label: t("Hebrew") },
+  { id: "hu-HU", label: t("Hungarian") },
+  { id: "it-IT", label: t("Italian") },
+  { id: "ja-JP", label: t("Japanese") },
+  { id: "ko-KR", label: t("Korean") },
+  { id: "no-NO", label: t("Norwegian") },
+  { id: "pl-PL", label: t("Polish") },
+  { id: "pt-BR", label: t("Portuguese (Brazil)") },
+  { id: "pt-PT", label: t("Portuguese (Portugal)") },
+  { id: "ro-RO", label: t("Romanian") },
+  { id: "ru-RU", label: t("Russian") },
+  { id: "es-ES", label: t("Spanish") },
+  { id: "sv-SE", label: t("Swedish") },
+  { id: "th-TH", label: t("Thai") },
+  { id: "tr-TR", label: t("Turkish") },
+  { id: "uk-UA", label: t("Ukrainian") },
+  { id: "vi-VN", label: t("Vietnamese") },
 ];
 
 const watchReasons: Record<string, string> = {
-  folder_unavailable: "A folder of this library cannot be reached.",
-  permission_denied: "The server may not read a folder of this library.",
-  watch_limit_reached:
+  folder_unavailable: later("A folder of this library cannot be reached."),
+  permission_denied: later("The server may not read a folder of this library."),
+  watch_limit_reached: later(
     "The system allows no more watched folders. Raise fs.inotify.max_user_watches on the server.",
-  local_not_used:
+  ),
+  local_not_used: later(
     "The folder on the server is not the one that was scanned, so nothing is watched. Scheduled scans go on.",
-  watch_failed: "The system refused to watch a folder of this library.",
-  not_running: "No worker is watching yet. This can take a few seconds.",
+  ),
+  watch_failed: later("The system refused to watch a folder of this library."),
+  not_running: later("No worker is watching yet. This can take a few seconds."),
 };
 /** What folder watching does right now, or why it does not work. */
 function watchNote(l: AdminLibrary): string {
   if (!l.paths.some(onServer)) {
-    return "A network share does not report changes. Use scheduled scans, or enter the folder's path on the server under Folders.";
+    return t(
+      "A network share does not report changes. Use scheduled scans, or enter the folder's path on the server under Folders.",
+    );
   }
   const { state, reason } = l.watch_status;
-  if (state === "failed") return watchReasons[reason ?? ""] ?? watchReasons.watch_failed;
-  if (state === "watching") return "Watching. New and changed files appear within a minute.";
-  return "Scan soon after files change in a local folder.";
+  if (state === "failed") {
+    return said(watchReasons[reason ?? ""]) ?? said(watchReasons.watch_failed);
+  }
+  if (state === "watching") return t("Watching. New and changed files appear within a minute.");
+  return t("Scan soon after files change in a local folder.");
 }
 
 /** Files that were indexed once and are gone now, and their removal. */
@@ -114,36 +121,68 @@ function MissingMedia(
   p: { library: () => AdminLibrary; say: ReturnType<typeof outcome>; refresh: () => void },
 ) {
   const id = untracked(p.library).id;
-  const missing = live(() => admin.missingFiles(id), () => 30_000, () => "missing files " + id);
+  const missing = live(
+    () => admin.missingFiles(id),
+    () => 30_000,
+    () => t("missing files {id}", { id }),
+  );
   const confirm = confirmation();
   const m = () => missing.data()!;
   const kept = (n: number) =>
-    n ? " " + plural(n, "title") + " with progress, list entries or edits stay hidden." : "";
+    n
+      ? plural(
+        n,
+        "{n} title with progress, list entries or edits stay hidden.",
+        "{n} titles with progress, list entries or edits stay hidden.",
+      )
+      : "";
   function remove() {
     const { files, titles, kept_titles } = untracked(m);
     confirm.ask({
-      title: "Remove missing files",
-      text: "Remove the records of " + plural(files, "missing file") + " and " +
-        plural(Math.max(0, titles - kept_titles), "title") + " from " +
-        untracked(p.library).name + "?" + kept(kept_titles) +
-        " They return with everything intact if their files come back. Nothing on disk changes.",
-      action: "Remove missing files",
+      title: t("Remove missing files"),
+      text: sentences(
+        plural(
+          files,
+          "Remove the records of {n} missing file and {titles} from {name}?",
+          "Remove the records of {n} missing files and {titles} from {name}?",
+          {
+            titles: plural(Math.max(0, titles - kept_titles), "{n} title", "{n} titles"),
+            name: untracked(p.library).name,
+          },
+        ),
+        kept(kept_titles),
+        t(
+          "They return with everything intact if their files come back. Nothing on disk changes.",
+        ),
+      ),
+      action: t("Remove missing files"),
       run: async () => {
         try {
           const r = await admin.removeMissingFiles(id);
           p.say.say(
-            "Removed " + plural(r.removed_files, "file record") + " and " +
-              plural(r.removed_titles, "title") + "." + kept(r.kept_titles),
+            sentences(
+              plural(
+                r.removed_files,
+                "Removed {n} file record and {titles}.",
+                "Removed {n} file records and {titles}.",
+                { titles: plural(r.removed_titles, "{n} title", "{n} titles") },
+              ),
+              kept(r.kept_titles),
+            ),
           );
         } catch (e) {
           const { code } = failure(e);
           p.say.say(
             code === "scan_active"
-              ? "A scan is running. Try again when it is done."
+              ? t("A scan is running. Try again when it is done.")
               : code === "library_folder_unavailable"
-              ? "Heya cannot reach a folder of this library, so its files may only look missing. Connect the folder and scan first."
+              ? t(
+                "Heya cannot reach a folder of this library, so its files may only look missing. Connect the folder and scan first.",
+              )
               : code === "library_folder_empty"
-              ? "A folder of this library is empty, so its disk may not be connected. Nothing was removed."
+              ? t(
+                "A folder of this library is empty, so its disk may not be connected. Nothing was removed.",
+              )
               : describe(e),
             "poor",
           );
@@ -160,18 +199,27 @@ function MissingMedia(
           <Notice
             id="missing-files"
             tone="fair"
-            text={plural(m().files, "file") + " of this library " +
-              (m().files === 1 ? "is" : "are") + " gone from disk" +
-              (m().titles
-                ? ", which leaves " + plural(m().titles, "title") + " unplayable."
-                : ".") +
-              (m().since ? " First noticed around " + when(m().since) + "." : "")}
+            text={sentences(
+              m().titles
+                ? plural(
+                  m().files,
+                  "{n} file of this library is gone from disk, which leaves {titles} unplayable.",
+                  "{n} files of this library are gone from disk, which leaves {titles} unplayable.",
+                  { titles: plural(m().titles, "{n} title", "{n} titles") },
+                )
+                : plural(
+                  m().files,
+                  "{n} file of this library is gone from disk.",
+                  "{n} files of this library are gone from disk.",
+                ),
+              m().since ? t("First noticed around {time}.", { time: when(m().since) }) : "",
+            )}
             action={
               <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                 <Button
                   small
                   id="missing-show"
-                  label="Show files"
+                  label={t("Show files")}
                   press={() =>
                     pushView(untracked(current), {
                       views: {
@@ -181,7 +229,7 @@ function MissingMedia(
                       },
                     }, "issues-filter-missing")}
                 />
-                <Button small id="missing-remove" label="Remove…" press={remove} />
+                <Button small id="missing-remove" label={t("Remove…")} press={remove} />
               </View>
             }
           />
@@ -194,16 +242,21 @@ function MissingMedia(
 
 /** Why a scan left something out, where the path alone does not tell. */
 const unreadWhy: Record<string, string> = {
-  unopenable: "could not be opened",
-  case_collision:
+  unopenable: later("could not be opened"),
+  case_collision: later(
     "the share does not keep this name apart from another one here (upper and lower case, or a dot at the end)",
-  not_in_library: "has media, and none of it is in the library",
+  ),
+  not_in_library: later("has media, and none of it is in the library"),
 };
 
 /** What the last scan left out. The rest of the library was read. */
 function UnreadMedia(p: { id: string }) {
   const id = untracked(() => p.id);
-  const unread = live(() => admin.unreadPaths(id), () => 60_000, () => "unread paths " + id);
+  const unread = live(
+    () => admin.unreadPaths(id),
+    () => 60_000,
+    () => t("unread paths {id}", { id }),
+  );
   const open = signal(false);
   const total = () => unread.data()?.total ?? 0;
   const paths = () => unread.data()?.paths ?? [];
@@ -215,14 +268,16 @@ function UnreadMedia(p: { id: string }) {
             <Notice
               id="unread-paths"
               tone="fair"
-              text={"The last scan left out " +
-                plural(total(), "file or folder", "files or folders") +
-                ". What Heya knew about them stays. Open the list for the reasons, then scan again."}
+              text={plural(
+                total(),
+                "The last scan left out {n} file or folder. What Heya knew about them stays. Open the list for the reasons, then scan again.",
+                "The last scan left out {n} files or folders. What Heya knew about them stays. Open the list for the reasons, then scan again.",
+              )}
               action={
                 <Button
                   small
                   id="unread-show"
-                  label={open() ? "Hide them" : "Show them"}
+                  label={open() ? t("Hide them") : t("Show them")}
                   press={() => open.update((on) => !on)}
                 />
               }
@@ -234,10 +289,12 @@ function UnreadMedia(p: { id: string }) {
                   style={[type.meta, { lineHeight: 20, userSelect: "text" }]}
                 >
                   {paths().map((x) =>
-                    unreadWhy[x.reason] ? x.path + "  ·  " + unreadWhy[x.reason] : x.path
+                    said(unreadWhy[x.reason])
+                      ? x.path + "  ·  " + said(unreadWhy[x.reason])
+                      : x.path
                   ).join("\n") +
                     (total() > paths().length
-                      ? "\nand " + count(total() - paths().length) + " more"
+                      ? ("\n" + plural(total() - paths().length, "and {n} more", "and {n} more"))
                       : "")}
                 </Text>
               )
@@ -249,12 +306,12 @@ function UnreadMedia(p: { id: string }) {
   );
 }
 
-const tabs = [
-  { id: "overview", label: "Overview" },
-  { id: "history", label: "Scan history" },
-  { id: "settings", label: "Settings" },
-  { id: "issues", label: "Issues" },
-] as const;
+const tabs = () => ([
+  { id: "overview", label: t("Overview") },
+  { id: "history", label: t("Scan history") },
+  { id: "settings", label: t("Settings") },
+  { id: "issues", label: t("Issues") },
+] as const);
 
 function ScanResult(p: { scan: Attempt }) {
   const state = () => stage(scanState(p.scan));
@@ -272,10 +329,14 @@ function ScanResult(p: { scan: Attempt }) {
         ? (
           <Pairs
             rows={[
-              ["Added", count(p.scan.added_count)],
-              ["Changed", count(p.scan.changed_count)],
-              ["Missing", count(p.scan.missing_count), p.scan.missing_count ? "fair" : undefined],
-              ["Failed", count(p.scan.failed_count), p.scan.failed_count ? "poor" : undefined],
+              [t("Added"), count(p.scan.added_count)],
+              [t("Changed"), count(p.scan.changed_count)],
+              [
+                t("Missing"),
+                count(p.scan.missing_count),
+                p.scan.missing_count ? "fair" : undefined,
+              ],
+              [t("Failed"), count(p.scan.failed_count), p.scan.failed_count ? "poor" : undefined],
             ]}
           />
         )
@@ -310,14 +371,19 @@ function OverviewTab(p: {
         case "scan": {
           const { job_id } = await admin.startScan(id, {});
           p.onStarted(id, job_id);
-          p.say.say("Scan queued as job " + job_id + ".");
+          p.say.say(t("Scan queued as job {jobId}.", { jobId: job_id }));
           break;
         }
         case "markers": {
           const { job_id } = await admin.detectMarkers(id);
           p.say.say(
-            (l().kind === "movies" ? "Finding credits" : "Finding intros") + " is queued as job " +
-              job_id + ". Follow it in Activity.",
+            l().kind === "movies"
+              ? t("Finding credits is queued as job {jobId}. Follow it in Activity.", {
+                jobId: job_id,
+              })
+              : t("Finding intros is queued as job {jobId}. Follow it in Activity.", {
+                jobId: job_id,
+              }),
           );
           break;
         }
@@ -325,14 +391,16 @@ function OverviewTab(p: {
           const { queued } = await admin.refreshLibrary(id);
           p.say.say(
             queued
-              ? "Queued " + plural(queued, "metadata check") + "."
-              : "No new metadata checks needed.",
+              ? plural(queued, "Queued {n} metadata check.", "Queued {n} metadata checks.")
+              : t("No new metadata checks needed."),
           );
           break;
         }
         case "probes": {
           const { job_id } = await admin.startProbes(id);
-          p.say.say("File inspection queued as job " + job_id + ". Follow it in Activity.");
+          p.say.say(
+            t("File inspection queued as job {jobId}. Follow it in Activity.", { jobId: job_id }),
+          );
           break;
         }
       }
@@ -347,22 +415,27 @@ function OverviewTab(p: {
       <MissingMedia library={l} say={p.say} refresh={p.refresh} />
       <HeldFiles library={l().id} name={l().name} changed={p.refresh} />
       <UnreadMedia id={l().id} />
-      <Part id="detail-actions" title="Actions">
+      <Part id="detail-actions" title={t("Actions")}>
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
           <Button
             primary
             id="detail-scan"
             icon="play"
-            label={busy() === "scan" ? "Starting…" : "Scan"}
+            label={busy() === "scan" ? t("Starting…") : t("Scan")}
             disabled={!!busy()}
             press={() => void run("scan")}
           />
-          <Button id="detail-rescan" icon="restart" label="Scan options…" press={p.openSettings} />
+          <Button
+            id="detail-rescan"
+            icon="restart"
+            label={t("Scan options…")}
+            press={p.openSettings}
+          />
           {l().kind !== "books"
             ? (
               <Button
                 id="detail-probe"
-                label="Analyze new files"
+                label={t("Analyze new files")}
                 disabled={!!busy()}
                 press={() => void run("probes")}
               />
@@ -372,19 +445,25 @@ function OverviewTab(p: {
             ? (
               <Button
                 id={"markers-" + l().id}
-                label={l().kind === "movies" ? "Find credits now" : "Find intros now"}
+                label={l().kind === "movies" ? t("Find credits now") : t("Find intros now")}
                 disabled={!!busy()}
                 press={() => void run("markers")}
               />
             )
             : null}
           {l().kind === "music"
-            ? <Button id={"sonic-" + l().id} label="Analyze music" press={() => p.openSonic(l())} />
+            ? (
+              <Button
+                id={"sonic-" + l().id}
+                label={t("Analyze music")}
+                press={() => p.openSonic(l())}
+              />
+            )
             : null}
           <Button
             id="detail-recheck-metadata"
             icon="globe"
-            label="Refresh metadata"
+            label={t("Refresh metadata")}
             disabled={!l().enrich || !!busy()}
             press={() => void run("metadata")}
           />
@@ -392,11 +471,13 @@ function OverviewTab(p: {
       </Part>
       <Part
         id="detail-report"
-        title="Latest scan"
-        note={l().scanned_at ? "Last success " + when(l().scanned_at) : undefined}
+        title={t("Latest scan")}
+        note={l().scanned_at
+          ? t("Last success {scannedAt}", { scannedAt: when(l().scanned_at) })
+          : undefined}
       >
         {!l().last_scan
-          ? <Text style={type.meta}>Start a scan to index this library's folders.</Text>
+          ? <Text style={type.meta}>{t("Start a scan to index this library's folders.")}</Text>
           : null}
         <If when={l().last_scan}>
           {(scan) => <ScanResult scan={scan()} />}
@@ -404,14 +485,14 @@ function OverviewTab(p: {
       </Part>
       <Part
         id="detail-configuration"
-        title="Folders"
+        title={t("Folders")}
         note={count(l().paths.length)}
         extra={
           <Button
             small
             quiet
             id="detail-open-settings"
-            label="Manage folders"
+            label={t("Manage folders")}
             press={p.openSettings}
           />
         }
@@ -475,17 +556,17 @@ function HistoryTab(p: { library: () => AdminLibrary }) {
   return (
     <Part
       id="scan-history-part"
-      title="Scan history"
+      title={t("Scan history")}
       extra={
         <Button
           small
           id="history-refresh"
-          label="Refresh"
+          label={t("Refresh")}
           press={() => void first.refresh()}
         />
       }
     >
-      <Pending live={first} id="history" what="scan history" />
+      <Pending live={first} id="history" what={t("scan history")} />
       <Freshness live={first} id="history" />
       {pageError()
         ? (
@@ -493,13 +574,13 @@ function HistoryTab(p: { library: () => AdminLibrary }) {
             id="history-error"
             tone="poor"
             text={pageError()}
-            action={<Retry small label="Retry" press={() => void loadOlder()} />}
+            action={<Retry small label={t("Retry")} press={() => void loadOlder()} />}
           />
         )
         : null}
       <View testID="scan-history" style={{ gap: 10 }}>
         {first.data() && !rows().length
-          ? <Text style={type.meta}>No scans have run yet.</Text>
+          ? <Text style={type.meta}>{t("No scans have run yet.")}</Text>
           : null}
         <Each of={rows()} key={(scan) => scan.id}>{(scan) => <ScanResult scan={scan()} />}</Each>
       </View>
@@ -509,7 +590,7 @@ function HistoryTab(p: { library: () => AdminLibrary }) {
             id="history-more"
             more={more() ?? (first.data()?.length === pageSize)}
             busy={paging()}
-            label="Show older"
+            label={t("Show older")}
             press={() => void loadOlder()}
           />
         )
@@ -531,7 +612,7 @@ function PathEditor(
   const draft = pathDraft(p.roots, current);
   const busy = signal(false);
   const error = signal("");
-  const title = current ? "Edit folder" : "Add folder";
+  const title = current ? t("Edit folder") : t("Add folder");
   const close = () => {
     if (untracked(busy)) return;
     draft.clear();
@@ -543,7 +624,7 @@ function PathEditor(
     try {
       body = readPath(draft);
     } catch (e) {
-      return error.set(e instanceof Error ? e.message : "Check the folder settings.");
+      return error.set(e instanceof Error ? e.message : t("Check the folder settings."));
     }
     busy.set(true);
     error.set("");
@@ -551,7 +632,9 @@ function PathEditor(
       if (current) await admin.configureLibraryPath(p.library, current.id, body);
       else await admin.addLibraryPath(p.library, body);
       draft.clear();
-      p.saved(current ? "Folder updated." : "Folder added. Scan the library to index its files.");
+      p.saved(
+        current ? t("Folder updated.") : t("Folder added. Scan the library to index its files."),
+      );
       p.close();
     } catch (e) {
       error.set(pathProblem(e, body.storage === "smb" ? body : undefined));
@@ -574,8 +657,9 @@ function PathEditor(
           {current
             ? (
               <Text style={type.meta}>
-                A folder with indexed files keeps its location. You can still change its network
-                sign-in, and the path on the server of a network share.
+                {t(
+                  "A folder with indexed files keeps its location. You can still change its network sign-in, and the path on the server of a network share.",
+                )}
               </Text>
             )
             : null}
@@ -584,11 +668,11 @@ function PathEditor(
         <View style={{ padding: 16, gap: 10, borderTopWidth: 1, borderColor: ink.rule }}>
           {error() ? <Notice id="library-path-error" tone="poor" text={error()} /> : null}
           <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-            <Button quiet label="Cancel" disabled={busy()} press={close} />
+            <Button quiet label={t("Cancel")} disabled={busy()} press={close} />
             <Button
               primary
               id="library-path-save"
-              label={busy() ? "Saving…" : current ? "Save folder" : "Add folder"}
+              label={busy() ? t("Saving…") : current ? t("Save folder") : t("Add folder")}
               disabled={busy()}
               press={() => void save()}
             />
@@ -604,16 +688,16 @@ function IntroSettings(p: { on: boolean; change: (on: boolean) => void }) {
   const state = live(admin.markers, () => 60_000);
   const how = () =>
     !state.data()
-      ? "For the Skip intro button."
+      ? t("For the Skip intro button.")
       : state.data()!.online_markers
-      ? "Asks online first, then compares the sound of the episodes for what is missing."
-      : "Compares the sound of the episodes on this server. Online lookup is off.";
+      ? t("Asks online first, then compares the sound of the episodes for what is missing.")
+      : t("Compares the sound of the episodes on this server. Online lookup is off.");
   return (
     <>
       <Switch
         id="library-markers"
-        name="Find intros by comparing episodes"
-        description={how() + " Choose when it runs under Activity."}
+        name={t("Find intros by comparing episodes")}
+        description={t("{how} Choose when it runs under Activity.", { how: how() })}
         on={p.on}
         change={p.change}
       />
@@ -622,7 +706,7 @@ function IntroSettings(p: { on: boolean; change: (on: boolean) => void }) {
           small
           quiet
           id="library-online-markers"
-          label="Online lookup settings"
+          label={t("Online lookup settings")}
           press={() => openSection("Settings", "Skip intro/credits")}
         />
       </View>
@@ -692,7 +776,7 @@ export function SettingsTab(p: {
     if (untracked(busy) || !untracked(dirty)) return;
     const saved = untracked(l);
     const title = untracked(name).trim();
-    if (!title) return error.set("Enter a name.");
+    if (!title) return error.set(t("Enter a name."));
     busy.set(true);
     error.set("");
     try {
@@ -719,13 +803,15 @@ export function SettingsTab(p: {
           ? undefined
           : untracked(language),
       });
-      p.say.say("Library settings saved.");
+      p.say.say(t("Library settings saved."));
       p.refresh();
     } catch (e) {
       // Servers before 0.1.8 refuse every network folder, also one with a path on the server.
       error.set(
         failure(e).code === "network_watch_unsupported" && saved.paths.some(onServer)
-          ? "This server cannot watch a folder that also has a network address. It needs version 0.1.8."
+          ? t(
+            "This server cannot watch a folder that also has a network address. It needs version 0.1.8.",
+          )
           : describe(e),
       );
     } finally {
@@ -736,13 +822,15 @@ export function SettingsTab(p: {
   function removePath(path: LibraryPath) {
     const id = untracked(l).id;
     confirm.ask({
-      title: "Remove folder?",
-      text: "Remove " + readLabel(path) + " from this library. Media files stay in place.",
-      action: "Remove folder",
+      title: t("Remove folder?"),
+      text: t("Remove {path} from this library. Media files stay in place.", {
+        path: readLabel(path),
+      }),
+      action: t("Remove folder"),
       run: async () => {
         try {
           await admin.removeLibraryPath(id, path.id);
-          p.say.say("Folder removed.");
+          p.say.say(t("Folder removed."));
           p.refresh();
         } catch (e) {
           p.say.say(pathProblem(e), "poor");
@@ -754,13 +842,14 @@ export function SettingsTab(p: {
   function removeLibrary() {
     const library = untracked(l);
     confirm.ask({
-      title: "Remove " + library.name + "?",
-      text:
+      title: t("Remove {name}?", { name: library.name }),
+      text: t(
         "Heya hides this library now and removes its index, local metadata edits, saved progress and grants in the background. Media files stay in place.",
-      action: "Remove library",
+      ),
+      action: t("Remove library"),
       run: async () => {
         await admin.removeLibrary(library.id);
-        p.removed("Library removed. Index cleanup is queued.");
+        p.removed(t("Library removed. Index cleanup is queued."));
       },
     });
   }
@@ -772,40 +861,40 @@ export function SettingsTab(p: {
           <Choices
             id="library-group"
             items={[
-              { id: "general", label: "General" },
-              { id: "metadata", label: "Metadata" },
-              { id: "folders", label: "Folders" },
+              { id: "general", label: t("General") },
+              { id: "metadata", label: t("Metadata") },
+              { id: "folders", label: t("Folders") },
             ]}
             value={group()}
             choose={(id) => group.set(id)}
           />
         )
-        : <Part title="Library settings">{null}</Part>}
+        : <Part title={t("Library settings")}>{null}</Part>}
       <View testID="library-general" style={{ gap: 12 }}>
         {shows("general")
           ? (
             <>
               <Field
                 id="library-name"
-                label="Name"
+                label={t("Name")}
                 value={name()}
                 change={(value) => name.set(value)}
               />
               <Switch
                 id="library-scheduled"
-                name="Scheduled scans"
-                description="Include all folders in the library scan schedule."
+                name={t("Scheduled scans")}
+                description={t("Include all folders in the library scan schedule.")}
                 on={scheduled()}
                 change={(value) => scheduled.set(value)}
               />
               <Switch
                 id="library-watch"
-                name="Watch folders"
+                name={t("Watch folders")}
                 description={watch() === l().watch
                   ? watchNote(l())
                   : watch()
-                  ? "Heya starts to watch when you save."
-                  : "Heya stops watching when you save."}
+                  ? t("Heya starts to watch when you save.")
+                  : t("Heya stops watching when you save.")}
                 on={watch()}
                 disabled={!watch() && !l().paths.some(onServer)}
                 change={(value) => watch.set(value)}
@@ -821,8 +910,10 @@ export function SettingsTab(p: {
             <>
               <Switch
                 id="library-local-data"
-                name="Use NFO files and local pictures"
-                description="Reads the details and pictures stored beside your media. NFO files follow at the next scan of a changed file."
+                name={t("Use NFO files and local pictures")}
+                description={t(
+                  "Reads the details and pictures stored beside your media. NFO files follow at the next scan of a changed file.",
+                )}
                 on={local()}
                 change={(value) => local.set(value)}
               />
@@ -831,15 +922,19 @@ export function SettingsTab(p: {
                   <>
                     <Switch
                       id="library-save-pictures"
-                      name="Save pictures beside the media"
-                      description="Puts posters, covers and Trickplay pictures into the folders of your media. Heya needs permission to write there."
+                      name={t("Save pictures beside the media")}
+                      description={t(
+                        "Puts posters, covers and Trickplay pictures into the folders of your media. Heya needs permission to write there.",
+                      )}
                       on={pictures()}
                       change={(value) => pictures.set(value)}
                     />
                     <Switch
                       id="library-save-nfo"
-                      name="Save details beside the media"
-                      description="Writes NFO files that other programs can read. In files of other programs, Heya only adds what is missing."
+                      name={t("Save details beside the media")}
+                      description={t(
+                        "Writes NFO files that other programs can read. In files of other programs, Heya only adds what is missing.",
+                      )}
                       on={nfo()}
                       change={(value) => nfo.set(value)}
                     />
@@ -848,8 +943,8 @@ export function SettingsTab(p: {
                 : null}
               <Switch
                 id="library-enrich"
-                name="Metadata lookups"
-                description="Use Heya Metadata to match artwork, credits and descriptions."
+                name={t("Metadata lookups")}
+                description={t("Use Heya Metadata to match artwork, credits and descriptions.")}
                 on={enrich()}
                 change={(value) => enrich.set(value)}
               />
@@ -860,8 +955,10 @@ export function SettingsTab(p: {
           ? (
             <Switch
               id="library-collections"
-              name="Create collections automatically"
-              description="Adds newly matched titles to the collections they belong to. Collections you already have stay."
+              name={t("Create collections automatically")}
+              description={t(
+                "Adds newly matched titles to the collections they belong to. Collections you already have stay.",
+              )}
               on={collections()}
               change={(value) => collections.set(value)}
             />
@@ -872,12 +969,12 @@ export function SettingsTab(p: {
             <View style={{ gap: 8 }}>
               <Choices
                 id="library-metadata-refresh"
-                label="Periodic metadata refresh"
+                label={t("Periodic metadata refresh")}
                 items={[
-                  { id: "0", label: "Off" },
-                  { id: "30", label: "30 days" },
-                  { id: "60", label: "60 days" },
-                  { id: "90", label: "90 days" },
+                  { id: "0", label: t("Off") },
+                  { id: "30", label: t("30 days") },
+                  { id: "60", label: t("60 days") },
+                  { id: "90", label: t("90 days") },
                 ]}
                 value={String(interval())}
                 choose={(id) => {
@@ -886,27 +983,30 @@ export function SettingsTab(p: {
                 }}
               />
               <Text style={type.meta}>
-                Heya always checks new items and updates from heya.media. This interval adds a
-                routine check for saved items.
+                {t(
+                  "Heya always checks new items and updates from heya.media. This interval adds a routine check for saved items.",
+                )}
               </Text>
               <View style={[row, { marginTop: 6 }]}>
                 <Pick
                   id="library-language"
-                  label="Metadata language"
+                  label={t("Metadata language")}
                   value={language()}
-                  items={metadataLanguages.some((x) => x.id === l().metadata_language)
-                    ? metadataLanguages
+                  items={metadataLanguages().some((x) => x.id === l().metadata_language)
+                    ? metadataLanguages()
                     : [
                       { id: l().metadata_language, label: l().metadata_language },
-                      ...metadataLanguages,
+                      ...metadataLanguages(),
                     ]}
                   choose={(id) => language.set(id)}
                 />
               </View>
               <Text style={type.meta}>
                 {language() === l().metadata_language
-                  ? "The language of titles, descriptions and artwork."
-                  : "Heya reads the library's titles again in the background after you save. Your own edits stay."}
+                  ? t("The language of titles, descriptions and artwork.")
+                  : t(
+                    "Heya reads the library's titles again in the background after you save. Your own edits stay.",
+                  )}
               </Text>
             </View>
           )
@@ -916,14 +1016,14 @@ export function SettingsTab(p: {
           <Button
             quiet
             id="library-reset"
-            label="Reset"
+            label={t("Reset")}
             disabled={!dirty() || busy()}
             press={reset}
           />
           <Button
             primary
             id="library-save"
-            label={busy() ? "Saving…" : "Save changes"}
+            label={busy() ? t("Saving…") : t("Save changes")}
             disabled={!dirty() || busy()}
             press={() => void save()}
           />
@@ -953,28 +1053,31 @@ export function SettingsTab(p: {
       <>
         <Part
           id="library-paths"
-          title="Folders"
+          title={t("Folders")}
           extra={
             <Button
               small
               id="library-add-path"
               icon="plus"
-              label="Add folder"
+              label={t("Add folder")}
               press={() => editing.set({})}
             />
           }
         >
           <Text style={type.meta}>
-            Only folders without indexed files or unfinished scans can be moved or removed. Each
-            library needs at least one folder.
+            {t(
+              "Only folders without indexed files or unfinished scans can be moved or removed. Each library needs at least one folder.",
+            )}
           </Text>
           {l().shares_folders_with.length
             ? (
               <Notice
                 id="library-shared-folders"
                 tone="fair"
-                text={"A folder here is also read by " + l().shares_folders_with.join(" and ") +
-                  ". Its files count twice. Remove the folder from one of the libraries."}
+                text={t(
+                  "A folder here is also read by {sharesFoldersWith}. Its files count twice. Remove the folder from one of the libraries.",
+                  { sharesFoldersWith: l().shares_folders_with.join(" " + t("and") + " ") },
+                )}
               />
             )
             : null}
@@ -1010,14 +1113,14 @@ export function SettingsTab(p: {
                 <Button
                   small
                   id={"edit-path-" + path().id}
-                  label="Edit…"
+                  label={t("Edit…")}
                   press={() => editing.set({ path: untracked(path) })}
                 />
                 <Button
                   small
                   quiet
                   id={"remove-path-" + path().id}
-                  label="Remove…"
+                  label={t("Remove…")}
                   disabled={l().paths.length < 2}
                   press={() => removePath(untracked(path))}
                 />
@@ -1025,12 +1128,12 @@ export function SettingsTab(p: {
             )}
           </Each>
         </Part>
-        <Part id="library-danger-zone" title="Remove library">
+        <Part id="library-danger-zone" title={t("Remove library")}>
           <View style={{ alignItems: "flex-start" }}>
             <Button
               small
               id="library-remove"
-              label="Remove library…"
+              label={t("Remove library…")}
               disabled={busy()}
               press={removeLibrary}
             />
@@ -1041,12 +1144,12 @@ export function SettingsTab(p: {
   }
 }
 
-const issueFilters = [
-  { id: "all", label: "All issues" },
-  { id: "missing", label: "Missing" },
-  { id: "unresolved", label: "Unresolved" },
-  { id: "inspection", label: "Inspection error" },
-  { id: "sidecars", label: "Sidecars" },
+const issueFilters = () => [
+  { id: "all", label: t("All issues") },
+  { id: "missing", label: t("Missing") },
+  { id: "unresolved", label: t("Unresolved") },
+  { id: "inspection", label: t("Inspection error") },
+  { id: "sidecars", label: t("Sidecars") },
 ];
 
 function IssuesTab(p: { library: () => AdminLibrary }) {
@@ -1103,23 +1206,23 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
     <View style={{ gap: 24 }}>
       <MatchQueue
         library={libraryId}
-        name="Waiting for your choice"
+        name={t("Waiting for your choice")}
         music={untracked(p.library).kind === "music"}
         open={(item) => reviewing.set([item])}
       />
       <MatchDialogs library={libraryId} open={reviewing} />
       <Fold
         id="every-match"
-        title="All matches"
-        about="Every item of this library with its state, also those that settle themselves."
+        title={t("All matches")}
+        about={t("Every item of this library with its state, also those that settle themselves.")}
       >
         <LibraryReview library={libraryId} />
       </Fold>
       {untracked(p.library).kind === "music" ? <ShortSongs library={libraryId} /> : null}
-      <Part id="issues-part" title="File issues">
+      <Part id="issues-part" title={t("File issues")}>
         <Choices
           id="issues-filter"
-          items={issueFilters}
+          items={issueFilters()}
           value={scope()}
           choose={(id) => selectView("issues-filter", id, "all", "issues-filter-" + id)}
         />
@@ -1127,9 +1230,9 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
           ? (
             <Choices
               id="issues-folder"
-              label="Folder"
+              label={t("Folder")}
               items={[
-                { id: "", label: "All folders" },
+                { id: "", label: t("All folders") },
                 ...p.library().paths.map((path) => ({ id: path.id, label: readLabel(path) })),
               ]}
               value={folder()}
@@ -1140,19 +1243,19 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
         <View style={[row, { gap: 10, alignItems: "flex-end", flexWrap: "wrap" }]}>
           <Field
             id="issues-search"
-            label="Filter by relative path"
+            label={t("Filter by relative path")}
             value={search()}
             change={(value) => search.set(value)}
             submit={() => void load(true)}
           />
-          <Button small id="issues-apply" label="Search" press={() => void load(true)} />
+          <Button small id="issues-apply" label={t("Search")} press={() => void load(true)} />
           {scope() !== "all" || folder() || search()
             ? (
               <Button
                 small
                 quiet
                 id="issues-clear-filters"
-                label="Clear filters"
+                label={t("Clear filters")}
                 press={clearFilters}
               />
             )
@@ -1168,7 +1271,7 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
                 <Retry
                   small
                   id="issues-retry"
-                  label="Retry"
+                  label={t("Retry")}
                   press={() => void load()}
                 />
               }
@@ -1181,28 +1284,28 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
           rows={rows()}
           keyOf={(issue) => issue.id}
           empty={busy()
-            ? "Loading issues…"
+            ? t("Loading issues…")
             : error()
-            ? "Issues unavailable."
-            : "No issues match this filter."}
+            ? t("Issues unavailable.")
+            : t("No issues match this filter.")}
           columns={[
             {
-              label: "Folder",
+              label: t("Folder"),
               flex: 1.5,
               text: (issue) => {
                 const path = p.library().paths.find((root) => root.id === issue.library_path_id);
                 return path ? readLabel(path) : "—";
               },
             },
-            { label: "Path", flex: 2, text: (issue) => issue.path },
-            { label: "Class", text: (issue) => named(issue.class) },
+            { label: t("Path"), flex: 2, text: (issue) => issue.path },
+            { label: t("Class"), text: (issue) => named(issue.class) },
             {
-              label: "Reason",
+              label: t("Reason"),
               flex: 1.4,
               cell: (issue) => (
                 <Badge
                   label={issue.missing
-                    ? "Missing file"
+                    ? t("Missing file")
                     : issue.issue
                     ? problem(issue.issue)
                     : named(issue.status)}
@@ -1248,7 +1351,7 @@ export function LibraryDetail(p: {
           <Path
             parts={[
               ...settingsPath("Libraries", true),
-              { id: "library-back-to-grid", label: "Libraries", open: backToLibraries },
+              { id: "library-back-to-grid", label: t("Libraries"), open: backToLibraries },
             ]}
             accent={ink.accent}
           />
@@ -1259,8 +1362,12 @@ export function LibraryDetail(p: {
             <Badge id={"detail-storage-" + l().id} label={storageLabel(l())} tone="quiet" />
           </View>
           <Scroll horizontal scrollbar={false} contentStyle={{ flexDirection: "row" }}>
-            <View role="tablist" accessibilityLabel="Library sections" style={[row, { gap: 4 }]}>
-              <Each of={tabs} key={(item) => item.id}>
+            <View
+              role="tablist"
+              accessibilityLabel={t("Library sections")}
+              style={[row, { gap: 4 }]}
+            >
+              <Each of={tabs()} key={(item) => item.id}>
                 {(item) => (
                   <Tap
                     id={"library-tab-" + item().id}

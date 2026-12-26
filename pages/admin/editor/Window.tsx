@@ -1,4 +1,5 @@
 import { computed, signal, Text, untracked, View } from "nsh";
+import { t } from "../../../i18n";
 import { describe } from "../../../api/client";
 import * as editor from "../../../api/editor";
 import { Button } from "../../../components/Controls";
@@ -34,8 +35,8 @@ export function EditorWindow(p: { id: string; title: string; close: () => void }
   const ready = computed(() => !!start());
   return (
     <Modal
-      label={"Edit " + p.title}
-      eyebrow="Edit"
+      label={t("Edit {title}", { title: p.title })}
+      eyebrow={t("Edit")}
       title={start()?.top.name ?? p.title}
       closeId="close-edit"
       close={p.close}
@@ -49,8 +50,8 @@ export function EditorWindow(p: { id: string; title: string; close: () => void }
           <View style={{ padding: 20 }}>
             <Notice
               tone="poor"
-              text={"Could not open the editor. " + error()}
-              action={<Retry small label="Retry" press={() => void load()} />}
+              text={t("Could not open the editor. {error}", { error: error() })}
+              action={<Retry small label={t("Retry")} press={() => void load()} />}
             />
           </View>
         )
@@ -59,7 +60,7 @@ export function EditorWindow(p: { id: string; title: string; close: () => void }
         ? <Body {...untracked(start)!} id={id} drafts={drafts} />
         : error()
         ? null
-        : <Text style={[type.meta, { padding: 20 }]}>Loading…</Text>}
+        : <Text style={[type.meta, { padding: 20 }]}>{t("Loading…")}</Text>}
     </Modal>
   );
 }
@@ -125,7 +126,7 @@ function Body(p: {
                   small
                   id="edit-list"
                   icon="libraryList"
-                  label="All parts"
+                  label={t("All parts")}
                   press={() => listed.set(true)}
                 />
               )

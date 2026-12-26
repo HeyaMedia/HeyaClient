@@ -1,13 +1,14 @@
 // Administration › Diagnostics: how busy the server was over an hour, a day, a week
 // or a month, and how many jobs it finished in each hour.
 import { computed, signal, Text, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import type { Schema } from "../../api/client";
 import { live } from "../../api/live";
 import { openSection } from "../../store";
 import { ink, row, tint, type } from "../../theme";
 import { Columns, Trend } from "./charts";
-import { bytes, count, elapsed, plural, stamp } from "./format";
+import { bytes, count, elapsed, stamp } from "./format";
 import { Choices, Part, Pending } from "./parts";
 
 type Range = Schema["Range"];
@@ -21,11 +22,11 @@ const loads = {
   month: () => admin.loadHistory("month"),
 } satisfies Record<Range, unknown>;
 const jobs = { day: () => admin.jobHistory("day"), week: () => admin.jobHistory("week") };
-const ranges: { id: Range; label: string }[] = [
-  { id: "hour", label: "Hour" },
-  { id: "day", label: "Day" },
-  { id: "week", label: "Week" },
-  { id: "month", label: "Month" },
+const ranges = (): { id: Range; label: string }[] => [
+  { id: "hour", label: t("Hour") },
+  { id: "day", label: t("Day") },
+  { id: "week", label: t("Week") },
+  { id: "month", label: t("Month") },
 ];
 
 function Charts(p: { range: Range }) {
@@ -49,11 +50,11 @@ function Charts(p: { range: Range }) {
   const last = () => all()[all().length - 1];
   return (
     <View style={{ gap: 14 }}>
-      <Pending live={state} id="history" what="the load history" />
+      <Pending live={state} id="history" what={t("the load history")} />
       {state.data() && !all().length
         ? (
           <Text style={type.meta}>
-            Nothing is recorded for this time yet. Heya adds one value a minute.
+            {t("Nothing is recorded for this time yet. Heya adds one value a minute.")}
           </Text>
         )
         : null}
@@ -61,42 +62,44 @@ function Charts(p: { range: Range }) {
         <Trend
           id="history-cpu"
           color={tint("processor")}
-          title="Processor"
+          title={t("Processor")}
           icon="gauge"
           points={cpu()}
           step={step()}
           basis={290}
           top={100}
           say={(n) => Math.round(n) + "%"}
-          note="all cores"
+          note={t("all cores")}
         />
         <Trend
           id="history-memory"
           color={tint("memory")}
-          title="Memory"
+          title={t("Memory")}
           icon="server"
           points={memory()}
           step={step()}
           basis={290}
           top={last()?.memory_total_bytes}
           say={bytes}
-          note={last() ? "of " + bytes(last()!.memory_total_bytes) : ""}
+          note={last()
+            ? t("of {memoryTotal}", { memoryTotal: bytes(last()!.memory_total_bytes) })
+            : ""}
         />
         <Trend
           id="history-answers"
           color={tint("answers")}
-          title="Slow answers"
+          title={t("Slow answers")}
           icon="gauge"
           points={answers()}
           step={step()}
           basis={290}
           say={elapsed}
-          note="95 of 100 are faster"
+          note={t("95 of 100 are faster")}
         />
         <Trend
           id="history-disk"
           color={tint("reading")}
-          title="Read from disks"
+          title={t("Read from disks")}
           icon="folder"
           points={disk()}
           step={step()}
@@ -106,7 +109,7 @@ function Charts(p: { range: Range }) {
         <Trend
           id="history-network"
           color={tint("network")}
-          title="Sent to the network"
+          title={t("Sent to the network")}
           icon="activity"
           points={network()}
           step={step()}
@@ -116,13 +119,15 @@ function Charts(p: { range: Range }) {
         <Trend
           id="history-streams"
           color={tint("streams")}
-          title="Streams"
+          title={t("Streams")}
           icon="play"
           points={streams()}
           step={step()}
           basis={290}
           say={count}
-          note={last()?.conversions ? plural(last()!.conversions, "conversion") : "at once"}
+          note={last()?.conversions
+            ? plural(last()!.conversions, "{n} conversion", "{n} conversions")
+            : t("at once")}
         />
       </View>
     </View>
@@ -150,20 +155,31 @@ function JobHours(p: { week: boolean }) {
   const total = (i: number) => columns().reduce((n, c) => n + c.values[i], 0);
   return (
     <View style={{ gap: 12 }}>
-      <Pending live={state} id="history-jobs" what="the finished jobs" />
+      <Pending live={state} id="history-jobs" what={t("the finished jobs")} />
       {state.data()
         ? (
           <>
             <Text style={type.meta}>
-              {count(total(0)) + " done, " + count(total(1)) + " failed in " +
-                (p.week ? "7 days" : "24 hours")}
+              {p.week
+                ? plural(
+                  total(0),
+                  "{n} done, {total} failed in 7 days",
+                  "{n} done, {total} failed in 7 days",
+                  { total: count(total(1)) },
+                )
+                : plural(
+                  total(0),
+                  "{n} done, {total} failed in 24 hours",
+                  "{n} done, {total} failed in 24 hours",
+                  { total: count(total(1)) },
+                )}
             </Text>
             <Columns
               id="history-jobs"
-              title="Jobs per hour"
+              title={t("Jobs per hour")}
               series={[
-                { name: "Done", color: tint("previews") },
-                { name: "Failed", color: ink.poor },
+                { name: t("Done"), color: tint("previews") },
+                { name: t("Failed"), color: ink.poor },
               ]}
               columns={columns()}
               step={HOUR}
@@ -184,12 +200,12 @@ export function LoadHistory() {
     <View style={{ gap: 26 }}>
       <Part
         id="history"
-        title="Load"
+        title={t("Load")}
         extra={
           <Choices
             id="history-range"
-            name="Time of the charts"
-            items={ranges}
+            name={t("Time of the charts")}
+            items={ranges()}
             value={range()}
             choose={(id) => range.set(id as Range)}
           />
@@ -197,7 +213,11 @@ export function LoadHistory() {
       >
         <Each of={[range()]} key={String}>{(r) => <Charts range={r()} />}</Each>
       </Part>
-      <Part id="history-hours" title="Jobs per hour" note={week() ? "7 DAYS" : "24 HOURS"}>
+      <Part
+        id="history-hours"
+        title={t("Jobs per hour")}
+        note={week() ? capitals(t("7 Days")) : capitals(t("24 Hours"))}
+      >
         <Each of={[week()]} key={String}>{(w) => <JobHours week={w()} />}</Each>
       </Part>
     </View>

@@ -1,5 +1,6 @@
 // The dialog for what a service gives this server to sign in with: saved once, never shown again.
 import { openUrl, signal, Text, untracked, View } from "nsh";
+import { t } from "../../i18n";
 import { failure } from "../../api/client";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
@@ -86,7 +87,7 @@ export function SecretDialog<K extends string>(p: {
               <Button
                 quiet
                 id={p.id + "-remove"}
-                label="Remove"
+                label={t("Remove")}
                 disabled={busy()}
                 press={() => void run(p.remove!, p.removed)}
               />
@@ -98,7 +99,7 @@ export function SecretDialog<K extends string>(p: {
           <Button
             id={p.id + "-save"}
             primary
-            label={busy() ? "Saving…" : "Save"}
+            label={busy() ? t("Saving…") : t("Save")}
             disabled={busy()}
             press={save}
           />

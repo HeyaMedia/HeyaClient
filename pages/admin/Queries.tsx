@@ -1,6 +1,7 @@
 // Administration › Diagnostics › Database: the size and upkeep of the database,
 // its slowest queries and its indexes.
 import { computed, signal, Text, View } from "nsh";
+import { plural, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import type { SupportReport } from "../../api/types";
@@ -8,7 +9,7 @@ import { Button } from "../../components/Controls";
 import { row, type } from "../../theme";
 import { Ranking } from "./charts";
 import { DatabaseUpkeep } from "./Database";
-import { bytes, count, elapsed, plural, when } from "./format";
+import { bytes, count, elapsed, when } from "./format";
 import { Indexes } from "./Indexes";
 import { Choices, confirmation, Notice, Panel, Part, Pending, Table } from "./parts";
 
@@ -20,10 +21,11 @@ function Queries(p: { database: Database; refresh: () => unknown }) {
   const confirm = confirmation();
   const reset = () =>
     confirm.ask({
-      title: "Reset query statistics?",
-      text:
+      title: t("Reset query statistics?"),
+      text: t(
         "The call counts and times of the media server's queries start again at zero. Your library does not change.",
-      action: "Reset statistics",
+      ),
+      action: t("Reset statistics"),
       run: async () => {
         await admin.resetStatements();
         await p.refresh();
@@ -33,17 +35,20 @@ function Queries(p: { database: Database; refresh: () => unknown }) {
   return (
     <Part
       id="database-queries"
-      title="Database queries"
+      title={t("Database queries")}
       extra={
         <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
           {p.database.tracking === "active"
-            ? <Button small id="queries-reset" label="Reset statistics" press={reset} />
+            ? <Button small id="queries-reset" label={t("Reset statistics")} press={reset} />
             : null}
           <Choices
             id="query-ranking"
             value={metric()}
             choose={(value) => metric.set(value)}
-            items={[{ id: "max", label: "Longest call" }, { id: "total", label: "Total time" }]}
+            items={[{ id: "max", label: t("Longest call") }, {
+              id: "total",
+              label: t("Total time"),
+            }]}
           />
         </View>
       }
@@ -53,8 +58,11 @@ function Queries(p: { database: Database; refresh: () => unknown }) {
         ? (
           <>
             <Text style={type.meta}>
-              {"Top 10 for this database and server role" +
-                (p.database.reset_at ? " · Stats reset " + when(p.database.reset_at) : "")}
+              {p.database.reset_at
+                ? t("Top 10 for this database and server role · Stats reset {resetAt}", {
+                  resetAt: when(p.database.reset_at),
+                })
+                : t("Top 10 for this database and server role")}
             </Text>
             {table() || !rows().length
               ? (
@@ -62,10 +70,10 @@ function Queries(p: { database: Database; refresh: () => unknown }) {
                   id="query-table"
                   rows={rows()}
                   keyOf={(q) => q.query_id}
-                  empty="No queries recorded yet. Refresh after using the library."
+                  empty={t("No queries recorded yet. Refresh after using the library.")}
                   columns={[
                     {
-                      label: "Query / ID",
+                      label: t("Query / ID"),
                       flex: 2.4,
                       cell: (q) => (
                         <View style={{ gap: 4 }}>
@@ -74,13 +82,13 @@ function Queries(p: { database: Database; refresh: () => unknown }) {
                         </View>
                       ),
                     },
-                    { label: "Calls", figure: true, text: (q) => count(q.calls) },
-                    { label: "Rows", figure: true, text: (q) => count(q.rows) },
-                    { label: "Average", figure: true, text: (q) => elapsed(q.mean_ms) },
-                    { label: "Longest", figure: true, text: (q) => elapsed(q.max_ms) },
-                    { label: "Total", figure: true, text: (q) => elapsed(q.total_ms) },
+                    { label: t("Calls"), figure: true, text: (q) => count(q.calls) },
+                    { label: t("Rows"), figure: true, text: (q) => count(q.rows) },
+                    { label: t("Average"), figure: true, text: (q) => elapsed(q.mean_ms) },
+                    { label: t("Longest"), figure: true, text: (q) => elapsed(q.max_ms) },
+                    { label: t("Total"), figure: true, text: (q) => elapsed(q.total_ms) },
                     {
-                      label: "Temp writes",
+                      label: t("Temp writes"),
                       figure: true,
                       text: (q) => bytes(q.temp_bytes_written),
                     },
@@ -95,7 +103,7 @@ function Queries(p: { database: Database; refresh: () => unknown }) {
                     key: q.query_id,
                     name: q.label,
                     value: metric() === "total" ? q.total_ms : q.max_ms,
-                    note: plural(q.calls, "call"),
+                    note: plural(q.calls, "{n} call", "{n} calls"),
                   }))}
                 />
               )}
@@ -105,25 +113,30 @@ function Queries(p: { database: Database; refresh: () => unknown }) {
                   <Button
                     small
                     id="query-details"
-                    label={table() ? "Hide details" : "Details"}
+                    label={table() ? t("Hide details") : t("Details")}
                     press={() => table.update((on) => !on)}
                   />
                 </View>
               )
               : null}
             <Text style={[type.meta, { fontSize: 12 }]}>
-              PostgreSQL measures execution time. Network transfer and client processing can add
-              time. Use the query ID to find the statement in pg_stat_statements.
+              {t(
+                "PostgreSQL measures execution time. Network transfer and client processing can add time. Use the query ID to find the statement in pg_stat_statements.",
+              )}
             </Text>
           </>
         )
         : (
           <Notice
             text={p.database.tracking === "unavailable"
-              ? "Install pg_stat_statements in the media server database to see timings."
+              ? t("Install pg_stat_statements in the media server database to see timings.")
               : p.database.tracking === "disabled"
-              ? "Enable pg_stat_statements in PostgreSQL and restart the database to collect timings."
-              : "The server could not read query statistics. Check the database role and extension."}
+              ? t(
+                "Enable pg_stat_statements in PostgreSQL and restart the database to collect timings.",
+              )
+              : t(
+                "The server could not read query statistics. Check the database role and extension.",
+              )}
           />
         )}
     </Part>
@@ -136,11 +149,11 @@ export function DatabasePanel() {
   return (
     <Panel wide>
       <DatabaseUpkeep />
-      <Pending live={report} id="database-queries" what="the slowest queries" />
+      <Pending live={report} id="database-queries" what={t("the slowest queries")} />
       {measured()
         ? <Queries database={report.data()!.database!} refresh={() => report.refresh()} />
         : report.data()
-        ? <Notice text="The server could not read its database statistics." />
+        ? <Notice text={t("The server could not read its database statistics.")} />
         : null}
       <Indexes />
     </Panel>

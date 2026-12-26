@@ -1,4 +1,5 @@
 import { computed, type JSX, Scroll, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../../../i18n";
 import { describe } from "../../../api/client";
 import * as editor from "../../../api/editor";
 import { live } from "../../../api/live";
@@ -7,7 +8,7 @@ import { Button, Tap } from "../../../components/Controls";
 import { Facts } from "../../../components/Details";
 import { bitrate, languageName, time } from "../../../library";
 import { ink, radius, row, type } from "../../../theme";
-import { bytes, plural } from "../format";
+import { bytes } from "../format";
 import { ItemFiles } from "../Matching";
 import { Badge, More, Pending } from "../parts";
 
@@ -19,7 +20,7 @@ const hdrNames: Record<string, string> = {
 };
 const join = (parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join("  ·  ");
 const language = (code?: string | null) =>
-  code && code !== "und" ? languageName(code) : "Unknown language";
+  code && code !== "und" ? languageName(code) : t("Unknown language");
 const family = (kind: string) =>
   ["album", "artist", "track"].includes(kind)
     ? "music"
@@ -34,8 +35,8 @@ function picture(v: NonNullable<editor.ItemFile["video"]>) {
     v.hdr
       ? (hdrNames[v.hdr] ?? v.hdr) + (v.dolby_vision_profile ? " " + v.dolby_vision_profile : "")
       : "SDR",
-    v.bit_depth ? v.bit_depth + " bit" : "",
-    v.frame_rate ? Number(v.frame_rate.toFixed(3)) + " fps" : "",
+    v.bit_depth ? t("{n} bit", { n: v.bit_depth }) : "",
+    v.frame_rate ? t("{n} fps", { n: Number(v.frame_rate.toFixed(3)) }) : "",
     bitrate(v.bit_rate),
   ]);
 }
@@ -52,8 +53,8 @@ function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) 
         channelName(a.channels) || a.channel_layout,
         bitrate(a.bit_rate),
         a.title,
-        a.commentary && !/comment/i.test(a.title ?? "") && "Commentary",
-        a.default && f().audio.length > 1 && "Default",
+        a.commentary && !/comment/i.test(a.title ?? "") && t("Commentary"),
+        a.default && f().audio.length > 1 && t("Default"),
       ])
     );
   const texts = () =>
@@ -62,25 +63,25 @@ function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) 
         language(s.language),
         codecName(s.codec ?? undefined),
         s.title,
-        s.forced && "Forced",
-        s.hearing_impaired && "For the hard of hearing",
-        s.source === "sidecar" ? "Own file" : s.source === "download" ? "Downloaded" : "",
+        s.forced && t("Forced"),
+        s.hearing_impaired && t("For the hard of hearing"),
+        s.source === "sidecar" ? t("Own file") : s.source === "download" ? t("Downloaded") : "",
       ])
     );
   const rows = (): [string, string][] => [
-    ["Folder", f().folder],
-    ...(f().video ? [["Video", picture(f().video!)] as [string, string]] : []),
-    ["Audio", sounds().join("\n")],
-    ["Subtitles", texts().join("\n") || (f().video ? "None" : "")],
+    [t("Folder"), f().folder],
+    ...(f().video ? [[t("Video"), picture(f().video!)] as [string, string]] : []),
+    [t("Audio"), sounds().join("\n")],
+    [t("Subtitles"), texts().join("\n") || (f().video ? t("None") : "")],
     [
-      "Container",
+      t("Container"),
       join([
-        (/\.(\w{2,4})$/.exec(f().name)?.[1] ?? f().container ?? "").toUpperCase(),
+        capitals(/\.(\w{2,4})$/.exec(f().name)?.[1] ?? f().container ?? ""),
         bitrate(f().bit_rate),
-        f().chapters ? plural(f().chapters, "chapter") : "",
+        f().chapters ? plural(f().chapters, "{n} chapter", "{n} chapters") : "",
       ]),
     ],
-    ["Changed", f().modified_at.slice(0, 10)],
+    [t("Changed"), f().modified_at.slice(0, 10)],
   ];
   return (
     <View
@@ -94,7 +95,9 @@ function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) 
     >
       <Tap
         id={"file-" + f().file_id}
-        label={(open() ? "Hide the facts of " : "Show the facts of ") + f().name}
+        label={open()
+          ? t("Hide the facts of {name}", { name: f().name })
+          : t("Show the facts of {name}", { name: f().name })}
         press={() => open.set(!open())}
         style={{ gap: 4 }}
       >
@@ -109,14 +112,17 @@ function FileCard(p: { file: editor.ItemFile; open: boolean; parts?: boolean }) 
             !f().video && f().audio[0] && codecName(f().audio[0].codec ?? undefined),
             !f().video && bitrate(f().audio[0]?.bit_rate),
             // Every file is part 1 of something; only a title in several files says so.
-            (f().part_number ?? 1) > 1 || p.parts ? "Part " + (f().part_number ?? 1) : "",
+            (f().part_number ?? 1) > 1 || p.parts
+              ? t("Part {partNumber}", { partNumber: f().part_number ?? 1 })
+              : "",
           ])}
         </Text>
       </Tap>
       {f().state !== "ok"
         ? (
           <Badge
-            label={f().problem || (f().state === "missing" ? "Not found on the disk" : "Error")}
+            label={f().problem ||
+              (f().state === "missing" ? t("Not found on the disk") : t("Error"))}
             tone="poor"
           />
         )
@@ -186,7 +192,7 @@ export function Files(p: {
                 quiet
                 id="files-back"
                 icon="left"
-                label="Back to the files"
+                label={t("Back to the files")}
                 press={() => {
                   moving.set(false);
                   rest.set([]);
@@ -199,12 +205,12 @@ export function Files(p: {
         )
         : (
           <Scroll style={{ flex: 1 }} contentStyle={{ padding: 20, gap: 18 }}>
-            <Pending live={data} id="title-files" what="the files" />
+            <Pending live={data} id="title-files" what={t("the files")} />
             <Each of={seasons()} key={(s) => s.id}>
               {(s) => (
                 <Tap
                   id={"files-season-" + s().id}
-                  label={"Show the files of " + s().title}
+                  label={t("Show the files of {title}", { title: s().title })}
                   press={() => p.choose(s().id)}
                   hover={{ backgroundColor: ink.hover }}
                   style={[row, {
@@ -219,7 +225,12 @@ export function Files(p: {
                   <Text style={[type.label, { flex: 1, numberOfLines: 1 }]}>{s().title}</Text>
                   <Text style={type.meta}>
                     {join([
-                      s().episodes_with_file + " of " + plural(s().episodes, "episode"),
+                      plural(
+                        s().episodes,
+                        "{episodesWithFile} of {n} episode",
+                        "{episodesWithFile} of {n} episodes",
+                        { episodesWithFile: s().episodes_with_file },
+                      ),
                       bytes(s().size_bytes),
                     ])}
                   </Text>
@@ -230,7 +241,7 @@ export function Files(p: {
               {(e) => (
                 <Group
                   title={(e().number == null ? "" : e().number + ". ") + e().title}
-                  note={e().files.length ? undefined : "No file"}
+                  note={e().files.length ? undefined : t("No file")}
                 >
                   <Each of={e().files} key={(f) => f.file_id}>
                     {(f) => <FileCard parts={inParts(f().item_id)} file={f()} open={false} />}
@@ -242,7 +253,7 @@ export function Files(p: {
               {(f) => <FileCard parts={inParts(f().item_id)} file={f()} open={total() < 4} />}
             </Each>
             {data.data() && !seasons().length && !shown()
-              ? <Text style={type.meta}>There is no file for this item.</Text>
+              ? <Text style={type.meta}>{t("There is no file for this item.")}</Text>
               : null}
             {failed() ? <Text style={[type.meta, { color: ink.poor }]}>{failed()}</Text> : null}
             {!seasons().length && total() > shown()
@@ -254,11 +265,11 @@ export function Files(p: {
                   <Button
                     small
                     id="files-move"
-                    label="A file belongs somewhere else…"
+                    label={t("A file belongs somewhere else…")}
                     press={() => moving.set(true)}
                   />
                   <Text style={[type.meta, { fontSize: 12 }]}>
-                    Gives a file to another title. Nothing changes on the disk.
+                    {t("Gives a file to another title. Nothing changes on the disk.")}
                   </Text>
                 </View>
               )

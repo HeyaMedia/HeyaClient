@@ -19,7 +19,8 @@ import { openAlbum, openAudiobook, openSeason, openSection, openTitle } from "..
 import { compact, ink, inset, radius, row, type } from "../theme";
 import { count } from "./admin/format";
 import { Choices, confirmation, Field, More, outcome } from "./admin/parts";
-import { hoursOf, months, weekdays } from "../library";
+import { month, monthYear, weekdayDate } from "../i18n/dates";
+import { hoursOf } from "../library";
 
 const kinds: { id: PlayKind; name: string }[] = [
   { id: "all", name: "Everything" },
@@ -37,8 +38,7 @@ function dayName(time: string) {
       new Date(now.getFullYear(), now.getMonth(), now.getDate() - back).toDateString();
   if (same(0)) return "Today";
   if (same(1)) return "Yesterday";
-  return weekdays[d.getDay()] + ", " + months[d.getMonth()] + " " + d.getDate() +
-    (d.getFullYear() === now.getFullYear() ? "" : ", " + d.getFullYear());
+  return weekdayDate(d, d.getFullYear() !== now.getFullYear());
 }
 const timeOf = (time: string) => {
   const d = new Date(time);
@@ -224,7 +224,7 @@ export function HistoryPanel() {
           },
           ...rows.map((r) => ({
             id: r.month,
-            label: months[Number(r.month.slice(5)) - 1]!,
+            label: month(Number(r.month.slice(5)) - 1),
             note: plays(r.plays),
             checked: place() === r.month,
           })),
@@ -233,8 +233,8 @@ export function HistoryPanel() {
     ];
   });
   const placeName = () => {
-    const [year, month] = place().split("-");
-    return !year ? "Jump to" : month ? months[Number(month) - 1] + " " + year : year;
+    const [year, part] = place().split("-");
+    return !year ? "Jump to" : part ? monthYear(Number(part) - 1, Number(year)) : year;
   };
   const said = outcome();
   const confirm = confirmation();

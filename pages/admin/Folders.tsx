@@ -1,5 +1,6 @@
 // Chooses a folder of the server, or of an SMB share, instead of typing it.
 import { Scroll, signal, Text, untracked, View } from "nsh";
+import { capitals, later, plural, said, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
 import { Button, Tap } from "../../components/Controls";
@@ -11,21 +12,21 @@ import { Notice } from "./parts";
 export type FolderPlace = { path?: string; share?: string };
 
 const problems: Record<string, string> = {
-  folder_denied: "The server may not read this folder.",
-  folder_not_found: "This folder does not exist.",
-  root_not_allowed: "This folder is outside the server's approved folders.",
-  folder_timeout: "The folder did not answer in time. Its disk may be asleep.",
-  busy: "The server is still waiting for other folders. Try again soon.",
-  smb_unreachable: "Heya could not reach the SMB server.",
-  smb_denied: "The SMB server refused access.",
-  smb_not_found: "The SMB server could not find the folder.",
+  folder_denied: later("The server may not read this folder."),
+  folder_not_found: later("This folder does not exist."),
+  root_not_allowed: later("This folder is outside the server's approved folders."),
+  folder_timeout: later("The folder did not answer in time. Its disk may be asleep."),
+  busy: later("The server is still waiting for other folders. Try again soon."),
+  smb_unreachable: later("Heya could not reach the SMB server."),
+  smb_denied: later("The SMB server refused access."),
+  smb_not_found: later("The SMB server could not find the folder."),
 };
 const starts: Record<string, string> = {
-  home: "Home folder",
-  filesystem: "Whole disk",
-  volume: "Volume",
-  library: "Holds a library",
-  allowed: "Approved folder",
+  home: later("Home folder"),
+  filesystem: later("Whole disk"),
+  volume: later("Volume"),
+  library: later("Holds a library"),
+  allowed: later("Approved folder"),
 };
 
 export function FolderBrowser(p: {
@@ -54,7 +55,7 @@ export function FolderBrowser(p: {
       if (mine !== turn) return;
       // A typed folder may be wrong, so begin at the starting points.
       if (first && (to.path || to.share)) return void open({});
-      error.set(problems[failure(e).code] ?? describe(e));
+      error.set(said(problems[failure(e).code]) ?? describe(e));
     } finally {
       if (mine === turn) busy.set(false);
     }
@@ -79,13 +80,13 @@ export function FolderBrowser(p: {
     );
   const title = () =>
     connection
-      ? place().share ? place().share + (place().path ? "/" + place().path : "") : "Shares"
-      : place().path ?? "This server";
+      ? place().share ? place().share + (place().path ? "/" + place().path : "") : t("Shares")
+      : place().path ?? t("This server");
   return (
     <Modal
       tall
-      label="Choose a folder"
-      eyebrow="CHOOSE A FOLDER"
+      label={t("Choose a folder")}
+      eyebrow={capitals(t("Choose a folder"))}
       title={title()}
       closeId="close-folders"
       close={p.close}
@@ -98,7 +99,7 @@ export function FolderBrowser(p: {
             <FolderRow
               id="folder-up"
               icon="left"
-              name="Up one level"
+              name={t("Up one level")}
               press={up}
             />
           )
@@ -109,10 +110,9 @@ export function FolderBrowser(p: {
               id={"folder-" + i()}
               icon="folder"
               name={f().name}
-              note={f().readable === false
-                ? "No access"
-                : f().source
-                ? starts[f().source!] + (f().source === "filesystem" ? "" : "  ·  " + f().path)
+              note={f().readable === false ? t("No access") : f().source
+                ? said(starts[f().source!]) +
+                  (f().source === "filesystem" ? "" : "  ·  " + f().path)
                 : undefined}
               disabled={f().readable === false}
               press={() => enter(untracked(f))}
@@ -120,15 +120,18 @@ export function FolderBrowser(p: {
           )}
         </Each>
         {busy() && !listing()
-          ? <Text style={[type.meta, { padding: 12 }]}>Reading the folders…</Text>
+          ? <Text style={[type.meta, { padding: 12 }]}>{t("Reading the folders…")}</Text>
           : listing() && !listing()!.folders.length
-          ? <Text style={[type.meta, { padding: 12 }]}>No folders in here.</Text>
+          ? <Text style={[type.meta, { padding: 12 }]}>{t("No folders in here.")}</Text>
           : null}
         {listing()?.truncated
           ? (
             <Text style={[type.meta, { padding: 12 }]}>
-              {"Only the first " + listing()!.folders.length +
-                " folders are listed. Type the path to use another."}
+              {plural(
+                listing()!.folders.length,
+                "Only the first {n} folders are listed. Type the path to use another.",
+                "Only the first {n} folders are listed. Type the path to use another.",
+              )}
             </Text>
           )
           : null}
@@ -142,11 +145,11 @@ export function FolderBrowser(p: {
           borderColor: ink.rule,
         }]}
       >
-        <Button quiet id="folders-cancel" label="Cancel" press={p.close} />
+        <Button quiet id="folders-cancel" label={t("Cancel")} press={p.close} />
         <Button
           primary
           id="folders-use"
-          label="Use this folder"
+          label={t("Use this folder")}
           disabled={atStart() || busy() || !!error()}
           press={() => p.choose(untracked(place))}
         />

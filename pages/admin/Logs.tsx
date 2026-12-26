@@ -1,6 +1,8 @@
 // Administration › Logs: the serving process's latest log lines, newest
 // first. It follows new lines until someone pauses it.
 import { computed, signal, Text, untracked, View } from "nsh";
+import { number, plural, t } from "../../i18n";
+import { clockTime } from "../../i18n/dates";
 import { ink, radius, row, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { copyText, notify } from "../../components/Toast";
@@ -13,18 +15,18 @@ import { Choices, Field, Freshness, More, narrow, Notice, Panel, Pending, Pick }
 import { stamp } from "./format";
 import { olderPages } from "./older";
 
-const levels = [
-  { id: "debug", label: "With debug lines" },
-  { id: "info", label: "Everything" },
-  { id: "warn", label: "Warnings and errors" },
-  { id: "error", label: "Errors" },
+const levels = () => [
+  { id: "debug", label: t("With debug lines") },
+  { id: "info", label: t("Everything") },
+  { id: "warn", label: t("Warnings and errors") },
+  { id: "error", label: t("Errors") },
 ];
-const verbosity = [
-  { id: "error", label: "Errors" },
-  { id: "warn", label: "Warnings" },
-  { id: "info", label: "Normal" },
-  { id: "debug", label: "Debug" },
-  { id: "trace", label: "Trace" },
+const verbosity = () => [
+  { id: "error", label: t("Errors") },
+  { id: "warn", label: t("Warnings") },
+  { id: "info", label: t("Normal") },
+  { id: "debug", label: t("Debug") },
+  { id: "trace", label: t("Trace") },
 ];
 const page = 100;
 const tone = (level: LogLine["level"]) =>
@@ -88,14 +90,15 @@ function Entry(p: { lines: LogLine[]; line: LogLine; open: boolean; toggle: () =
   const details = () =>
     times() === 1 ? [p.line.details, p.line.source] : [
       ...p.lines.slice(0, listed).map((l) => at(l) + "  " + l.details),
-      times() > listed ? "and " + (times() - listed).toLocaleString() + " more" : "",
+      times() > listed ? plural(times() - listed, "and {n} more", "and {n} more") : "",
       p.line.source,
     ];
   return (
     <Tap
       id={"log-" + p.line.sequence}
       label={at(p.line) + ", " + p.line.level + ": " + p.line.message +
-        (times() > 1 ? ", " + times() + " times" : "") + (p.open ? ", open" : "")}
+        (times() > 1 ? ", " + plural(times(), "{n} time", "{n} times") : "") +
+        (p.open ? ", " + t("open") : "")}
       press={p.toggle}
       style={[row, {
         gap: 12,
@@ -145,7 +148,7 @@ function Entry(p: { lines: LogLine[]; line: LogLine; open: boolean; toggle: () =
               backgroundColor: ink.raised,
             }]}
           >
-            {times().toLocaleString() + "×"}
+            {number(times()) + "×"}
           </Text>
         )
         : null}
@@ -203,10 +206,10 @@ export function LogsPanel() {
   const debug = () => level() === "debug";
   const columns = computed(() => counts.data() ? logColumns(counts.data()!, debug()) : []);
   const series = () => [
-    ...(debug() ? [{ name: "Debug", color: ink.track }] : []),
-    { name: "Normal", color: ink.muted },
-    { name: "Warnings", color: ink.fair },
-    { name: "Errors", color: ink.poor },
+    ...(debug() ? [{ name: t("Debug"), color: ink.track }] : []),
+    { name: t("Normal"), color: ink.muted },
+    { name: t("Warnings"), color: ink.fair },
+    { name: t("Errors"), color: ink.poor },
   ];
   const repeated = () => (counts.data()?.repeated ?? []).filter((r) => r.count > 1).slice(0, often);
   function jump(column: Column) {
@@ -242,7 +245,9 @@ export function LogsPanel() {
       }
       restart();
     } catch (e) {
-      notify("Could not change the log level. " + describe(e), { tone: "poor" });
+      notify(t("Could not change the log level. {describe}", { describe: describe(e) }), {
+        tone: "poor",
+      });
     }
   }
   let typing: ReturnType<typeof setTimeout> | undefined;
@@ -256,8 +261,8 @@ export function LogsPanel() {
       <View style={[row, { gap: 14, flexWrap: "wrap", alignItems: "flex-end" }]}>
         <Choices
           id="log-level"
-          label="Show"
-          items={levels}
+          label={t("Show")}
+          items={levels()}
           value={level()}
           choose={(id) => {
             level.set(id as admin.LogLevel);
@@ -268,13 +273,13 @@ export function LogsPanel() {
           ? (
             <Pick
               id="log-part"
-              label="Part of the server"
+              label={t("Part of the server")}
               value={part()}
               items={[
-                { id: "", label: "All parts" },
+                { id: "", label: t("All parts") },
                 ...counts.data()!.parts.map((x) => ({
                   id: x.name,
-                  label: x.name + " (" + x.lines.toLocaleString() + ")",
+                  label: x.name + " (" + number(x.lines) + ")",
                 })),
               ]}
               choose={(id) => {
@@ -286,8 +291,8 @@ export function LogsPanel() {
           : null}
         <Field
           id="log-search"
-          label="Find"
-          placeholder="Text, value or module"
+          label={t("Find")}
+          placeholder={t("Text, value or module")}
           value={text()}
           autoComplete="off"
           change={(value) => {
@@ -300,18 +305,18 @@ export function LogsPanel() {
           small
           id="log-follow"
           icon={following() ? "pause" : "play"}
-          label={following() ? "Pause" : "Follow"}
+          label={following() ? t("Pause") : t("Follow")}
           press={() => untracked(following) ? following.set(false) : newest()}
         />
         <Button
           small
           id="log-copy"
-          label="Copy"
+          label={t("Copy")}
           press={() =>
             void copyText(
               [...untracked(all)].reverse().map(plain).join("\n"),
-              "Log lines copied.",
-              "Could not copy the log lines.",
+              t("Log lines copied."),
+              t("Could not copy the log lines."),
             )}
         />
       </View>
@@ -320,13 +325,20 @@ export function LogsPanel() {
           <View style={[row, { gap: 14, flexWrap: "wrap", alignItems: "flex-end" }]}>
             <Choices
               id="log-written"
-              label="Server writes"
-              items={verbosity}
+              label={t("Server writes")}
+              items={verbosity()}
               value={written.data()!.level ?? ""}
               choose={(id) => void write(id as "error" | "warn" | "info" | "debug" | "trace")}
             />
             {written.data()!.overridden
-              ? <Button small id="log-written-reset" label="Reset" press={() => void write(null)} />
+              ? (
+                <Button
+                  small
+                  id="log-written-reset"
+                  label={t("Reset")}
+                  press={() => void write(null)}
+                />
+              )
               : null}
           </View>
         )
@@ -335,7 +347,7 @@ export function LogsPanel() {
         ? (
           <Columns
             id="log-counts"
-            title="Log lines over time"
+            title={t("Log lines over time")}
             series={series()}
             columns={columns()}
             step={counts.data()!.step_seconds * 1000}
@@ -348,8 +360,10 @@ export function LogsPanel() {
           <Notice
             id="log-until"
             tone="quiet"
-            text={"Shows the lines up to " + new Date(until()).toLocaleTimeString() + "."}
-            action={<Button small id="log-newest" label="Show the newest" press={newest} />}
+            text={t("Shows the lines up to {time}.", {
+              time: clockTime(new Date(until()), true),
+            })}
+            action={<Button small id="log-newest" label={t("Show the newest")} press={newest} />}
           />
         )
         : null}
@@ -361,7 +375,7 @@ export function LogsPanel() {
                 small
                 quiet
                 id="log-repeats"
-                label={repeats() ? "Hide the most repeated" : "Most repeated messages"}
+                label={repeats() ? t("Hide the most repeated") : t("Most repeated messages")}
                 press={() => repeats.update((on) => !on)}
               />
             </View>
@@ -371,8 +385,12 @@ export function LogsPanel() {
                   {(r) => (
                     <Tap
                       id={"log-repeat-" + r().part + "-" + r().message}
-                      label={r().message + ", " + r().part + ", " + r().count.toLocaleString() +
-                        " times. Show them"}
+                      label={plural(
+                        r().count,
+                        "{message}, {part}, {n} times. Show them",
+                        "{message}, {part}, {n} times. Show them",
+                        { message: r().message, part: r().part },
+                      )}
                       press={() => {
                         text.set(r().message);
                         restart();
@@ -380,7 +398,7 @@ export function LogsPanel() {
                       style={[row, { gap: 12, paddingVertical: 6, paddingHorizontal: 12 }]}
                     >
                       <Text style={[type.time, { width: 62, color: tone(r().level) }]}>
-                        {r().count.toLocaleString() + "×"}
+                        {number(r().count) + "×"}
                       </Text>
                       <Text style={[type.meta, { flex: 1, color: ink.text, numberOfLines: 1 }]}>
                         {r().message}
@@ -394,7 +412,7 @@ export function LogsPanel() {
           </View>
         )
         : null}
-      <Pending live={lines} id="logs" what="log lines" />
+      <Pending live={lines} id="logs" what={t("log lines")} />
       <Freshness live={lines} id="logs" />
       {lines.data()
         ? (
@@ -425,8 +443,8 @@ export function LogsPanel() {
               : (
                 <Text style={[type.meta, { padding: 14 }]}>
                   {text().trim() || part() || level() !== "info"
-                    ? "No log line matches."
-                    : "The server has not logged anything since it started."}
+                    ? t("No log line matches.")
+                    : t("The server has not logged anything since it started.")}
                 </Text>
               )}
           </View>
@@ -439,15 +457,15 @@ export function LogsPanel() {
             id="log-more"
             more={older.more()}
             busy={older.busy()}
-            label="Show earlier"
+            label={t("Show earlier")}
             press={() => void older.load()}
           />
         )
         : null}
       <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
-        The server keeps its latest 10,000 lines in memory and clears them on a restart. A worker
-        that runs as its own process writes its own log. What the server writes also returns to its
-        configured level on a restart.
+        {t(
+          "The server keeps its latest 10,000 lines in memory and clears them on a restart. A worker that runs as its own process writes its own log. What the server writes also returns to its configured level on a restart.",
+        )}
       </Text>
     </Panel>
   );

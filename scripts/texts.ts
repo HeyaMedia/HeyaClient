@@ -23,7 +23,9 @@ const git = (...args) =>
     .split("\n").filter(Boolean);
 const files = [...new Set(git("ls-files", "-co", "--exclude-standard", "*.ts", "*.tsx"))]
   .filter((file) =>
-    !/\.test\.|\.d\.ts$|^(testing|fixtures|scripts|i18n|ext)\//.test(file) && exists(file)
+    !/\.test\.|\.d\.ts$|^(testing|fixtures|scripts|ext)\/|^i18n\/(index|rules|choice)\./.test(
+      file,
+    ) && exists(file)
   ).sort();
 
 function exists(path) {
@@ -53,7 +55,13 @@ function spoken(node) {
   }
   return "";
 }
+/** Products, formats and services keep their names in every language. */
+const names =
+  /^(Heya|Plex|Jellyfin|Subsonic|Trickplay|NFO|ListenBrainz|Last\.fm|MusicBrainz|AcoustID|TMDB|TVDB|TVmaze|OMDb|AniDB|Apple Music|iTunes|Discord|OpenSubtitles|FFmpeg|FFprobe|VideoToolbox|NVIDIA|Intel Quick Sync|AMD AMF|Dolby (Vision|Atmos|Digital|TrueHD)|LRCLIB|SponsorBlock|TheXEM|IMDb|TheTVDB|macOS|Windows|Linux|Fanart\.tv|Deezer|Wikipedia|Spotify|YouTube|Bandcamp)$/;
+/** Their arguments are keys: pages keep their English names inside the program. */
+const keyed = /^(openSection|openArea|settingsPath|requestText|request)$/;
 const looksLikeText = (text) =>
+  !names.test(text) &&
   /[A-Za-z]{2}/.test(text) &&
   (/^[^A-Za-z]*[A-Z][a-z]+(?![A-Za-z]*[-_/.][a-z])/.test(text) ||
     /[A-Za-z]{2,}[,.…:]? [A-Za-z{]/.test(text) ||
@@ -76,6 +84,9 @@ const quietProps = new Set([
   "boxShadow",
   "Accept",
   "Authorization",
+  "page",
+  "area",
+  "section",
 ]);
 
 function read(file) {
@@ -85,10 +96,14 @@ function read(file) {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
   const found = [], loose = [], faults = [];
   // Other modules have a `later` or `parts` of their own.
-  const ours = new Set();
+  const ours = new Map();
   for (const node of tree.statements) {
-    if (!ts.isImportDeclaration(node) || !/(^|\/)i18n$/.test(node.moduleSpecifier.text)) continue;
-    for (const name of node.importClause?.namedBindings?.elements ?? []) ours.add(name.name.text);
+    if (!ts.isImportDeclaration(node) || !/(^|\/)i18n$|^\.$/.test(node.moduleSpecifier.text)) {
+      continue;
+    }
+    for (const name of node.importClause?.namedBindings?.elements ?? []) {
+      ours.set(name.name.text, (name.propertyName ?? name.name).text);
+    }
   }
   const lineOf = (node) => tree.getLineAndCharacterOfPosition(node.getStart()).line + 1;
   /** "// Translators: …" on the lines above, up to four of them. */
@@ -117,8 +132,8 @@ function read(file) {
   const visit = (node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isTypeNode(node)) return;
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
-      const name = node.expression.text;
-      if (wrappers.has(name) && ours.has(name)) {
+      const name = ours.get(node.expression.text);
+      if (wrappers.has(name)) {
         const line = lineOf(node);
         const [first, second] = node.arguments;
         const add = (text, more) =>
@@ -145,6 +160,10 @@ function read(file) {
         });
         return;
       }
+    }
+    if (ts.isCallExpression(node) && keyed.test(node.expression.getText())) {
+      node.arguments.forEach((arg) => ts.isStringLiteralLike(arg) || visit(arg));
+      return;
     }
     if (ts.isJsxAttribute(node) && quietProps.has(node.name.getText())) return;
     if (ts.isPropertyAssignment(node) && quietProps.has(node.name.getText())) return;

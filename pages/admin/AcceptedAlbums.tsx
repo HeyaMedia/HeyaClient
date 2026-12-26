@@ -1,12 +1,13 @@
 // The albums that the server matched by itself, each with a way back.
 import { cleanup, computed, List, signal, Text, untracked, View } from "nsh";
+import { plural, t } from "../../i18n";
 import { describe } from "../../api/client";
 import type { ReviewRow } from "../../api/libraryReview";
 import { live } from "../../api/live";
 import * as matching from "../../api/matching";
 import { Button } from "../../components/Controls";
 import { ink, row, type } from "../../theme";
-import { count, plural, when } from "./format";
+import { count, when } from "./format";
 import { compared, facts, Half } from "./matchParts";
 import { confirmation, Fold, More, narrow, Notice, outcome, Pending } from "./parts";
 
@@ -26,8 +27,8 @@ export function AcceptedAlbums(p: { library: string; changed: () => void }) {
         ? (
           <Fold
             id={"accepted-" + p.library}
-            title={"Accepted automatically  " + count(size())}
-            about="Albums that Heya matched by itself, because everything agreed."
+            title={t("Accepted automatically  {size}", { size: count(size()) })}
+            about={t("Albums that Heya matched by itself, because everything agreed.")}
           >
             <Accepted library={p.library} changed={p.changed} count={(n) => total.set(n)} />
           </Fold>
@@ -94,12 +95,20 @@ function Accepted(p: { library: string; changed: () => void; count: (n: number) 
     result.say(
       [
         restored.length &&
-        (one ?? plural(restored.length, "album")) +
-          (restored.length === 1 ? " waits" : " wait") + " for your choice again.",
+        plural(
+          restored.length,
+          "{one} waits for your choice again.",
+          "{one} wait for your choice again.",
+          { one: one ?? plural(restored.length, "{n} album", "{n} albums") },
+        ),
         kept.length &&
-        plural(kept.length, "album") + " changed since then and stayed as " +
-          (kept.length === 1 ? "it is." : "they are."),
-      ].filter(Boolean).join(" ") || "Nothing was left to take back.",
+        plural(
+          kept.length,
+          "{kept} changed since then and stayed as it is.",
+          "{kept} changed since then and stayed as they are.",
+          { kept: plural(kept.length, "{n} album", "{n} albums") },
+        ),
+      ].filter(Boolean).join(" ") || t("Nothing was left to take back."),
       kept.length ? "fair" : "good",
     );
   async function undo(item: ReviewRow) {
@@ -122,11 +131,11 @@ function Accepted(p: { library: string; changed: () => void; count: (n: number) 
   }
   const undoAll = () =>
     confirm.ask({
-      title: "Undo " + plural(untracked(total), "album") + "?",
-      text: "Every album that Heya accepted by itself in this library waits for your choice " +
-        "again. Heya does not accept these albums by itself a second time. Albums that you " +
-        "changed since then stay as they are.",
-      action: "Undo all",
+      title: plural(untracked(total), "Undo {n} album?", "Undo {n} albums?"),
+      text: t(
+        "Every album that Heya accepted by itself in this library waits for your choice again. Heya does not accept these albums by itself a second time. Albums that you changed since then stay as they are.",
+      ),
+      action: t("Undo all"),
       run: async () => {
         const answer = await matching.undo(p.library, batch);
         told(answer);
@@ -136,26 +145,26 @@ function Accepted(p: { library: string; changed: () => void; count: (n: number) 
     });
   return (
     <View style={{ gap: 10 }}>
-      <Pending live={state} id={"accepted-list-" + p.library} what="these albums" />
+      <Pending live={state} id={"accepted-list-" + p.library} what={t("these albums")} />
       {result.view("accepted-result-" + p.library)}
       {total()
         ? (
           <View style={[row, { gap: 14, flexWrap: "wrap" }]}>
             <Text style={[type.meta, { flex: 1, minWidth: 240 }]}>
-              Your album stands first, then the record. Undo works for 30 days.
+              {t("Your album stands first, then the record. Undo works for 30 days.")}
             </Text>
             <Button
               small
               id={"accepted-undo-all-" + p.library}
               icon="restart"
-              label="Undo all"
-              about="Accepted automatically"
+              label={t("Undo all")}
+              about={t("Accepted automatically")}
               press={undoAll}
             />
           </View>
         )
         : state.data()
-        ? <Text style={type.meta}>No album is accepted automatically now.</Text>
+        ? <Text style={type.meta}>{t("No album is accepted automatically now.")}</Text>
         : null}
       <List each={rows()} viewport="parent" keyExtractor={(r) => r.id} estimatedItemSize={68}>
         {(r) => {
@@ -174,7 +183,8 @@ function Accepted(p: { library: string; changed: () => void; count: (n: number) 
               >
                 <Half title={r().title} note={facts([r().context, r().year])} />
                 <Half
-                  title={record()?.title ?? (r().candidates_pending ? "Reading…" : "No details")}
+                  title={record()?.title ??
+                    (r().candidates_pending ? t("Reading…") : t("No details"))}
                   note={record()
                     ? facts([record()!.artist, record()!.year, ...compared(record()!)])
                     : ""}
@@ -193,7 +203,7 @@ function Accepted(p: { library: string; changed: () => void; count: (n: number) 
                 small
                 quiet
                 id={"accepted-undo-" + r().id}
-                label={undoing().has(r().id) ? "Taking back…" : "Undo"}
+                label={undoing().has(r().id) ? t("Taking back…") : t("Undo")}
                 about={r().title}
                 disabled={undoing().has(r().id)}
                 press={() => void undo(untracked(r))}
@@ -209,7 +219,7 @@ function Accepted(p: { library: string; changed: () => void; count: (n: number) 
             id={"accepted-more-" + p.library}
             more
             busy={paging()}
-            label={"Show more of " + count(total())}
+            label={t("Show more of {total}", { total: count(total()) })}
             press={() => void next()}
           />
         )

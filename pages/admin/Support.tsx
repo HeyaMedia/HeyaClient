@@ -11,6 +11,7 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { plural, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { describe } from "../../api/client";
 import { live } from "../../api/live";
@@ -20,7 +21,7 @@ import { Facts } from "../../components/Details";
 import { saveDownload } from "../../components/download";
 import { notify } from "../../components/Toast";
 import { ink, radius, row, type } from "../../theme";
-import { bytes, count, engine, plural, when } from "./format";
+import { bytes, count, engine, when } from "./format";
 import { Badge, Card, Notice, Pairs, Panel, Part } from "./parts";
 
 function clientInfo() {
@@ -29,7 +30,7 @@ function clientInfo() {
   return {
     platform: platform.os,
     layout: platform.idiom,
-    mode: "Connected",
+    mode: t("Connected"),
     window: `${Math.round(size.width)} × ${Math.round(size.height)}`,
     network: network().online ? network().kind : "offline",
     memory_bytes: sample?.memory ?? null,
@@ -42,22 +43,25 @@ function Systems(p: { report?: SupportReport }) {
   const db = () => p.report?.database;
   return (
     <View style={[row, { alignItems: "stretch", flexWrap: "wrap", gap: 12 }]}>
-      <Card title="This client" id="diagnostics-client">
+      <Card title={t("This client")} id="diagnostics-client">
         <Pairs
           rows={[
-            ["Platform", clientInfo().platform + " · " + clientInfo().layout],
-            ["Window", clientInfo().window],
-            ["Network", clientInfo().network],
-            ["Library", clientInfo().mode],
+            [t("Platform"), clientInfo().platform + " · " + clientInfo().layout],
+            [t("Window"), clientInfo().window],
+            [t("Network"), clientInfo().network],
+            [t("Library"), clientInfo().mode],
           ]}
         />
         {perfStats()
           ? (
             <Pairs
               rows={[
-                ["Memory", bytes(clientInfo().memory_bytes)],
-                ["Refresh rate", clientInfo().refresh_hz ? clientInfo().refresh_hz + " Hz" : "—"],
-                ["Late frames", clientInfo().dropped_percent + "%"],
+                [t("Memory"), bytes(clientInfo().memory_bytes)],
+                [
+                  t("Refresh rate"),
+                  clientInfo().refresh_hz ? t("{n} Hz", { n: clientInfo().refresh_hz! }) : "—",
+                ],
+                [t("Late frames"), clientInfo().dropped_percent + "%"],
               ]}
             />
           )
@@ -65,13 +69,13 @@ function Systems(p: { report?: SupportReport }) {
       </Card>
       {p.report
         ? (
-          <Card title="Media server" id="diagnostics-server">
+          <Card title={t("Media server")} id="diagnostics-server">
             <Pairs
               rows={[
                 ["Heya", p.report.version],
-                ["System", p.report.os + " · " + p.report.architecture],
-                ["Workers", count(p.report.services.workers)],
-                ["Schedulers", count(p.report.services.schedulers)],
+                [t("System"), p.report.os + " · " + p.report.architecture],
+                [t("Workers"), count(p.report.services.workers)],
+                [t("Schedulers"), count(p.report.services.schedulers)],
               ]}
             />
           </Card>
@@ -79,14 +83,22 @@ function Systems(p: { report?: SupportReport }) {
         : null}
       {db()
         ? (
-          <Card title={"PostgreSQL " + db()!.version} id="diagnostics-postgres">
+          <Card
+            title={t("PostgreSQL {version}", { version: db()!.version })}
+            id="diagnostics-postgres"
+          >
             <Pairs
               rows={[
-                ["pgvector", db()!.vector_version ?? "Unavailable"],
-                ["pg_stat_statements", db()!.statements_version ?? "Unavailable"],
-                ["Connections", count(db()!.active) + " active / " + count(db()!.connections)],
+                ["pgvector", db()!.vector_version ?? t("Unavailable")],
+                ["pg_stat_statements", db()!.statements_version ?? t("Unavailable")],
                 [
-                  "Lock waits",
+                  t("Connections"),
+                  plural(db()!.active, "{n} active / {connections}", "{n} active / {connections}", {
+                    connections: count(db()!.connections),
+                  }),
+                ],
+                [
+                  t("Lock waits"),
                   count(db()!.waiting_on_lock),
                   db()!.waiting_on_lock ? "fair" : "good",
                 ],
@@ -111,8 +123,8 @@ export function SupportPanel() {
       .catch(() => "failed");
     copied.set(
       result === "failed"
-        ? { text: "The clipboard refused the report.", ok: false }
-        : { text: "The report is on the clipboard.", ok: true },
+        ? { text: t("The clipboard refused the report."), ok: false }
+        : { text: t("The report is on the clipboard."), ok: true },
     );
   }
   const saving = signal(false);
@@ -124,11 +136,15 @@ export function SupportPanel() {
       const now = new Date();
       const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
         .map((n) => String(n).padStart(2, "0")).join("-");
-      const name = await saveDownload("Heya support " + day, ".zip", file).catch(() => "");
-      if (name) notify("Saved " + name + " in Downloads", { tone: "good" });
-      else notify("Could not write the support file to Downloads.", { tone: "poor" });
+      const name = await saveDownload(t("Heya support {day}", { day }), ".zip", file).catch(() =>
+        ""
+      );
+      if (name) notify(t("Saved {name} in Downloads", { name }), { tone: "good" });
+      else notify(t("Could not write the support file to Downloads."), { tone: "poor" });
     } catch (e) {
-      notify("Could not make the support file. " + describe(e), { tone: "poor" });
+      notify(t("Could not make the support file. {describe}", { describe: describe(e) }), {
+        tone: "poor",
+      });
     } finally {
       saving.set(false);
     }
@@ -138,13 +154,13 @@ export function SupportPanel() {
     <Panel wide>
       <Part
         id="support-report"
-        title="Support report"
+        title={t("Support report")}
         extra={
           <View style={[row, { gap: 8 }]}>
             <Button
               small
               id="report-copy"
-              label="Copy report"
+              label={t("Copy report")}
               disabled={!report.data()}
               press={() => void copy()}
             />
@@ -152,7 +168,7 @@ export function SupportPanel() {
               <Button
                 small
                 id="report-save"
-                label={saving() ? "Saving…" : "Save support file"}
+                label={saving() ? t("Saving…") : t("Save support file")}
                 disabled={saving()}
                 press={() => void save()}
               />
@@ -161,7 +177,7 @@ export function SupportPanel() {
               small
               id="report-refresh"
               icon="restart"
-              label="Refresh"
+              label={t("Refresh")}
               press={() => void report.refresh()}
             />
           </View>
@@ -169,9 +185,9 @@ export function SupportPanel() {
       >
         {platform.os === "web" ? null : (
           <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
-            The support file adds settings, library names, job counts and the recent log. Secrets
-            are taken out, but the log can name files, titles, servers and accounts. Read it before
-            you share it.
+            {t(
+              "The support file adds settings, library names, job counts and the recent log. Secrets are taken out, but the log can name files, titles, servers and accounts. Read it before you share it.",
+            )}
           </Text>
         )}
         <Systems report={report.data()} />
@@ -190,12 +206,12 @@ export function SupportPanel() {
               <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                 <Badge
                   id="report-ffmpeg"
-                  label={report.data()!.ffmpeg ? "FFmpeg found" : "FFmpeg missing"}
+                  label={report.data()!.ffmpeg ? t("FFmpeg found") : t("FFmpeg missing")}
                   tone={report.data()!.ffmpeg ? "good" : "poor"}
                 />
                 <Badge
                   id="report-ffprobe"
-                  label={report.data()!.ffprobe ? "FFprobe found" : "FFprobe missing"}
+                  label={report.data()!.ffprobe ? t("FFprobe found") : t("FFprobe missing")}
                   tone={report.data()!.ffprobe ? "good" : "poor"}
                 />
                 {report.data()!.video_candidates.map((e) => (
@@ -211,56 +227,84 @@ export function SupportPanel() {
                 <Facts
                   rows={[
                     [
-                      "Database online",
+                      t("Database online"),
                       report.data()!.database ? when(report.data()!.database!.started_at) : "",
                     ],
-                    ["Music model", report.data()!.model_version],
+                    [t("Music model"), report.data()!.model_version],
                     [
-                      "Processes",
-                      count(s().http_processes) + " HTTP · " + plural(s().workers, "worker") +
-                      " · " +
-                      plural(s().schedulers, "scheduler"),
-                    ],
-                    ["Database", bytes(s().database_bytes) + " · migration " + s().migration],
-                    [
-                      "Errors",
-                      plural(s().scan_errors_24h, "failed scan") + " in 24 h · " +
-                      count(s().playback_errors) + " playback · " + count(s().sonic_errors) +
-                      " music analysis",
-                    ],
-                    [
-                      "Metadata lookups",
-                      count(s().pending_snapshots) + " pending · " + count(s().failed_snapshots) +
-                      " failed",
-                    ],
-                    ["Music profiles", count(s().sonic_profiles)],
-                    [
-                      "Peaks",
-                      (s().peak_cpu_percent != null
-                        ? count(Math.round(s().peak_cpu_percent!)) + "% CPU"
-                        : "CPU not sampled") +
-                      (s().peak_resident_bytes != null
-                        ? " · " + bytes(s().peak_resident_bytes) + " memory"
-                        : ""),
+                      t("Processes"),
+                      plural(
+                        s().workers,
+                        "{httpProcesses} HTTP · {n} worker · {schedulers}",
+                        "{httpProcesses} HTTP · {n} workers · {schedulers}",
+                        {
+                          httpProcesses: count(s().http_processes),
+                          schedulers: plural(s().schedulers, "{n} scheduler", "{n} schedulers"),
+                        },
+                      ),
                     ],
                     [
-                      "Library",
-                      count(report.data()!.library.files) + " files · " +
-                      count(report.data()!.library.needs_review) + " need review",
+                      t("Database"),
+                      t("{database} · migration {migration}", {
+                        database: bytes(s().database_bytes),
+                        migration: s().migration,
+                      }),
                     ],
                     [
-                      "Queue",
-                      count(report.data()!.queue.waiting) + " waiting · " +
-                      count(report.data()!.queue.running) + " running · " +
-                      count(report.data()!.queue.discarded) + " failed",
+                      t("Errors"),
+                      plural(
+                        s().scan_errors_24h,
+                        "{n} failed scan in 24 h · {playbackErrors} playback · {sonicErrors} music analysis",
+                        "{n} failed scans in 24 h · {playbackErrors} playback · {sonicErrors} music analysis",
+                        {
+                          playbackErrors: count(s().playback_errors),
+                          sonicErrors: count(s().sonic_errors),
+                        },
+                      ),
                     ],
-                    ["Observed", when(s().observed_at)],
+                    [
+                      t("Metadata lookups"),
+                      plural(
+                        s().pending_snapshots,
+                        "{n} pending · {failedSnapshots} failed",
+                        "{n} pending · {failedSnapshots} failed",
+                        { failedSnapshots: count(s().failed_snapshots) },
+                      ),
+                    ],
+                    [t("Music profiles"), count(s().sonic_profiles)],
+                    [
+                      t("Peaks"),
+                      [
+                        s().peak_cpu_percent != null
+                          ? t("{percent}% CPU", { percent: Math.round(s().peak_cpu_percent!) })
+                          : t("CPU not sampled"),
+                        s().peak_resident_bytes != null &&
+                        t("{size} memory", { size: bytes(s().peak_resident_bytes) }),
+                      ].filter(Boolean).join(" · "),
+                    ],
+                    [
+                      t("Library"),
+                      t("{files} files · {needsReview} need review", {
+                        files: count(report.data()!.library.files),
+                        needsReview: count(report.data()!.library.needs_review),
+                      }),
+                    ],
+                    [
+                      t("Queue"),
+                      t("{waiting} waiting · {running} running · {discarded} failed", {
+                        waiting: count(report.data()!.queue.waiting),
+                        running: count(report.data()!.queue.running),
+                        discarded: count(report.data()!.queue.discarded),
+                      }),
+                    ],
+                    [t("Observed"), when(s().observed_at)],
                   ]}
                 />
               </View>
               <Text style={[type.meta, { fontSize: 12 }]}>
-                The copied report includes this client and the server that answered. It leaves out
-                account names, library paths, tokens, titles, SQL text and raw errors.
+                {t(
+                  "The copied report includes this client and the server that answered. It leaves out account names, library paths, tokens, titles, SQL text and raw errors.",
+                )}
               </Text>
             </View>
           )

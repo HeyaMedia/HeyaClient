@@ -2,6 +2,7 @@
 // failed or unmatched items, and a choice among candidates. A stale choice
 // (HTTP 409) refreshes the candidates and keeps the dialog open.
 import { effect, Scroll, signal, Text, untracked, View } from "nsh";
+import { inside, plural, t } from "../../i18n";
 import { ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -47,16 +48,14 @@ import {
   Pick,
   Table,
 } from "./parts";
-import {
-  count,
-  lookupState,
-  lookupStateNames,
-  named,
-  plural,
-  problem,
-  retryable,
-  when,
-} from "./format";
+import { count, lookupState, lookupStateNames, named, problem, retryable, when } from "./format";
+
+/** "2/5" as "Season 2 · Episode 5". */
+const slotText = (slot: string) => {
+  const [season, episode] = slot.split("/");
+  return t("Season {season}", { season: season! }) +
+    (episode ? " · " + t("Episode {episode}", { episode }) : "");
+};
 
 function Choose(
   p: {
@@ -77,8 +76,10 @@ function Choose(
     try {
       await admin.selectLookup(untracked(item).id, choice);
       p.chosen(
-        "Chose “" + hit.title + "” for " + untracked(item).title +
-          ". The worker fetches its metadata next.",
+        t("Chose “{title}” for {title2}. The worker fetches its metadata next.", {
+          title: hit.title,
+          title2: untracked(item).title,
+        }),
       );
       p.close();
     } catch (e) {
@@ -94,7 +95,11 @@ function Choose(
         }
         if (fresh && fresh.state === "needs_selection") item.set(fresh);
         else {
-          p.chosen(untracked(item).title + " no longer needs a choice. The list was refreshed.");
+          p.chosen(
+            t("{title} no longer needs a choice. The list was refreshed.", {
+              title: untracked(item).title,
+            }),
+          );
           p.close();
         }
       }
@@ -104,9 +109,9 @@ function Choose(
   }
   return (
     <Modal
-      label={"Choose a match for " + p.item.title}
+      label={t("Choose a match for {title}", { title: p.item.title })}
       title={p.item.title}
-      eyebrow="Choose a match"
+      eyebrow={t("Choose a match")}
       closeId="close-choose"
       close={p.close}
       width={720}
@@ -114,8 +119,10 @@ function Choose(
     >
       <Scroll style={{ flex: 1 }} contentStyle={{ padding: 20, gap: 12 }}>
         <Text style={type.meta}>
-          {"Compare each candidate with the local " + named(p.item.kind).toLowerCase() +
-            ". Choose the one that matches the file. Provider suggestions expire after 15 minutes."}
+          {t(
+            "Compare each candidate with the local {kind}. Choose the one that matches the file. Provider suggestions expire after 15 minutes.",
+            { kind: inside(named(p.item.kind)) },
+          )}
         </Text>
         {error() ? <Notice id="choose-error" tone="poor" text={error()} /> : null}
         <Each
@@ -138,7 +145,9 @@ function Choose(
                   {[
                     named(h().kind),
                     h().date ?? "",
-                    h().musicbrainz ? "MusicBrainz " + h().musicbrainz : (h().id ?? ""),
+                    h().musicbrainz
+                      ? t("MusicBrainz {musicbrainz}", { musicbrainz: h().musicbrainz! })
+                      : (h().id ?? ""),
                   ].filter(Boolean).join(" · ")}
                 </Text>
                 {h().recording
@@ -155,16 +164,18 @@ function Choose(
               <Button
                 small
                 id={"choose-" + i()}
-                label={busy() === (h().candidate ?? h().id) ? "Choosing…" : "Choose"}
+                label={busy() === (h().candidate ?? h().id) ? t("Choosing…") : t("Choose")}
                 disabled={!(h().candidate ?? h().id) || !!busy()}
                 press={() => void pick(h())}
               />
             </View>
           )}
         </Each>
-        {item().candidates.length
-          ? null
-          : <Text style={type.meta}>No candidates remain. Close this and retry the lookup.</Text>}
+        {item().candidates.length ? null : (
+          <Text style={type.meta}>
+            {t("No candidates remain. Close this and retry the lookup.")}
+          </Text>
+        )}
       </Scroll>
     </Modal>
   );
@@ -201,7 +212,7 @@ export function ReviewEditor(p: {
       const page = await review.review(p.library, "all", 0, id);
       const parent = page?.rows.find((x) => x.id === id);
       if (parent) p.openParent(parent);
-      else error.set("The parent is no longer available. Refresh the review list.");
+      else error.set(t("The parent is no longer available. Refresh the review list."));
     } catch (e) {
       error.set(describe(e));
     } finally {
@@ -228,7 +239,7 @@ export function ReviewEditor(p: {
     } catch (e) {
       error.set(
         failure(e).status === 503
-          ? "The metadata service does not answer. Try again later."
+          ? t("The metadata service does not answer. Try again later.")
           : describe(e),
       );
     } finally {
@@ -247,7 +258,7 @@ export function ReviewEditor(p: {
       if (action === "choose") {
         const current = await admin.lookup(item.id);
         if (current.state === "needs_selection") choosing.set(current);
-        else p.done("This item no longer needs a choice.");
+        else p.done(t("This item no longer needs a choice."));
         return;
       }
       if (action === "retry") await admin.retryLookup(item.id);
@@ -257,19 +268,20 @@ export function ReviewEditor(p: {
       p.done(
         action === "reject" || action === "keep"
           ? hasMatch(item)
-            ? "Kept the match of “" + item.title + "”."
-            : "Left “" + item.title + "” without a match."
+            ? t("Kept the match of “{title}”.", { title: item.title })
+            : t("Left “{title}” without a match.", { title: item.title })
           : action === "reopen"
-          ? "“" + item.title + "” waits for a decision again."
+          ? t("“{title}” waits for a decision again.", { title: item.title })
           : ["retry", "refresh", "take", "match", "original", "fingerprint"].includes(action)
-          ? "Requested metadata for “" + item.title +
-            "”. The current record stays visible during review."
-          : "Saved the local decision for “" + item.title + "”.",
+          ? t("Requested metadata for “{title}”. The current record stays visible during review.", {
+            title: item.title,
+          })
+          : t("Saved the local decision for “{title}”.", { title: item.title }),
       );
     } catch (e) {
       const issue = failure(e);
       if (issue.code === "fingerprint_unavailable") {
-        error.set("This song needs a current audio analysis before AcoustID can identify it.");
+        error.set(t("This song needs a current audio analysis before AcoustID can identify it."));
         return;
       }
       if (issue.kind === "conflict" || issue.kind === "missing") {
@@ -278,9 +290,13 @@ export function ReviewEditor(p: {
       }
       error.set(
         issue.code === "absolute_positions_required"
-          ? "Every episode needs a distinct absolute number. Check the local evidence before switching order."
+          ? t(
+            "Every episode needs a distinct absolute number. Check the local evidence before switching order.",
+          )
           : stale()
-          ? "This decision is no longer available. Close the dialog and review the refreshed item."
+          ? t(
+            "This decision is no longer available. Close the dialog and review the refreshed item.",
+          )
           : describe(e),
       );
     } finally {
@@ -299,10 +315,17 @@ export function ReviewEditor(p: {
         await review.decide(p.library, song, keeping(song));
         kept++;
       }
-      p.done("Kept the matches of " + plural(kept, "song") + ".");
+      p.done(plural(kept, "Kept the matches of {n} song.", "Kept the matches of {n} songs."));
     } catch (e) {
       stale.set(kept > 0);
-      error.set("Kept " + kept + " of " + plural(all.length, "song") + ". " + describe(e));
+      error.set(
+        plural(
+          all.length,
+          "Kept {kept} of {n} song. {describe}",
+          "Kept {kept} of {n} songs. {describe}",
+          { kept, describe: describe(e) },
+        ),
+      );
       p.reload();
     } finally {
       busy.set(false);
@@ -332,7 +355,7 @@ export function ReviewEditor(p: {
           <Modal
             form
             tall
-            label={"Review " + item.title}
+            label={t("Review {title}", { title: item.title })}
             title={item.title}
             eyebrow={named(item.kind) + " · " + standing(item)}
             width={710}
@@ -342,7 +365,7 @@ export function ReviewEditor(p: {
                 small
                 id="review-edit"
                 icon="edit"
-                label="Edit the details"
+                label={t("Edit the details")}
                 press={() => {
                   p.close();
                   openInEditor(item.id);
@@ -372,7 +395,11 @@ export function ReviewEditor(p: {
                   />
                 )
                 : item.proposed && !settled && !matched
-                ? <Text style={type.body}>{"Suggested · " + item.proposed}</Text>
+                ? (
+                  <Text style={type.body}>
+                    {t("Suggested · {proposed}", { proposed: item.proposed })}
+                  </Text>
+                )
                 : null}
               <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                 {doubt
@@ -382,7 +409,7 @@ export function ReviewEditor(p: {
                       small
                       id="review-keep"
                       icon="check"
-                      label="Keep this match"
+                      label={t("Keep this match")}
                       disabled={locked()}
                       press={() => void apply(keeping(item))}
                     />
@@ -394,7 +421,11 @@ export function ReviewEditor(p: {
                       small
                       id="review-keep-album"
                       icon="check"
-                      label={"Keep all " + (others.length + 1) + " songs of this album"}
+                      label={plural(
+                        others.length + 1,
+                        "Keep all {n} songs of this album",
+                        "Keep all {n} songs of this album",
+                      )}
                       disabled={locked()}
                       press={() => void keepAlbum()}
                     />
@@ -406,7 +437,7 @@ export function ReviewEditor(p: {
                       small
                       id="review-another"
                       icon="search"
-                      label="Choose another title"
+                      label={t("Choose another title")}
                       disabled={locked()}
                       press={() => searching.set(true)}
                     />
@@ -419,8 +450,12 @@ export function ReviewEditor(p: {
                       id="review-compare"
                       primary={!best}
                       label={best
-                        ? "Compare all " + item.candidates.length + " suggestions"
-                        : "Compare suggestions"}
+                        ? plural(
+                          item.candidates.length,
+                          "Compare all {n} suggestions",
+                          "Compare all {n} suggestions",
+                        )
+                        : t("Compare suggestions")}
                       disabled={locked()}
                       press={() => void apply("choose")}
                     />
@@ -430,7 +465,7 @@ export function ReviewEditor(p: {
                   ? (
                     <Button
                       small
-                      label="Try again"
+                      label={t("Try again")}
                       disabled={locked()}
                       press={() => void apply(item.state === "ready" ? "refresh" : "retry")}
                     />
@@ -441,7 +476,7 @@ export function ReviewEditor(p: {
                     <Button
                       small
                       id="review-reopen"
-                      label="Decide again"
+                      label={t("Decide again")}
                       disabled={locked()}
                       press={() => void apply("reopen")}
                     />
@@ -453,7 +488,7 @@ export function ReviewEditor(p: {
                       small
                       quiet
                       id="review-leave"
-                      label="Leave it without a match"
+                      label={t("Leave it without a match")}
                       disabled={locked()}
                       press={() => void apply("reject")}
                     />
@@ -462,7 +497,7 @@ export function ReviewEditor(p: {
               {!item.enabled
                 ? (
                   <Text style={type.meta}>
-                    Enable Metadata lookups in library settings to request a match.
+                    {t("Enable Metadata lookups in library settings to request a match.")}
                   </Text>
                 )
                 : null}
@@ -472,8 +507,8 @@ export function ReviewEditor(p: {
                     <View style={[row, { flexWrap: "wrap", gap: 8, alignItems: "flex-end" }]}>
                       <Field
                         id="review-find"
-                        label={best ? "Or find the right title" : "Find the right title"}
-                        placeholder="Title or provider ID"
+                        label={best ? t("Or find the right title") : t("Find the right title")}
+                        placeholder={t("Title or provider ID")}
                         value={searchTitle()}
                         disabled={locked()}
                         change={(text) => {
@@ -487,7 +522,7 @@ export function ReviewEditor(p: {
                         small
                         id="review-search"
                         icon="search"
-                        label="Search"
+                        label={t("Search")}
                         disabled={locked() || !searchTitle().trim()}
                         press={() => void findMatches()}
                       />
@@ -495,7 +530,7 @@ export function ReviewEditor(p: {
                     {found()?.length === 0
                       ? (
                         <Text style={type.meta}>
-                          Nothing else found. Try another title or a provider ID.
+                          {t("Nothing else found. Try another title or a provider ID.")}
                         </Text>
                       )
                       : null}
@@ -514,22 +549,20 @@ export function ReviewEditor(p: {
                             <Text style={type.label}>{hit().title}</Text>
                             <Text style={type.meta}>
                               {[
-                                hit().slot
-                                  ? "Season " + hit().slot?.replace("/", " · Episode ")
-                                  : "",
+                                hit().slot ? slotText(hit().slot!) : "",
                                 hit().date,
-                                hit().id === item.entity_id ? "In use now" : "",
+                                hit().id === item.entity_id ? t("In use now") : "",
                               ].filter(Boolean).join(" · ")}
                             </Text>
                             {hit().already_linked && hit().id !== item.entity_id
-                              ? <Badge label="Already in this library" tone="fair" />
+                              ? <Badge label={t("Already in this library")} tone="fair" />
                               : null}
                           </View>
                           {/* A title that another item has asks once more. */}
                           <Button
                             small
                             id={"review-use-" + hit().id}
-                            label={entity() === hit().id ? "Use it anyway" : "Use this"}
+                            label={entity() === hit().id ? t("Use it anyway") : t("Use this")}
                             about={hit().title}
                             disabled={locked() || hit().id === item.entity_id}
                             press={() => {
@@ -544,8 +577,10 @@ export function ReviewEditor(p: {
                     {selected()
                       ? (
                         <Text style={type.body}>
-                          {"Another item in this library already uses “" + selected()!.title +
-                            "”. Both would show the same title."}
+                          {t(
+                            "Another item in this library already uses “{title}”. Both would show the same title.",
+                            { title: selected()!.title },
+                          )}
                         </Text>
                       )
                       : null}
@@ -556,12 +591,13 @@ export function ReviewEditor(p: {
                 ? (
                   <View style={{ gap: 8 }}>
                     <Text style={type.meta}>
-                      Heya Metadata sends the fingerprint and duration to AcoustID when it has no
-                      cached result. Your audio stays on this server. Review matches before saving.
+                      {t(
+                        "Heya Metadata sends the fingerprint and duration to AcoustID when it has no cached result. Your audio stays on this server. Review matches before saving.",
+                      )}
                     </Text>
                     <Button
                       small
-                      label="Identify with AcoustID"
+                      label={t("Identify with AcoustID")}
                       disabled={locked()}
                       press={() => void apply("fingerprint")}
                     />
@@ -571,23 +607,26 @@ export function ReviewEditor(p: {
               {!item.has_lookup && !canIdentify() && match.data()?.review_id === item.id
                 ? (
                   <Text style={type.meta}>
-                    Check the parent match and local evidence first. A lookup needs an eligible item
-                    or parent.
+                    {t(
+                      "Check the parent match and local evidence first. A lookup needs an eligible item or parent.",
+                    )}
                   </Text>
                 )
                 : null}
               {item.duplicates.length
                 ? (
                   <View style={{ gap: 6 }}>
-                    <Text style={type.label}>Possible duplicates</Text>
+                    <Text style={type.label}>{t("Possible duplicates")}</Text>
                     <Text style={type.meta}>{item.duplicates.join("\n")}</Text>
                     <Text style={type.meta}>
-                      Compare the local IDs. The records, matches and saved positions stay separate.
+                      {t(
+                        "Compare the local IDs. The records, matches and saved positions stay separate.",
+                      )}
                     </Text>
                   </View>
                 )
                 : null}
-              <Pending live={match} id="match-evidence" what="the match evidence" />
+              <Pending live={match} id="match-evidence" what={t("the match evidence")} />
               {match.data() && (!doubt || advanced())
                 ? <MatchEvidence data={match.data()!} locked={locked()} openParent={openParent} />
                 : null}
@@ -596,7 +635,7 @@ export function ReviewEditor(p: {
                   small
                   quiet
                   id="review-advanced"
-                  label={advanced() ? "Hide advanced" : "Advanced"}
+                  label={advanced() ? t("Hide advanced") : t("Advanced")}
                   press={() => advanced.update((on) => !on)}
                 />
               </View>
@@ -608,15 +647,15 @@ export function ReviewEditor(p: {
                         <View style={{ gap: 10 }}>
                           <Field
                             id="review-entity"
-                            label={item.entity_id ? "Replacement catalog ID" : "Catalog ID"}
+                            label={item.entity_id ? t("Replacement catalog ID") : t("Catalog ID")}
                             value={byId()}
                             change={(v) => byId.set(v.trim())}
-                            hint="The ID of a record in Heya Metadata."
+                            hint={t("The ID of a record in Heya Metadata.")}
                           />
                           <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                             <Button
                               small
-                              label="Use this ID"
+                              label={t("Use this ID")}
                               disabled={locked() || !validId() || byId() === item.entity_id}
                               press={() => void apply("match", byId())}
                             />
@@ -624,7 +663,7 @@ export function ReviewEditor(p: {
                               ? (
                                 <Button
                                   small
-                                  label="Look it up again from its files"
+                                  label={t("Look it up again from its files")}
                                   disabled={locked()}
                                   press={() => void apply("original")}
                                 />
@@ -638,16 +677,20 @@ export function ReviewEditor(p: {
                       ? (
                         <View style={{ gap: 8 }}>
                           <Text style={type.label}>
-                            {"Episode matching · " +
-                              (item.absolute_order ? "Absolute order" : "Season order")}
+                            {item.absolute_order
+                              ? t("Episode matching · Absolute order")
+                              : t("Episode matching · Season order")}
                           </Text>
                           <Text style={type.meta}>
-                            Only unmatched episodes change order. Absolute order needs a unique
-                            number for every episode and a published placement.
+                            {t(
+                              "Only unmatched episodes change order. Absolute order needs a unique number for every episode and a published placement.",
+                            )}
                           </Text>
                           <Button
                             small
-                            label={item.absolute_order ? "Use season order" : "Use absolute order"}
+                            label={item.absolute_order
+                              ? t("Use season order")
+                              : t("Use absolute order")}
                             disabled={locked()}
                             press={() => void apply(item.absolute_order ? "season" : "absolute")}
                           />
@@ -655,30 +698,37 @@ export function ReviewEditor(p: {
                       )
                       : null}
                     <Text style={type.meta}>
-                      {"Local evidence · " + (item.evidence || item.title)}
+                      {t("Local evidence · {evidence}", { evidence: item.evidence || item.title })}
                     </Text>
-                    <Text style={type.meta}>{"Item ID · " + item.id}</Text>
+                    <Text style={type.meta}>{t("Item ID · {id}", { id: item.id })}</Text>
                     {item.entity_id
-                      ? <Text style={type.meta}>{"Current catalog ID · " + item.entity_id}</Text>
+                      ? (
+                        <Text style={type.meta}>
+                          {t("Current catalog ID · {entityId}", { entityId: item.entity_id })}
+                        </Text>
+                      )
                       : null}
                     {item.sidecars.length
                       ? (
                         <Text style={type.meta}>
-                          {"NFO files\n" + item.sidecars.join("\n")}
+                          {t("NFO files\n{sidecars}", { sidecars: item.sidecars.join("\n") })}
                         </Text>
                       )
                       : null}
                     {item.latest
                       ? (
                         <Text style={type.meta}>
-                          {"Last operation · " + item.latest + " · " + when(item.occurred_at)}
+                          {t("Last operation · {latest} · {occurredAt}", {
+                            latest: item.latest,
+                            occurredAt: when(item.occurred_at),
+                          })}
                         </Text>
                       )
                       : null}
                   </View>
                 )
                 : null}
-              {busy() ? <Text style={type.meta}>Working…</Text> : null}
+              {busy() ? <Text style={type.meta}>{t("Working…")}</Text> : null}
             </Scroll>
           </Modal>
         )}
@@ -686,20 +736,20 @@ export function ReviewEditor(p: {
   );
 }
 
-const scopes = [
-  { id: "attention", label: "Needs attention" },
-  { id: "missing", label: "Missing metadata" },
-  { id: "ambiguous", label: "Ambiguous matches" },
-  { id: "expired", label: "Expired requests" },
-  { id: "conflicts", label: "Conflicting evidence" },
-  { id: "duplicates", label: "Possible duplicates" },
-  { id: "seasons", label: "Season order" },
-  { id: "pending", label: "Needs a decision" },
-  { id: "retryable", label: "Can be tried again" },
-  { id: "blocked", label: "Waits for another item" },
-  { id: "rejected", label: "Decided by you" },
-  { id: "matched", label: "Matched" },
-  { id: "all", label: "All" },
+const scopes = () => [
+  { id: "attention", label: t("Needs attention") },
+  { id: "missing", label: t("Missing metadata") },
+  { id: "ambiguous", label: t("Ambiguous matches") },
+  { id: "expired", label: t("Expired requests") },
+  { id: "conflicts", label: t("Conflicting evidence") },
+  { id: "duplicates", label: t("Possible duplicates") },
+  { id: "seasons", label: t("Season order") },
+  { id: "pending", label: t("Needs a decision") },
+  { id: "retryable", label: t("Can be tried again") },
+  { id: "blocked", label: t("Waits for another item") },
+  { id: "rejected", label: t("Decided by you") },
+  { id: "matched", label: t("Matched") },
+  { id: "all", label: t("All") },
 ];
 
 const sameAlbum = (x: review.ReviewRow, song: review.ReviewRow) =>
@@ -744,29 +794,30 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
   return (
     <Part
       id="library-review"
-      title="All matches"
-      extra={<Button small label="Refresh" icon="restart" press={reload} />}
+      title={t("All matches")}
+      extra={<Button small label={t("Refresh")} icon="restart" press={reload} />}
     >
       <View style={[row, { flexWrap: "wrap", gap: 10, alignItems: "flex-end" }]}>
         <Field
           id="review-search"
-          label="Find in this list"
-          placeholder="Title, series, artist or local item ID"
+          label={t("Find in this list")}
+          placeholder={t("Title, series, artist or local item ID")}
           value={draft()}
           change={(value) => draft.set(value)}
           submit={() => search(draft())}
         />
-        <Button label="Search" icon="search" press={() => search(draft())} />
-        {draft() || query() ? <Button label="Clear" press={() => search("")} /> : null}
+        <Button label={t("Search")} icon="search" press={() => search(draft())} />
+        {draft() || query() ? <Button label={t("Clear")} press={() => search("")} /> : null}
       </View>
-      <Pending live={page} id="review" what="the review queue" />
+      <Pending live={page} id="review" what={t("the review queue")} />
       <Freshness live={page} id="review" />
       {result.view("review-result")}
       {data() === null || data()?.counts === null
         ? (
           <Text style={type.meta}>
-            This server supports the lookup list. Match review requires the library review
-            migration.
+            {t(
+              "This server supports the lookup list. Match review requires the library review migration.",
+            )}
           </Text>
         )
         : null}
@@ -782,21 +833,23 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
           <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
             <Pick
               id="review-scope"
-              label="Show"
+              label={t("Show")}
               value={scope()}
-              items={scopes}
+              items={scopes()}
               choose={(v) => selectView(key, v, "attention", "review-scope")}
             />
-            <Text style={type.meta}>{counts() ? plural(total(), "item") : "Loading…"}</Text>
+            <Text style={type.meta}>
+              {counts() ? plural(total(), "{n} item", "{n} items") : t("Loading…")}
+            </Text>
             <Button
               small
-              label="Previous"
+              label={t("Previous")}
               disabled={!offset()}
               press={() => go(offset() - review.pageSize)}
             />
             <Button
               small
-              label="Next"
+              label={t("Next")}
               disabled={offset() + review.pageSize >= total()}
               press={() => go(offset() + review.pageSize)}
             />
@@ -809,20 +862,20 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
             id="review-table"
             rows={data()!.rows}
             keyOf={(item) => item.id}
-            empty="No items on this page."
+            empty={t("No items on this page.")}
             actionsWidth={98}
             columns={[
               {
-                label: "Local item",
+                label: t("Local item"),
                 flex: 1.6,
                 text: (x) =>
                   [x.context, x.title, x.year, named(x.kind)].filter(Boolean).join(" · "),
               },
-              { label: "Status", flex: 1, text: standing },
-              { label: "Reason", flex: 1.4, text: why },
-              { label: "Match or suggestion", flex: 1.3, text: (x) => x.proposed || "—" },
+              { label: t("Status"), flex: 1, text: standing },
+              { label: t("Reason"), flex: 1.4, text: why },
+              { label: t("Match or suggestion"), flex: 1.3, text: (x) => x.proposed || "—" },
               {
-                label: "Last operation",
+                label: t("Last operation"),
                 flex: 1.2,
                 text: (x) =>
                   x.latest
@@ -833,7 +886,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
             actions={(x) => (
               <Button
                 small
-                label="Review"
+                label={t("Review")}
                 about={x.title}
                 id={"review-" + x.id}
                 press={() => current.set([x])}
@@ -949,8 +1002,8 @@ export function MetadataPanel() {
       const result = await (item ? admin.refreshItem(id) : admin.refreshLibrary(id));
       say.say(
         result.queued
-          ? "Queued " + plural(result.queued, "metadata check") + "."
-          : "No new checks needed. The worker keeps any pending requests.",
+          ? plural(result.queued, "Queued {n} metadata check.", "Queued {n} metadata checks.")
+          : t("No new checks needed. The worker keeps any pending requests."),
       );
     } catch (e) {
       say.say(describe(e), "poor");
@@ -963,7 +1016,9 @@ export function MetadataPanel() {
     working.set(item.id);
     try {
       await admin.retryLookup(item.id);
-      say.say(item.title + " is queued for a new lookup with its original evidence.");
+      say.say(
+        t("{title} is queued for a new lookup with its original evidence.", { title: item.title }),
+      );
     } catch (e) {
       say.say(describe(e), failure(e).kind === "conflict" ? "fair" : "poor");
     } finally {
@@ -983,10 +1038,10 @@ export function MetadataPanel() {
       color: n ? color : undefined,
     });
     return [
-      cell("Matched", total("ready")),
-      cell("Needs a choice", total("needs_review", "needs_selection"), ink.fair),
-      cell("No match", total("no_match")),
-      cell("Failed", total("failed"), ink.poor),
+      cell(t("Matched"), total("ready")),
+      cell(t("Needs a choice"), total("needs_review", "needs_selection"), ink.fair),
+      cell(t("No match"), total("no_match")),
+      cell(t("Failed"), total("failed"), ink.poor),
     ];
   };
   return (
@@ -995,17 +1050,17 @@ export function MetadataPanel() {
         <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
           <Pick
             id="lookup-library"
-            label="Library"
+            label={t("Library")}
             value={library()}
             items={[
-              { id: "", label: "All libraries" },
+              { id: "", label: t("All libraries") },
               ...(libraries.data() ?? []).map((l) => ({ id: l.id, label: l.name })),
             ]}
             choose={(v) => selectView("lookup-library", v, "", "lookup-library")}
           />
           {library() ? null : (
             <Text style={[type.meta, { flexShrink: 1 }]}>
-              Choose one library to place files by hand and to see every match.
+              {t("Choose one library to place files by hand and to see every match.")}
             </Text>
           )}
         </View>
@@ -1026,8 +1081,8 @@ export function MetadataPanel() {
                 : null}
               <Fold
                 id="files-by-hand"
-                title="Unmatched files"
-                about="Say which title a file belongs to."
+                title={t("Unmatched files")}
+                about={t("Say which title a file belongs to.")}
               >
                 <LooseFiles
                   library={id()}
@@ -1037,8 +1092,10 @@ export function MetadataPanel() {
               </Fold>
               <Fold
                 id="every-match"
-                title="All matches"
-                about="Every item of this library with its state, also the ones without a match."
+                title={t("All matches")}
+                about={t(
+                  "Every item of this library with its state, also the ones without a match.",
+                )}
               >
                 <LibraryReview library={id()} changed={() => void first.refresh()} />
               </Fold>
@@ -1080,7 +1137,7 @@ export function MetadataPanel() {
         </Each>
         {library() ? null : (
           <>
-            <Pending live={overview} id="lookup-counts" what="the lookup counts" />
+            <Pending live={overview} id="lookup-counts" what={t("the lookup counts")} />
             <Ledger cells={totals()} />
           </>
         )}
@@ -1090,29 +1147,31 @@ export function MetadataPanel() {
           <>
             <Fold
               id="fold-age-ratings"
-              title="Age ratings"
-              about="The country whose age ratings titles show."
+              title={t("Age ratings")}
+              about={t("The country whose age ratings titles show.")}
             >
               <AgeRatings />
             </Fold>
             <Fold
               id="fold-subtitles"
-              title="Subtitle account"
-              about="The OpenSubtitles account that downloads subtitles."
+              title={t("Subtitle account")}
+              about={t("The OpenSubtitles account that downloads subtitles.")}
             >
               <SubtitleAccount />
             </Fold>
             <Fold
               id="fold-translation"
-              title="Lyrics translation"
-              about="The services that translate lyrics, their keys and limits."
+              title={t("Lyrics translation")}
+              about={t("The services that translate lyrics, their keys and limits.")}
             >
               <Translation />
             </Fold>
             <Fold
               id="fold-lastfm"
               title="Last.fm"
-              about="The API account of this server, so that people can connect their own profile."
+              about={t(
+                "The API account of this server, so that people can connect their own profile.",
+              )}
             >
               <ListeningServices />
             </Fold>
@@ -1120,20 +1179,20 @@ export function MetadataPanel() {
         )}
         <Fold
           id="fold-lookups"
-          title="Metadata lookups"
-          about="Every request for details with its state, and a retry for failed ones."
+          title={t("Metadata lookups")}
+          about={t("Every request for details with its state, and a retry for failed ones.")}
           open={!!page.views?.["lookup-state"]}
         >
           {say.view("metadata-outcome")}
           <Part
             id="lookups"
-            title="Metadata lookups"
+            title={t("Metadata lookups")}
             extra={
               <Button
                 small
                 id="lookups-refresh"
                 icon="restart"
-                label="Reload list"
+                label={t("Reload list")}
                 press={() => void first.refresh()}
               />
             }
@@ -1142,8 +1201,8 @@ export function MetadataPanel() {
               <Choices
                 id="lookup-state"
                 items={[
-                  { id: "", label: "All" },
-                  ...lookupStateNames.map((s) => ({ id: s, label: lookupState(s)[0] })),
+                  { id: "", label: t("All") },
+                  ...lookupStateNames().map((s) => ({ id: s, label: lookupState(s)[0] })),
                 ]}
                 value={state()}
                 choose={(v) =>
@@ -1157,17 +1216,19 @@ export function MetadataPanel() {
                     small
                     id="recheck-library"
                     icon="restart"
-                    label="Recheck library"
+                    label={t("Recheck library")}
                     disabled={!!working()}
                     press={() => void refresh()}
                   />
                   <Text style={type.meta}>
-                    Check all matched records in this library. Keep current matches and local edits.
+                    {t(
+                      "Check all matched records in this library. Keep current matches and local edits.",
+                    )}
                   </Text>
                 </View>
               )
               : null}
-            <Pending live={first} id="lookups" what="metadata lookups" />
+            <Pending live={first} id="lookups" what={t("metadata lookups")} />
             <Freshness live={first} id="lookups" />
             {first.data()
               ? (
@@ -1176,13 +1237,13 @@ export function MetadataPanel() {
                   long
                   rows={rows()}
                   keyOf={(x) => x.id}
-                  empty="No item matches these filters."
+                  empty={t("No item matches these filters.")}
                   emptyAction={state() || library()
                     ? (
                       <Button
                         small
                         id="lookups-clear-filters"
-                        label="Show all lookups"
+                        label={t("Show all lookups")}
                         press={() =>
                           pushView(page, {
                             views: { ...page.views, "lookup-state": "", "lookup-library": "" },
@@ -1192,15 +1253,16 @@ export function MetadataPanel() {
                     : undefined}
                   actionsWidth={204}
                   columns={[
-                    { label: "Item", flex: 1.6, text: (x) => x.title },
-                    { label: "Kind", flex: 0.7, text: (x) => named(x.kind) },
+                    { label: t("Item"), flex: 1.6, text: (x) => x.title },
+                    { label: t("Kind"), flex: 0.7, text: (x) => named(x.kind) },
                     {
-                      label: "Library",
+                      label: t("Library"),
                       flex: 0.9,
-                      text: (x) => libraryName(x.library_id) + (x.enabled ? "" : " · lookups off"),
+                      text: (x) =>
+                        libraryName(x.library_id) + (x.enabled ? "" : t(" · lookups off")),
                     },
                     {
-                      label: "State",
+                      label: t("State"),
                       flex: 1.2,
                       cell: (x) => (
                         <Badge
@@ -1211,22 +1273,22 @@ export function MetadataPanel() {
                       ),
                     },
                     {
-                      label: "Details",
+                      label: t("Details"),
                       flex: 1.3,
                       text: (x) =>
                         [
-                          x.attempts ? plural(x.attempts, "attempt") : "",
+                          x.attempts ? plural(x.attempts, "{n} attempt", "{n} attempts") : "",
                           x.error_code ? problem(x.error_code) : "",
                           x.refresh_error
                             ? problem(x.refresh_error)
                             : x.refresh_pending
-                            ? "Check pending"
+                            ? t("Check pending")
                             : x.checked_at
-                            ? "Checked " + when(x.checked_at)
+                            ? t("Checked {checkedAt}", { checkedAt: when(x.checked_at) })
                             : "",
-                          x.due ? "Due " + when(x.due) : "",
+                          x.due ? t("Due {due}", { due: when(x.due) }) : "",
                           x.state === "needs_selection"
-                            ? plural(x.candidates.length, "candidate")
+                            ? plural(x.candidates.length, "{n} candidate", "{n} candidates")
                             : "",
                         ]
                           .filter(Boolean)
@@ -1241,7 +1303,7 @@ export function MetadataPanel() {
                             small
                             primary
                             id={"choose-match-" + x.id}
-                            label="Choose"
+                            label={t("Choose")}
                             about={x.title}
                             disabled={!x.enabled}
                             press={() => choosing.set(x)}
@@ -1254,7 +1316,7 @@ export function MetadataPanel() {
                             small
                             id={"recheck-" + x.id}
                             icon="restart"
-                            label={x.refresh_pending ? "Pending" : "Recheck"}
+                            label={x.refresh_pending ? t("Pending") : t("Recheck")}
                             about={x.title}
                             disabled={!x.enabled || x.refresh_pending || !!working()}
                             press={() => void refresh(x)}
@@ -1267,7 +1329,7 @@ export function MetadataPanel() {
                             small
                             id={"retry-lookup-" + x.id}
                             icon="restart"
-                            label={working() === x.id ? "…" : "Retry"}
+                            label={working() === x.id ? "…" : t("Retry")}
                             about={x.title}
                             disabled={!x.enabled || !!working()}
                             press={() => void retry(x)}
@@ -1290,8 +1352,9 @@ export function MetadataPanel() {
               )
               : null}
             <Text style={[type.meta, { fontSize: 12 }]}>
-              Lookups need Metadata lookups on in the library's settings. Retry resubmits the
-              original evidence of a failed, unmatched or removed item.
+              {t(
+                "Lookups need Metadata lookups on in the library's settings. Retry resubmits the original evidence of a failed, unmatched or removed item.",
+              )}
             </Text>
           </Part>
         </Fold>

@@ -1,6 +1,7 @@
 // Files whose name says too little to place them, and the files of an item.
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
+import { capitals, plural, t } from "../../i18n";
 import { describe } from "../../api/client";
 import { live } from "../../api/live";
 import * as matching from "../../api/matching";
@@ -8,7 +9,6 @@ import { ArtView, Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { ink, radius, row, type } from "../../theme";
-import { plural } from "./format";
 import { Badge, Choices, Field, More, Notice, outcome, Part, Pending, TickBox } from "./parts";
 import { card, facts } from "./matchParts";
 
@@ -25,7 +25,7 @@ const digits = (text: string) => /^\d{1,4}$/.test(text) ? Number(text) : undefin
 function Num(p: { id: string; label: string; value: string; change: (v: string) => void }) {
   return (
     <View style={{ gap: 3, alignItems: "center" }}>
-      <Text style={[type.mono, { fontSize: 9.5 }]}>{p.label.toUpperCase()}</Text>
+      <Text style={[type.mono, { fontSize: 9.5 }]}>{capitals(p.label)}</Text>
       <Input
         testID={p.id}
         accessibilityLabel={p.label}
@@ -163,8 +163,10 @@ function AssignFiles(p: {
         })),
       );
       p.done(
-        plural(list.length, "file") + " now belong" + (list.length === 1 ? "s" : "") + " to " +
-          to.title + ".",
+        plural(list.length, "{list} now belongs to {title}.", "{list} now belong to {title}.", {
+          list: plural(list.length, "{n} file", "{n} files"),
+          title: to.title,
+        }),
       );
     });
   void search();
@@ -172,9 +174,9 @@ function AssignFiles(p: {
     <Modal
       form
       tall
-      label="Assign files"
-      eyebrow={plural(list.length, "file").toUpperCase()}
-      title={target() ? target()!.title : "Which title is this?"}
+      label={t("Assign files")}
+      eyebrow={capitals(plural(list.length, "{n} file", "{n} files"))}
+      title={target() ? target()!.title : t("Which title is this?")}
       closeId="close-assign"
       close={p.close}
       width={760}
@@ -185,11 +187,11 @@ function AssignFiles(p: {
           ? (
             <>
               <Text style={type.meta}>
-                {series
-                  ? "Check the season and episode of each file."
-                  : music
-                  ? "Check the disc and number of each song. The album goes to the artist it credits."
-                  : "The file becomes this movie. Your choice stays through later scans."}
+                {series ? t("Check the season and episode of each file.") : music
+                  ? t(
+                    "Check the disc and number of each song. The album goes to the artist it credits.",
+                  )
+                  : t("The file becomes this movie. Your choice stays through later scans.")}
               </Text>
               <Each of={list.map((f, i) => ({ f, i }))} key={(x) => x.f.file_id}>
                 {(x) => (
@@ -205,11 +207,15 @@ function AssignFiles(p: {
                         {facts([
                           series || music
                             ? partOf(x().i)?.title ??
-                              (known().length ? "No such number in the record" : "")
+                              (known().length ? t("No such number in the record") : "")
                             : "",
-                          x().f.duration_ms ? length(x().f.duration_ms!) + " in the file" : "",
+                          x().f.duration_ms
+                            ? t("{duration} in the file", { duration: length(x().f.duration_ms!) })
+                            : "",
                           partOf(x().i)?.duration_ms
-                            ? length(partOf(x().i)!.duration_ms!) + " in the record"
+                            ? t("{duration} in the record", {
+                              duration: length(partOf(x().i)!.duration_ms!),
+                            })
                             : "",
                         ])}
                       </Text>
@@ -219,13 +225,13 @@ function AssignFiles(p: {
                         <>
                           <Num
                             id={"place-group-" + x().i}
-                            label={series ? "Season" : "Disc"}
+                            label={series ? t("Season") : t("Disc")}
                             value={places()[x().i]!.group}
                             change={(v) => place(x().i, { group: v })}
                           />
                           <Num
                             id={"place-number-" + x().i}
-                            label={series ? "Episode" : "Song"}
+                            label={series ? t("Episode") : t("Song")}
                             value={places()[x().i]!.number}
                             change={(v) => place(x().i, { number: v })}
                           />
@@ -238,14 +244,14 @@ function AssignFiles(p: {
               <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
                 <Button
                   id="assign-back"
-                  label="Back"
+                  label={t("Back")}
                   disabled={!!busy()}
                   press={() => target.set(null)}
                 />
                 <Button
                   primary
                   id="assign-save"
-                  label={busy() ? "Saving…" : "Assign"}
+                  label={busy() ? t("Saving…") : t("Assign")}
                   disabled={!!busy() || !ready()}
                   press={() => void save()}
                 />
@@ -260,7 +266,7 @@ function AssignFiles(p: {
                   ? (
                     <Field
                       id="assign-artist"
-                      label="Artist"
+                      label={t("Artist")}
                       value={artist()}
                       change={(v) => artist.set(v)}
                       submit={() => void search()}
@@ -269,7 +275,7 @@ function AssignFiles(p: {
                   : null}
                 <Field
                   id="assign-search"
-                  label={music ? "Album" : series ? "Series" : "Movie"}
+                  label={music ? t("Album") : series ? t("Series") : t("Movie")}
                   value={query()}
                   change={(v) => query.set(v)}
                   submit={() => void search()}
@@ -277,19 +283,23 @@ function AssignFiles(p: {
                 <Button
                   id="assign-find"
                   icon="search"
-                  label={searching() ? "Searching…" : "Search"}
+                  label={searching() ? t("Searching…") : t("Search")}
                   disabled={!!busy() || !query().trim()}
                   press={() => void search()}
                 />
               </View>
               {found() && !found()!.length
-                ? <Text style={type.meta}>Nothing found. Try another spelling or fewer words.</Text>
+                ? (
+                  <Text style={type.meta}>
+                    {t("Nothing found. Try another spelling or fewer words.")}
+                  </Text>
+                )
                 : null}
               <Each of={found() ?? []} key={(h) => h.provider_id}>
                 {(h, i) => (
                   <Tap
                     id={"assign-hit-" + i()}
-                    label={"Use " + h().title}
+                    label={t("Use {title}", { title: h().title })}
                     disabled={!!busy()}
                     press={() => void pick(h())}
                     style={[row, {
@@ -312,12 +322,14 @@ function AssignFiles(p: {
                         {facts([
                           h().artist,
                           h().year,
-                          h().runtime_minutes && h().runtime_minutes + " min",
-                          h().item_id && "Already in this library",
+                          h().runtime_minutes && t("{n} min", { n: h().runtime_minutes! }),
+                          h().item_id && t("Already in this library"),
                         ])}
                       </Text>
                     </View>
-                    {busy() === h().provider_id ? <Text style={type.meta}>Opening…</Text> : null}
+                    {busy() === h().provider_id
+                      ? <Text style={type.meta}>{t("Opening…")}</Text>
+                      : null}
                   </Tap>
                 )}
               </Each>
@@ -347,7 +359,7 @@ function FileTick(p: { file: matching.LooseFile; on: boolean; press: () => void 
           {p.file.items.map((i) => i.label).join(", ") || p.file.reason_text || ""}
         </Text>
       </View>
-      {p.file.assigned ? <Badge label="By hand" tone="accent" /> : null}
+      {p.file.assigned ? <Badge label={t("By hand")} tone="accent" /> : null}
     </Tap>
   );
 }
@@ -370,7 +382,13 @@ export function ItemFiles(p: { library: string; id: string; kind: string }) {
   async function release() {
     try {
       const done = await matching.unassign(library, untracked(byHand).map((f) => f.file_id));
-      result.say(plural(done.file_ids.length, "file") + " follow the file name again.");
+      result.say(
+        plural(
+          done.file_ids.length,
+          "{n} file follow the file name again.",
+          "{n} files follow the file name again.",
+        ),
+      );
       await state.refresh();
     } catch (e) {
       result.say(describe(e), "poor");
@@ -380,10 +398,11 @@ export function ItemFiles(p: { library: string; id: string; kind: string }) {
     <>
       <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 8 }}>
         <Text style={type.meta}>
-          Choose the files that belong to another title. Nothing changes on disk, and later scans
-          keep your choice.
+          {t(
+            "Choose the files that belong to another title. Nothing changes on disk, and later scans keep your choice.",
+          )}
         </Text>
-        <Pending live={state} id="item-files" what="the files" />
+        <Pending live={state} id="item-files" what={t("the files")} />
         {result.view("item-files-result")}
         <Each of={files()} key={(f) => f.file_id}>
           {(f) => (
@@ -397,8 +416,11 @@ export function ItemFiles(p: { library: string; id: string; kind: string }) {
         {(state.data()?.total ?? 0) > files().length
           ? (
             <Text style={type.meta}>
-              {"Only the first " + files().length +
-                " files are listed. Open an album or a season for the rest."}
+              {plural(
+                files().length,
+                "Only the first {n} files are listed. Open an album or a season for the rest.",
+                "Only the first {n} files are listed. Open an album or a season for the rest.",
+              )}
             </Text>
           )
           : null}
@@ -416,7 +438,7 @@ export function ItemFiles(p: { library: string; id: string; kind: string }) {
           ? (
             <Button
               id="item-files-undo"
-              label="Follow the file names again"
+              label={t("Follow the file names again")}
               press={() => void release()}
             />
           )
@@ -424,7 +446,7 @@ export function ItemFiles(p: { library: string; id: string; kind: string }) {
         <Button
           primary
           id="item-files-move"
-          label={"Move " + plural(ticked().length, "file")}
+          label={plural(ticked().length, "Move {n} file", "Move {n} files")}
           disabled={!ticked().length}
           press={() => assigning.set(untracked(ticked))}
         />
@@ -474,7 +496,13 @@ export function LooseFiles(p: { library: string; kind: string; changed?: () => v
   async function release(files: matching.LooseFile[]) {
     try {
       const done = await matching.unassign(p.library, files.map((f) => f.file_id));
-      result.say(plural(done.file_ids.length, "file") + " follow the file name again.");
+      result.say(
+        plural(
+          done.file_ids.length,
+          "{n} file follow the file name again.",
+          "{n} files follow the file name again.",
+        ),
+      );
       await state.refresh();
       p.changed?.();
     } catch (e) {
@@ -484,14 +512,14 @@ export function LooseFiles(p: { library: string; kind: string; changed?: () => v
   return (
     <Part
       id="loose-files"
-      title="Files"
+      title={t("Files")}
       note={state.data() ? String(state.data()!.total) : undefined}
       extra={
         <Choices
           id="loose-mode"
           items={[
-            { id: "unrecognized", label: "Not recognized" },
-            { id: "assigned", label: "Placed by hand" },
+            { id: "unrecognized", label: t("Not recognized") },
+            { id: "assigned", label: t("Placed by hand") },
           ]}
           value={mode()}
           choose={(v) => {
@@ -501,13 +529,13 @@ export function LooseFiles(p: { library: string; kind: string; changed?: () => v
         />
       }
     >
-      <Pending live={state} id="loose-files" what="the files" />
+      <Pending live={state} id="loose-files" what={t("the files")} />
       {result.view("loose-result")}
       {(state.data()?.total ?? 0) > 20 || query()
         ? (
           <Field
             id="loose-search"
-            label="Find a file"
+            label={t("Find a file")}
             value={query()}
             change={(v) => query.set(v)}
             submit={() => void state.refresh()}
@@ -520,13 +548,13 @@ export function LooseFiles(p: { library: string; kind: string; changed?: () => v
             <View style={[row, { gap: 12, minHeight: 40 }]}>
               <Icon name="folder" size={16} color={ink.muted} />
               <Text style={[type.label, { flex: 1, numberOfLines: 1 }]}>
-                {f().name || "Top folder"}
+                {f().name || t("Top folder")}
               </Text>
               {mode() === "assigned"
                 ? (
                   <Button
                     small
-                    label="Undo"
+                    label={t("Undo")}
                     disabled={!ticked(f().files).length}
                     press={() => void release(ticked(f().files))}
                   />
@@ -534,7 +562,7 @@ export function LooseFiles(p: { library: string; kind: string; changed?: () => v
                 : (
                   <Button
                     small
-                    label={"Assign " + plural(ticked(f().files).length, "file")}
+                    label={plural(ticked(f().files).length, "Assign {n} file", "Assign {n} files")}
                     disabled={!ticked(f().files).length}
                     press={() => assigning.set(ticked(f().files))}
                   />
@@ -556,8 +584,8 @@ export function LooseFiles(p: { library: string; kind: string; changed?: () => v
         ? (
           <Text style={type.meta}>
             {mode() === "assigned"
-              ? "No file was placed by hand."
-              : "Every file in this library belongs to a title."}
+              ? t("No file was placed by hand.")
+              : t("Every file in this library belongs to a title.")}
           </Text>
         )
         : null}

@@ -1,6 +1,7 @@
 // The branches of the editor's tree. Each loads when it opens, a hundred rows at a time,
 // so a library of any size starts quickly.
 import { computed, signal, untracked } from "nsh";
+import { t } from "../../../i18n";
 import { describe } from "../../../api/client";
 import * as editor from "../../../api/editor";
 
@@ -21,7 +22,7 @@ const TOP = "";
 export function rowName(row: Pick<editor.TreeRow, "kind" | "name" | "number">) {
   const n = row.number;
   if (row.kind === "season") {
-    const plain = n.season ? "Season " + n.season : "Specials";
+    const plain = n.season ? t("Season {season}", { season: n.season }) : t("Specials");
     return row.name && row.name !== plain ? plain + " · " + row.name : plain;
   }
   const place = row.kind === "episode" ? n.episode : row.kind === "track" ? n.track : undefined;

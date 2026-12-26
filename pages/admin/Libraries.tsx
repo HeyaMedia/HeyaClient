@@ -1,5 +1,6 @@
 import { scanAll, stopScans } from "./ScanTracker";
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
+import { t } from "../../i18n";
 import { ink, inset, mainWidth, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Page } from "../../components/Layout";
@@ -40,15 +41,16 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
   async function add() {
     if (untracked(busy)) return;
     const title = untracked(name).trim();
-    if (!title) return error.set("Enter a name.");
+    if (!title) return error.set(t("Enter a name."));
     const paths: LibraryPathInput[] = [];
     for (const [index, { draft }] of untracked(drafts).entries()) {
       try {
         paths.push(readPath(draft));
       } catch (e) {
         return error.set(
-          "Folder " + (index + 1) + ". " +
-            (e instanceof Error ? e.message : "Check the folder settings."),
+          e instanceof Error
+            ? t("Folder {index}. {message}", { index: index + 1, message: e.message })
+            : t("Folder {index}. Check the folder settings.", { index: index + 1 }),
         );
       }
     }
@@ -74,8 +76,8 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
     <Modal
       form
       tall
-      label="Add library"
-      title="Add library"
+      label={t("Add library")}
+      title={t("Add library")}
       closeId="close-add-library"
       close={close}
       width={600}
@@ -84,14 +86,14 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
         <Scroll style={{ flex: 1 }} contentStyle={{ gap: 14, padding: 20 }}>
           <Field
             id="new-library-name"
-            label="Name"
+            label={t("Name")}
             value={name()}
             change={(v) => name.set(v)}
-            placeholder="For example, Films"
+            placeholder={t("For example, Films")}
           />
           <Choices
             id="new-library-kind"
-            label="Kind"
+            label={t("Kind")}
             items={kinds.map((id) => ({ id, label: named(id) }))}
             value={kind()}
             choose={(id) => {
@@ -115,7 +117,7 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
                     <Button
                       small
                       quiet
-                      label="Remove folder"
+                      label={t("Remove folder")}
                       id={item().id + "-remove"}
                       disabled={busy()}
                       press={() => {
@@ -133,7 +135,7 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
             small
             id="new-library-add-folder"
             icon="plus"
-            label="Add folder"
+            label={t("Add folder")}
             disabled={busy()}
             press={() => drafts.update((all) => [...all, newPath()])}
           />
@@ -141,12 +143,12 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
         <View style={{ padding: 16, gap: 10, borderTopWidth: 1, borderColor: ink.rule }}>
           {error() ? <Notice id="add-library-error" tone="poor" text={error()} /> : null}
           <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-            <Button quiet label="Cancel" disabled={busy()} press={close} />
+            <Button quiet label={t("Cancel")} disabled={busy()} press={close} />
             <Button
               id="add-library-save"
               primary
               icon="plus"
-              label={busy() ? "Adding…" : "Add library"}
+              label={busy() ? t("Adding…") : t("Add library")}
               disabled={busy()}
               press={() => void add()}
             />
@@ -275,13 +277,13 @@ export function LibrariesPanel() {
               <Panel wide>
                 <Button
                   id="library-back-to-grid"
-                  label="Back to libraries"
+                  label={t("Back to libraries")}
                   icon="left"
                   press={backToLibraries}
                 />
-                <Pending live={libraries} id="libraries" what="the library" />
+                <Pending live={libraries} id="libraries" what={t("the library")} />
                 {libraries.data()
-                  ? <Notice tone="quiet" text="This library is no longer available." />
+                  ? <Notice tone="quiet" text={t("This library is no longer available.")} />
                   : null}
               </Panel>
             </Page>
@@ -310,7 +312,7 @@ export function LibrariesPanel() {
       {say.view("libraries-outcome")}
       <Part
         id="libraries"
-        title="Libraries"
+        title={t("Libraries")}
         note={libraries.data() ? count(list().length) : undefined}
         extra={
           <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
@@ -320,7 +322,7 @@ export function LibrariesPanel() {
                   small
                   id="cancel-scans"
                   icon="close"
-                  label="Stop scans"
+                  label={t("Stop scans")}
                   disabled={scanning()}
                   press={() => void allScans(stopScans)}
                 />
@@ -332,7 +334,7 @@ export function LibrariesPanel() {
                   small
                   id="scan-all"
                   icon="play"
-                  label="Scan all"
+                  label={t("Scan all")}
                   disabled={scanning()}
                   press={() => void allScans(scanAll)}
                 />
@@ -343,18 +345,20 @@ export function LibrariesPanel() {
               primary
               id="add-library"
               icon="plus"
-              label="Add library"
+              label={t("Add library")}
               press={() => dialog.set({ kind: "add" })}
             />
           </View>
         }
       >
-        <Pending live={libraries} id="libraries" what="libraries" />
+        <Pending live={libraries} id="libraries" what={t("libraries")} />
         <Freshness live={libraries} id="libraries" />
         {libraries.data() && !list().length
           ? (
             <Text style={type.body}>
-              Add a library with a folder on the server or an SMB share to start indexing media.
+              {t(
+                "Add a library with a folder on the server or an SMB share to start indexing media.",
+              )}
             </Text>
           )
           : null}
@@ -407,7 +411,7 @@ export function LibrariesPanel() {
       </Part>
       {approved().length
         ? (
-          <Part id="roots" title="Allowed local folders">
+          <Part id="roots" title={t("Allowed local folders")}>
             <Each of={approved()} key={(root) => root}>
               {(root) => <Text style={type.mono}>{root()}</Text>}
             </Each>

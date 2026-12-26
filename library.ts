@@ -1,3 +1,5 @@
+import { later, number, said, t, tx } from "./i18n";
+import { fullDate, month, monthDay, monthYear, shortDay } from "./i18n/dates";
 import type { ChapterRecord, ServerItem } from "./api/library";
 import type {
   Album,
@@ -14,78 +16,57 @@ import type {
 } from "./model";
 import type { Audiobook, Podcast, PodcastEpisode, Station } from "./model";
 
-export function cover(t: Title) {
-  switch (t.kind) {
+export function cover(subject: Title) {
+  switch (subject.kind) {
     case "artist":
-      return t.portrait ?? t.albums[0]?.cover;
+      return subject.portrait ?? subject.albums[0]?.cover;
     case "book":
     case "podcast":
-      return t.cover;
+      return subject.cover;
     default:
-      return t.poster ?? t.backdrop;
+      return subject.poster ?? subject.backdrop;
   }
 }
-export function landscape(t: Title) {
-  return ("backdrop" in t && t.backdrop) || cover(t);
+export function landscape(subject: Title) {
+  return ("backdrop" in subject && subject.backdrop) || cover(subject);
 }
-export function caption(t: Title) {
-  switch (t.kind) {
+export function caption(subject: Title) {
+  switch (subject.kind) {
     case "artist":
-      return t.genres[0] ?? "Artist";
+      return subject.genres[0] ?? t("Artist");
     case "podcast":
-      return t.publisher;
+      return subject.publisher;
     case "book":
-      return t.author;
+      return subject.author;
     default:
-      return [t.year, t.kind === "anime" ? "Anime" : t.genres[0]].filter(Boolean).join("  ·  ");
+      return [subject.year, subject.kind === "anime" ? t("Anime") : subject.genres[0]].filter(
+        Boolean,
+      ).join("  ·  ");
   }
 }
 export const minutes = (
   m: number,
-) => (m < 60 ? m + " min" : Math.floor(m / 60) + "h " + (m % 60) + "m");
+) => (m < 60
+  ? t("{n} min", { n: m })
+  : t("{hours}h {minutes}m", { hours: Math.floor(m / 60), minutes: m % 60 }));
 export function time(seconds: number) {
   const pad = (v: number) => String(Math.floor(v)).padStart(2, "0");
   const h = Math.floor(seconds / 3600);
   return (h ? h + ":" + pad((seconds / 60) % 60) : String(Math.floor(seconds / 60))) + ":" +
     pad(seconds % 60);
 }
-export const weekdays = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-export const months = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-/** "Jan" to "Dec". */
-export const shortMonths = months.map((month) => month.slice(0, 3));
 /** "Dec 22, 2026", for table columns. */
 export function shortDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
-  return y && m && d ? `${months[m - 1].slice(0, 3)} ${d}, ${y}` : longDate(iso);
+  return y && m && d ? shortDay(y, m - 1, d) : longDate(iso);
 }
 /** Formats a full or partial ISO date: `2024-02-27`, `2024-02`, or `2024`. */
 export function longDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   // MusicBrainz writes an unknown year as "????".
-  if (!y) return !m ? "" : d ? `${months[m - 1]} ${d}` : months[m - 1];
+  if (!y) return !m ? "" : d ? monthDay(m - 1, d) : month(m - 1);
   if (!m) return String(y);
-  return d ? `${months[m - 1]} ${d}, ${y}` : `${months[m - 1]} ${y}`;
+  return d ? fullDate(y, m - 1, d) : monthYear(m - 1, y);
 }
 export function age(born: string, died?: string | null) {
   const at = died ? new Date(died + "T12:00:00") : new Date();
@@ -104,116 +85,118 @@ export function ranges(numbers: number[]) {
   return runs.map(([a, b]) => a === b ? String(a) : a + (b === a + 1 ? ", " : "–") + b).join(", ");
 }
 /** "Season 2", or "Specials" for season 0. */
-export const seasonName = (n: number) => (n ? "Season " + n : "Specials");
+export const seasonName = (n: number) => (n ? t("Season {n}", { n }) : t("Specials"));
 export const count = (n: number) =>
   n >= 1e6
-    ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M"
+    ? tx("million", "{n}M", { n: number(Number((n / 1e6).toFixed(1))) })
     : n >= 1e3
-    ? Math.round(n / 1e3) + "K"
+    ? tx("thousand", "{n}K", { n: Math.round(n / 1e3) })
     : String(n);
 export const money = (n: number) =>
-  "$" + (n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : Math.round(n / 1e6) + "M");
+  n >= 1e9
+    ? tx("billion dollars", "${n}B", { n: number(n / 1e9, 2) })
+    : tx("million dollars", "${n}M", { n: Math.round(n / 1e6) });
 export function score(r: Rating) {
   if (r.scale === 100) return r.source === "Rotten Tomatoes" ? r.value + "%" : String(r.value);
-  return r.value.toFixed(1);
+  return number(r.value, 1);
 }
 const languageNames: Record<string, string> = {
-  eng: "English",
-  jpn: "Japanese",
-  dan: "Danish",
-  kor: "Korean",
-  fre: "French",
-  fra: "French",
-  ger: "German",
-  deu: "German",
-  spa: "Spanish",
-  ita: "Italian",
-  swe: "Swedish",
-  nor: "Norwegian",
-  fin: "Finnish",
-  chi: "Chinese",
-  zho: "Chinese",
+  eng: later("English"),
+  jpn: later("Japanese"),
+  dan: later("Danish"),
+  kor: later("Korean"),
+  fre: later("French"),
+  fra: later("French"),
+  ger: later("German"),
+  deu: later("German"),
+  spa: later("Spanish"),
+  ita: later("Italian"),
+  swe: later("Swedish"),
+  nor: later("Norwegian"),
+  fin: later("Finnish"),
+  chi: later("Chinese"),
+  zho: later("Chinese"),
   und: "",
-  en: "English",
-  ja: "Japanese",
-  da: "Danish",
-  ko: "Korean",
-  fr: "French",
-  de: "German",
-  es: "Spanish",
-  it: "Italian",
-  sv: "Swedish",
-  no: "Norwegian",
-  nb: "Norwegian",
-  nn: "Norwegian",
-  fi: "Finnish",
-  is: "Icelandic",
-  nl: "Dutch",
-  pt: "Portuguese",
-  pl: "Polish",
-  ru: "Russian",
-  uk: "Ukrainian",
-  cs: "Czech",
-  sk: "Slovak",
-  sl: "Slovenian",
-  hr: "Croatian",
-  sr: "Serbian",
-  bg: "Bulgarian",
-  ro: "Romanian",
-  hu: "Hungarian",
-  el: "Greek",
-  tr: "Turkish",
-  ar: "Arabic",
-  he: "Hebrew",
-  hi: "Hindi",
-  th: "Thai",
-  vi: "Vietnamese",
+  en: later("English"),
+  ja: later("Japanese"),
+  da: later("Danish"),
+  ko: later("Korean"),
+  fr: later("French"),
+  de: later("German"),
+  es: later("Spanish"),
+  it: later("Italian"),
+  sv: later("Swedish"),
+  no: later("Norwegian"),
+  nb: later("Norwegian"),
+  nn: later("Norwegian"),
+  fi: later("Finnish"),
+  is: later("Icelandic"),
+  nl: later("Dutch"),
+  pt: later("Portuguese"),
+  pl: later("Polish"),
+  ru: later("Russian"),
+  uk: later("Ukrainian"),
+  cs: later("Czech"),
+  sk: later("Slovak"),
+  sl: later("Slovenian"),
+  hr: later("Croatian"),
+  sr: later("Serbian"),
+  bg: later("Bulgarian"),
+  ro: later("Romanian"),
+  hu: later("Hungarian"),
+  el: later("Greek"),
+  tr: later("Turkish"),
+  ar: later("Arabic"),
+  he: later("Hebrew"),
+  hi: later("Hindi"),
+  th: later("Thai"),
+  vi: later("Vietnamese"),
   id: "Indonesian",
-  ms: "Malay",
-  et: "Estonian",
-  lv: "Latvian",
-  lt: "Lithuanian",
-  ca: "Catalan",
-  zh: "Chinese",
-  por: "Portuguese",
-  dut: "Dutch",
-  nld: "Dutch",
-  pol: "Polish",
-  rus: "Russian",
-  ukr: "Ukrainian",
-  cze: "Czech",
-  ces: "Czech",
-  slo: "Slovak",
-  slk: "Slovak",
-  slv: "Slovenian",
-  hrv: "Croatian",
-  srp: "Serbian",
-  bul: "Bulgarian",
-  rum: "Romanian",
-  ron: "Romanian",
-  hun: "Hungarian",
-  gre: "Greek",
-  ell: "Greek",
-  tur: "Turkish",
-  ara: "Arabic",
-  heb: "Hebrew",
-  hin: "Hindi",
-  tam: "Tamil",
-  tel: "Telugu",
-  tha: "Thai",
-  vie: "Vietnamese",
-  ind: "Indonesian",
-  may: "Malay",
-  msa: "Malay",
-  ice: "Icelandic",
-  isl: "Icelandic",
-  est: "Estonian",
-  lav: "Latvian",
-  lit: "Lithuanian",
-  cat: "Catalan",
+  ms: later("Malay"),
+  et: later("Estonian"),
+  lv: later("Latvian"),
+  lt: later("Lithuanian"),
+  ca: later("Catalan"),
+  zh: later("Chinese"),
+  por: later("Portuguese"),
+  dut: later("Dutch"),
+  nld: later("Dutch"),
+  pol: later("Polish"),
+  rus: later("Russian"),
+  ukr: later("Ukrainian"),
+  cze: later("Czech"),
+  ces: later("Czech"),
+  slo: later("Slovak"),
+  slk: later("Slovak"),
+  slv: later("Slovenian"),
+  hrv: later("Croatian"),
+  srp: later("Serbian"),
+  bul: later("Bulgarian"),
+  rum: later("Romanian"),
+  ron: later("Romanian"),
+  hun: later("Hungarian"),
+  gre: later("Greek"),
+  ell: later("Greek"),
+  tur: later("Turkish"),
+  ara: later("Arabic"),
+  heb: later("Hebrew"),
+  hin: later("Hindi"),
+  tam: later("Tamil"),
+  tel: later("Telugu"),
+  tha: later("Thai"),
+  vie: later("Vietnamese"),
+  ind: later("Indonesian"),
+  may: later("Malay"),
+  msa: later("Malay"),
+  ice: later("Icelandic"),
+  isl: later("Icelandic"),
+  est: later("Estonian"),
+  lav: later("Latvian"),
+  lit: later("Lithuanian"),
+  cat: later("Catalan"),
 };
 export const knownLanguage = (code: string): string | undefined =>
-  languageNames[code.toLowerCase().split(/[-_]/)[0]!];
+  said(languageNames[code.toLowerCase().split(/[-_]/)[0]!]);
 /** A language's name from its code; a region after the code, as in "da-DK", is left out. */
 export const languageName = (code: string) => knownLanguage(code) ?? code.toUpperCase();
 
@@ -256,7 +239,7 @@ export interface Playable {
 }
 /** How long the items play in all. */
 export const runtime = (items: Playable[]) =>
-  minutes(Math.round(items.reduce((s, t) => s + t.duration, 0) / 60));
+  minutes(Math.round(items.reduce((s, subject) => s + subject.duration, 0) / 60));
 export function movieItem(
   title: ScreenTitle,
   episode?: Episode,
@@ -398,7 +381,7 @@ export function creditPerson(id: string, seen: Appearance[]): Person {
     id,
     name: seen[0]?.credit.name ?? id,
     photo: seen.find((a) => a.credit.photo)?.credit.photo,
-    department: seen.some((a) => a.credit.character) ? "Acting" : seen[0]?.credit.job,
+    department: seen.some((a) => a.credit.character) ? t("Acting") : seen[0]?.credit.job,
   };
 }
 
@@ -407,28 +390,35 @@ export const hoursOf = (ms: number) => {
   const all = Math.max(1, Math.round(ms / 60000));
   const hours = Math.floor(all / 60);
   return [
-    hours ? hours.toLocaleString() + " hr" : "",
-    all % 60 || !hours ? (all % 60) + " min" : "",
+    hours ? t("{n} hr", { n: hours.toLocaleString() }) : "",
+    all % 60 || !hours ? t("{n} min", { n: all % 60 }) : "",
   ].filter(Boolean).join(" ");
 };
 
+const sizes = [
+  later("{n} B"),
+  later("{n} KB"),
+  later("{n} MB"),
+  later("{n} GB"),
+  later("{n} TB"),
+  later("{n} PB"),
+];
 /** A size as Finder writes it: 1 GB is 1,000,000,000 bytes. */
 export function bytes(n?: number | null) {
   if (n === undefined || n === null) return "—";
-  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
   let v = n;
   let i = 0;
-  while (v >= 1000 && i < units.length - 1) {
+  while (v >= 1000 && i < sizes.length - 1) {
     v /= 1000;
     i++;
   }
   const digits = i > 0 && (v < 10 || (i > 2 && v < 100)) ? 1 : 0;
-  return Number(v.toFixed(digits)) + " " + units[i];
+  return said(sizes[i], { n: number(Number(v.toFixed(digits))) }) ?? "";
 }
 /** "8 Mbit/s" or "320 kbit/s", from bits per second. */
 export const bitrate = (bits?: number | null) =>
   !bits || !Number.isFinite(bits) || bits < 0
     ? ""
     : bits >= 1e6
-    ? Number((bits / 1e6).toFixed(1)) + " Mbit/s"
-    : Math.round(bits / 1000) + " kbit/s";
+    ? t("{n} Mbit/s", { n: number(Number((bits / 1e6).toFixed(1))) })
+    : t("{n} kbit/s", { n: Math.round(bits / 1000) });

@@ -3,6 +3,7 @@
 // at once and a key for every step.
 import { batch, cleanup, computed, keymap, List, Scroll, signal, Text, untracked, View } from "nsh";
 import type { ViewRef } from "nsh";
+import { inside, later, plural, said, t } from "../../i18n";
 import { describe } from "../../api/client";
 import { decide, type ReviewRow } from "../../api/libraryReview";
 import { live } from "../../api/live";
@@ -14,7 +15,7 @@ import { Modal } from "../../components/Modal";
 import { center, ink, radius, row, type } from "../../theme";
 import { AcceptedAlbums } from "./AcceptedAlbums";
 import { BestGuess } from "./BestGuess";
-import { count, named, plural } from "./format";
+import { count, named } from "./format";
 import { compared, facts, Half } from "./matchParts";
 import { MatchRun } from "./MatchRun";
 import {
@@ -36,36 +37,42 @@ const square = (kind: string) =>
   ["album", "release", "release_group", "artist", "recording", "track"].includes(kind);
 
 /** Why an item waits, as the server sorts them. It reads the newest ones in the background. */
-const groups = [
-  { id: "clear", label: "Likely match" },
-  { id: "one", label: "One suggestion" },
-  { id: "same_name", label: "Same name" },
-  { id: "several", label: "Several suggestions" },
-  { id: "none", label: "No suggestion" },
-  { id: "unread", label: "Not sorted yet" },
+const groups = () => [
+  { id: "clear", label: t("Likely match") },
+  { id: "one", label: t("One suggestion") },
+  { id: "same_name", label: t("Same name") },
+  { id: "several", label: t("Several suggestions") },
+  { id: "none", label: t("No suggestion") },
+  { id: "unread", label: t("Not sorted yet") },
 ];
-const kinds = [
-  { id: "movie", label: "Movies" },
-  { id: "series", label: "Series" },
-  { id: "season", label: "Seasons" },
-  { id: "episode", label: "Episodes" },
+const kinds = () => [
+  { id: "movie", label: t("Movies") },
+  { id: "series", label: t("Series") },
+  { id: "season", label: t("Seasons") },
+  { id: "episode", label: t("Episodes") },
   // An album settles its songs, and both settle their artists.
-  { id: "album", label: "Albums" },
-  { id: "track", label: "Songs" },
-  { id: "artist", label: "Artists" },
-  { id: "book", label: "Books" },
-  { id: "audiobook", label: "Audiobooks" },
+  { id: "album", label: t("Albums") },
+  { id: "track", label: t("Songs") },
+  { id: "artist", label: t("Artists") },
+  { id: "book", label: t("Books") },
+  { id: "audiobook", label: t("Audiobooks") },
 ];
 const steps = ["album", "track", "artist"];
 /** What the server says when it knows no more than the group. */
-const vague = "Several records could fit, or the only one is not certain. Pick one.";
+const vague = later("Several records could fit, or the only one is not certain. Pick one.");
 /** The best candidate. The server puts it first, and `reason_text` speaks about it. */
 export function suggestion(item: ReviewRow): matching.Candidate | undefined {
   return item.candidates[0];
 }
 const why = (c: matching.Candidate) => [...compared(c), ...c.why].join(" ");
 const about = (c: matching.Candidate) =>
-  facts([c.artist, c.year, c.runtime_minutes && c.runtime_minutes + " min", c.album, c.note]);
+  facts([
+    c.artist,
+    c.year,
+    c.runtime_minutes && t("{n} min", { n: c.runtime_minutes }),
+    c.album,
+    c.note,
+  ]);
 
 function Candidate(p: {
   id: string;
@@ -78,7 +85,9 @@ function Candidate(p: {
   return (
     <Tap
       id={p.id}
-      label={"Choose " + p.item.title + (p.item.year ? ", " + p.item.year : "")}
+      label={p.item.year
+        ? t("Choose {title}, {year}", { title: p.item.title, year: p.item.year })
+        : t("Choose {title}", { title: p.item.title })}
       disabled={p.disabled}
       press={p.choose}
       style={[row, {
@@ -102,11 +111,11 @@ function Candidate(p: {
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Text style={[type.label, { numberOfLines: 2 }]}>{p.item.title}</Text>
         <Text style={[type.meta, { numberOfLines: 2 }]}>
-          {about(p.item) || (p.item.details_pending ? "Reading…" : named(p.item.kind))}
+          {about(p.item) || (p.item.details_pending ? t("Reading…") : named(p.item.kind))}
         </Text>
         <Text style={[type.meta, { fontSize: 12, numberOfLines: 3 }]}>{why(p.item)}</Text>
         <Text style={[type.meta, { fontWeight: 700, color: ink.accent, paddingTop: 2 }]}>
-          {"Use this" + (p.digit <= 9 ? "  " + p.digit : "")}
+          {p.digit <= 9 ? t("Use this  {digit}", { digit: p.digit }) : t("Use this")}
         </Text>
       </View>
     </Tap>
@@ -143,7 +152,9 @@ function Waiting(p: {
       <View style={[row, { gap: 10, padding: 6, flexWrap: narrow() ? "wrap" : "nowrap" }]}>
         <Tap
           id={"pick-" + p.item.id}
-          label={(p.picked ? "Deselect " : "Select ") + p.item.title}
+          label={p.picked
+            ? t("Deselect {title}", { title: p.item.title })
+            : t("Select {title}", { title: p.item.title })}
           selected={p.picked}
           disabled={!best() || !p.item.enabled}
           press={p.pick}
@@ -155,7 +166,9 @@ function Waiting(p: {
           <Tap
             id={"open-" + p.item.id}
             node={p.node}
-            label={(p.open ? "Hide" : "Show") + " the suggestions for " + p.item.title}
+            label={p.open
+              ? t("Hide the suggestions for {title}", { title: p.item.title })
+              : t("Show the suggestions for {title}", { title: p.item.title })}
             press={p.toggle}
             style={[row, { gap: 14, minHeight: 52, padding: 4, borderRadius: radius.button }]}
           >
@@ -166,7 +179,7 @@ function Waiting(p: {
                   named(p.item.kind),
                   p.item.context,
                   p.item.year,
-                  plural(p.item.files, "file"),
+                  plural(p.item.files, "{n} file", "{n} files"),
                 ])}
               </Text>
               {p.item.reason_text && !(best()?.why.length && p.item.reason_text === vague)
@@ -193,14 +206,17 @@ function Waiting(p: {
               <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                 <Text style={[type.label, { numberOfLines: 1 }]}>
                   {best()?.title ??
-                    (p.item.candidates_pending ? "Reading the suggestions…" : "No suggestion")}
+                    (p.item.candidates_pending
+                      ? t("Reading the suggestions…")
+                      : t("No suggestion"))}
                 </Text>
                 {best()
                   ? (
                     <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
                       {facts([
-                        about(best()!) || (best()!.details_pending && "Reading…"),
-                        p.item.candidates.length > 1 && "1 of " + p.item.candidates.length,
+                        about(best()!) || (best()!.details_pending && t("Reading…")),
+                        p.item.candidates.length > 1 &&
+                        t("1 of {candidates}", { candidates: p.item.candidates.length }),
                       ])}
                     </Text>
                   )
@@ -223,7 +239,7 @@ function Waiting(p: {
               quiet={!best()!.sure}
               id={"accept-" + p.item.id}
               icon="check"
-              label="Accept"
+              label={t("Accept")}
               disabled={!p.item.enabled}
               press={() => p.choose(best()!)}
             />
@@ -233,7 +249,7 @@ function Waiting(p: {
               small
               quiet
               id={"undecided-other-" + p.item.id}
-              label="Search"
+              label={t("Search")}
               icon="search"
               press={p.other}
             />
@@ -264,7 +280,7 @@ function Waiting(p: {
                   <Button
                     small
                     quiet
-                    label={"Show all " + p.item.candidates.length}
+                    label={t("Show all {candidates}", { candidates: p.item.candidates.length })}
                     press={() => all.set(true)}
                   />
                 )
@@ -276,7 +292,7 @@ function Waiting(p: {
                     quiet
                     icon="search"
                     id={"undecided-other-" + p.item.id}
-                    label="Something else"
+                    label={t("Something else")}
                     press={p.other}
                   />
                 )
@@ -290,10 +306,10 @@ function Waiting(p: {
 }
 
 const settling: Record<string, string> = {
-  album: "Follows its album.",
-  open_work: "Follows its songs and albums, which are still open.",
-  guest: "A guest in the credits of other artists.",
-  album_not_found: "No provider knows its album.",
+  album: later("Follows its album."),
+  open_work: later("Follows its songs and albums, which are still open."),
+  guest: later("A guest in the credits of other artists."),
+  album_not_found: later("No provider knows its album."),
 };
 /** Items beside the queue, a page at a time. */
 function Aside(p: {
@@ -330,7 +346,7 @@ function Aside(p: {
   }
   return (
     <View style={{ gap: 6 }}>
-      <Pending live={state} id={"queue-" + p.group} what="these items" />
+      <Pending live={state} id={"queue-" + p.group} what={t("these items")} />
       <List
         each={rows()}
         viewport="parent"
@@ -346,7 +362,7 @@ function Aside(p: {
                   named(r().kind),
                   r().context,
                   r().year,
-                  r().settles ? settling[r().settles!] : r().reason_text,
+                  r().settles ? said(settling[r().settles!]) : r().reason_text,
                 ])}
               </Text>
             </View>
@@ -355,7 +371,7 @@ function Aside(p: {
               quiet
               id={"aside-" + r().id}
               icon="search"
-              label="Search"
+              label={t("Search")}
               about={r().title}
               press={() => p.open(r())}
             />
@@ -369,7 +385,7 @@ function Aside(p: {
             id={"queue-" + p.group + "-more"}
             more
             busy={busy()}
-            label={"Show more of " + count(p.size)}
+            label={t("Show more of {size}", { size: count(p.size) })}
             press={() => void next()}
           />
         )
@@ -416,9 +432,9 @@ function ClearOnes(p: {
   }
   return (
     <Modal
-      label="Likely matches"
-      title={plural(p.rows.length, "likely match", "likely matches")}
-      eyebrow="Your files → the suggestion"
+      label={t("Likely matches")}
+      title={plural(p.rows.length, "{n} likely match", "{n} likely matches")}
+      eyebrow={t("Your files → the suggestion")}
       closeId="clear-close"
       close={() => {
         if (!untracked(busy)) p.close();
@@ -436,7 +452,9 @@ function ClearOnes(p: {
           {(r) => (
             <Tap
               id={"clear-" + r().id}
-              label={(without().has(r().id) ? "Add " : "Leave out ") + r().title}
+              label={without().has(r().id)
+                ? t("Add {title}", { title: r().title })
+                : t("Leave out {title}", { title: r().title })}
               selected={!without().has(r().id)}
               press={() => flip(untracked(r).id)}
               style={[row, { gap: 14, minHeight: 52, padding: 6, borderRadius: radius.button }]}
@@ -463,16 +481,19 @@ function ClearOnes(p: {
       <View style={{ gap: 12, padding: 20, borderTopWidth: 1, borderColor: ink.rule }}>
         {error() ? <Notice id="clear-error" tone="poor" text={error()} /> : null}
         <Text style={type.meta}>
-          These are good guesses, and some can be wrong. The ones that differ stand first. Take the
-          tick from a row that is wrong. Undo takes everything back while this page is open.
+          {t(
+            "These are good guesses, and some can be wrong. The ones that differ stand first. Take the tick from a row that is wrong. Undo takes everything back while this page is open.",
+          )}
         </Text>
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-          <Button id="clear-cancel" quiet label="Close" disabled={busy()} press={p.close} />
+          <Button id="clear-cancel" quiet label={t("Close")} disabled={busy()} press={p.close} />
           <Button
             id="clear-accept"
             primary
             icon="check"
-            label={busy() ? "Accepting…" : "Accept " + count(chosen().length)}
+            label={busy()
+              ? t("Accepting…")
+              : t("Accept {chosen}", { chosen: count(chosen().length) })}
             disabled={busy() || !chosen().length}
             press={() => void accept()}
           />
@@ -566,40 +587,40 @@ export function MatchQueue(p: {
     const size = (id: string) => waits(sizes, of, id);
     const all = names.reduce((sum, n) => sum + size(n.id), 0);
     return [
-      { id: "all", label: "All " + count(all) },
+      { id: "all", label: t("All {all}", { all: count(all) }) },
       ...names.filter((n) => size(n.id) || n.id === open)
         .map((n) => ({ id: n.id, label: n.label + " " + count(size(n.id)) })),
     ];
   };
   const kindTabs = computed(() =>
-    tabs(kinds, counts()?.kinds, (r) => r.kind, kind()).slice(ordered ? 1 : 0)
+    tabs(kinds(), counts()?.kinds, (r) => r.kind, kind()).slice(ordered ? 1 : 0)
   );
   /** The kind that comes after this one, when something of it waits. */
   const nextStep = computed(() =>
     ordered ? steps.slice(steps.indexOf(kind()) + 1).find((id) => ofKind(id) > 0) : undefined
   );
-  const what = (n: number) => {
-    const names: Record<string, [string, string]> = {
-      album: ["album", "albums"],
-      track: ["song", "songs"],
-      artist: ["artist", "artists"],
-    };
-    return plural(n, ...(names[kind()] ?? ["item", "items"]));
-  };
+  const what = (n: number) =>
+    kind() === "album"
+      ? plural(n, "{n} album", "{n} albums")
+      : kind() === "track"
+      ? plural(n, "{n} song", "{n} songs")
+      : kind() === "artist"
+      ? plural(n, "{n} artist", "{n} artists")
+      : plural(n, "{n} item", "{n} items");
   /** Items that nobody has to choose for, folded below the list. */
   const asides = computed(() =>
     [
       {
         id: "settles",
-        title: "Settles itself",
-        about: "These follow when their album, songs or credits have a match.",
+        title: t("Settles itself"),
+        about: t("These follow when their album, songs or credits have a match."),
         // The list holds the guests too.
         sizes: [counts()?.settles, counts()?.guests],
       },
       {
         id: "not_found",
-        title: "Not found anywhere",
-        about: "No provider knows these. They play as they are.",
+        title: t("Not found anywhere"),
+        about: t("No provider knows these. They play as they are."),
         sizes: [counts()?.not_found],
       },
     ].map(({ sizes, ...a }) => ({
@@ -611,14 +632,17 @@ export function MatchQueue(p: {
   /** What is left for a person, in one line. */
   const summary = () => {
     const sure = ofGroup("clear");
-    const all = groups.reduce((sum, g) => sum + ofGroup(g.id), 0);
+    const all = groups().reduce((sum, g) => sum + ofGroup(g.id), 0);
     if (!all) return "";
     return facts([
-      all > sure && what(all - sure) + (all - sure === 1 ? " needs" : " need") + " your choice",
-      sure && count(sure) + (sure === 1 ? " has" : " have") + " a likely match",
+      all > sure &&
+      plural(all - sure, "{all} needs your choice", "{all} need your choice", {
+        all: what(all - sure),
+      }),
+      sure && plural(sure, "{n} has a likely match", "{n} have a likely match"),
     ]);
   };
-  const groupTabs = computed(() => tabs(groups, counts()?.groups, (r) => r.group, group()));
+  const groupTabs = computed(() => tabs(groups(), counts()?.groups, (r) => r.group, group()));
   const chosen = computed(() => waiting().filter((r) => picked().has(r.id) && suggestion(r)));
 
   function merge(page: ReviewRow[]) {
@@ -769,11 +793,19 @@ export function MatchQueue(p: {
     try {
       await admin.selectLookup(item.id, candidate.choice, press);
       remember(press, item.title);
-      say(item.title + " is now " + candidate.title + ". Heya reads its details next.");
+      say(
+        t("{title} is now {title2}. Heya reads its details next.", {
+          title: item.title,
+          title2: candidate.title,
+        }),
+      );
       p.changed?.();
     } catch (e) {
       gone.set(without(untracked(gone), [item.id]));
-      say(item.title + " did not change. " + describe(e), "poor");
+      say(
+        t("{title} did not change. {describe}", { title: item.title, describe: describe(e) }),
+        "poor",
+      );
     }
   }
   /** It keeps the name and picture of its files, and does not ask again. */
@@ -782,11 +814,14 @@ export function MatchQueue(p: {
     leave([item.id]);
     try {
       await decide(p.library, item, "reject");
-      say("Left " + item.title + " without a match.");
+      say(t("Left {title} without a match.", { title: item.title }));
       p.changed?.();
     } catch (e) {
       gone.set(without(untracked(gone), [item.id]));
-      say(item.title + " did not change. " + describe(e), "poor");
+      say(
+        t("{title} did not change. {describe}", { title: item.title, describe: describe(e) }),
+        "poor",
+      );
     }
   }
   /** Reads the part of the list around an item again. */
@@ -802,27 +837,30 @@ export function MatchQueue(p: {
     if (!list.length) return;
     const unsure = list.filter((x) => x.item.candidates.length > 1 && !x.candidate.sure).length;
     confirm.ask({
-      title: "Accept " + plural(list.length, "suggestion") + "?",
+      title: plural(list.length, "Accept {n} suggestion?", "Accept {n} suggestions?"),
       text: (list.length > 1
-        ? "Some likely matches are wrong. Look at the year first, and in music also at the " +
-          "number of songs. You can undo this while the page is open.\n\n"
+        ? t(
+          "Some likely matches are wrong. Look at the year first, and in music also at the number of songs. You can undo this while the page is open.",
+        ) + "\n\n"
         : "") +
-        listed(list.map((x) =>
-          x.item.title + " → " + facts([x.candidate.title, about(x.candidate)])
-        )) +
+        listed(
+          list.map((x) => x.item.title + " → " + facts([x.candidate.title, about(x.candidate)])),
+        ) +
         (unsure
-          ? "\n\n" + plural(unsure, "item has", "items have") +
-            " other suggestions too. Heya uses the one in the row."
+          ? "\n\n" +
+            plural(
+              unsure,
+              "{n} item has other suggestions too. Heya uses the one in the row.",
+              "{n} items have other suggestions too. Heya uses the one in the row.",
+            )
           : ""),
-      action: "Accept",
+      action: t("Accept"),
       run: async () => {
         const failed: string[] = [];
         const press = matching.newBatch();
         const choices = list.map((x) => ({ id: x.item.id, choice: x.candidate.choice }));
         sending.set(true);
-        leave(choices.map((c) =>
-          c.id
-        ));
+        leave(choices.map((c) => c.id));
         for (let i = 0; i < choices.length; i += 200) {
           const part = choices.slice(i, i + 200);
           try {
@@ -839,12 +877,16 @@ export function MatchQueue(p: {
           picked.set(new Set([...untracked(picked), ...failed]));
         });
         const accepted = list.length - failed.length;
-        if (accepted) remember(press, plural(accepted, "match", "matches"));
+        if (accepted) remember(press, plural(accepted, "{n} match", "{n} matches"));
         result.say(
-          "Accepted " + plural(accepted, "match", "matches") + "." +
-            (failed.length
-              ? " " + plural(failed.length, "item") + " did not change. Try again."
-              : ""),
+          failed.length
+            ? plural(
+              accepted,
+              "Accepted {n} match. {failed} did not change. Try again.",
+              "Accepted {n} matches. {failed} did not change. Try again.",
+              { failed: plural(failed.length, "{n} item", "{n} items") },
+            )
+            : plural(accepted, "Accepted {n} match.", "Accepted {n} matches."),
           failed.length ? "poor" : "good",
         );
         p.changed?.();
@@ -856,7 +898,7 @@ export function MatchQueue(p: {
   async function certain() {
     if (untracked(checking)) return;
     const only = untracked(kind) === "all" ? undefined : untracked(kind);
-    checking.set("Checking…");
+    checking.set(t("Checking…"));
     try {
       const found: matching.Accepted[] = [];
       let after: string | undefined;
@@ -867,10 +909,13 @@ export function MatchQueue(p: {
         found.push(...plan.accepted);
         seen += plan.accepted.length + plan.skipped.length;
         after = plan.next ?? undefined;
-        checking.set("Checked " + count(seen) + "…");
+        checking.set(t("Checked {seen}…", { seen: count(seen) }));
       } while (after);
       if (!found.length) {
-        return result.say("No item has just one candidate that fits. Each needs a look.", "quiet");
+        return result.say(
+          t("No item has just one candidate that fits. Each needs a look."),
+          "quiet",
+        );
       }
       // Whatever differs deserves the first look.
       clear.set([...found.filter((a) => !same(a)), ...found.filter(same)]);
@@ -892,10 +937,10 @@ export function MatchQueue(p: {
       }
     } finally {
       // A press that broke off half way can be taken back too.
-      if (accepted) remember(press, plural(accepted, "match", "matches"));
+      if (accepted) remember(press, plural(accepted, "{n} match", "{n} matches"));
     }
     clear.set(null);
-    result.say("Accepted " + plural(accepted, "match", "matches") + ".");
+    result.say(plural(accepted, "Accepted {n} match.", "Accepted {n} matches."));
     await state.refresh();
     p.changed?.();
   }
@@ -914,10 +959,15 @@ export function MatchQueue(p: {
       } else await state.refresh();
       say(
         facts([
-          restored.length && plural(restored.length, "item waits", "items wait") + " again.",
+          restored.length &&
+          plural(restored.length, "{n} item waits again.", "{n} items wait again."),
           kept.length &&
-          plural(kept.length, "item", "items") + " changed since then and stayed as they are.",
-        ]) || "Nothing was left to take back.",
+          plural(
+            kept.length,
+            "{n} item changed since then and stayed as they are.",
+            "{n} items changed since then and stayed as they are.",
+          ),
+        ]) || t("Nothing was left to take back."),
       );
       p.changed?.();
     } catch (e) {
@@ -989,14 +1039,16 @@ export function MatchQueue(p: {
         ? (
           <Part
             id={"queue-" + p.library}
-            title={p.all ? p.name : "Waiting for your choice"}
+            title={p.all ? p.name : t("Waiting for your choice")}
             note={known() && left() ? count(left()) : undefined}
             extra={p.all
               ? !left() ? undefined : (
                 <Button
                   small
                   id={"queue-all-" + p.library}
-                  label={known() ? "Review all " + count(left()) : "Review all"}
+                  label={known()
+                    ? t("Review all {left}", { left: count(left()) })
+                    : t("Review all")}
                   about={p.name}
                   press={p.all}
                 />
@@ -1007,14 +1059,23 @@ export function MatchQueue(p: {
                   small
                   id={"accept-certain-" + p.library}
                   icon="check"
-                  label={checking() || "Fix the " + count(ofGroup("clear")) + " likely ones for me"}
+                  label={checking() ||
+                    plural(
+                      ofGroup("clear"),
+                      "Fix the {n} likely ones for me",
+                      "Fix the {n} likely ones for me",
+                    )}
                   disabled={!!checking()}
                   press={() => void certain()}
                 />
               )
               : undefined}
           >
-            <Pending live={state} id={"queue-" + p.library} what={"the choices in " + p.name} />
+            <Pending
+              live={state}
+              id={"queue-" + p.library}
+              what={t("the choices in {name}", { name: p.name })}
+            />
             {!p.all
               ? (
                 <BestGuess
@@ -1035,7 +1096,9 @@ export function MatchQueue(p: {
                     small
                     id={"queue-undo-" + p.library}
                     icon="restart"
-                    label={undoing() ? "Taking back…" : "Undo " + done().at(-1)!.what}
+                    label={undoing()
+                      ? t("Taking back…")
+                      : t("Undo {what}", { what: done().at(-1)!.what })}
                     disabled={undoing()}
                     press={() => void undo()}
                   />
@@ -1074,7 +1137,7 @@ export function MatchQueue(p: {
                       primary={!chosen().length}
                       id={"queue-run-" + p.library}
                       icon="play"
-                      label="Go through them one by one"
+                      label={t("Go through them one by one")}
                       disabled={!waiting().length}
                       press={() => {
                         said.set("");
@@ -1086,8 +1149,8 @@ export function MatchQueue(p: {
                       quiet
                       id={"queue-pick-all-" + p.library}
                       label={allPicked()
-                        ? "Deselect all"
-                        : "Select the " + count(pickable().length) + " shown"}
+                        ? t("Deselect all")
+                        : plural(pickable().length, "Select the {n} shown", "Select the {n} shown")}
                       disabled={!pickable().length}
                       press={() =>
                         picked.set(
@@ -1101,16 +1164,20 @@ export function MatchQueue(p: {
                           primary
                           id={"queue-accept-" + p.library}
                           icon="check"
-                          label={"Accept " + plural(chosen().length, "suggestion")}
+                          label={plural(
+                            chosen().length,
+                            "Accept {n} suggestion",
+                            "Accept {n} suggestions",
+                          )}
                           disabled={sending()}
                           press={acceptPicked}
                         />
                       )
                       : null}
                     <Text style={[type.meta, { fontSize: 12, flexShrink: 1 }]}>
-                      {narrow()
-                        ? ""
-                        : "In the list: ↑ ↓ move, Enter opens, A accepts, 1–9 choose, X selects, S searches, U undoes."}
+                      {narrow() ? "" : t(
+                        "In the list: ↑ ↓ move, Enter opens, A accepts, 1–9 choose, X selects, S searches, U undoes.",
+                      )}
                     </Text>
                   </View>
                 </View>
@@ -1155,17 +1222,18 @@ export function MatchQueue(p: {
                 <Notice
                   tone="good"
                   text={group() !== "all"
-                    ? "Nothing waits in this group."
+                    ? t("Nothing waits in this group.")
                     : nextStep()
-                    ? "Nothing more waits here."
-                    : "Nothing waits for a choice in this library."}
+                    ? t("Nothing more waits here.")
+                    : t("Nothing waits for a choice in this library.")}
                   action={group() === "all" && nextStep()
                     ? (
                       <Button
                         small
                         id={"queue-next-" + p.library}
-                        label={"Go on with " +
-                          kinds.find((k) => k.id === nextStep())!.label.toLowerCase()}
+                        label={t("Go on with {label}", {
+                          label: inside(kinds().find((k) => k.id === nextStep())!.label),
+                        })}
                         press={() => {
                           const step = untracked(nextStep);
                           if (step) void sift(() => kind.set(step));
@@ -1182,7 +1250,9 @@ export function MatchQueue(p: {
                   id={"queue-more-" + p.library}
                   more
                   busy={paging()}
-                  label={known() ? "Show more of " + count(left()) : "Show more"}
+                  label={known()
+                    ? t("Show more of {left}", { left: count(left()) })
+                    : t("Show more")}
                   press={() => void next()}
                 />
               )
@@ -1218,7 +1288,9 @@ export function MatchQueue(p: {
             undoes={done().at(-1)?.what}
             then={group() === "all" && nextStep()
               ? {
-                label: "Go on with " + kinds.find((k) => k.id === nextStep())!.label.toLowerCase(),
+                label: t("Go on with {label}", {
+                  label: inside(kinds().find((k) => k.id === nextStep())!.label),
+                }),
                 go: () => {
                   const step = untracked(nextStep);
                   if (step) void sift(() => kind.set(step));
@@ -1249,5 +1321,7 @@ export function MatchQueue(p: {
 function listed(lines: string[]) {
   const first = lines.slice(0, 12);
   return first.join("\n") +
-    (lines.length > first.length ? "\nand " + count(lines.length - first.length) + " more" : "");
+    (lines.length > first.length
+      ? ("\n" + plural(lines.length - first.length, "and {n} more", "and {n} more"))
+      : "");
 }

@@ -56,6 +56,7 @@ export const shownLanguage = signal<Shown>("en");
 let words: Dictionary = {};
 let rules: Rules = english;
 let pseudo = false;
+let shown: Shown = "en";
 
 const fill = (text: string, values?: Values) =>
   values
@@ -148,9 +149,12 @@ export function parts<const S extends string, Element>(
 export const later = <const S extends string>(text: S, hint?: string): S =>
   (hint ? text + " @ " + hint : text) as S;
 
-/** A text that `later` marked, in the chosen language. */
-export const said = (text: string, values?: Values) =>
-  fill(find(text, text.split(" @ ")[0]!), values);
+/** A text that `later` marked, in the chosen language. Nothing stays nothing. */
+export function said(text: string, values?: Values): string;
+export function said(text: string | undefined, values?: Values): string | undefined;
+export function said(text: string | undefined, values?: Values) {
+  return text && fill(find(text, text.split(" @ ")[0]!), values);
+}
 
 /** 1234.5 as "1,234.5", "1.234,5" or "1 234,5". */
 export function number(n: number, digits?: number) {
@@ -163,6 +167,10 @@ export function number(n: number, digits?: number) {
     : whole;
   return (n < 0 ? "-" : "") + marked + (rest ? rules.decimal + rest : "");
 }
+
+/** Several whole sentences in a row; empty ones fall out. Chinese and Japanese have no space here. */
+export const sentences = (...texts: (string | undefined)[]) =>
+  texts.filter(Boolean).join(/^(ja|zh)/.test(shown) ? "" : " ");
 
 /** Capitals for a heading. Turkish has its own capital i, and Greek capitals have no accents. */
 export function capitals(text: string) {
@@ -223,6 +231,7 @@ export async function showLanguage(choice?: Shown) {
   words = loaded;
   rules = isLanguage(next) ? languages[next] : english;
   pseudo = next === "pseudo";
+  shown = next;
   batch(() => {
     if (choice) setLocale(pseudo ? "en" : next);
     shownLanguage.set(next);

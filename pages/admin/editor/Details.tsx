@@ -1,4 +1,5 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
+import { later, said, t } from "../../../i18n";
 import { describe } from "../../../api/client";
 import type { ItemField } from "../../../api/editor";
 import { Tap } from "../../../components/Controls";
@@ -9,32 +10,32 @@ import { Field, Notice } from "../parts";
 import { type Drafts, shown } from "./drafts";
 
 const labels: Record<string, string> = {
-  title: "Title",
-  sort_title: "Sort title",
-  original_title: "Original title",
-  original_language: "Original language",
-  year: "Year",
-  release_date: "Release date",
-  overview: "Description",
-  tagline: "Tagline",
-  content_rating: "Age rating",
-  genres: "Genres",
-  keywords: "Keywords",
-  album_type: "Release type",
-  label: "Record label",
+  title: later("Title"),
+  sort_title: later("Sort title"),
+  original_title: later("Original title"),
+  original_language: later("Original language"),
+  year: later("Year"),
+  release_date: later("Release date"),
+  overview: later("Description"),
+  tagline: later("Tagline"),
+  content_rating: later("Age rating"),
+  genres: later("Genres"),
+  keywords: later("Keywords"),
+  album_type: later("Release type"),
+  label: later("Record label"),
 };
 const hints: Record<string, string> = {
-  release_date: "Year, month and day: 2026-12-22",
-  original_language: "A language code, such as ja",
-  genres: "Separate genres with commas",
-  keywords: "Separate keywords with commas",
-  sort_title: "Lists put the item in order by this",
+  release_date: later("Year, month and day: 2026-12-22"),
+  original_language: later("A language code, such as ja"),
+  genres: later("Separate genres with commas"),
+  keywords: later("Separate keywords with commas"),
+  sort_title: later("Lists put the item in order by this"),
 };
 const sources: Record<string, string> = {
-  edit: "Changed by hand",
-  nfo: "From the NFO file",
-  file: "From the file",
-  none: "Not known",
+  edit: later("Changed by hand"),
+  nfo: later("From the NFO file"),
+  file: later("From the file"),
+  none: later("Not known"),
 };
 /** The order of the fields that people change; the others fold away. */
 const everyday = [
@@ -68,10 +69,10 @@ export function Details(p: { id: string; drafts: Drafts; save: () => void; busy:
   const folded = computed(() => rest().length > 0);
   const note = (f: ItemField) =>
     drafts.resetting(id, f.name)
-      ? "Follows the catalog again after you save"
+      ? t("Follows the catalog again after you save")
       : f.source === "provider"
-      ? "From " + (f.provider ?? "the catalog")
-      : sources[f.source] ?? "";
+      ? t("From {provider}", { provider: f.provider ?? t("the catalog") })
+      : said(sources[f.source]) ?? "";
   const field = (f: () => ItemField) => (
     <View
       style={{
@@ -82,7 +83,7 @@ export function Details(p: { id: string; drafts: Drafts; save: () => void; busy:
     >
       <Field
         id={"edit-" + f().name}
-        label={labels[f().name] ?? f().name}
+        label={said(labels[f().name]) ?? f().name}
         value={drafts.value(id, f())}
         change={(text) => drafts.type(id, f().name, text)}
         lines={f().name === "overview" ? 5 : undefined}
@@ -95,20 +96,24 @@ export function Details(p: { id: string; drafts: Drafts; save: () => void; busy:
           {[
             note(f()),
             f().edited && !drafts.resetting(id, f().name)
-              ? "the catalog says: " + (shown(f().reset_value) || "nothing")
-              : hints[f().name],
+              ? t("the catalog says: {resetValue}", {
+                resetValue: shown(f().reset_value) || "nothing",
+              })
+              : said(hints[f().name]),
           ].filter(Boolean).join("  ·  ")}
         </Text>
         {f().edited && !drafts.resetting(id, f().name)
           ? (
             <Tap
               id={"reset-" + f().name}
-              label={"Back to the catalog: " + (labels[f().name] ?? f().name)}
+              label={t("Back to the catalog: {labels}", {
+                labels: said(labels[f().name]) ?? f().name,
+              })}
               press={() => drafts.reset(id, f())}
               style={{ minHeight: 28, justifyContent: "center", paddingHorizontal: 6 }}
             >
               <Text style={[type.label, { fontSize: 12, color: ink.accent }]}>
-                Back to the catalog
+                {t("Back to the catalog")}
               </Text>
             </Tap>
           )
@@ -124,14 +129,14 @@ export function Details(p: { id: string; drafts: Drafts; save: () => void; busy:
           <Notice
             id="edit-fields-error"
             tone="poor"
-            text={"Could not load the details. " + error()}
-            action={<Retry small label="Retry" press={load} />}
+            text={t("Could not load the details. {error}", { error: error() })}
+            action={<Retry small label={t("Retry")} press={load} />}
           />
         )
         : !drafts.item(id)
-        ? <Text style={type.meta}>Loading…</Text>
+        ? <Text style={type.meta}>{t("Loading…")}</Text>
         : !fields().length
-        ? <Notice text="The server has no editable details for this item." />
+        ? <Notice text={t("The server has no editable details for this item.")} />
         : null}
       <View style={group}>
         <Each of={main()} key={(f) => f.name}>{field}</Each>
@@ -140,16 +145,16 @@ export function Details(p: { id: string; drafts: Drafts; save: () => void; busy:
         ? (
           <Tap
             id="edit-more"
-            label={moreOpen() ? "Fewer fields" : "More fields"}
+            label={moreOpen() ? t("Fewer fields") : t("More fields")}
             press={() => moreOpen.set(!moreOpen())}
             style={[row, { gap: 8, minHeight: 36, alignSelf: "flex-start", paddingRight: 10 }]}
           >
             <View style={{ transform: [{ rotate: moreOpen() ? "90deg" : "0deg" }] }}>
               <Icon name="right" size={13} color={ink.accent} />
             </View>
-            <Text style={[type.label, { fontSize: 13 }]}>More fields</Text>
+            <Text style={[type.label, { fontSize: 13 }]}>{t("More fields")}</Text>
             <Text style={[type.meta, { fontSize: 12, numberOfLines: 1, flexShrink: 1 }]}>
-              {rest().map((f) => labels[f.name] ?? f.name).join(", ")}
+              {rest().map((f) => said(labels[f.name]) ?? f.name).join(", ")}
             </Text>
           </Tap>
         )

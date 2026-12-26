@@ -1,5 +1,6 @@
 // The metadata editor as a page: every library as a tree, with a search and filters.
 import { cleanup, computed, effect, signal, Text, untracked, View, windowSize } from "nsh";
+import { plural, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { describe } from "../../api/client";
 import * as editor from "../../api/editor";
@@ -7,7 +8,6 @@ import type * as review from "../../api/libraryReview";
 import { live } from "../../api/live";
 import { Button } from "../../components/Controls";
 import { Retry } from "../../components/Retry";
-import { count } from "../../library";
 import { compact, ink, inset, radius, row, type } from "../../theme";
 import { useDrafts } from "./editor/drafts";
 import { Panel, sideBySide, useChoice } from "./editor/Editor";
@@ -17,12 +17,12 @@ import { Found, TreeView } from "./editor/TreeView";
 import { findMatch, MatchDialogs } from "./FixMatch";
 import { Field, Notice, Pending, Pick } from "./parts";
 
-const filters = [
-  { id: "all", label: "Everything" },
-  { id: "edited", label: "Changed by hand" },
-  { id: "none", label: "Without a match" },
-  { id: "review", label: "Match waits for review" },
-  { id: "missing_picture", label: "Without a picture" },
+const filters = () => [
+  { id: "all", label: t("Everything") },
+  { id: "edited", label: t("Changed by hand") },
+  { id: "none", label: t("Without a match") },
+  { id: "review", label: t("Match waits for review") },
+  { id: "missing_picture", label: t("Without a picture") },
 ];
 /** The library that was open last, for the way back to the page. */
 const last = signal("");
@@ -43,7 +43,7 @@ export function MetadataEditorPanel() {
   }
   return (
     <View style={{ paddingHorizontal: inset(), paddingBottom: 24, gap: 12 }}>
-      <Pending live={libraries} id="editor-libraries" what="the libraries" />
+      <Pending live={libraries} id="editor-libraries" what={t("the libraries")} />
       <Each of={library() && !arriving() ? [library()] : []} key={(id) => id}>
         {(id) => (
           <Workspace
@@ -158,7 +158,7 @@ function Workspace(p: {
           <Pick
             fill
             id="editor-library"
-            label="Library"
+            label={t("Library")}
             items={p.libraries}
             value={library}
             choose={(id) => last.set(id)}
@@ -166,15 +166,15 @@ function Workspace(p: {
           <Pick
             fill
             id="editor-filter"
-            label="Show"
-            items={filters}
+            label={t("Show")}
+            items={filters()}
             value={only()}
             choose={(id) => only.set(id)}
           />
         </View>
         <Field
           id="editor-search"
-          label="Search this library"
+          label={t("Search this library")}
           value={query()}
           change={(text) => query.set(text)}
           submit={() => void search()}
@@ -183,12 +183,12 @@ function Workspace(p: {
           ? (
             <Text testID="editor-total" style={[type.meta, { fontSize: 12 }]}>
               {error() || (busy() && !rows().length
-                ? "Searching…"
+                ? t("Searching…")
                 : total() !== undefined
-                ? count(total()!) + " found"
+                ? plural(total()!, "{n} found", "{n} found")
                 : rows().length
-                ? "Many found"
-                : "Nothing found")}
+                ? t("Many found")
+                : t("Nothing found"))}
             </Text>
           )
           : null}
@@ -255,7 +255,7 @@ function Workspace(p: {
                         small
                         id="editor-list"
                         icon="libraryList"
-                        label="All titles"
+                        label={t("All titles")}
                         press={() => listed.set(true)}
                       />
                     )}
@@ -264,7 +264,7 @@ function Workspace(p: {
                         <Button
                           small
                           id="editor-match"
-                          label="Fix match"
+                          label={t("Fix match")}
                           press={() => {
                             const item = untracked(choice.shown)!;
                             void findMatch({ id: item.id, library, title: item.name })
@@ -284,14 +284,15 @@ function Workspace(p: {
                     <Notice
                       tone="poor"
                       text={error()}
-                      action={<Retry small label="Retry" press={() => void tree.load()} />}
+                      action={<Retry small label={t("Retry")} press={() => void tree.load()} />}
                     />
                   )
                   : null}
-                <Text style={type.section}>Choose a title</Text>
+                <Text style={type.section}>{t("Choose a title")}</Text>
                 <Text style={[type.meta, { lineHeight: 19 }]}>
-                  Open a title for its seasons and episodes, or its albums and songs. The arrow keys
-                  walk through the list.
+                  {t(
+                    "Open a title for its seasons and episodes, or its albums and songs. The arrow keys walk through the list.",
+                  )}
                 </Text>
               </View>
             )
@@ -300,7 +301,11 @@ function Workspace(p: {
       {waiting() > 1
         ? (
           <Text style={type.meta}>
-            {count(waiting()) + " items have changes that are not saved."}
+            {plural(
+              waiting(),
+              "{n} items have changes that are not saved.",
+              "{n} items have changes that are not saved.",
+            )}
           </Text>
         )
         : null}

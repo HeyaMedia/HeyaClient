@@ -1,4 +1,5 @@
 import { cleanup, keymap, List, Text, View, type ViewRef } from "nsh";
+import { later, said, t } from "../../../i18n";
 import type { FoundRow, TreeRow } from "../../../api/editor";
 import { Tap } from "../../../components/Controls";
 import { Icon } from "../../../components/Icon";
@@ -7,23 +8,23 @@ import { ink, radius, row as line, type } from "../../../theme";
 import { type Line, rowName, type Tree } from "./tree";
 
 const states: Record<string, string> = {
-  none: "No match",
-  review: "Match waits for review",
-  failed: "Lookup failed",
+  none: later("No match"),
+  review: later("Match waits for review"),
+  failed: later("Lookup failed"),
 };
 /** What a row's signs mean, in words. */
 export const signs = (row: TreeRow, unsaved: boolean) =>
   [
-    unsaved ? "Not saved" : row.edited ? "Changed by hand" : "",
-    states[row.state],
-    row.missing_picture ? "No picture" : "",
+    unsaved ? t("Not saved") : row.edited ? t("Changed by hand") : "",
+    said(states[row.state]),
+    row.missing_picture ? t("No picture") : "",
   ].filter(Boolean);
 
 function Signs(p: { row: TreeRow; unsaved: boolean }) {
   return (
     <View style={[line, { gap: 6 }]}>
       {p.row.missing_picture ? <Icon name="image" size={13} color={ink.muted} /> : null}
-      {states[p.row.state]
+      {said(states[p.row.state])
         ? <Icon name="info" size={13} color={p.row.state === "failed" ? ink.poor : ink.fair} />
         : null}
       {p.unsaved || p.row.edited
@@ -60,7 +61,9 @@ function RowTap(p: {
         ? (
           <Tap
             id={"tree-fold-" + p.row.id}
-            label={(p.open ? "Close " : "Open ") + rowName(p.row)}
+            label={p.open
+              ? t("Close {row}", { row: rowName(p.row) })
+              : t("Open {row}", { row: rowName(p.row) })}
             press={p.toggle}
             style={{
               width: 24,
@@ -175,7 +178,7 @@ export function TreeView(p: {
       }}
       testID="editor-tree"
       role="tree"
-      accessibilityLabel="Titles"
+      accessibilityLabel={t("Titles")}
       style={{ flex: 1, minHeight: 0 }}
       {...keys}
     >
@@ -224,14 +227,14 @@ function End(p: { line: EndLine; tree: Tree }) {
         ? (
           <>
             <Text style={[type.meta, { color: ink.poor }]}>{p.line.branch.error}</Text>
-            <Retry small label="Retry" press={more} />
+            <Retry small label={t("Retry")} press={more} />
           </>
         )
         : p.line.branch.loading
-        ? <Text style={[type.meta, { fontSize: 12 }]}>Loading…</Text>
+        ? <Text style={[type.meta, { fontSize: 12 }]}>{t("Loading…")}</Text>
         : (
-          <Tap id={"tree-more-" + p.line.more} label="Show more" press={more}>
-            <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>Show more</Text>
+          <Tap id={"tree-more-" + p.line.more} label={t("Show more")} press={more}>
+            <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>{t("Show more")}</Text>
           </Tap>
         )}
     </View>

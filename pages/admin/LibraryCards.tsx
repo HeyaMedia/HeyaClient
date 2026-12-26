@@ -1,6 +1,7 @@
 // The parts of Administration › Libraries: totals over all libraries, one
 // card per library, and the window that edits one.
 import { computed, Scroll, signal, Text, View } from "nsh";
+import { plural, t } from "../../i18n";
 
 import type { AdminLibrary, LibraryNumbers, StorageReport } from "../../api/admin";
 import { type Kind, kinds } from "../../api/types";
@@ -12,7 +13,7 @@ import { Modal } from "../../components/Modal";
 import type { Art } from "../../model";
 import { center, fill, ink, radius, row, tint, type } from "../../theme";
 import { Split } from "./charts";
-import { bytes, count, named, plural, type Tone, when } from "./format";
+import { bytes, count, named, type Tone, when } from "./format";
 import { SettingsTab } from "./LibraryDetail";
 import { Badge, Meter, outcome } from "./parts";
 import { libraryState, ScanTracker } from "./ScanTracker";
@@ -28,19 +29,27 @@ export const kindIcons: Record<Kind, SymbolName> = {
 type Size = StorageReport["libraries"][number];
 
 /** What people count, by the server's names, in the order that the page says it. */
-const counted: [key: string, one: string, many: string][] = [
-  ["movie", "movie", "movies"],
-  ["series", "show", "shows"],
-  ["episode", "episode", "episodes"],
-  ["track", "song", "songs"],
-  ["album", "album", "albums"],
-  ["book", "book", "books"],
-  ["audiobook", "audiobook", "audiobooks"],
+const counted: [key: string, name: (n: number) => string, amount: (n: number) => string][] = [
+  ["movie", (n) => plural(n, "movie", "movies"), (n) => plural(n, "{n} movie", "{n} movies")],
+  ["series", (n) => plural(n, "show", "shows"), (n) => plural(n, "{n} show", "{n} shows")],
+  [
+    "episode",
+    (n) => plural(n, "episode", "episodes"),
+    (n) => plural(n, "{n} episode", "{n} episodes"),
+  ],
+  ["track", (n) => plural(n, "song", "songs"), (n) => plural(n, "{n} song", "{n} songs")],
+  ["album", (n) => plural(n, "album", "albums"), (n) => plural(n, "{n} album", "{n} albums")],
+  ["book", (n) => plural(n, "book", "books"), (n) => plural(n, "{n} book", "{n} books")],
+  [
+    "audiobook",
+    (n) => plural(n, "audiobook", "audiobooks"),
+    (n) => plural(n, "{n} audiobook", "{n} audiobooks"),
+  ],
 ];
 /** "312 shows, 14,870 episodes" */
 const titlesText = (items: Record<string, number>) =>
-  counted.filter(([key]) => items[key]).map(([key, one, many]) => plural(items[key], one, many))
-    .join(", ") || "No titles yet";
+  counted.filter(([key]) => items[key]).map(([key, , amount]) => amount(items[key]))
+    .join(", ") || t("No titles yet");
 
 /** Libraries of one kind stay together, in the order of the main sections. */
 export const byKind = (a: AdminLibrary, b: AdminLibrary) =>
@@ -51,7 +60,7 @@ export const offline = (l: AdminLibrary) =>
   l.last_scan?.outcome === "failed" && l.last_scan.summary === "root_offline";
 
 const unusable = (files: number) =>
-  plural(files, "file is", "files are") + " missing or cannot be read";
+  plural(files, "{n} file is missing or cannot be read", "{n} files are missing or cannot be read");
 
 /** "Music and Films are being scanned. 3 libraries need a look." */
 export function summary(libraries: AdminLibrary[], problems = 0): string {
@@ -65,16 +74,16 @@ export function summary(libraries: AdminLibrary[], problems = 0): string {
   const scans = !first
     ? ""
     : active.length === 1
-    ? first.name + " is being scanned."
+    ? t("{name} is being scanned.", { name: first.name })
     : active.length === 2
-    ? first.name + " and " + second.name + " are being scanned."
-    : count(active.length) + " libraries are being scanned.";
+    ? t("{name} and {name2} are being scanned.", { name: first.name, name2: second.name })
+    : plural(active.length, "{n} libraries are being scanned.", "{n} libraries are being scanned.");
   const looks = !look.length
     ? ""
     : look.length === 1
-    ? look[0].name + " needs a look."
-    : count(look.length) + " libraries need a look.";
-  return [scans, looks, files].filter(Boolean).join(" ") || "Every library is up to date.";
+    ? t("{name} needs a look.", { name: look[0].name })
+    : plural(look.length, "{n} libraries need a look.", "{n} libraries need a look.");
+  return [scans, looks, files].filter(Boolean).join(" ") || t("Every library is up to date.");
 }
 
 /** Everything together: how much of each kind, and the space that is left. */
@@ -96,14 +105,14 @@ export function LibraryTotals(p: {
       color: tint(kind),
     }));
   const titles = () =>
-    counted.map(([key, one, many]) => {
+    counted.map(([key, name]) => {
       const all = (p.numbers ?? []).reduce((n, l) => n + (l.items[key] ?? 0), 0);
-      return { all, value: count(all), label: all === 1 ? one : many };
-    }).filter((t) => t.all);
+      return { all, value: count(all), label: name(all) };
+    }).filter((item) => item.all);
   const figures = () => [
-    ...(titles().length ? titles() : [{ value: count(files()), label: "files" }]),
-    { value: bytes(media()), label: "of media" },
-    ...(disks().length ? [{ value: bytes(free()), label: "free" }] : []),
+    ...(titles().length ? titles() : [{ value: count(files()), label: t("files") }]),
+    { value: bytes(media()), label: t("of media") },
+    ...(disks().length ? [{ value: bytes(free()), label: t("free") }] : []),
   ];
   return (
     <View
@@ -130,7 +139,7 @@ export function LibraryTotals(p: {
       {media()
         ? (
           <Split
-            label="Space by kind"
+            label={t("Space by kind")}
             slices={slices()}
             total={media() + free()}
             say={bytes}
@@ -177,9 +186,18 @@ export function LibraryCard(p: {
   const share = () => (p.size?.bytes ?? 0) / Math.max(1, p.total);
   const note = () => {
     const at = folders();
-    if (at) return "Scanning, " + count(at.done) + " of " + count(at.total) + " folders";
-    const text = l().scanned_at ? "Scanned " + when(l().scanned_at) : "No complete scan yet";
-    return text + (l().watch ? ", watches its folders" : "");
+    if (at) {
+      return plural(
+        at.total,
+        "Scanning, {done} of {n} folders",
+        "Scanning, {done} of {n} folders",
+        { done: count(at.done) },
+      );
+    }
+    const text = l().scanned_at
+      ? t("Scanned {scannedAt}", { scannedAt: when(l().scanned_at) })
+      : t("No complete scan yet");
+    return text + (l().watch ? t(", watches its folders") : "");
   };
   const problems = () => p.problems ?? 0;
   return (
@@ -198,7 +216,7 @@ export function LibraryCard(p: {
     >
       <Tap
         id={"open-library-" + l().id}
-        label={"Open " + l().name + " details"}
+        label={t("Open {name} details", { name: l().name })}
         press={() => p.open()}
         style={{ height: 96 }}
       >
@@ -239,7 +257,7 @@ export function LibraryCard(p: {
             {p.items
               ? titlesText(p.items)
               : p.size
-              ? plural(p.size.files, "file")
+              ? plural(p.size.files, "{n} file", "{n} files")
               : named(l().kind)}
           </Text>
           {p.size ? <Text style={type.time}>{bytes(p.size.bytes)}</Text> : null}
@@ -248,7 +266,7 @@ export function LibraryCard(p: {
           ? (
             <View
               accessible
-              accessibilityLabel={Math.round(share() * 100) + "% of all media"}
+              accessibilityLabel={t("{share}% of all media", { share: Math.round(share() * 100) })}
               style={{
                 height: 6,
                 borderRadius: 3,
@@ -270,7 +288,12 @@ export function LibraryCard(p: {
           : null}
         <Text style={type.meta}>{note()}</Text>
         {folders()
-          ? <Meter fraction={folders()!.done / folders()!.total} label={l().name + " scan"} />
+          ? (
+            <Meter
+              fraction={folders()!.done / folders()!.total}
+              label={t("{name} scan", { name: l().name })}
+            />
+          )
           : null}
         {state()
           ? (
@@ -283,7 +306,7 @@ export function LibraryCard(p: {
           ? (
             <Tap
               id={"library-failed-" + l().id}
-              label={unusable(problems()) + ". Show problems"}
+              label={t("{problems}. Show problems", { problems: unusable(problems()) })}
               press={() => p.open("issues")}
               style={{ alignSelf: "flex-start", minHeight: 24, justifyContent: "center" }}
             >
@@ -302,7 +325,7 @@ export function LibraryCard(p: {
             small
             id={"scan-" + l().id}
             icon="search"
-            label="Scan"
+            label={t("Scan")}
             about={l().name}
             disabled={p.busy || active()}
             press={p.scan}
@@ -311,19 +334,19 @@ export function LibraryCard(p: {
             small
             quiet
             id={"edit-library-" + l().id}
-            label="Edit"
+            label={t("Edit")}
             about={l().name}
             press={p.edit}
           />
           <View style={{ flex: 1 }} />
           <MenuButton
             testID={"more-library-" + l().id}
-            accessibilityLabel={"More for " + l().name}
+            accessibilityLabel={t("More for {name}", { name: l().name })}
             items={[
-              { id: "overview", label: "Details and upkeep" },
-              { id: "issues", label: "Problems with files" },
-              { id: "history", label: "Scan history" },
-              { id: "settings", label: "Scan options" },
+              { id: "overview", label: t("Details and upkeep") },
+              { id: "issues", label: t("Problems with files") },
+              { id: "history", label: t("Scan history") },
+              { id: "settings", label: t("Scan options") },
             ]}
             onSelect={(e) => p.open(e.id)}
             style={[center, { width: 36, height: 36, borderRadius: radius.button }]}
@@ -351,7 +374,7 @@ export function EditLibrary(p: {
     <Modal
       form
       tall
-      label={"Edit " + p.library().name}
+      label={t("Edit {name}", { name: p.library().name })}
       title={p.library().name}
       closeId="close-library"
       close={p.close}
@@ -366,7 +389,9 @@ export function EditLibrary(p: {
         {p.size
           ? (
             <Text testID="edit-library-size" style={type.meta}>
-              {plural(p.size.files, "file") + ", " + bytes(p.size.bytes) + "."}
+              {plural(p.size.files, "{n} file, {bytes}.", "{n} files, {bytes}.", {
+                bytes: bytes(p.size.bytes),
+              })}
             </Text>
           )
           : null}

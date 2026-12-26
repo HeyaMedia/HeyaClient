@@ -1,20 +1,21 @@
 // Files that a scan did not find any more. They stay in the library until somebody confirms.
 import { computed, List, signal, Text, untracked, View } from "nsh";
+import { later, plural, said, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
 import { Button } from "../../components/Controls";
 import { Retry } from "../../components/Retry";
 import { ink, radius, row, type } from "../../theme";
-import { count, plural, when } from "./format";
+import { count, when } from "./format";
 import { confirmation, More, narrow, Notice, outcome } from "./parts";
 
 const pageSize = 100;
 type Held = Awaited<ReturnType<typeof admin.heldFiles>>;
 
 const why: Record<string, string> = {
-  over_limit: "Many files were gone at once.",
-  folder_empty: "Its folder is empty.",
+  over_limit: later("Many files were gone at once."),
+  folder_empty: later("Its folder is empty."),
 };
 const split = (path: string) => {
   const at = path.lastIndexOf("/");
@@ -22,12 +23,14 @@ const split = (path: string) => {
 };
 function refusal(e: unknown) {
   const { code, status } = failure(e);
-  if (code === "scan_active") return "A scan is running. Try again when it is done.";
+  if (code === "scan_active") return t("A scan is running. Try again when it is done.");
   if (code === "list_changed") {
-    return "The list has changed since you opened it. Nothing was marked. Look at it again.";
+    return t("The list has changed since you opened it. Nothing was marked. Look at it again.");
   }
   if (code === "library_folder_unavailable" || status === 503) {
-    return "The server could not read the storage again, so it stopped. It marks a file only after it has looked for it.";
+    return t(
+      "The server could not read the storage again, so it stopped. It marks a file only after it has looked for it.",
+    );
   }
   return describe(e);
 }
@@ -37,7 +40,7 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
   const state = live(
     () => admin.heldFiles(id, { limit: pageSize }),
     () => 60_000,
-    () => "held files " + id,
+    () => t("held files {id}", { id }),
   );
   const extra = signal<Held["files"]>([]);
   const open = signal(false);
@@ -74,20 +77,30 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
     if (!seen?.total || !seen.as_of) return;
     const { as_of, total } = seen;
     confirm.ask({
-      title: "Mark " + plural(total, "file") + " as missing?",
-      text: "Heya looks for " + (total === 1 ? "this file" : "these files") + " of " +
-        untracked(() => p.name) + " once more and marks only what is not there. " +
-        "No file is deleted, on the NAS or on a disk. A title without any file left cannot be played until " +
-        "its file is back.",
-      action: "Mark as missing",
+      title: plural(total, "Mark {n} file as missing?", "Mark {n} files as missing?"),
+      text: plural(
+        total,
+        "Heya looks for this file of {untracked} once more and marks only what is not there. No file is deleted, on the NAS or on a disk. A title without any file left cannot be played until its file is back.",
+        "Heya looks for these files of {untracked} once more and marks only what is not there. No file is deleted, on the NAS or on a disk. A title without any file left cannot be played until its file is back.",
+        { untracked: untracked(() => p.name) },
+      ),
+      action: t("Mark as missing"),
       run: async () => {
         try {
           const done = await admin.confirmHeldFiles(id, { as_of, total });
           result.say(
-            plural(done.marked, "file is", "files are") + " marked as missing." +
-              (done.found
-                ? " " + plural(done.found, "file was", "files were") + " found again."
-                : ""),
+            done.found
+              ? plural(
+                done.marked,
+                "{n} file is marked as missing. {found} found again.",
+                "{n} files are marked as missing. {found} found again.",
+                { found: plural(done.found, "{n} file was", "{n} files were") },
+              )
+              : plural(
+                done.marked,
+                "{n} file is marked as missing.",
+                "{n} files are marked as missing.",
+              ),
           );
         } catch (e) {
           result.say(refusal(e), "poor");
@@ -106,14 +119,17 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
           <View style={{ gap: 12 }}>
             <View style={[row, { gap: 12, flexWrap: "wrap", minHeight: 40 }]}>
               <Text testID="held-files" style={[type.body, { flex: 1, minWidth: 220 }]}>
-                {plural(total(), "file was", "files were") +
-                  " not found. Heya changes nothing until you confirm it."}
+                {plural(
+                  total(),
+                  "{n} file was not found. Heya changes nothing until you confirm it.",
+                  "{n} files were not found. Heya changes nothing until you confirm it.",
+                )}
               </Text>
               <Button
                 small
                 quiet
                 id="held-show"
-                label={open() ? "Hide them" : "Show them"}
+                label={open() ? t("Hide them") : t("Show them")}
                 press={() => open.update((on) => !on)}
               />
             </View>
@@ -133,10 +149,15 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
                       {folders().slice(0, 8).map((f) => f.folder + " " + count(f.files))
                         .join("  ·  ") +
                         (folders().length > 8
-                          ? "  ·  and " + plural(folders().length - 8, "more folder")
+                          ? ("  ·  " +
+                            plural(
+                              folders().length - 8,
+                              "and {n} more folder",
+                              "and {n} more folders",
+                            ))
                           : "")}
                     </Text>
-                    <Button small id="held-mark" label="Mark as missing" press={mark} />
+                    <Button small id="held-mark" label={t("Mark as missing")} press={mark} />
                   </View>
                   <List
                     each={files()}
@@ -164,12 +185,12 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
                               userSelect: "text",
                             }]}
                           >
-                            {[split(f().path).folder, why[f().reason]].filter(Boolean)
+                            {[split(f().path).folder, said(why[f().reason])].filter(Boolean)
                               .join("  ·  ")}
                           </Text>
                         </View>
                         <Text style={[type.meta, { fontSize: 12 }]}>
-                          {"since " + when(f().found_at)}
+                          {t("since {foundAt}", { foundAt: when(f().found_at) })}
                         </Text>
                       </View>
                     )}
@@ -179,7 +200,7 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
                       <Notice
                         tone="poor"
                         text={problem()}
-                        action={<Retry small label="Retry" press={() => void next()} />}
+                        action={<Retry small label={t("Retry")} press={() => void next()} />}
                       />
                     )
                     : null}
@@ -189,7 +210,7 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
                         id="held-more"
                         more
                         busy={paging()}
-                        label={"Show more of " + count(total())}
+                        label={t("Show more of {total}", { total: count(total()) })}
                         press={() => void next()}
                       />
                     )

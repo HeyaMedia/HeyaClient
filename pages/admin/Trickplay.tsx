@@ -1,6 +1,7 @@
 // Administration › Trickplay: the small pictures along the timeline. Where they
 // come from, how many are missing, and when Heya makes those.
 import { Text, View } from "nsh";
+import { plural, t } from "../../i18n";
 import { ink, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -20,7 +21,7 @@ import {
   Pending,
   Table,
 } from "./parts";
-import { count, named, plural } from "./format";
+import { count, named } from "./format";
 
 type State = Awaited<ReturnType<typeof admin.previews>>;
 type Counted = State["libraries"][number];
@@ -35,14 +36,19 @@ const missingOf = (l: LibraryPreviews) =>
 const possible = (l: LibraryPreviews) => Math.max(0, missingOf(l) - l.failed);
 const facts = (l: LibraryPreviews) =>
   l.beside == null
-    ? [count(l.ready) + " of " + count(l.eligible) + " ready"]
-    : [count(l.beside) + " beside your files", count(l.made ?? 0) + " made by Heya"];
+    ? [
+      plural(l.eligible, "{ready} of {n} ready", "{ready} of {n} ready", { ready: count(l.ready) }),
+    ]
+    : [
+      plural(l.beside, "{n} beside your files", "{n} beside your files"),
+      plural(l.made ?? 0, "{n} made by Heya", "{n} made by Heya"),
+    ];
 
 function Previews(p: { say: Say; state: Live<State> }) {
   const { state } = p;
   const change = changes(p.say, () => state.refresh());
   return (
-    <Part id="previews" title="Libraries">
+    <Part id="previews" title={t("Libraries")}>
       <Pending live={state} id="previews" what="Trickplay" />
       <Freshness live={state} id="previews" />
       <If when={state.data()}>
@@ -50,54 +56,72 @@ function Previews(p: { say: Say; state: Live<State> }) {
           <View style={{ gap: 14 }}>
             <Choices
               id="preview-generation"
-              label="Make missing pictures"
+              label={t("Make missing pictures")}
               items={[
-                { id: "on_demand", label: "When someone plays a title" },
-                { id: "all", label: "Ahead of time" },
+                { id: "on_demand", label: t("When someone plays a title") },
+                { id: "all", label: t("Ahead of time") },
               ]}
               value={s().generation}
               choose={(id) =>
                 void change.run("generation", async () => {
                   await admin.setPreviews(id === "all" ? "all" : "on_demand");
                   return id === "all"
-                    ? "Heya makes the missing pictures in the background."
-                    : "Heya makes the missing pictures of a title when someone plays it.";
+                    ? t("Heya makes the missing pictures in the background.")
+                    : t("Heya makes the missing pictures of a title when someone plays it.");
                 })}
             />
             <Text style={[type.meta, { lineHeight: 19 }]}>
-              Making them ahead of time reads every video that has none, which can take hours.
+              {t(
+                "Making them ahead of time reads every video that has none, which can take hours.",
+              )}
             </Text>
             <Table
               id="preview-table"
               rows={s().libraries}
               keyOf={(l) => l.library_id}
-              empty="No movie or TV library is registered."
+              empty={t("No movie or TV library is registered.")}
               actionsWidth={190}
               columns={[
-                { label: "Library", flex: 1.2, text: (l) => l.name },
-                { label: "Kind", flex: 0.7, text: (l) => named(l.kind) },
+                { label: t("Library"), flex: 1.2, text: (l) => l.name },
+                { label: t("Kind"), flex: 0.7, text: (l) => named(l.kind) },
                 {
-                  label: "Pictures",
+                  label: t("Pictures"),
                   flex: 2.6,
                   cell: (l) => (
                     <View style={{ gap: 6, width: "100%" }}>
                       <Text style={[type.time, { fontSize: 13 }]}>
-                        {[...facts(l), count(missingOf(l)) + " missing"].join(" · ")}
+                        {[...facts(l), plural(missingOf(l), "{n} missing", "{n} missing")].join(
+                          " · ",
+                        )}
                       </Text>
                       <Meter
-                        label={l.name + " Trickplay"}
+                        label={t("{name} Trickplay", { name: l.name })}
                         fraction={l.eligible ? l.ready / l.eligible : 0}
                       />
                       {l.dropped || l.failed || l.uncounted
                         ? (
                           <Text style={type.meta}>
                             {[
-                              l.dropped ? count(l.dropped) + " removed to save space" : "",
-                              l.failed
-                                ? count(l.failed) +
-                                  " of the missing ones not possible, the file has a fault"
+                              l.dropped
+                                ? plural(
+                                  l.dropped,
+                                  "{n} removed to save space",
+                                  "{n} removed to save space",
+                                )
                                 : "",
-                              l.uncounted ? count(l.uncounted) + " still being counted" : "",
+                              l.failed
+                                ? t(
+                                  "{failed} of the missing ones not possible, the file has a fault",
+                                  { failed: count(l.failed) },
+                                )
+                                : "",
+                              l.uncounted
+                                ? plural(
+                                  l.uncounted,
+                                  "{n} still being counted",
+                                  "{n} still being counted",
+                                )
+                                : "",
                             ].filter(Boolean).join(" · ")}
                           </Text>
                         )
@@ -113,20 +137,31 @@ function Previews(p: { say: Say; state: Live<State> }) {
                       small
                       id={"previews-" + l.library_id}
                       icon="play"
-                      label={change.busy() === l.library_id ? "Queuing…" : "Make the missing ones"}
+                      label={change.busy() === l.library_id
+                        ? t("Queuing…")
+                        : t("Make the missing ones")}
                       disabled={!!change.busy()}
                       press={() =>
                         void change.run(l.library_id, async () => {
                           const r = await admin.queuePreviews(l.library_id);
                           return r.queued
-                            ? "Queued " + plural(r.queued, "video") + " of " + l.name + "."
-                            : "The missing ones of " + l.name + " are queued already.";
+                            ? plural(
+                              r.queued,
+                              "Queued {n} video of {name}.",
+                              "Queued {n} videos of {name}.",
+                              { name: l.name },
+                            )
+                            : t("The missing ones of {name} are queued already.", { name: l.name });
                         })}
                     />
                   )
                   : (
                     <Badge
-                      label={!l.eligible ? "No video" : l.failed ? "All that work" : "Complete"}
+                      label={!l.eligible
+                        ? t("No video")
+                        : l.failed
+                        ? t("All that work")
+                        : t("Complete")}
                       tone={l.eligible ? "good" : "quiet"}
                     />
                   )}
@@ -155,14 +190,14 @@ export function TrickplayPanel() {
       <View style={{ marginTop: -8 }}>
         <Ledger
           cells={[
-            cell("Videos", (l) => l.eligible),
+            cell(t("Videos"), (l) => l.eligible),
             ...(apart()
               ? [
-                cell("Beside your files", (l) => l.beside ?? 0),
-                cell("Made by Heya", (l) => l.made ?? 0),
+                cell(t("Beside your files"), (l) => l.beside ?? 0),
+                cell(t("Made by Heya"), (l) => l.made ?? 0),
               ]
-              : [cell("Ready", (l) => l.ready)]),
-            cell("Missing", missingOf, true),
+              : [cell(t("Ready"), (l) => l.ready)]),
+            cell(t("Missing"), missingOf, true),
           ]}
         />
       </View>
@@ -170,8 +205,8 @@ export function TrickplayPanel() {
         <Explain
           id="trickplay-about"
           text={[
-            "Trickplay is the small pictures you see while you drag along the timeline of a video.",
-            "Heya uses the ones that lie beside your files, in a folder that ends in .trickplay. It makes the ones that are missing itself. Those share the space for converted video.",
+            t("Trickplay is the small pictures you see while you drag along the timeline of a video."),
+            t("Heya uses the ones that lie beside your files, in a folder that ends in .trickplay. It makes the ones that are missing itself. Those share the space for converted video."),
           ]}
         />
         {say.view("trickplay-outcome")}

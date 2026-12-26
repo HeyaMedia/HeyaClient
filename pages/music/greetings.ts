@@ -1,5 +1,5 @@
 // What Music says when it opens. Each visit takes another line.
-import { weekdays } from "../../library";
+import { weekday } from "../../i18n/dates";
 
 type Line = readonly [title: string, text: string];
 export type Period = "morning" | "afternoon" | "evening" | "night";
@@ -108,5 +108,5 @@ export function greet(now = new Date(), random = Math.random) {
   const lines = greetings(now).filter(([title]) => title !== last);
   const [title, text] = lines[Math.floor(random() * lines.length)];
   last = title;
-  return { title, text, when: weekdays[now.getDay()] + " " + periodOf(now) };
+  return { title, text, when: weekday(now.getDay()) + " " + periodOf(now) };
 }

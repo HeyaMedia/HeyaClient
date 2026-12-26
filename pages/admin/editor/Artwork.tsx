@@ -1,4 +1,5 @@
 import { computed, Picker, Scroll, signal, Text, untracked, View } from "nsh";
+import { later, said, t } from "../../../i18n";
 import { describe } from "../../../api/client";
 import * as editor from "../../../api/editor";
 import { live } from "../../../api/live";
@@ -8,17 +9,17 @@ import { center, ink, radius, row, type } from "../../../theme";
 import { Choices, Notice, Pending } from "../parts";
 
 const slotNames: Record<string, string> = {
-  poster: "Poster",
-  backdrop: "Backdrop",
-  logo: "Logo",
-  still: "Picture",
+  poster: later("Poster"),
+  backdrop: later("Backdrop"),
+  logo: later("Logo"),
+  still: later("Picture"),
 };
 const slotName = (slot: string, kind: string) =>
   slot === "poster" && kind === "album"
-    ? "Cover"
+    ? t("Cover")
     : slot === "poster" && kind === "artist"
-    ? "Photo"
-    : slotNames[slot] ?? slot;
+    ? t("Photo")
+    : said(slotNames[slot]) ?? slot;
 const squares = ["album", "artist", "track"];
 const first = 8;
 /** The kind of picture that was open last: the next item opens with it. */
@@ -68,10 +69,10 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
     change(async () => {
       const [picked] = await Picker.pickFiles({
         maxSize: 15 * 1024 * 1024,
-        filters: [{ name: "Pictures", extensions: ["jpg", "jpeg", "png", "webp"] }],
+        filters: [{ name: t("Pictures"), extensions: ["jpg", "jpeg", "png", "webp"] }],
       });
       if (!picked) return;
-      if (!picked.file) throw new Error("That picture is larger than 15 MB.");
+      if (!picked.file) throw new Error(t("That picture is larger than 15 MB."));
       await editor.uploadArtwork(id, untracked(slot)!.slot, picked.file);
     });
   const wide = () => ["backdrop", "still"].includes(slot()?.slot ?? "");
@@ -81,10 +82,10 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
   const languages = computed(() => {
     const all = slot()?.languages ?? [];
     return [
-      { id: "all", label: "All" },
+      { id: "all", label: t("All") },
       ...all.filter((l) => !l.language).map((l) => ({
         id: "none",
-        label: "No text " + l.count,
+        label: t("No text {count}", { count: l.count }),
       })),
       ...all.filter((l) => l.language).sort((a, b) => b.count - a.count).slice(0, 6).map((l) => ({
         id: l.language!,
@@ -95,7 +96,7 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
   const choosable = computed(() => languages().length > 2);
   return (
     <Scroll style={{ flex: 1 }} contentStyle={{ padding: 20, gap: 18 }}>
-      <Pending live={data} id="edit-artwork" what="the artwork" />
+      <Pending live={data} id="edit-artwork" what={t("the artwork")} />
       {error() ? <Notice tone="poor" text={error()} /> : null}
       {ready()
         ? (
@@ -103,7 +104,7 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
             <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
               <Choices
                 id="artwork-slot"
-                name="Kind of picture"
+                name={t("Kind of picture")}
                 items={slots().map((s) => ({
                   id: s.slot,
                   label: slotName(s.slot, p.kind) + (s.total ? " " + count(s.total) : ""),
@@ -122,7 +123,7 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
                   <Button
                     small
                     id={"automatic-" + slot()!.slot}
-                    label="Choose automatically"
+                    label={t("Choose automatically")}
                     disabled={busy()}
                     press={() =>
                       void change(() => editor.automaticArtwork(id, untracked(slot)!.slot))}
@@ -132,7 +133,7 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
               <Button
                 small
                 id={"upload-" + slot()!.slot}
-                label={busy() ? "Saving…" : "Upload a picture"}
+                label={busy() ? t("Saving…") : t("Upload a picture")}
                 disabled={busy()}
                 press={() => void upload()}
               />
@@ -141,7 +142,7 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
               ? (
                 <Choices
                   id="artwork-language"
-                  name="Language of the text"
+                  name={t("Language of the text")}
                   items={languages()}
                   value={language()}
                   choose={(v) =>
@@ -164,7 +165,7 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
               {!pictures().some((x) => x.in_use) && language() === "all"
                 ? (
                   <Tile
-                    label={slot()!.state === "upload" ? "Your own picture" : "In use"}
+                    label={slot()!.state === "upload" ? t("Your own picture") : t("In use")}
                     width={size()}
                     ratio={ratio()}
                     src={slot()!.url + (version() ? "&r=" + version() : "")}
@@ -178,10 +179,11 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
                   <Tile
                     id={"picture-" + x().id}
                     label={x().in_use
-                      ? slot()!.state === "chosen" ? "Chosen by hand" : "In use"
-                      : [x().language ? languageName(x().language!) : "No text", x().source].join(
-                        " · ",
-                      )}
+                      ? slot()!.state === "chosen" ? t("Chosen by hand") : t("In use")
+                      : [x().language ? languageName(x().language!) : t("No text"), x().source]
+                        .join(
+                          " · ",
+                        )}
                     detail={[
                       x().votes ? "★ " + (x().score ?? 0).toFixed(1) + " (" + x().votes + ")" : "",
                       x().width && x().height ? x().width + " × " + x().height : "",
@@ -202,17 +204,20 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
                   <Button
                     small
                     id="artwork-more"
-                    label="Show more"
+                    label={t("Show more")}
                     disabled={data.loading()}
                     press={() => show(() => limit.update((n) => n + 24))}
                   />
                   <Text style={type.meta}>
-                    {pictures().length + " of " + count(total())}
+                    {t("{pictures} of {total}", {
+                      pictures: pictures().length,
+                      total: count(total()),
+                    })}
                   </Text>
                 </View>
               )
               : !total()
-              ? <Text style={type.meta}>The catalog has no other picture of this kind.</Text>
+              ? <Text style={type.meta}>{t("The catalog has no other picture of this kind.")}</Text>
               : null}
           </>
         )
@@ -235,8 +240,9 @@ function Tile(p: {
   return (
     <Tap
       id={p.id}
-      label={(p.selected ? "In use: " : "Use the picture: ") +
-        [p.label, p.detail].filter(Boolean).join(", ")}
+      label={p.selected
+        ? t("In use: {value}", { value: [p.label, p.detail].filter(Boolean).join(", ") })
+        : t("Use the picture: {value}", { value: [p.label, p.detail].filter(Boolean).join(", ") })}
       selected={p.selected}
       press={() => {
         if (!p.selected) p.press?.();
@@ -259,7 +265,7 @@ function Tile(p: {
           src={p.src}
           fit={p.contain ? "contain" : "cover"}
           radius={radius.button - 2}
-          fallback="No picture"
+          fallback={t("No picture")}
         />
       </View>
       <Text

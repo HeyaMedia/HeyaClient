@@ -1,6 +1,7 @@
 // What was typed for each item and is not saved yet. It stays while another item is
 // open, so a click in the tree loses nothing.
 import { signal, untracked } from "nsh";
+import { t } from "../../../i18n";
 import * as editor from "../../../api/editor";
 
 interface Draft {
@@ -48,10 +49,10 @@ export function useDrafts() {
   function problems(id: string) {
     const { year, release_date } = changes(id), out: Record<string, string> = {};
     if (year != null && !(Number.isInteger(year) && Number(year) > 0 && Number(year) < 10000)) {
-      out.year = "Enter a year";
+      out.year = t("Enter a year");
     }
     if (typeof release_date === "string" && !/^\d{4}-\d{2}-\d{2}$/.test(release_date)) {
-      out.release_date = "Year, month and day: 2026-12-22";
+      out.release_date = t("Year, month and day: 2026-12-22");
     }
     return out;
   }
