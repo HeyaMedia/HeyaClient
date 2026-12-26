@@ -14,7 +14,7 @@ struct Uniforms {
 };
 
 fn shade(uv: vec2f) -> vec4f {
-  let t = nsh.time * 0.9;
+  let t = nsh.time * 0.7;
   var p = (uv - 0.5) * 2.0;
   let far = length(p);
 
@@ -29,8 +29,11 @@ fn shade(uv: vec2f) -> vec4f {
 
   let a = 0.5 + 0.5 * sin(p.x * 1.5);
   let b = 0.5 + 0.5 * sin(p.y * 1.7 + 1.3);
-  var color = mix(uniforms.one.rgb, uniforms.two.rgb, smoothstep(0.2, 0.85, a));
-  color = mix(color, uniforms.three.rgb, smoothstep(0.45, 0.95, b) * 0.85);
+  // The first color leads, and the others only lean away from it.
+  let two = mix(uniforms.one.rgb, uniforms.two.rgb, 0.68);
+  let three = mix(uniforms.one.rgb, uniforms.three.rgb, 0.62);
+  var color = mix(uniforms.one.rgb, two, smoothstep(0.15, 0.95, a));
+  color = mix(color, three, smoothstep(0.4, 1.0, b) * 0.8);
 
   // The folds catch light on a dark page. On paper they deepen, as the sign on it is white.
   let fold = pow(0.5 + 0.5 * sin(p.x * 1.6 + p.y * 1.3), 4.0);
