@@ -1,5 +1,6 @@
 import { ranges } from "../library";
 import { computed, effect, signal, Text, untracked, View } from "nsh";
+import { capitals, inside, plural, t } from "../i18n";
 import { type Schema, sessionVersion } from "../api/client";
 import { serverDetail } from "../api/library";
 import type { Playable } from "../library";
@@ -13,22 +14,36 @@ export type Contributor = Schema["Contributor"];
 export type MusicRole = Schema["MusicRole"];
 
 /** Each role by its name for one person and for several, in the order a sleeve prints them. */
-export const roles: Record<MusicRole, [one: string, many: string]> = {
-  composer: ["Composer", "Composers"],
-  lyricist: ["Lyricist", "Lyricists"],
-  conductor: ["Conductor", "Conductors"],
-  orchestra: ["Orchestra", "Orchestras"],
-  ensemble: ["Ensemble", "Ensembles"],
-  performer: ["Performer", "Performers"],
-  featured: ["Guest", "Guests"],
-  arranger: ["Arranger", "Arrangers"],
-  remixer: ["Remixer", "Remixers"],
-  producer: ["Producer", "Producers"],
-  engineer: ["Engineer", "Engineers"],
-  mixer: ["Mixer", "Mixers"],
-  other: ["Other credit", "Other credits"],
-};
-const roleOrder = Object.keys(roles) as MusicRole[];
+export const roles = (): Record<MusicRole, [one: string, many: string]> => ({
+  composer: [t("Composer"), t("Composers")],
+  lyricist: [t("Lyricist"), t("Lyricists")],
+  conductor: [t("Conductor"), t("Conductors")],
+  orchestra: [t("Orchestra"), t("Orchestras")],
+  ensemble: [t("Ensemble"), t("Ensembles")],
+  performer: [t("Performer"), t("Performers")],
+  featured: [t("Guest"), t("Guests")],
+  arranger: [t("Arranger"), t("Arrangers")],
+  remixer: [t("Remixer"), t("Remixers")],
+  producer: [t("Producer"), t("Producers")],
+  engineer: [t("Engineer"), t("Engineers")],
+  mixer: [t("Mixer"), t("Mixers")],
+  other: [t("Other credit"), t("Other credits")],
+});
+export const roleOrder: readonly MusicRole[] = [
+  "composer",
+  "lyricist",
+  "conductor",
+  "orchestra",
+  "ensemble",
+  "performer",
+  "featured",
+  "arranger",
+  "remixer",
+  "producer",
+  "engineer",
+  "mixer",
+  "other",
+];
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** A tag often names several people in one text. The catalog's own list replaces it. */
@@ -101,7 +116,9 @@ export function creditsByRole(music: MusicDetail, tracks: string[], artist: stri
         note: [
           [...person.instruments].join(", "),
           person.numbers.size && person.numbers.size < tracks.length
-            ? (person.numbers.size === 1 ? "track " : "tracks ") + ranges([...person.numbers])
+            ? plural(person.numbers.size, "track {ranges}", "tracks {ranges}", {
+              ranges: ranges([...person.numbers]),
+            })
             : "",
         ].filter(Boolean).join(" · "),
       })),
@@ -129,7 +146,7 @@ export function trackNotes(music: MusicDetail, tracks: string[], artist: string)
   }
   // Pop songs name their writers in Credits only; a classical row needs its composer.
   const classical = parts.size > 0 ||
-    [...music.credits, ...all.flatMap((t) => t.credits)].some((c) =>
+    [...music.credits, ...all.flatMap((item) => item.credits)].some((c) =>
       c.role === "conductor" || c.role === "orchestra"
     );
   const names = (credits: Contributor[], wanted: MusicRole[]) =>
@@ -170,7 +187,7 @@ export function AlbumCredits(p: { music: MusicDetail; tracks: Playable[]; artist
   const some = computed(() => groups().length > 0);
   return some()
     ? (
-      <Section mono title="Credits">
+      <Section mono title={t("Credits")}>
         <View testID="album-credits" style={{ gap: 14 }}>
           <Each of={groups()} key={(g) => g.role}>
             {(group) => {
@@ -183,7 +200,7 @@ export function AlbumCredits(p: { music: MusicDetail; tracks: Playable[]; artist
                   style={compact() ? { gap: 4 } : [row, { gap: 14, alignItems: "flex-start" }]}
                 >
                   <Text style={[type.mono, { width: 128, paddingTop: compact() ? 0 : 9 }]}>
-                    {roles[role][group().people.length > 1 ? 1 : 0].toUpperCase()}
+                    {capitals(roles()[role][group().people.length > 1 ? 1 : 0])}
                   </Text>
                   <View
                     style={[row, { flex: compact() ? undefined : 1, flexWrap: "wrap", gap: 4 }]}
@@ -192,7 +209,7 @@ export function AlbumCredits(p: { music: MusicDetail; tracks: Playable[]; artist
                       {(person) => (
                         <Tap
                           id={"credit-" + role + "-" + person().key}
-                          label={person().name + ", " + roles[role][0].toLowerCase() +
+                          label={person().name + ", " + inside(roles()[role][0]) +
                             (person().note ? ", " + person().note : "")}
                           press={() => openSection("Music", personArea(person().key))}
                           hover={{ backgroundColor: ink.hover }}
@@ -218,7 +235,7 @@ export function AlbumCredits(p: { music: MusicDetail; tracks: Playable[]; artist
                           small
                           quiet
                           id={"credits-more-" + role}
-                          label={"Show all " + group().people.length}
+                          label={t("Show all {people}", { people: group().people.length })}
                           press={() => open.update((all) => ({ ...all, [role]: true }))}
                         />
                       )

@@ -10,6 +10,7 @@ import {
   windowSize,
 } from "nsh";
 import { Command, type CommandItem, type CommandRef, Dialog } from "nsh/base";
+import { later, said, t } from "../i18n";
 import * as catalog from "../api/catalog";
 import { sessionVersion, signedIn } from "../api/client";
 import { ArtView } from "../components/Controls";
@@ -112,28 +113,30 @@ function entry(
 }
 
 const kinds: Record<Title["kind"], string> = {
-  movie: "Movie",
-  tv: "TV show",
-  anime: "Anime",
-  artist: "Artist",
-  book: "Book",
-  podcast: "Podcast",
+  movie: later("Movie"),
+  tv: later("TV show"),
+  anime: later("Anime"),
+  artist: later("Artist"),
+  book: later("Book"),
+  podcast: later("Podcast"),
 };
 
 /** What a title is, and its year where it has one. */
-const titleDetail = (t: Title) =>
-  [kinds[t.kind], "year" in t && t.year ? String(t.year) : ""].filter(Boolean).join(" · ");
+const titleDetail = (subject: Title) =>
+  [said(kinds[subject.kind]), "year" in subject && subject.year ? String(subject.year) : ""].filter(
+    Boolean,
+  ).join(" · ");
 
-const titleLook = (t: Title): Look => ({
-  art: cover(t),
-  icon: t.kind === "artist"
+const titleLook = (subject: Title): Look => ({
+  art: cover(subject),
+  icon: subject.kind === "artist"
     ? "user"
-    : t.kind === "tv"
+    : subject.kind === "tv"
     ? "tv"
-    : t.kind === "anime"
+    : subject.kind === "anime"
     ? "anime"
     : "movie",
-  round: t.kind === "artist",
+  round: subject.kind === "artist",
 });
 
 function searchEntry(hit: SearchHit, group: string): Entry {
@@ -143,30 +146,47 @@ function searchEntry(hit: SearchHit, group: string): Entry {
     case "title":
       return entry(group, id, hit.item.title, run, titleDetail(hit.item), titleLook(hit.item));
     case "album":
-      return entry(group, id, hit.item.album.title, run, "Album · " + hit.item.artist.title, {
-        art: hit.item.album.cover,
-        icon: "music",
-      });
+      return entry(
+        group,
+        id,
+        hit.item.album.title,
+        run,
+        t("Album · {title}", { title: hit.item.artist.title }),
+        {
+          art: hit.item.album.cover,
+          icon: "music",
+        },
+      );
     case "track":
       return entry(
         group,
         id,
         hit.item.title,
         run,
-        ["Song", hit.item.artist?.title].filter(Boolean).join(" · "),
+        [t("Song"), hit.item.artist?.title].filter(Boolean).join(" · "),
         { art: hit.item.image ?? hit.item.album?.cover, icon: "music" },
       );
     case "episode":
-      return entry(group, id, hit.item.episode.title, run, "Episode · " + hit.item.series.title, {
-        art: cover(hit.item.series),
-        icon: "tv",
-      });
+      return entry(
+        group,
+        id,
+        hit.item.episode.title,
+        run,
+        t("Episode · {title}", { title: hit.item.series.title }),
+        {
+          art: cover(hit.item.series),
+          icon: "tv",
+        },
+      );
     case "person":
-      return entry(group, id, hit.item.name, run, "Person", { icon: "user", round: true });
+      return entry(group, id, hit.item.name, run, t("Person"), { icon: "user", round: true });
     case "collection":
-      return entry(group, id, hit.item.name, run, "Collection", { art: hit.art, icon: "folder" });
+      return entry(group, id, hit.item.name, run, t("Collection"), {
+        art: hit.art,
+        icon: "folder",
+      });
     case "audiobook":
-      return entry(group, id, hit.book.title, run, "Audiobook", {
+      return entry(group, id, hit.book.title, run, t("Audiobook"), {
         art: hit.book.cover,
         icon: "headphones",
       });
@@ -187,29 +207,42 @@ function commands(): Entry[] {
   const item = playing();
   if (item) {
     actions.push({
-      ...entry("Actions", "play-pause", paused() ? "Play" : "Pause", togglePause, undefined, {
-        icon: paused() ? "play" : "pause",
-      }),
-      keywords: ["play pause playback resume"],
+      ...entry(
+        t("Actions"),
+        "play-pause",
+        paused() ? t("Play") : t("Pause"),
+        togglePause,
+        undefined,
+        {
+          icon: paused() ? "play" : "pause",
+        },
+      ),
+      keywords: [t("play pause playback resume")],
     });
     const video = item.serverVideo;
     if (video && video.source().up_next.action !== "none") {
       actions.push(
-        entry("Actions", "next", "Next", () => void video.next(false), undefined, { icon: "next" }),
+        entry(t("Actions"), "next", t("Next"), () => void video.next(false), undefined, {
+          icon: "next",
+        }),
       );
     } else if (canAdvance(1)) {
-      actions.push(entry("Actions", "next", "Next", () => advance(1), undefined, { icon: "next" }));
+      actions.push(
+        entry(t("Actions"), "next", t("Next"), () => advance(1), undefined, { icon: "next" }),
+      );
     }
     if (canAdvance(-1)) {
       actions.push(
-        entry("Actions", "previous", "Previous", () => advance(-1), undefined, { icon: "prev" }),
+        entry(t("Actions"), "previous", t("Previous"), () => advance(-1), undefined, {
+          icon: "prev",
+        }),
       );
     }
     if (audioActive() && (item.album || item.serverAudio?.kind === "track")) {
       actions.push(entry(
-        "Actions",
+        t("Actions"),
         "visualizer",
-        "Toggle visualizer",
+        t("Toggle visualizer"),
         () => {
           if (current().views?.["now-playing"] === "visualizer") back();
           else selectView("now-playing", "visualizer", "next", "close-visualizer");
@@ -221,9 +254,9 @@ function commands(): Entry[] {
   }
   actions.push({
     ...entry(
-      "Actions",
+      t("Actions"),
       "theme",
-      "Switch theme",
+      t("Switch theme"),
       () => {
         const surfaces = appearanceChoices.surface;
         surface.set(surfaces[(surfaces.indexOf(surface()) + 1) % surfaces.length]);
@@ -231,28 +264,28 @@ function commands(): Entry[] {
       undefined,
       { icon: "moon" },
     ),
-    keywords: ["appearance light dark color"],
+    keywords: [t("appearance light dark color")],
   });
   if (discordOn()) {
     const hidden = discord().hidden;
     actions.push({
       ...entry(
-        "Actions",
+        t("Actions"),
         "discord-private",
-        hidden ? "Show in Discord again" : "Private mode for Discord",
+        hidden ? t("Show in Discord again") : t("Private mode for Discord"),
         () => setDiscord({ hidden: !hidden }),
         undefined,
         { icon: "user" },
       ),
-      keywords: ["discord private hide status"],
+      keywords: [t("discord private hide status")],
     });
   }
   for (const tab of ["Movies", "TV"] as const) {
     actions.push(
       entry(
-        "Actions",
+        t("Actions"),
         "roulette:" + tab,
-        "Roulette · " + tab,
+        t("Roulette · {tab}", { tab: said(tab) }),
         navigate(() => openSection(tab, "Roulette")),
         undefined,
         { icon: "shuffle" },
@@ -261,7 +294,7 @@ function commands(): Entry[] {
   }
   const libraries = catalog.shared().map((library) =>
     entry(
-      "Libraries",
+      t("Libraries"),
       "library:" + library.id,
       library.name,
       navigate(() => openLibrary({ group: library.kind, library_id: library.id })),
@@ -273,64 +306,85 @@ function commands(): Entry[] {
     ...here(),
     ...actions,
     ...tabs.map((tab) => ({
-      ...entry("Pages", "page:" + tab, tab, navigate(() => openSection(tab)), undefined, {
+      ...entry(t("Pages"), "page:" + tab, said(tab), navigate(() => openSection(tab)), undefined, {
         icon: (sectionIcons as Record<string, SymbolName>)[tab] ?? "grid",
       }),
-      keywords: tab === "Home" ? ["continue watching resume"] : undefined,
+      keywords: tab === "Home" ? [t("continue watching resume")] : undefined,
     })),
-    entry("Pages", "page:Search", "Search", navigate(() => openSection("Search")), undefined, {
-      icon: "search",
-    }),
-    entry("Pages", "page:My list", "My list", navigate(() => openSection("My list")), undefined, {
-      icon: "bookmark",
-    }),
     entry(
-      "Pages",
+      t("Pages"),
+      "page:Search",
+      t("Search"),
+      navigate(() => openSection("Search")),
+      undefined,
+      {
+        icon: "search",
+      },
+    ),
+    entry(
+      t("Pages"),
+      "page:My list",
+      t("My list"),
+      navigate(() => openSection("My list")),
+      undefined,
+      {
+        icon: "bookmark",
+      },
+    ),
+    entry(
+      t("Pages"),
       "page:All lists",
-      "All lists",
+      t("All lists"),
       navigate(() => openSection("My list", ":overview")),
       undefined,
       { icon: "queue" },
     ),
     entry(
-      "Pages",
+      t("Pages"),
       "page:Collections",
-      "Movie collections",
+      t("Movie collections"),
       navigate(() => openSection("Movies", "Collections")),
       undefined,
       { icon: "folder" },
     ),
     entry(
-      "Pages",
+      t("Pages"),
       "page:Coming up",
-      "Coming up",
+      t("Coming up"),
       navigate(() => openSection("TV", "Coming up")),
-      "TV",
+      t("TV"),
       { icon: "calendar" },
     ),
     entry(
-      "Pages",
+      t("Pages"),
       "page:Loved songs",
-      "Loved songs",
+      t("Loved songs"),
       navigate(() => openSection("Music", "Loved songs")),
-      "Music",
+      t("Music"),
       { icon: "heart" },
     ),
-    entry("Pages", "page:Profile", "Profile", navigate(() => openSection("Profile")), undefined, {
-      icon: "user",
-    }),
+    entry(
+      t("Pages"),
+      "page:Profile",
+      t("Profile"),
+      navigate(() => openSection("Profile")),
+      undefined,
+      {
+        icon: "user",
+      },
+    ),
     ...libraries,
     // Profile stands among the pages.
-    ...settingsPages().filter((link) => link.name !== "Profile").map(({ name, icon }) => ({
+    ...settingsPages().filter((link) => link.name !== "Profile").map(({ name, label, icon }) => ({
       ...entry(
-        "Settings",
+        t("Settings"),
         "settings:" + name,
-        name,
+        said(label ?? name),
         navigate(() => openSection("Settings", name)),
         undefined,
         { icon: icon ?? "settings" },
       ),
-      keywords: ["settings " + name],
+      keywords: [t("settings") + " " + name],
     })),
   ];
 }
@@ -339,18 +393,18 @@ function commands(): Entry[] {
 function here(): Entry[] {
   const rows: Entry[] = [];
   const add = (id: string, label: string, icon: SymbolName, run: () => void, about = "") =>
-    rows.push(entry("Here", "here:" + id, label, run, about, { icon }));
+    rows.push(entry(t("Here"), "here:" + id, label, run, about, { icon }));
   const song = playing();
   if (song && (song.serverAudio?.kind === "track" || song.album)) {
     const id = trackId(song);
     const on = isLoved(id);
-    add("love", on ? "Remove from Loved songs" : "Love this song", "heart", () => {
+    add("love", on ? t("Remove from Loved songs") : t("Love this song"), "heart", () => {
       toggleLoved(id);
     }, song.title);
     if (song.serverAudio) {
-      add("song-radio", "Radio from this song", "radio", () => seedRadio(id), song.title);
+      add("song-radio", t("Radio from this song"), "radio", () => seedRadio(id), song.title);
     }
-    add("queue", "Show the queue", "queue", showQueue);
+    add("queue", t("Show the queue"), "queue", showQueue);
   }
   const route = current().route;
   if (route.page === "album") {
@@ -358,7 +412,7 @@ function here(): Entry[] {
     const source = queueSourceForPage(album.title);
     add(
       "play",
-      "Play this album",
+      t("Play this album"),
       "play",
       () =>
         album.server
@@ -367,26 +421,26 @@ function here(): Entry[] {
       album.title,
     );
     if (album.server) {
-      add("radio", "Radio from this album", "radio", () => seedRadio(album.id), album.title);
+      add("radio", t("Radio from this album"), "radio", () => seedRadio(album.id), album.title);
     }
   }
   if (route.page !== "detail") return rows;
   const title = route.title;
   if (title.kind === "artist" && title.server) {
     const source = queueSourceForPage(title.title);
-    add("play", "Play this artist", "play", () => {
+    add("play", t("Play this artist"), "play", () => {
       void playFrom("palette", () => artistQueue(title.id), source);
     }, title.title);
-    add("radio", "Radio from this artist", "radio", () => seedRadio(title.id), title.title);
+    add("radio", t("Radio from this artist"), "radio", () => seedRadio(title.id), title.title);
   }
   if (title.kind === "movie" || title.kind === "tv" || title.kind === "anime") {
     const next = nextItem(title);
     if (canPlay(title, next)) {
-      add("play", "Play", "play", () => playVideo(title, next), title.title);
+      add("play", t("Play"), "play", () => playVideo(title, next), title.title);
     }
     add(
       "watched",
-      isWatched(title) ? "Mark as unwatched" : "Mark as watched",
+      isWatched(title) ? t("Mark as unwatched") : t("Mark as watched"),
       "check",
       () => toggleWatched(title),
       title.title,
@@ -394,7 +448,7 @@ function here(): Entry[] {
     if (title.server) {
       add(
         "save",
-        saved().includes(title.id) ? "Remove from My list" : "Add to My list",
+        saved().includes(title.id) ? t("Remove from My list") : t("Add to My list"),
         "bookmark",
         () => toggleList(title.id),
         title.title,
@@ -413,31 +467,45 @@ function named(query: string): Entry[] {
     .filter((name) => !["Home", "Loved songs", "Create playlist"].includes(name));
   return [
     ...areas.map((area) =>
-      entry("Pages", "music:" + area, area, navigate(() => openSection("Music", area)), "Music", {
-        icon: "music",
-      })
+      entry(
+        t("Pages"),
+        "music:" + area,
+        said(area),
+        navigate(() => openSection("Music", area)),
+        t("Music"),
+        {
+          icon: "music",
+        },
+      )
     ),
     ...shelfPlaylists().map((p) =>
       entry(
-        "Playlists",
+        t("Playlists"),
         "playlist:" + p.area,
         p.name,
         navigate(() => openSection("Music", p.area)),
-        "Playlist",
+        t("Playlist"),
         { art: p.picture ?? p.cover, icon: "queue" },
       )
     ),
     ...namedLists().map((list) =>
-      entry("Lists", "list:" + list.id, list.name, navigate(() => openList(list.id)), "List", {
-        icon: "bookmark",
-      })
+      entry(
+        t("Lists"),
+        "list:" + list.id,
+        list.name,
+        navigate(() => openList(list.id)),
+        t("List"),
+        {
+          icon: "bookmark",
+        },
+      )
     ),
   ].filter((item) => matches(item, q)).concat(
     settingsFor(query).map((link) =>
       entry(
-        "Settings",
+        t("Settings"),
         "setting:" + link.id,
-        link.name,
+        said(link.label ?? link.name),
         navigate(() => openSection("Settings", link.key)),
         link.note,
         { icon: link.icon ?? "settings" },
@@ -449,9 +517,9 @@ function named(query: string): Entry[] {
 /** The same search on the page for it, with every result. */
 const everything = (query: string) =>
   entry(
-    "Search",
+    t("Search"),
     "search:page",
-    "Search everything for “" + query + "”",
+    t("Search everything for “{query}”", { query }),
     navigate(() => {
       // A page of its own, also when another search is open.
       batch(() => {
@@ -470,7 +538,7 @@ function matches(item: Entry, query: string) {
 }
 
 const recentEntry = (hit: RecentHit) =>
-  entry("Recent", "found:" + hit.id, hit.title, navigate(() => void openRecent(hit)), hit.note, {
+  entry(t("Recent"), "found:" + hit.id, hit.title, navigate(() => void openRecent(hit)), hit.note, {
     art: hit.image,
     icon: hit.round ? "user" : "movie",
     round: hit.round,
@@ -513,7 +581,7 @@ function PaletteDialog() {
           searchHits(page, section).map((hit) => searchEntry(hit, section.title))
         );
         const best = topHit(page);
-        answer({ query: q, items, top: best && searchEntry(best, "Top result") });
+        answer({ query: q, items, top: best && searchEntry(best, t("Top result")) });
       } catch {
         if (active) answer({ query: q, items: [], failed: true });
       }
@@ -541,10 +609,10 @@ function PaletteDialog() {
         ...recent().flatMap((item) => {
           const fresh = available.get(item.id);
           return fresh
-            ? [{ ...fresh, group: "Recent" }]
-            : item.group === "Actions" || item.group === "Libraries"
+            ? [{ ...fresh, group: t("Recent") }]
+            : item.group === t("Actions") || item.group === t("Libraries")
             ? []
-            : [{ ...item, group: "Recent" }];
+            : [{ ...item, group: t("Recent") }];
         }),
         ...recents().flatMap(({ hit }) => hit ? [recentEntry(hit)] : []).slice(0, 5),
         ...all,
@@ -561,7 +629,7 @@ function PaletteDialog() {
     <Dialog
       open
       testID="command-palette-dialog"
-      accessibilityLabel="Command palette"
+      accessibilityLabel={t("Command palette")}
       animation={reduceMotion() ? "none" : "fade"}
       closeOnBackdropPress
       onOpenChange={(event) => {
@@ -575,9 +643,9 @@ function PaletteDialog() {
           list = command;
         }}
         testID="command-palette"
-        accessibilityLabel="Command results"
-        searchAccessibilityLabel="Search Heya"
-        placeholder="Search Heya or run a command"
+        accessibilityLabel={t("Command results")}
+        searchAccessibilityLabel={t("Search Heya")}
+        placeholder={t("Search Heya or run a command")}
         autoFocus
         filterable={false}
         query={query()}
@@ -629,7 +697,7 @@ function PaletteDialog() {
         }]}
         searchStyle={{ ...type.body, flex: 1, color: ink.text, placeholderColor: ink.secondary }}
         searchPrefix={<Icon name="search" size={19} color={ink.accent} />}
-        searchSuffix={loading() ? <Text style={type.meta}>Searching…</Text> : undefined}
+        searchSuffix={loading() ? <Text style={type.meta}>{t("Searching…")}</Text> : undefined}
         listStyle={{
           maxHeight: Math.min(408, windowSize().height * 0.62),
           paddingHorizontal: 8,
@@ -667,7 +735,7 @@ function PaletteDialog() {
             </View>
           );
         }}
-        empty={<Text style={[type.meta, { padding: 18 }]}>No matches</Text>}
+        empty={<Text style={[type.meta, { padding: 18 }]}>{t("No matches")}</Text>}
         footer={
           <View
             style={[row, {
@@ -680,9 +748,9 @@ function PaletteDialog() {
             }]}
           >
             <Text style={type.meta}>
-              {result()?.failed ? "Server search unavailable" : "↑ ↓  Move"}
+              {result()?.failed ? t("Server search unavailable") : t("↑ ↓  Move")}
             </Text>
-            <Text style={type.meta}>Enter to select · Esc to close</Text>
+            <Text style={type.meta}>{t("Enter to select · Esc to close")}</Text>
           </View>
         }
       />

@@ -10,6 +10,7 @@ import {
   type ViewRef,
   type ViewStyle,
 } from "nsh";
+import { capitals, plural, t } from "../i18n";
 import type { SortField } from "../api/libraryQuery";
 import { cover, minutes, movieItem, score, seriesEpisodes } from "../library";
 import type { ScreenTitle, Title } from "../model";
@@ -139,7 +140,7 @@ export function TileSkeleton(
     <View
       testID={p.testID}
       accessible
-      accessibilityLabel={p.label ?? "Loading title"}
+      accessibilityLabel={p.label ?? t("Loading title")}
       accessibilityState={{ busy: true }}
       style={[
         {
@@ -161,89 +162,99 @@ export function TileSkeleton(
   );
 }
 
-function screenOf(t: Title): ScreenTitle | undefined {
-  return t.kind === "movie" || t.kind === "tv" || t.kind === "anime" ? t : undefined;
+function screenOf(entry: Title): ScreenTitle | undefined {
+  return entry.kind === "movie" || entry.kind === "tv" || entry.kind === "anime"
+    ? entry
+    : undefined;
 }
 
-function yearOf(t: Title): number | undefined {
-  if ("year" in t && t.year) return t.year;
-  if (t.kind === "artist") return t.albums[0]?.year;
+function yearOf(entry: Title): number | undefined {
+  if ("year" in entry && entry.year) return entry.year;
+  if (entry.kind === "artist") return entry.albums[0]?.year;
   return undefined;
 }
 
-function contentRatingOf(t: Title): string | undefined {
-  return "rating" in t && typeof t.rating === "string" && t.rating ? t.rating : undefined;
+function contentRatingOf(entry: Title): string | undefined {
+  return "rating" in entry && typeof entry.rating === "string" && entry.rating
+    ? entry.rating
+    : undefined;
 }
 
-function scoreOf(t: Title): string | undefined {
-  if ("ratings" in t && t.ratings?.length) {
-    const r = t.ratings.find((item) => item.source === "IMDb") ?? t.ratings[0];
+function scoreOf(entry: Title): string | undefined {
+  if ("ratings" in entry && entry.ratings?.length) {
+    const r = entry.ratings.find((item) => item.source === "IMDb") ?? entry.ratings[0];
     return score(r);
   }
-  if (t.kind === "artist" && t.rating) return score(t.rating);
+  if (entry.kind === "artist" && entry.rating) return score(entry.rating);
   return undefined;
 }
 
-function durationText(t: Title): string | undefined {
-  switch (t.kind) {
+function durationText(entry: Title): string | undefined {
+  switch (entry.kind) {
     case "movie":
-      return t.minutes > 0 ? minutes(t.minutes) : undefined;
+      return entry.minutes > 0 ? minutes(entry.minutes) : undefined;
     case "tv":
     case "anime": {
-      const s = t.total?.seasons ?? t.seasons.length;
-      return s ? (s === 1 ? "1 season" : s + " seasons") : undefined;
+      const s = entry.total?.seasons ?? entry.seasons.length;
+      return s ? plural(s, "{n} season", "{n} seasons") : undefined;
     }
     case "book":
-      return t.pages > 0 ? t.pages + " pages" : undefined;
+      return entry.pages > 0 ? plural(entry.pages, "{n} pages", "{n} pages") : undefined;
     case "artist":
-      return t.albums.length
-        ? (t.albums.length === 1 ? "1 release" : t.albums.length + " releases")
+      return entry.albums.length
+        ? plural(entry.albums.length, "{n} release", "{n} releases")
         : undefined;
     case "podcast":
-      return t.episodes.length
-        ? (t.episodes.length === 1 ? "1 episode" : t.episodes.length + " episodes")
+      return entry.episodes.length
+        ? plural(entry.episodes.length, "{n} episode", "{n} episodes")
         : undefined;
   }
 }
 
-function spokenDuration(t: Title): string | undefined {
-  if (t.kind === "movie" && t.minutes > 0) {
-    const h = Math.floor(t.minutes / 60);
-    const m = t.minutes % 60;
+function spokenDuration(entry: Title): string | undefined {
+  if (entry.kind === "movie" && entry.minutes > 0) {
+    const h = Math.floor(entry.minutes / 60);
+    const m = entry.minutes % 60;
     return [
-      h ? (h === 1 ? "1 hour" : h + " hours") : "",
-      m ? (m === 1 ? "1 minute" : m + " minutes") : "",
+      h ? plural(h, "{n} hour", "{n} hours") : "",
+      m ? plural(m, "{n} minute", "{n} minutes") : "",
     ]
       .filter(Boolean)
       .join(" ");
   }
-  return durationText(t);
+  return durationText(entry);
 }
 
 // Server library rows carry the video facts on the item, not on a file.
 const resolutionLabel = (r?: string | null) => (r === "2160p" ? "4K" : (r ?? undefined));
-function videoText(t: Title): string | undefined {
-  const f = "files" in t ? t.files?.[0] : undefined;
+function videoText(entry: Title): string | undefined {
+  const f = "files" in entry ? entry.files?.[0] : undefined;
   if (f) return [f.resolution, f.hdr].filter(Boolean).join(" · ") || undefined;
-  const s = "server" in t ? t.server : undefined;
-  const range = s?.dolby_vision ? "Dolby Vision" : s?.hdr10_plus ? "HDR10+" : s?.hdr ? "HDR" : "";
+  const s = "server" in entry ? entry.server : undefined;
+  const range = s?.dolby_vision
+    ? "Dolby Vision"
+    : s?.hdr10_plus
+    ? "HDR10+"
+    : s?.hdr
+    ? t("HDR")
+    : "";
   return [resolutionLabel(s?.resolution), range].filter(Boolean).join(" · ") || undefined;
 }
 
-function progressOf(t: Title): { watched: boolean; fraction?: number; label?: string } {
+function progressOf(entry: Title): { watched: boolean; fraction?: number; label?: string } {
   // A server row carries its own watch state, fraction and episode counts.
-  const r = "server" in t ? latest(t.server) : undefined;
+  const r = "server" in entry ? latest(entry.server) : undefined;
   if (r?.watch_state) {
     if (r.watch_state === "watched") {
-      return { watched: true, label: t.kind === "book" ? "Finished" : "Watched" };
+      return { watched: true, label: entry.kind === "book" ? t("Finished") : t("Watched") };
     }
     if (r.watch_state !== "in_progress") return { watched: false };
     const fraction = r.progress_fraction ?? undefined;
     if (r.total_count != null) {
       return { watched: false, fraction, label: (r.watched_count ?? 0) + "/" + r.total_count };
     }
-    if (t.kind === "book") {
-      return { watched: false, fraction, label: readingPlace(t).label || undefined };
+    if (entry.kind === "book") {
+      return { watched: false, fraction, label: readingPlace(entry).label || undefined };
     }
     return {
       watched: false,
@@ -251,9 +262,9 @@ function progressOf(t: Title): { watched: boolean; fraction?: number; label?: st
       label: fraction != null ? Math.round(fraction * 100) + "%" : undefined,
     };
   }
-  const screen = screenOf(t);
+  const screen = screenOf(entry);
   if (screen) {
-    if (isWatched(screen)) return { watched: true, label: "Watched" };
+    if (isWatched(screen)) return { watched: true, label: t("Watched") };
     if (screen.kind === "movie") {
       const next = nextItem(screen);
       const pos = positions()[next.id] ?? 0;
@@ -278,8 +289,8 @@ function progressOf(t: Title): { watched: boolean; fraction?: number; label?: st
     }
     return { watched: false };
   }
-  if (t.kind === "book") {
-    const place = places()[t.id];
+  if (entry.kind === "book") {
+    const place = places()[entry.id];
     if (place && place.fraction > 0) {
       return { watched: place.fraction >= 1, fraction: place.fraction, label: place.label };
     }
@@ -359,7 +370,7 @@ function StatusIndicator(p: { item: Title; compactBar?: boolean }) {
       {state().watched
         ? (
           <View
-            accessibilityLabel="Watched"
+            accessibilityLabel={t("Watched")}
             style={[center, {
               width: 26,
               height: 26,
@@ -478,7 +489,7 @@ function TitleRowSkeleton(p: { index: number }) {
     <View
       testID={"slot-" + p.index}
       accessible
-      accessibilityLabel="Loading title"
+      accessibilityLabel={t("Loading title")}
       accessibilityState={{ busy: true }}
       style={[
         row,
@@ -535,63 +546,63 @@ interface ColumnDef {
   style: ViewStyle;
 }
 
-const DETAIL_COLUMNS: ColumnDef[] = [
+const DETAIL_COLUMNS = (): ColumnDef[] => [
   {
     field: "title",
-    label: "Title",
-    fullLabel: "Title",
+    label: t("Title"),
+    fullLabel: t("Title"),
     always: true,
     align: "left",
     style: { flex: 1, minWidth: 140 },
   },
   {
     field: "year",
-    label: "Year",
-    fullLabel: "Year",
+    label: t("Year"),
+    fullLabel: t("Year"),
     always: true,
     align: "right",
     style: { width: 64, flexShrink: 0 },
   },
   {
     field: "rating",
-    label: "Rating",
-    fullLabel: "Rating",
+    label: t("Rating"),
+    fullLabel: t("Rating"),
     always: true,
     align: "right",
     style: { width: 78, flexShrink: 0 },
   },
   {
     field: "content_rating",
-    label: "Rated",
-    fullLabel: "Content rating",
+    label: t("Rated"),
+    fullLabel: t("Content rating"),
     align: "left",
     style: { width: 82, flexShrink: 0, paddingLeft: 10 },
   },
   {
     field: "duration",
-    label: "Duration",
-    fullLabel: "Duration",
+    label: t("Duration"),
+    fullLabel: t("Duration"),
     align: "right",
     style: { width: 86, flexShrink: 0 },
   },
   {
     field: "resolution",
-    label: "Video",
-    fullLabel: "Video",
+    label: t("Video"),
+    fullLabel: t("Video"),
     align: "left",
     style: { width: 128, flexShrink: 0, paddingLeft: 10 },
   },
   {
     field: "added",
-    label: "Added",
-    fullLabel: "Added",
+    label: t("Added"),
+    fullLabel: t("Added"),
     align: "right",
     style: { width: 96, flexShrink: 0 },
   },
   {
     field: "progress",
-    label: "Progress",
-    fullLabel: "Progress",
+    label: t("Progress"),
+    fullLabel: t("Progress"),
     align: "right",
     style: { width: 92, flexShrink: 0 },
   },
@@ -754,7 +765,7 @@ function DetailsRowSkeleton(p: { index: number; narrow: boolean; showAdded?: boo
     <View
       testID={"slot-" + p.index}
       accessible
-      accessibilityLabel="Loading title"
+      accessibilityLabel={t("Loading title")}
       accessibilityState={{ busy: true }}
       style={[
         row,
@@ -848,15 +859,15 @@ export function DetailsTable(p: DetailsTableProps) {
   const narrow = () => (p.available ?? measured() ?? width()) < DETAILS_COLLAPSE_WIDTH;
   const visibleColumns = computed(() =>
     narrow()
-      ? DETAIL_COLUMNS.filter((c) => c.always)
+      ? DETAIL_COLUMNS().filter((c) => c.always)
       : p.added
-      ? DETAIL_COLUMNS
-      : DETAIL_COLUMNS.filter((c) => c.field !== "added")
+      ? DETAIL_COLUMNS()
+      : DETAIL_COLUMNS().filter((c) => c.field !== "added")
   );
   return (
     <View
       role="table"
-      accessibilityLabel="Library details"
+      accessibilityLabel={t("Library details")}
       style={{ flex: 1, minHeight: 0 }}
       onLayout={(e) => {
         if (e.bounds.size.width > 0) measured.set(e.bounds.size.width);
@@ -880,8 +891,11 @@ export function DetailsTable(p: DetailsTableProps) {
           {(col) => {
             const active = () => p.sort === col().field;
             const sortLabel = () =>
-              "Sort by " + col().fullLabel +
-              (active() ? (p.descending ? ", descending" : ", ascending") : "");
+              active()
+                ? p.descending
+                  ? t("Sort by {column}, descending", { column: col().fullLabel })
+                  : t("Sort by {column}, ascending", { column: col().fullLabel })
+                : t("Sort by {column}", { column: col().fullLabel });
             return (
               <Tap
                 id={"details-sort-" + col().field}
@@ -910,7 +924,7 @@ export function DetailsTable(p: DetailsTableProps) {
                     },
                   ]}
                 >
-                  {col().label.toUpperCase()}
+                  {capitals(col().label)}
                 </Text>
                 {active()
                   ? (

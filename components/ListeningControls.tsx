@@ -1,5 +1,6 @@
 import { AudioPlayer, computed, effect, signal, Text, untracked, View } from "nsh";
 import { Menu } from "nsh/base";
+import { capitals, plural, t } from "../i18n";
 import { minutes, type Playable, time } from "../library";
 import { songOnAir } from "../api/onAir";
 import { isFavoriteStation, listenProblem, setFavoriteStation } from "../api/radio";
@@ -120,7 +121,9 @@ function Skip(p: { by: number }) {
   return (
     <Tap
       id={back ? "skip-back" : "skip-forward"}
-      label={(back ? "Back " : "Forward ") + Math.abs(p.by) + " seconds"}
+      label={back
+        ? plural(Math.abs(p.by), "Back {n} seconds", "Back {n} seconds")
+        : plural(Math.abs(p.by), "Forward {n} seconds", "Forward {n} seconds")}
       press={() => skipBy(p.by)}
       style={[center, { width: 40, height: 40, borderRadius: radius.round }]}
     >
@@ -160,7 +163,7 @@ function SpeedMenu() {
   const focus = menuRing();
   return (
     <Menu
-      accessibilityLabel={"Playback speed, " + speedLabel(rate())}
+      accessibilityLabel={t("Playback speed, {rate}", { rate: speedLabel(rate()) })}
       placement="top"
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
@@ -221,7 +224,7 @@ function Place(p: { item: Playable }) {
     return (
       <Tap
         id="open-audiobook"
-        label={"Open " + book.title}
+        label={t("Open {title}", { title: book.title })}
         press={() => openAudiobook(book)}
         style={[row, {
           gap: 8,
@@ -233,10 +236,15 @@ function Place(p: { item: Playable }) {
         }]}
       >
         <Text style={[type.mono, { color: ink.accent }]}>
-          {"CHAPTER " + (chapter?.number ?? index + 1) + (count() ? " OF " + count() : "")}
+          {count()
+            ? capitals(t("Chapter {number} of {count}", {
+              number: chapter?.number ?? index + 1,
+              count: count()!,
+            }))
+            : capitals(t("Chapter {number}", { number: chapter?.number ?? index + 1 }))}
         </Text>
         <Text style={[type.mono, { flexShrink: 1, numberOfLines: 1 }]}>
-          {minutes(Math.ceil(rest() / 60)).toUpperCase()} LEFT
+          {capitals(t("{rest} left", { rest: minutes(Math.ceil(rest() / 60)) }))}
         </Text>
       </Tap>
     );
@@ -244,11 +252,13 @@ function Place(p: { item: Playable }) {
   return (
     <Tap
       id="open-show"
-      label={"Open " + (p.item.podcast?.title ?? p.item.subtitle)}
+      label={t("Open {title}", { title: p.item.podcast?.title ?? p.item.subtitle })}
       press={() => p.item.podcast && openTitle(p.item.podcast)}
       style={[row, { height: 30, paddingHorizontal: 6, borderRadius: radius.button }]}
     >
-      <Text style={[type.mono, { numberOfLines: 1 }]}>{Math.ceil(left() / 60)} MIN LEFT</Text>
+      <Text style={[type.mono, { numberOfLines: 1 }]}>
+        {capitals(t("{left} min left", { left: Math.ceil(left() / 60) }))}
+      </Text>
     </Tap>
   );
 }
@@ -259,7 +269,7 @@ function SpokenControls(p: { item: Playable }) {
       queueMicrotask(() => {
         if (rate() > 2) {
           rate.set(2);
-          notify("Playback speed is capped at 2.0× on this player.");
+          notify(t("Playback speed is capped at 2.0× on this player."));
         }
       });
     }
@@ -278,7 +288,7 @@ function SpokenControls(p: { item: Playable }) {
             <Place item={p.item} />
             <Circle
               id="add-bookmark"
-              label={"Add bookmark at " + time(position())}
+              label={t("Add bookmark at {position}", { position: time(position()) })}
               icon="bookmark"
               size={16}
               color={ink.secondary}
@@ -293,7 +303,7 @@ function SpokenControls(p: { item: Playable }) {
 
 /** What stands below a station that names no song. */
 export const stationAbout = (s: Station) =>
-  [s.genre === s.country ? "" : s.genre, s.country ?? "Live radio"].filter(Boolean)
+  [s.genre === s.country ? "" : s.genre, s.country ?? t("Live radio")].filter(Boolean)
     .join("  ·  ");
 
 /** The song a playing station has on air now, when it says (reactive). */
@@ -306,21 +316,21 @@ function LiveControls(p: { item: Playable }) {
   const serverFailed = () => failed();
   const state = () =>
     streamState() === "connecting"
-      ? "CONNECTING"
+      ? capitals(t("Connecting"))
       : failed()
-      ? "Stream unavailable"
+      ? t("Stream unavailable")
       : streamState() === "playing"
-      ? "STREAMING"
+      ? capitals(t("Streaming"))
       : "";
   const retryButton = () => (
     <Tap
       id="stream-retry"
-      label="Retry stream"
+      label={t("Retry stream")}
       press={retryStream}
       style={[row, center, pill, { gap: 5, borderColor: ink.poor }]}
     >
       <Icon name="restart" size={12} color={ink.poor} />
-      <Text style={[type.label, { fontSize: 12, color: ink.poor }]}>Retry</Text>
+      <Text style={[type.label, { fontSize: 12, color: ink.poor }]}>{t("Retry")}</Text>
     </Tap>
   );
   return (
@@ -330,18 +340,20 @@ function LiveControls(p: { item: Playable }) {
           serverFailed()
             ? (
               <>
-                <Text style={[type.meta, { color: ink.poor }]}>Stream unavailable</Text>
+                <Text style={[type.meta, { color: ink.poor }]}>{t("Stream unavailable")}</Text>
                 {retryButton()}
               </>
             )
             : (
               <View
                 accessible
-                accessibilityLabel="Live"
+                accessibilityLabel={t("Live")}
                 style={[row, pill, { gap: 5, borderColor: ink.poor }]}
               >
                 <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: ink.poor }} />
-                <Text style={[type.mono, { color: ink.poor, fontSize: 10 }]}>LIVE</Text>
+                <Text style={[type.mono, { color: ink.poor, fontSize: 10 }]}>
+                  {capitals(t("Live"))}
+                </Text>
               </View>
             )
         )
@@ -351,7 +363,7 @@ function LiveControls(p: { item: Playable }) {
           serverFailed()
             ? (
               <>
-                <Text style={[type.meta, { color: ink.poor }]}>Stream unavailable</Text>
+                <Text style={[type.meta, { color: ink.poor }]}>{t("Stream unavailable")}</Text>
                 {retryButton()}
               </>
             )
@@ -367,15 +379,20 @@ function LiveControls(p: { item: Playable }) {
           <Circle
             id="favorite-playing"
             label={liked()
-              ? "Remove " + station.title + " from favorites"
-              : "Add " + station.title + " to favorites"}
+              ? t("Remove {title} from favorites", { title: station.title })
+              : t("Add {title} to favorites", { title: station.title })}
             icon={liked() ? "heartFilled" : "heart"}
             size={16}
             selected={liked()}
             color={liked() ? ink.accent : ink.secondary}
             press={() =>
               void setFavoriteStation(station, !untracked(liked)).catch((e) =>
-                notify("Could not save the favorite. " + listenProblem(e), { tone: "poor" })
+                notify(
+                  t("Could not save the favorite. {listenProblem}", {
+                    listenProblem: listenProblem(e),
+                  }),
+                  { tone: "poor" },
+                )
               )}
           />
         )

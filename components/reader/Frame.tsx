@@ -1,4 +1,5 @@
 import { type JSX, keymap, Text, untracked, View } from "nsh";
+import { capitals, inside, said, t } from "../../i18n";
 import { closeReader, current, selectView } from "../../store";
 import type { Book } from "../../model";
 import { center, compact, fill, ink, radius, row, type } from "../../theme";
@@ -63,7 +64,7 @@ export function Frame(p: {
   stage: string;
   children: JSX.Element;
 }) {
-  const turns = () => p.turns ?? ["Previous page", "Next page"];
+  const turns = () => p.turns ?? [t("Previous page"), t("Next page")];
   return (
     <View style={{ flex: 1, minHeight: 0, backgroundColor: ink.page }}>
       <View
@@ -79,11 +80,11 @@ export function Frame(p: {
           },
         ]}
       >
-        <Circle id="close-book" label="Close book" icon="back" press={closeReader} />
+        <Circle id="close-book" label={t("Close book")} icon="back" press={closeReader} />
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={[type.title, { numberOfLines: 1 }]}>{p.book.title}</Text>
           <Text style={[type.mono, { fontSize: 10, numberOfLines: 1 }]}>
-            {p.kind.toUpperCase()}
+            {capitals(p.kind)}
             {"  ·  "}
             {p.book.author.toUpperCase()}
           </Text>
@@ -91,7 +92,7 @@ export function Frame(p: {
         {p.tools ?? null}
         <Circle
           id="reader-bookmark"
-          label={p.marked ? "Remove bookmark" : "Add bookmark"}
+          label={p.marked ? t("Remove bookmark") : t("Add bookmark")}
           icon={p.marked ? "check" : "bookmark"}
           selected={p.marked}
           press={p.mark}
@@ -100,7 +101,9 @@ export function Frame(p: {
           {() => (
             <Circle
               id="reader-panel"
-              label={p.tab ? "Hide " + p.tab.toLowerCase() : "Show " + p.tabs[0].toLowerCase()}
+              label={p.tab
+                ? t("Hide {tab}", { tab: inside(said(p.tab)) })
+                : t("Show {tabs}", { tabs: inside(said(p.tabs[0])) })}
               icon="queue"
               selected={!!p.tab}
               press={() => p.choose(p.tab ? undefined : p.tabs[0])}
@@ -129,7 +132,7 @@ export function Frame(p: {
                     {() => (
                       <Segments
                         id="panel"
-                        label="Panel"
+                        label={t("Panel")}
                         items={p.tabs}
                         active={p.tab ?? ""}
                         choose={p.choose}
@@ -139,7 +142,7 @@ export function Frame(p: {
                 </View>
                 <Circle
                   id="close-panel"
-                  label={"Close " + p.tab.toLowerCase()}
+                  label={t("Close {tab}", { tab: inside(said(p.tab)) })}
                   icon="close"
                   size={16}
                   press={() => p.choose(undefined)}
@@ -205,7 +208,7 @@ function Meter(p: { fraction: number }) {
     <View
       accessible
       role="progressbar"
-      accessibilityLabel="Read"
+      accessibilityLabel={t("Read")}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(p.fraction * 100) }}
       style={{ height: 3, borderRadius: 2, backgroundColor: ink.track, overflow: "hidden" }}
     >
@@ -277,7 +280,7 @@ export function PanelNote(p: { text: string }) {
 export function Setting(p: { label: string; children: JSX.Element }) {
   return (
     <View style={{ gap: 8, paddingHorizontal: 14, alignItems: "flex-start" }}>
-      <Text style={[type.mono, { fontSize: 10 }]}>{p.label.toUpperCase()}</Text>
+      <Text style={[type.mono, { fontSize: 10 }]}>{capitals(p.label)}</Text>
       {p.children}
     </View>
   );
@@ -306,7 +309,7 @@ export function Segments(p: {
         {(item) => (
           <Tap
             id={p.id + "-" + item().toLowerCase().replace(/ /g, "-")}
-            label={item()}
+            label={said(item())}
             selected={item() === p.active}
             press={() => p.choose(item())}
             style={[
@@ -325,7 +328,7 @@ export function Segments(p: {
                 color: item() === p.active ? ink.accent : ink.secondary,
               }]}
             >
-              {item()}
+              {said(item())}
             </Text>
           </Tap>
         )}

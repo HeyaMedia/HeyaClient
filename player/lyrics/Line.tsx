@@ -1,6 +1,7 @@
 // One line of lyrics. The line that is sung fills word by word, where the words have times.
 // The fill runs natively from one sample of the player's clock to the next.
 import { computed, createAnimatedValue, effect, signal, Text, type TextStyle, View } from "nsh";
+import { t } from "../../i18n";
 import { Tap } from "../../components/Controls";
 import { audioRate, paused } from "../../store";
 import { ink, radius, reduceMotion, row, type } from "../../theme";
@@ -182,7 +183,7 @@ export function LyricLine(
   return (
     <Tap
       id={"lyric-" + p.index}
-      label={"Play from " + p.line.text}
+      label={t("Play from {text}", { text: p.line.text })}
       press={p.press}
       selected={p.sung.active()}
       hover={{ backgroundColor: ink.hover }}

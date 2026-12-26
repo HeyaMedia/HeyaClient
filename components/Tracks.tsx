@@ -9,7 +9,8 @@ import {
   View,
   type ViewRef,
 } from "nsh";
-import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
+import { capitals, later, plural, said, t } from "../i18n";
+import { longDate, type Playable, shortDate, time, trackQuality } from "../library";
 import { latest, type MissingSong } from "../api/catalog";
 import {
   current,
@@ -77,18 +78,18 @@ function QualityChip(p: { text: string }) {
         borderColor: ink.rule,
       }}
     >
-      <Text style={[type.mono, { fontSize: 9.5, letterSpacing: 0.8 }]}>{p.text.toUpperCase()}</Text>
+      <Text style={[type.mono, { fontSize: 9.5, letterSpacing: 0.8 }]}>{capitals(p.text)}</Text>
     </View>
   );
 }
 
 const trackSortLabels = {
-  title: "title",
+  title: later("title"),
   artist: "artist",
   album: "album",
   year: "year",
   duration: "length",
-  added: "recently added",
+  added: later("recently added"),
 };
 export type TrackSortKey = keyof typeof trackSortLabels;
 export type TrackSort = { key: TrackSortKey; order: "asc" | "desc" };
@@ -121,7 +122,7 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
   const column = (key: TrackSortKey, text: string, align: "left" | "right" | "center" = "left") => (
     <Tap
       id={"track-sort-" + key}
-      label={"Sort by " + trackSortLabels[key]}
+      label={t("Sort by {trackSortLabels}", { trackSortLabels: said(trackSortLabels[key]) })}
       tip={key === "added"}
       node={(node) => {
         buttons.set(key, node);
@@ -164,52 +165,69 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
                 ? { flex: 1.6, minWidth: 0 }
                 : [row, { flex: 1.6, minWidth: 0, gap: 12 }]}
             >
-              {column("title", "TITLE")}
-              {column("artist", "ARTIST")}
+              {column("title", capitals(t("Title")))}
+              {column("artist", capitals(t("Artist")))}
             </View>
           )
-          : label("TITLE", { flex: 1.6 })}
+          : label(capitals(t("Title")), { flex: 1.6 })}
         {p.columns && !compact()
           ? (
             <>
               {showsColumn("album")
                 ? (
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    {sorting() ? column("album", "ALBUM") : label("ALBUM")}
+                    {sorting()
+                      ? column("album", capitals(t("Album")))
+                      : label(capitals(t("Album")))}
                   </View>
                 )
                 : null}
               {showsColumn("year")
-                ? <Cell id="year">{sorting() ? column("year", "YEAR") : label("YEAR")}</Cell>
+                ? (
+                  <Cell id="year">
+                    {sorting() ? column("year", capitals(t("Year"))) : label(capitals(t("Year")))}
+                  </Cell>
+                )
                 : null}
               {showsColumn("added")
                 ? (
                   <Cell id="added">
-                    {sorting() ? column("added", "DATE ADDED") : label("DATE ADDED")}
+                    {sorting()
+                      ? column("added", capitals(t("Date added")))
+                      : label(capitals(t("Date added")))}
                   </Cell>
                 )
                 : null}
-              {showsColumn("plays") ? <Cell id="plays">{label("PLAYS")}</Cell> : null}
-              {showsColumn("played") ? <Cell id="played">{label("LAST PLAYED")}</Cell> : null}
+              {showsColumn("plays") ? <Cell id="plays">{label(capitals(t("Plays")))}</Cell> : null}
+              {showsColumn("played")
+                ? <Cell id="played">{label(capitals(t("Last played")))}</Cell>
+                : null}
             </>
           )
           : null}
       </View>
       {p.columns && showsColumn("rating")
-        ? <Cell id="rating">{label("RATING", { textAlign: "center" })}</Cell>
+        ? <Cell id="rating">{label(capitals(t("Rating")), { textAlign: "center" })}</Cell>
         : null}
       <View style={{ width: tv() ? 56 : 44 }}>
         {sorting() && compact()
-          ? <>{column("album", "ALBUM", "center")}{column("year", "YEAR", "center")}</>
+          ? (
+            <>
+              {column("album", capitals(t("Album")), "center")}
+              {column("year", capitals(t("Year")), "center")}
+            </>
+          )
           : null}
       </View>
       <View style={{ width: 44 }}>
-        {sorting() && !showsColumn("added") ? column("added", "ADDED", "center") : null}
+        {sorting() && !showsColumn("added")
+          ? column("added", capitals(t("Added")), "center")
+          : null}
       </View>
       <View style={{ width: 48 }}>
         {sorting()
-          ? column("duration", "TIME", "right")
-          : label("TIME", { textAlign: "right", paddingRight: 12 })}
+          ? column("duration", capitals(t("Time")), "right")
+          : label(capitals(t("Time")), { textAlign: "right", paddingRight: 12 })}
       </View>
     </View>
   );
@@ -229,27 +247,29 @@ export function SongEntries(p: {
   const loved = () => isLoved(trackId(p.item));
   return (
     <>
-      <Action icon="play" label="Play" run={p.press} />
+      <Action icon="play" label={t("Play")} run={p.press} />
       {p.queued ? p.more?.() : (
         <>
-          <Action icon="playNext" label="Play next" run={() => addNext([p.item])} />
-          <Action icon="queue" label="Add to queue" run={() => addToQueue([p.item])} />
+          <Action icon="playNext" label={t("Play next")} run={() => addNext([p.item])} />
+          <Action icon="queue" label={t("Add to queue")} run={() => addToQueue([p.item])} />
         </>
       )}
       {song()
-        ? <Action icon="radio" label="Song radio" run={() => seedRadio(trackId(p.item))} />
+        ? <Action icon="radio" label={t("Song radio")} run={() => seedRadio(trackId(p.item))} />
         : null}
       {song()
         ? (
           <>
             <Action
               icon="thumbUp"
-              label={reactions()[trackId(p.item)] === 1 ? "Remove like" : "Like"}
+              label={reactions()[trackId(p.item)] === 1 ? t("Remove like") : t("Like")}
               run={() => react(trackId(p.item), 1)}
             />
             <Action
               icon="thumbDown"
-              label={reactions()[trackId(p.item)] === -1 ? "Allow in mixes again" : "Not for me"}
+              label={reactions()[trackId(p.item)] === -1
+                ? t("Allow in mixes again")
+                : t("Not for me")}
               run={() => react(trackId(p.item), -1)}
             />
           </>
@@ -261,7 +281,7 @@ export function SongEntries(p: {
         ? (
           <Action
             icon={loved() ? "heartFilled" : "heart"}
-            label={loved() ? "Remove from loved songs" : "Love"}
+            label={loved() ? t("Remove from loved songs") : t("Love")}
             run={() => love(p.item)}
           />
         )
@@ -270,15 +290,15 @@ export function SongEntries(p: {
         ? (
           <Action
             icon="music"
-            label="Go to album"
+            label={t("Go to album")}
             run={() => openAlbum(p.item.artist!, p.item.album!)}
           />
         )
         : null}
       {p.item.artist && !onPage(p.item.artist.id)
-        ? <Action icon="user" label="Go to artist" run={() => openTitle(p.item.artist!)} />
+        ? <Action icon="user" label={t("Go to artist")} run={() => openTitle(p.item.artist!)} />
         : null}
-      {song() ? <Action icon="info" label="Song details" run={() => p.details()} /> : null}
+      {song() ? <Action icon="info" label={t("Song details")} run={() => p.details()} /> : null}
       {p.more && !p.queued
         ? (
           <>
@@ -351,8 +371,13 @@ export function TrackRow(p: {
     return (
       <Circle
         id={(value > 0 ? "rate-up-" : "rate-down-") + p.item.id}
-        label={(rated() ? "Remove thumbs " : "Thumbs ") + (value > 0 ? "up: " : "down: ") +
-          p.item.title}
+        label={value > 0
+          ? rated()
+            ? t("Remove thumbs up: {title}", { title: p.item.title })
+            : t("Thumbs up: {title}", { title: p.item.title })
+          : rated()
+          ? t("Remove thumbs down: {title}", { title: p.item.title })
+          : t("Thumbs down: {title}", { title: p.item.title })}
         icon={value > 0 ? "thumbUp" : "thumbDown"}
         size={15}
         selected={rated()}
@@ -366,7 +391,7 @@ export function TrackRow(p: {
     if (p.columns && (showsColumn("plays") || showsColumn("played"))) return "";
     const record = latest(p.item.serverAudio);
     if (!record?.play_count) return "";
-    const plays = count(record.play_count) + (record.play_count === 1 ? " play" : " plays");
+    const plays = plural(record.play_count, "{n} play", "{n} plays");
     const last = record.last_played_at;
     return last ? plays + " · " + longDate(last.slice(0, 10)) : plays;
   };
@@ -398,9 +423,7 @@ export function TrackRow(p: {
       dragValue={p.fixed || !song() ? undefined : { songs: dragged().map(trackId) }}
       dragPreview={p.fixed || !song() ? undefined : (
         <DragLabel
-          text={selected()
-            ? dragged().length + (dragged().length === 1 ? " song" : " songs")
-            : p.item.title}
+          text={selected() ? plural(dragged().length, "{n} song", "{n} songs") : p.item.title}
         />
       )}
       onFocusIn={p.selection ? bind : undefined}
@@ -420,9 +443,11 @@ export function TrackRow(p: {
           role="button"
           focusable
           testID={id()}
-          accessibilityLabel={(p.selection?.mode()
-            ? (selected() ? "Deselect " : "Select ")
-            : "Play ") + p.item.title}
+          accessibilityLabel={p.selection?.mode()
+            ? selected()
+              ? t("Deselect {title}", { title: p.item.title })
+              : t("Select {title}", { title: p.item.title })
+            : t("Play {title}", { title: p.item.title })}
           accessibilityState={{ selected: p.selection ? selected() : undefined }}
           ref={(view) => {
             main = view;
@@ -542,8 +567,8 @@ export function TrackRow(p: {
             <Circle
               id={"love-" + p.item.id}
               label={loved()
-                ? "Remove " + p.item.title + " from loved songs"
-                : "Love " + p.item.title}
+                ? t("Remove {title} from loved songs", { title: p.item.title })
+                : t("Love {title}", { title: p.item.title })}
               icon={loved() ? "heartFilled" : "heart"}
               size={16}
               selected={loved()}
@@ -554,7 +579,10 @@ export function TrackRow(p: {
           : null}
         {!p.bare
           ? (
-            <MoreActions id={"track-more-" + p.item.id} label={"More actions for " + p.item.title}>
+            <MoreActions
+              id={"track-more-" + p.item.id}
+              label={t("More actions for {title}", { title: p.item.title })}
+            >
               {actions()}
             </MoreActions>
           )
@@ -585,7 +613,7 @@ export function TrackRow(p: {
 /** An entry of a playlist from elsewhere that has no song here. */
 export function MissingRow(p: { song: MissingSong }) {
   const unsure = () => p.song.state === "unsure";
-  const says = () => unsure() ? "Not sure which song" : "Not in your library";
+  const says = () => unsure() ? t("Not sure which song") : t("Not in your library");
   const about = () => [p.song.artist, p.song.album].filter(Boolean).join("  ·  ");
   return (
     <View
@@ -629,14 +657,18 @@ export function MissingRow(p: { song: MissingSong }) {
 export function printedNumbers(tracks: { id: string; number?: number; disc?: number }[]) {
   const numbers: Record<string, number> = {};
   const discs: Record<string, string> = {};
-  const places = new Set(tracks.map((t) => (t.disc ?? 1) + "-" + t.number));
-  if (tracks.some((t) => !t.number) || places.size < tracks.length) return { numbers, discs };
-  const several = new Set(tracks.map((t) => t.disc ?? 1)).size > 1;
+  const places = new Set(tracks.map((subject) => (subject.disc ?? 1) + "-" + subject.number));
+  if (tracks.some((subject) => !subject.number) || places.size < tracks.length) {
+    return { numbers, discs };
+  }
+  const several = new Set(tracks.map((subject) => subject.disc ?? 1)).size > 1;
   let disc = 0;
-  for (const t of tracks) {
-    numbers[t.id] = t.number!;
-    if (several && (t.disc ?? 1) !== disc) discs[t.id] = "Disc " + (t.disc ?? 1);
-    disc = t.disc ?? 1;
+  for (const subject of tracks) {
+    numbers[subject.id] = subject.number!;
+    if (several && (subject.disc ?? 1) !== disc) {
+      discs[subject.id] = t("Disc {disc}", { disc: subject.disc ?? 1 });
+    }
+    disc = subject.disc ?? 1;
   }
   return { numbers, discs };
 }
@@ -659,9 +691,9 @@ export function Tracks(
     <>
       {p.items.length ? <TrackSelectionBar selection={selection} /> : null}
       <Each of={p.items} key={(v) => v.id}>
-        {(t, i) => (
+        {(subject, i) => (
           <>
-            {p.headings?.[trackId(t())]
+            {p.headings?.[trackId(subject())]
               ? (
                 <Text
                   role="header"
@@ -672,18 +704,18 @@ export function Tracks(
                     paddingBottom: 8,
                   }]}
                 >
-                  {p.headings[trackId(t())]}
+                  {p.headings[trackId(subject())]}
                 </Text>
               )
               : null}
             <TrackRow
-              item={t()}
-              number={p.numbers?.[trackId(t())] ?? i() + 1}
+              item={subject()}
+              number={p.numbers?.[trackId(subject())] ?? i() + 1}
               showArt={p.showArt}
               quality={p.quality}
-              note={p.notes?.[trackId(t())]}
+              note={p.notes?.[trackId(subject())]}
               selection={selection}
-              press={() => start(p.items, i(), !t().serverAudio, { album: p.album })}
+              press={() => start(p.items, i(), !subject().serverAudio, { album: p.album })}
             />
           </>
         )}

@@ -1,4 +1,5 @@
 import { computed, signal, Text, View } from "nsh";
+import { t } from "../i18n";
 import { ink, inset, radius, row, type, width } from "../theme";
 import { TrailerSound } from "./BannerTrailer";
 import { Circle, Tap } from "./Controls";
@@ -45,7 +46,7 @@ export function HeroPager(p: { index?: number; count?: number; select: (index: n
           <Each of={Array.from({ length: p.count ?? 0 }, (_, i) => i)}>
             {(i) => (
               <Tap
-                label={"Featured title " + (i() + 1)}
+                label={t("Featured title {value}", { value: i() + 1 })}
                 press={() => p.select(i())}
                 style={{ paddingHorizontal: 4, height: 44, justifyContent: "center" }}
                 hover={{ opacity: 0.7 }}
@@ -65,14 +66,14 @@ export function HeroPager(p: { index?: number; count?: number; select: (index: n
         </View>
         <Circle
           id="previous-feature"
-          label="Previous featured title"
+          label={t("Previous featured title")}
           icon="left"
           filled
           press={() => pick(-1)}
         />
         <Circle
           id="next-feature"
-          label="Next featured title"
+          label={t("Next featured title")}
           icon="right"
           filled
           press={() => pick(1)}

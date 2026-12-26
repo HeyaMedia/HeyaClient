@@ -1,5 +1,6 @@
 import { computed, Scroll, signal, Text, View, type ViewRef, windowSize } from "nsh";
 import { Popover } from "nsh/base";
+import { capitals, later, plural, said, t } from "../i18n";
 import { jobAction } from "../api/admin";
 import { shared } from "../api/catalog";
 import { signedIn } from "../api/client";
@@ -19,60 +20,62 @@ import { enterPage, focusTarget } from "./focus";
 
 // A running job reads as "FOREIGN TV · PROCESSING". Summaries say "Foreign TV processing".
 const verbs = new Map([
-  ["library_scan", "Scanning"],
-  ["library_process", "Processing"],
-  ["library_probe", "Inspecting"],
-  ["library_identify", "Identifying"],
-  ["video_keyframes", "Indexing keyframes"],
-  ["video_trickplay", "Making Trickplay pictures"],
-  ["track_loudness", "Measuring loudness"],
-  ["track_fingerprint", "Fingerprinting audio"],
-  ["artwork_warm", "Preparing artwork"],
-  ["sonic_analysis", "Analyzing"],
-  ["detect_markers", "Finding markers"],
-  ["save_beside", "Saving beside the media"],
-  ["metadata_matching", "Matching metadata"],
+  ["library_scan", later("Scanning")],
+  ["library_process", later("Processing")],
+  ["library_probe", later("Inspecting")],
+  ["library_identify", later("Identifying")],
+  ["video_keyframes", later("Indexing keyframes")],
+  ["video_trickplay", later("Making Trickplay pictures")],
+  ["track_loudness", later("Measuring loudness")],
+  ["track_fingerprint", later("Fingerprinting audio")],
+  ["artwork_warm", later("Preparing artwork")],
+  ["sonic_analysis", later("Analyzing")],
+  ["detect_markers", later("Finding markers")],
+  ["save_beside", later("Saving beside the media")],
+  ["metadata_matching", later("Matching metadata")],
 ]);
 // Short, so a queued group fits one pill: "Hibiki loudness ×13".
 const nouns = new Map([
-  ["library_scan", "scan"],
-  ["library_process", "processing"],
-  ["library_probe", "inspection"],
-  ["library_identify", "identification"],
-  ["video_keyframes", "keyframes"],
-  ["video_trickplay", "Trickplay"],
-  ["track_loudness", "loudness"],
-  ["track_fingerprint", "fingerprints"],
-  ["artwork_warm", "artwork"],
-  ["sonic_analysis", "music analysis"],
-  ["detect_markers", "skip markers"],
+  ["library_scan", later("{library} scan")],
+  ["library_process", later("{library} processing")],
+  ["library_probe", later("{library} inspection")],
+  ["library_identify", later("{library} identification")],
+  ["video_keyframes", later("{library} keyframes")],
+  ["video_trickplay", later("{library} Trickplay")],
+  ["track_loudness", later("{library} loudness")],
+  ["track_fingerprint", later("{library} fingerprints")],
+  ["artwork_warm", later("{library} artwork")],
+  ["sonic_analysis", later("{library} music analysis")],
+  ["detect_markers", later("{library} skip markers")],
 ]);
 // Workers report a phase. An unknown phase falls back to the job's verb.
 const phases: Partial<Record<string, string>> = {
-  listing: "Scanning folders",
-  verifying: "Checking files",
-  publishing: "Updating the catalog",
-  inspecting: "Inspecting media",
-  reading: "Reading NFO and subtitles",
-  matching: "Matching metadata",
-  fetching: "Fetching metadata",
-  analyzing: "Analyzing audio",
-  detecting: "Finding intros and credits",
-  waiting: "Waiting",
+  listing: later("Scanning folders"),
+  verifying: later("Checking files"),
+  publishing: later("Updating the catalog"),
+  inspecting: later("Inspecting media"),
+  reading: later("Reading NFO and subtitles"),
+  matching: later("Matching metadata"),
+  fetching: later("Fetching metadata"),
+  analyzing: later("Analyzing audio"),
+  detecting: later("Finding intros and credits"),
+  waiting: later("Waiting"),
 };
 
 const libraryOf = (id?: string | null) =>
   id ? shared().find((library) => library.id === id) : undefined;
-const kindName = (entry: AdminActivity) => named(entry.kind) || "Background job";
+const kindName = (entry: AdminActivity) => named(entry.kind) || t("Background job");
 
 function shortName(entry: AdminActivity) {
   const noun = nouns.get(entry.kind);
   const library = libraryOf(entry.library_id)?.name;
-  return noun && library ? `${library} ${noun}` : kindName(entry);
+  return noun && library ? said(noun, { library }) : kindName(entry);
 }
 
 const waiting = (pending: number) =>
-  `${pending > 10000 ? "10,000+" : count(pending)} ${pending === 1 ? "item" : "items"} waiting`;
+  plural(pending, "{value} item waiting", "{value} items waiting", {
+    value: pending > 10000 ? "10,000+" : count(pending),
+  });
 
 // Running work, plus the metadata backlog, which its consumer works through continuously.
 // Rows keep a stable order: by library name, then scans before processing.
@@ -135,12 +138,17 @@ const upNext = computed(() => {
 const busy = computed(() => running().length > 0);
 const waitingJobs = computed(() => queued().length > 0);
 const troubled = computed(() => failures().length > 0);
-const lastFinished = computed(() => {
+const lastFinished = () => {
   const done = recentAdminActivity().find((entry) =>
     entry.state === "completed" && entry.finished_at
   );
-  return done ? `${shortName(done)} finished ${ago(Date.parse(done.finished_at!))}` : "";
-});
+  return done
+    ? t("{done} finished {parse}", {
+      done: shortName(done),
+      parse: ago(Date.parse(done.finished_at!)),
+    })
+    : "";
+};
 
 function Rule(p: { label: string; color?: string }) {
   return (
@@ -155,11 +163,15 @@ function JobRow(p: { entry: AdminActivity; count: number }) {
   const library = computed(() => libraryOf(p.entry.library_id));
   const matching = () => p.entry.kind === "metadata_matching";
   const doing = () =>
-    (p.entry.phase && phases[p.entry.phase]) || verbs.get(p.entry.kind) || kindName(p.entry);
+    (p.entry.phase && said(phases[p.entry.phase])) || said(verbs.get(p.entry.kind)) ||
+    kindName(p.entry);
   // "FOREIGN TV · INSPECTING MEDIA", or the work alone when it spans the server.
   const eyebrow = computed(() =>
-    [library()?.name, doing(), p.count > 1 ? `×${count(p.count)}` : ""].filter(Boolean).join(" · ")
-      .toUpperCase()
+    capitals(
+      [library()?.name, doing(), p.count > 1 ? `×${count(p.count)}` : ""].filter(Boolean).join(
+        " · ",
+      ),
+    )
   );
   const full = computed(() => detailed(p.entry));
   const title = computed(() =>
@@ -181,7 +193,7 @@ function JobRow(p: { entry: AdminActivity; count: number }) {
     const { rate_per_minute: rate, remaining_seconds: remaining, unit } = p.entry;
     return [
       rate ? `${count(rate)} ${unit ?? "files"}/min` : "",
-      remaining ? `${span(remaining)} left` : "",
+      remaining ? t("{remaining} left", { remaining: span(remaining) }) : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -275,7 +287,7 @@ function CaughtUp() {
         <Icon name="check" size={18} color={ink.good} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={type.label}>All caught up</Text>
+        <Text style={type.label}>{t("All caught up")}</Text>
         {lastFinished()
           ? <Text style={[type.meta, { numberOfLines: 1 }]}>{lastFinished()}</Text>
           : null}
@@ -299,13 +311,15 @@ function Failure(p: { entry: AdminActivity }) {
     }
   };
   const action = () =>
-    ({ idle: "Retry", busy: "Retrying…", sent: "Queued", failed: "Try again" })[state()];
+    ({ idle: t("Retry"), busy: t("Retrying…"), sent: t("Queued"), failed: t("Try again") })[
+      state()
+    ];
   return (
     <View style={[row, { gap: 10 }]}>
       <Icon name="info" size={16} color={ink.poor} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[type.label, { fontSize: 13, numberOfLines: 1 }]}>
-          {`${shortName(p.entry)} failed`}
+          {t("{entry} failed", { entry: shortName(p.entry) })}
         </Text>
         {at() ? <Text style={[type.meta, { fontSize: 12 }]}>{at()}</Text> : null}
       </View>
@@ -313,7 +327,7 @@ function Failure(p: { entry: AdminActivity }) {
         ? (
           <Tap
             id={`server-activity-retry-${p.entry.id}`}
-            label={`Retry ${shortName(p.entry)}`}
+            label={t("Retry {entry}", { entry: shortName(p.entry) })}
             press={() => void retry()}
             disabled={state() === "busy" || state() === "sent"}
             style={[row, {
@@ -363,13 +377,15 @@ function ActivityPanel(p: {
         }]}
       >
         <View style={[row, { gap: 10 }]}>
-          <Text style={[type.mono, { color: ink.text, fontSize: 12 }]}>ACTIVITY</Text>
+          <Text style={[type.mono, { color: ink.text, fontSize: 12 }]}>
+            {capitals(t("Activity"))}
+          </Text>
           {summary()
             ? <Text style={[type.mono, { color: ink.accent, fontSize: 12 }]}>{summary()}</Text>
             : null}
         </View>
         <Circle
-          label="Close server activity"
+          label={t("Close server activity")}
           icon="close"
           size={17}
           node={p.closeRef}
@@ -387,8 +403,8 @@ function ActivityPanel(p: {
             style={[type.meta, { color: status() === "disconnected" ? ink.fair : ink.secondary }]}
           >
             {status() === "disconnected"
-              ? hasEntries() ? "Reconnecting. Activity may be out of date." : "Reconnecting…"
-              : "Loading activity…"}
+              ? hasEntries() ? t("Reconnecting. Activity may be out of date.") : t("Reconnecting…")
+              : t("Loading activity…")}
           </Text>
         )}
         {status() === "live" || hasEntries()
@@ -406,7 +422,9 @@ function ActivityPanel(p: {
               {waitingJobs()
                 ? (
                   <View style={{ gap: 10 }}>
-                    <Rule label={`UP NEXT · ${count(queued().length)}`} />
+                    <Rule
+                      label={capitals(t("Up next · {queued}", { queued: count(queued().length) }))}
+                    />
                     <View style={[row, { flexWrap: "wrap", gap: 6 }]}>
                       <Each of={upNext().shown} key={(group) => group.key}>
                         {(group) => (
@@ -416,7 +434,9 @@ function ActivityPanel(p: {
                           />
                         )}
                       </Each>
-                      {upNext().more ? <Pill text={`${count(upNext().more)} more`} /> : null}
+                      {upNext().more
+                        ? <Pill text={plural(upNext().more, "{n} more", "{n} more")} />
+                        : null}
                     </View>
                   </View>
                 )
@@ -424,7 +444,7 @@ function ActivityPanel(p: {
               {troubled()
                 ? (
                   <View style={{ gap: 10 }}>
-                    <Rule label="NEEDS ATTENTION" color={ink.poor} />
+                    <Rule label={capitals(t("Needs attention"))} color={ink.poor} />
                     <Each of={failures()} key={(entry) => entry.id}>
                       {(entry) => <Failure entry={entry()} />}
                     </Each>
@@ -438,7 +458,7 @@ function ActivityPanel(p: {
       <View style={{ borderTopWidth: 1, borderColor: ink.rule, padding: 5 }}>
         <Tap
           id="server-activity-jobs"
-          label="View jobs"
+          label={t("View jobs")}
           press={p.viewJobs}
           style={[row, {
             minHeight: 44,
@@ -447,7 +467,7 @@ function ActivityPanel(p: {
             borderRadius: radius.button,
           }]}
         >
-          <Text style={[type.label, { color: ink.accent }]}>View all jobs</Text>
+          <Text style={[type.label, { color: ink.accent }]}>{t("View all jobs")}</Text>
           <Icon name="right" size={14} color={ink.accent} />
         </Tap>
       </View>
@@ -462,11 +482,11 @@ function ActivityControl(p: { above: boolean }) {
   const failed = computed(() => adminActivityStatus() === "live" && failures().length > 0);
   const label = () =>
     [
-      "Server activity",
-      active() ? `${active()} running` : "",
-      failed() ? "needs attention" : "",
+      t("Server activity"),
+      active() ? plural(active(), "{n} running", "{n} running") : "",
+      failed() ? t("needs attention") : "",
     ].filter(Boolean).join(", ");
-  const tip = iconTip(() => "Server activity");
+  const tip = iconTip(() => t("Server activity"));
   const target = focusTarget();
   const focus = menuRing();
   let closeButton: ViewRef | undefined;

@@ -124,7 +124,7 @@ function MissingMedia(
   const missing = live(
     () => admin.missingFiles(id),
     whileWork(30_000),
-    () => t("missing files {id}", { id }),
+    () => "missing files " + id,
   );
   const confirm = confirmation();
   const m = () => missing.data()!;
@@ -255,7 +255,7 @@ function UnreadMedia(p: { id: string }) {
   const unread = live(
     () => admin.unreadPaths(id),
     whileWork(60_000),
-    () => t("unread paths {id}", { id }),
+    () => "unread paths " + id,
   );
   const open = signal(false);
   const total = () => unread.data()?.total ?? 0;

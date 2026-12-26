@@ -1,5 +1,6 @@
 // Playing something that the server picks: radio, mixes and long lists.
 import { signal, untracked } from "nsh";
+import { t } from "../i18n";
 import { hydrate } from "../api/catalog";
 import { describe, request, type Schema, sessionVersion } from "../api/client";
 import type { Playable } from "../library";
@@ -21,7 +22,7 @@ export async function playFrom(
   try {
     const items = await load();
     if (version !== untracked(sessionVersion)) return;
-    if (!items.length) problem.set("There is nothing to play here yet.");
+    if (!items.length) problem.set(t("There is nothing to play here yet."));
     else if (typeof then === "function") then(items);
     else start(items, 0, true, { source: then });
   } catch (e) {
@@ -44,7 +45,7 @@ export function seedRadio(id: string, source?: QueueSource) {
     "radio",
     () => mixQueue("radio", id),
     source ?? {
-      name: "Song radio",
+      name: t("Song radio"),
       open: () => openSection("Music", "Stations"),
     },
   );

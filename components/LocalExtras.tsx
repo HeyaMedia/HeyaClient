@@ -17,6 +17,7 @@ import {
   windowSize,
 } from "nsh";
 import { Slider } from "nsh/base";
+import { later, said, t } from "../i18n";
 import { Video, VideoEvents } from "heya-native";
 import { useArt } from "../api/artwork";
 import { describe, request, server } from "../api/client";
@@ -33,21 +34,21 @@ import { Modal } from "./Modal";
 type Extra = Schema["Extra"];
 
 const names: Record<Extra["type"], string> = {
-  trailer: "Trailer",
-  featurette: "Featurette",
-  behind_the_scenes: "Behind the scenes",
-  deleted_scene: "Deleted scene",
-  interview: "Interview",
-  scene: "Scene",
-  short: "Short",
-  opening: "Opening",
-  ending: "Ending",
-  other: "Extra",
+  trailer: later("Trailer"),
+  featurette: later("Featurette"),
+  behind_the_scenes: later("Behind the scenes"),
+  deleted_scene: later("Deleted scene"),
+  interview: later("Interview"),
+  scene: later("Scene"),
+  short: later("Short"),
+  opening: later("Opening"),
+  ending: later("Ending"),
+  other: later("Extra"),
 };
 
 const note = (extra: Extra) =>
   [
-    names[extra.type],
+    said(names[extra.type]),
     extra.season == null ? "" : seasonName(extra.season),
   ].filter(Boolean).join("  ·  ");
 
@@ -115,7 +116,7 @@ export function LocalExtras(p: { id: string; accent: string }) {
           <Rail
             flush
             id="extras"
-            title="On this server"
+            title={t("On this server")}
             note={String(extras().length)}
             items={extras()}
             itemWidth={220}
@@ -123,7 +124,10 @@ export function LocalExtras(p: { id: string; accent: string }) {
             cell={(extra) => (
               <Tap
                 id={"extra-" + extra.id}
-                label={"Play " + extra.title + ", " + names[extra.type]}
+                label={t("Play {title}, {names}", {
+                  title: extra.title,
+                  names: said(names[extra.type]),
+                })}
                 press={() => open.set(extra)}
                 style={{ gap: 9, borderRadius: radius.art }}
                 hover={{ opacity: 0.85 }}
@@ -177,7 +181,7 @@ function ExtraPlayer(p: { extra: Extra; close: () => void }) {
   const player = { url, error, paused, at, length, seek };
   return (
     <Modal
-      label={"Playing " + p.extra.title}
+      label={t("Playing {title}", { title: p.extra.title })}
       eyebrow={note(p.extra)}
       title={p.extra.title}
       closeId="close-extra"
@@ -198,12 +202,12 @@ function ExtraPlayer(p: { extra: Extra; close: () => void }) {
             ? <Text accessibilityLiveRegion="polite" style={type.body}>{error()}</Text>
             : url()
             ? Video.available() ? <NativePicture {...player} /> : <WebPicture {...player} />
-            : <Text style={type.meta}>Opening…</Text>}
+            : <Text style={type.meta}>{t("Opening…")}</Text>}
         </View>
         <View style={[row, { gap: 12, minHeight: 40 }]}>
           <Circle
             id="extra-play"
-            label={paused() ? "Play" : "Pause"}
+            label={paused() ? t("Play") : t("Pause")}
             icon={paused() ? "play" : "pause"}
             press={() => {
               if (length() > 0 && at() >= length() - 0.5) seek()?.(0);
@@ -212,7 +216,7 @@ function ExtraPlayer(p: { extra: Extra; close: () => void }) {
           />
           <Text style={type.time}>{time(at())}</Text>
           <Slider
-            accessibilityLabel="Playback position"
+            accessibilityLabel={t("Playback position")}
             style={{ flex: 1, height: 40 }}
             min={0}
             max={Math.max(1, length())}
@@ -249,7 +253,7 @@ const EdrSurface = nativeComponent<{ session: number }>("heya-native/edr", { pro
 function NativePicture(p: Playback) {
   const id = Video.create();
   if (id == null) {
-    p.error.set("The video player could not start.");
+    p.error.set(t("The video player could not start."));
     return null;
   }
   cleanup(() => Video.dispose(id));
@@ -276,7 +280,7 @@ function NativePicture(p: Playback) {
         }}
         onDuration={(e) => p.length.set(e.seconds)}
         onEnd={() => p.paused.set(true)}
-        onError={() => p.error.set("This video could not be played.")}
+        onError={() => p.error.set(t("This video could not be played."))}
       />
     </>
   );
@@ -291,7 +295,7 @@ function WebPicture(p: Playback) {
   return (
     <WebVideo
       accessible
-      accessibilityLabel="Extra video"
+      accessibilityLabel={t("Extra video")}
       style={[fill, { objectFit: "contain" }]}
       src={p.url()}
       paused={p.paused()}
@@ -304,7 +308,7 @@ function WebPicture(p: Playback) {
       onProgress={(e) => p.at.set(e.currentTime)}
       onEnd={() => p.paused.set(true)}
       onError={() =>
-        p.error.set("The browser cannot play this file. Open it in the Heya app instead.")}
+        p.error.set(t("The browser cannot play this file. Open it in the Heya app instead."))}
     />
   );
 }

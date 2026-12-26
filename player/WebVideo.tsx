@@ -9,6 +9,7 @@ import {
   Video,
   type VideoRef,
 } from "nsh";
+import { t } from "../i18n";
 import { hasSelectedSubtitle } from "../api/files";
 import type { PlaySource, ServerPlayback } from "../api/library";
 import { discardNext, reachedEnd, restartable, streamStart } from "../api/play";
@@ -153,12 +154,12 @@ export function webSession(remote: ServerPlayback) {
     const candidate = () =>
       staged === load && remote.qualitySwitch?.()?.candidate?.playback.id === id;
     const priming = signal(false);
-    const failure = "The browser could not play this stream. Check the connection or try again.";
+    const failure = t("The browser could not play this stream. Check the connection or try again.");
     return (
       <Video
         testID={current() ? "web-video" : undefined}
         accessible={current()}
-        accessibilityLabel={current() ? "Video: " + title : undefined}
+        accessibilityLabel={current() ? t("Video: {title}", { title }) : undefined}
         style={[fill, { objectFit: "contain", opacity: current() ? 1 : 0, pointerEvents: "none" }]}
         src={source.url}
         paused={current() ? paused() || !!remote.qualitySwitch?.() : !priming()}
@@ -228,7 +229,7 @@ export function webSession(remote: ServerPlayback) {
         }}
         onEnd={() => {
           if (candidate()) {
-            remote.qualityReady?.(id, "The replacement stream ended before it could play.");
+            remote.qualityReady?.(id, t("The replacement stream ended before it could play."));
             return;
           }
           if (
@@ -239,7 +240,7 @@ export function webSession(remote: ServerPlayback) {
           captionTime.set(null);
           if (duration() > 0 && untracked(position) + 1.5 < duration()) {
             buffering.set(false);
-            error.set("The stream ended early. Try again to continue watching.");
+            error.set(t("The stream ended early. Try again to continue watching."));
             return;
           }
           reachedEnd(id, duration());

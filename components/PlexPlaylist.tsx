@@ -1,5 +1,6 @@
 // A playlist that syncs with Plex: when it last did, what is missing, what waits, and writing back.
 import { computed, effect, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../i18n";
 import {
   confirmWrite,
   decideLink,
@@ -30,7 +31,7 @@ import { Modal } from "./Modal";
 import { PlexChanges, unchanged } from "./PlexWriting";
 import { notify } from "./Toast";
 
-const songs = (n: number) => n.toLocaleString("en") + (n === 1 ? " song" : " songs");
+const songs = (n: number) => plural(n, "{n} song", "{n} songs");
 type Kind = "write" | "back";
 
 export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
@@ -111,8 +112,8 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
       plan.set(null);
       notify(
         kind === "write"
-          ? "Heya now writes your changes to " + name + " to Plex."
-          : name + " is back in Plex as it was. Heya no longer writes to it.",
+          ? t("Heya now writes your changes to {name} to Plex.", { name })
+          : t("{name} is back in Plex as it was. Heya no longer writes to it.", { name }),
         { tone: "good" },
       );
       await playlistSection.load();
@@ -122,7 +123,7 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
       if (changed) {
         try {
           plan.set({ kind, plan: await read(kind) });
-          reason = "The playlist changed in the meantime. This is what would change now.";
+          reason = t("The playlist changed in the meantime. This is what would change now.");
         } catch (again) {
           plan.set(null);
           reason = linkReason(again);
@@ -142,7 +143,7 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
     error.set("");
     try {
       await endLink(id);
-      notify(name + " no longer syncs with Plex.", { tone: "good" });
+      notify(t("{name} no longer syncs with Plex.", { name }), { tone: "good" });
       p.close();
     } catch (e) {
       error.set(linkReason(e));
@@ -154,27 +155,47 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
     const w = link()?.waiting;
     if (!w) return "";
     if (w.reason === "remote_changed") {
-      return "A write to Plex stopped halfway, and the playlist was changed in Plex since. " +
-        "Plex may have only some of your changes. Heya cannot finish the write.";
+      return t(
+        "A write to Plex stopped halfway, and the playlist was changed in Plex since. Plex may have only some of your changes. Heya cannot finish the write.",
+      );
     }
     if (w.reason === "empty_answer") {
-      return "The playlist is suddenly empty in Plex. Empty it here too? It has " +
-        songs(w.entries) + ".";
+      return t("The playlist is suddenly empty in Plex. Empty it here too? It has {entries}.", {
+        entries: songs(w.entries),
+      });
     }
     if (writes()) {
-      const t = titles();
-      if (!t) return songs(w.removed) + " would be removed. Heya waits for your answer.";
+      const item = titles();
+      if (!item) {
+        return t("{removed} would be removed. Heya waits for your answer.", {
+          removed: songs(w.removed),
+        });
+      }
       const parts = [
-        t.remove.length ? songs(t.remove.length) + " from the playlist in Plex" : "",
-        t.here_removed ? songs(t.here_removed) + " from the playlist here" : "",
-      ].filter(Boolean).join(" and ");
+        item.remove.length
+          ? t("{remove} from the playlist in Plex", { remove: songs(item.remove.length) })
+          : "",
+        item.here_removed
+          ? t("{hereRemoved} from the playlist here", { hereRemoved: songs(item.here_removed) })
+          : "",
+      ].filter(Boolean).join(" " + t("and") + " ");
       return parts
-        ? "Remove " + parts + "? If you keep them, Heya stops writing to Plex."
-        : "The playlist changed in the meantime.";
+        ? t("Remove {parts}? If you keep them, Heya stops writing to Plex.", { parts })
+        : t("The playlist changed in the meantime.");
     }
-    return "Plex now has " + songs(w.removed) + " fewer" +
-      (w.added ? " and " + songs(w.added) + " more" : "") + ". Remove " +
-      (w.removed === 1 ? "it" : "them") + " here too? The playlist has " + songs(w.entries) + ".";
+    return (w.added
+      ? plural(
+        w.removed,
+        "Plex now has {removed} fewer and {added} more. Remove it here too? The playlist has {entries}.",
+        "Plex now has {removed} fewer and {added} more. Remove them here too? The playlist has {entries}.",
+        { removed: songs(w.removed), added: songs(w.added), entries: songs(w.entries) },
+      )
+      : plural(
+        w.removed,
+        "Plex now has {removed} fewer. Remove it here too? The playlist has {entries}.",
+        "Plex now has {removed} fewer. Remove them here too? The playlist has {entries}.",
+        { removed: songs(w.removed), entries: songs(w.entries) },
+      ));
   };
   async function decide(accept: boolean) {
     const written = untracked(writes);
@@ -184,23 +205,25 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
       () => decideLink(id, untracked(waits), accept),
     );
     if (done && gaveUp) {
-      notify("Heya no longer writes " + name + " to Plex.", { tone: "good" });
+      notify(t("Heya no longer writes {name} to Plex.", { name }), { tone: "good" });
     } else if (done && written && !accept) {
-      notify("Nothing was removed. Heya no longer writes " + name + " to Plex.", { tone: "good" });
+      notify(t("Nothing was removed. Heya no longer writes {name} to Plex.", { name }), {
+        tone: "good",
+      });
     }
   }
   const actions = () => (
     <>
       <Button
         id="plex-link-stop"
-        label="Stop syncing"
+        label={t("Stop syncing")}
         disabled={!!busy()}
         press={() => void stop()}
       />
       <Button
         id="plex-link-run"
         primary={!waits()}
-        label={busy() === "run" ? (writes() ? "Syncing…" : "Reading…") : "Check now"}
+        label={busy() === "run" ? (writes() ? t("Syncing…") : t("Reading…")) : t("Check now")}
         disabled={!!busy()}
         press={() => void run("run", () => runLink(id))}
       />
@@ -210,7 +233,7 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
     <>
       <Button
         id="plex-plan-cancel"
-        label="Cancel"
+        label={t("Cancel")}
         disabled={!!busy()}
         press={() => {
           error.set("");
@@ -221,12 +244,12 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
         primary
         id="plex-plan-confirm"
         label={busy() === "confirm"
-          ? "Writing to Plex…"
+          ? t("Writing to Plex…")
           : planned() === "back"
-          ? "Put back"
+          ? t("Put back")
           : plan() && unchanged(plan()!.plan)
-          ? "Turn on writing"
-          : "Turn on and write"}
+          ? t("Turn on writing")
+          : t("Turn on and write")}
         disabled={!!busy()}
         press={() => void confirm()}
       />
@@ -243,16 +266,18 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
     <Modal
       tall
       width={760}
-      label="Sync with Plex"
+      label={t("Sync with Plex")}
       title={name}
-      eyebrow="SYNC WITH PLEX"
+      eyebrow={capitals(t("Sync with plex"))}
       closeId="close-plex-playlist"
       close={p.close}
     >
       <Sheet actions={planned() ? planActions() : linked() ? actions() : null}>
-        {state.at() ? null : <Pending live={state} id="plex-link" what="the connection to Plex" />}
+        {state.at()
+          ? null
+          : <Pending live={state} id="plex-link" what={t("the connection to Plex")} />}
         {state.at() && !linked()
-          ? <Text style={type.body}>This playlist does not sync with Plex.</Text>
+          ? <Text style={type.body}>{t("This playlist does not sync with Plex.")}</Text>
           : null}
         {error() ? <Notice id="plex-link-error" tone="poor" text={error()} /> : null}
         {planned()
@@ -260,9 +285,13 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
             <View style={{ gap: 18 }}>
               <Text style={type.body}>
                 {planned() === "back"
-                  ? "Plex gets the playlist back as it was on " + when(kept()) +
-                    ". Heya then stops writing to it. The playlist here stays as it is."
-                  : "Songs that you add, remove or move here will change in Plex too, starting with the changes below. Heya first keeps the Plex playlist as it is now, so you can put it back."}
+                  ? t(
+                    "Plex gets the playlist back as it was on {kept}. Heya then stops writing to it. The playlist here stays as it is.",
+                    { kept: when(kept()) },
+                  )
+                  : t(
+                    "Songs that you add, remove or move here will change in Plex too, starting with the changes below. Heya first keeps the Plex playlist as it is now, so you can put it back.",
+                  )}
               </Text>
               {plan() ? <PlexChanges plan={plan()!.plan} back={planned() === "back"} /> : null}
             </View>
@@ -273,20 +302,24 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
             <View style={{ gap: 14 }}>
               <Text style={type.body}>
                 {link()?.generated
-                  ? "This is a copy of a smart playlist as it was when Heya read it."
+                  ? t("This is a copy of a smart playlist as it was when Heya read it.")
                   : writes()
-                  ? "Changes go both ways: what changes in Plex changes here, and your changes here are written to Plex."
-                  : "Songs that change in Plex change here. Nothing is written to Plex."}
+                  ? t(
+                    "Changes go both ways: what changes in Plex changes here, and your changes here are written to Plex.",
+                  )
+                  : t("Songs that change in Plex change here. Nothing is written to Plex.")}
               </Text>
               <Text style={type.meta}>
-                {link()?.synced_at ? "Last synced " + when(link()!.synced_at) : "Not synced yet"}
+                {link()?.synced_at
+                  ? t("Last synced {syncedAt}", { syncedAt: when(link()!.synced_at) })
+                  : t("Not synced yet")}
               </Text>
               {link()?.error && !stuck()
                 ? (
                   <Notice
                     id="plex-link-problem"
                     tone="fair"
-                    text={linkCode(link()!.error) || "The last sync stopped. Check again."}
+                    text={linkCode(link()!.error) || t("The last sync stopped. Check again.")}
                   />
                 )
                 : null}
@@ -302,10 +335,10 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
                           small
                           id="plex-link-keep"
                           label={stuck()
-                            ? "Stop writing"
+                            ? t("Stop writing")
                             : writes()
-                            ? "Keep them, stop writing"
-                            : "Keep mine"}
+                            ? t("Keep them, stop writing")
+                            : t("Keep mine")}
                           disabled={!!busy()}
                           press={() => void decide(false)}
                         />
@@ -314,10 +347,10 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
                             small
                             id="plex-link-accept"
                             label={busy() === "accept"
-                              ? "Removing…"
+                              ? t("Removing…")
                               : writes()
-                              ? "Remove them"
-                              : "Remove here too"}
+                              ? t("Remove them")
+                              : t("Remove here too")}
                             disabled={!!busy() || !same()}
                             press={() => void decide(true)}
                           />
@@ -331,7 +364,9 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
                 ? titles()
                   ? same() ? <PlexChanges plan={titles()!} /> : (
                     <Text style={type.body}>
-                      The playlist changed since Heya asked. Press Check now to see the new numbers.
+                      {t(
+                        "The playlist changed since Heya asked. Press Check now to see the new numbers.",
+                      )}
                     </Text>
                   )
                   : removal().token === waits() && removal().error
@@ -339,47 +374,49 @@ export function PlexPlaylist(p: { list: Playlist; close: () => void }) {
                     <Notice
                       id="plex-titles-error"
                       tone="poor"
-                      text={"Could not read which songs. " + removal().error}
+                      text={t("Could not read which songs. {error}", { error: removal().error! })}
                       action={
                         <Button
                           small
                           id="plex-titles-retry"
-                          label="Retry"
+                          label={t("Retry")}
                           press={() => void readTitles(untracked(waits))}
                         />
                       }
                     />
                   )
-                  : <Text style={type.meta}>Reading which songs…</Text>
+                  : <Text style={type.meta}>{t("Reading which songs…")}</Text>
                 : null}
               {link()?.generated || waits() ? null : writes()
                 ? choice({
                   id: "plex-write-stop",
                   about: () =>
-                    "Heya writes your changes here to Plex every hour, and when you press Check now.",
-                  label: () => busy() === "write-stop" ? "Stopping…" : "Stop writing",
+                    t("Heya writes your changes here to Plex every hour, and when you press Check now."),
+                  label: () => busy() === "write-stop" ? t("Stopping…") : t("Stop writing"),
                   run: () => void run("write-stop", () => stopWriting(id)),
                 })
                 : !plexWrites()
                 ? (
                   <Text style={type.meta}>
-                    Writing your changes back to Plex comes later.
+                    {t("Writing your changes back to Plex comes later.")}
                   </Text>
                 )
                 : choice({
                   id: "plex-write-look",
                   about: () =>
-                    "Also write your changes to Plex. You see first what would change there.",
-                  label: () => busy() === "look-write" ? "Reading Plex…" : "Show changes",
+                    t("Also write your changes to Plex. You see first what would change there."),
+                  label: () => busy() === "look-write" ? t("Reading Plex…") : t("Show changes"),
                   run: () => void look("write"),
                 })}
               {kept() && !waits()
                 ? choice({
                   id: "plex-back-look",
                   about: () =>
-                    "Heya keeps the Plex playlist as it was on " + when(kept()) +
-                    ", before it first wrote to it.",
-                  label: () => busy() === "look-back" ? "Reading Plex…" : "Put back…",
+                    t(
+                      "Heya keeps the Plex playlist as it was on {kept}, before it first wrote to it.",
+                      { kept: when(kept()) },
+                    ),
+                  label: () => busy() === "look-back" ? t("Reading Plex…") : t("Put back…"),
                   run: () => void look("back"),
                 })
                 : null}

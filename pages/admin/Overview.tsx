@@ -621,7 +621,7 @@ function RunningJobs(p: { libraries: () => AdminLibrary[] | undefined }) {
   const jobs = live(
     () => admin.jobs({ state: "running", limit: 50 }),
     whileWork(5000),
-    () => t("running jobs"),
+    () => "running jobs",
   );
   const library = (
     id?: string | null,

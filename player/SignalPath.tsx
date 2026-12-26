@@ -1,4 +1,5 @@
 import { computed, Text, View } from "nsh";
+import { capitals, t } from "../i18n";
 import type { Playable } from "../library";
 import { activeAudio } from "../api/music";
 import { audioRate, volume } from "../store";
@@ -38,14 +39,14 @@ function SignalList(p: { steps: Step[] }) {
     <View testID="signal-path" style={{ gap: 12 }}>
       {steps().length
         ? <Text style={[type.label, { color: ink.text }]}>{signalVerdict(steps())}</Text>
-        : <Text style={type.meta}>The details show once the song plays.</Text>}
+        : <Text style={type.meta}>{t("The details show once the song plays.")}</Text>}
       <View>
         <Each of={steps()} key={(s) => s.name}>
           {(step, i) => (
             <View
               accessible
               accessibilityLabel={step().name + ": " + step().text +
-                (step().changes ? ", changes the sound" : "")}
+                (step().changes ? ", " + t("changes the sound") : "")}
               style={[row, { gap: 12, alignItems: "stretch" }]}
             >
               {/* The line runs from the first dot to the last. */}
@@ -76,7 +77,7 @@ function SignalList(p: { steps: Step[] }) {
                 />
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 3, paddingTop: 5, paddingBottom: 10 }}>
-                <Text style={[type.mono, { fontSize: 10.5 }]}>{step().name.toUpperCase()}</Text>
+                <Text style={[type.mono, { fontSize: 10.5 }]}>{capitals(step().name)}</Text>
                 <Text style={[type.label, { color: ink.secondary, lineHeight: 19 }]}>
                   {step().text}
                 </Text>
@@ -85,7 +86,7 @@ function SignalList(p: { steps: Step[] }) {
           )}
         </Each>
       </View>
-      <Text style={type.meta}>The system mixer and the hardware can still change it.</Text>
+      <Text style={type.meta}>{t("The system mixer and the hardware can still change it.")}</Text>
     </View>
   );
 }

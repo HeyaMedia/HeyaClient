@@ -22,7 +22,7 @@ import { hydrate } from "../../api/catalog";
 import { Button, Circle, Empty, Tap } from "../../components/Controls";
 import { initials, Section } from "../../components/Details";
 import { FilterBar, Page, Rail } from "../../components/Layout";
-import { personArea, roles } from "../../components/MusicCredits";
+import { personArea, roleOrder, roles } from "../../components/MusicCredits";
 import { Tracks } from "../../components/Tracks";
 import { count, type Playable } from "../../library";
 import type { Album, Artist } from "../../model";
@@ -175,7 +175,7 @@ export function People() {
     if (!found) return [];
     const some = new Set(found.roles.map((r) => r.role));
     return [
-      ...(Object.keys(roles) as MusicRole[]).filter((role) => some.has(role)),
+      ...roleOrder.filter((role) => some.has(role)),
       ...(found.works ? ["works" as const] : []),
     ];
   });
@@ -210,7 +210,7 @@ export function People() {
     !!shown() && !!list.first() && !list.loading() && !list.problem() && !list.rows().length
   );
   const problem = computed(() => known.problem() || list.problem());
-  const name = (t: Tab) => t === "works" ? "Works" : roles[t][1];
+  const name = (t: Tab) => t === "works" ? "Works" : roles()[t][1];
   const works = computed(() => shown() === "works");
   return (
     <Page flush id="music-people" restoreAfterLayout>
@@ -394,7 +394,7 @@ export function PersonPage(p: { person: string }) {
   });
   const person = songs.first;
   const ready = computed(() => !!person());
-  const label = (r: MusicRole) => roles[r][0];
+  const label = (r: MusicRole) => roles()[r][0];
   const play = (mixed: boolean) => {
     const source = queueSourceForPage(person()?.name ?? "");
     void playFrom(

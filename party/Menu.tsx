@@ -14,6 +14,7 @@ import {
   windowSize,
 } from "nsh";
 import { Input, Popover } from "nsh/base";
+import { plural, t } from "../i18n";
 import { otherPlayers } from "../api/players";
 import { ArtView, Button, Circle, iconTip, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
@@ -61,12 +62,12 @@ function Invited(p: { to: Invitation }) {
   const answer = async (joins: boolean) => {
     busy.set(true);
     if (joins) {
-      const next = await act(() => source().join(p.to.room_id), "Could not join the party.");
+      const next = await act(() => source().join(p.to.room_id), t("Could not join the party."));
       if (next) takeRoom(next);
     } else {
       const done = await act(
         () => source().decline(p.to.room_id).then(() => true),
-        "Could not decline the invitation.",
+        t("Could not decline the invitation."),
       );
       if (done) invitations.update((all) => all.filter((i) => i.room_id !== p.to.room_id));
     }
@@ -83,8 +84,14 @@ function Invited(p: { to: Invitation }) {
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text style={[type.label, { numberOfLines: 1 }]}>{p.to.name}</Text>
           <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>
-            {(p.to.by ? p.to.by.name + " invited you" : "You are invited") + "  ·  " + there() +
-              " there"}
+            {p.to.by
+              ? plural(
+                there(),
+                "{name} invited you  ·  {n} there",
+                "{name} invited you  ·  {n} there",
+                { name: p.to.by.name },
+              )
+              : plural(there(), "You are invited  ·  {n} there", "You are invited  ·  {n} there")}
           </Text>
         </View>
       </View>
@@ -93,7 +100,7 @@ function Invited(p: { to: Invitation }) {
           small
           primary
           id="party-join"
-          label="Join"
+          label={t("Join")}
           about={p.to.name}
           disabled={busy()}
           press={() => void answer(true)}
@@ -102,7 +109,7 @@ function Invited(p: { to: Invitation }) {
           small
           quiet
           id="party-decline"
-          label="Not now"
+          label={t("Not now")}
           about={p.to.name}
           disabled={busy()}
           press={() => void answer(false)}
@@ -121,7 +128,7 @@ function ByLink() {
     const link = untracked(text);
     if (!link.trim() || untracked(busy)) return;
     busy.set(true);
-    const next = await act(() => source().joinLink(link), "Could not join.");
+    const next = await act(() => source().joinLink(link), t("Could not join."));
     busy.set(false);
     if (next) takeRoom(next);
   };
@@ -140,8 +147,8 @@ function ByLink() {
     >
       <Input
         testID="party-link-field"
-        accessibilityLabel="Link to a party"
-        placeholder="Paste a link to join"
+        accessibilityLabel={t("Link to a party")}
+        placeholder={t("Paste a link to join")}
         value={text()}
         onChange={(e) => text.set(e.value.slice(0, 500))}
         onSubmit={() => void join()}
@@ -155,7 +162,7 @@ function ByLink() {
         }}
       />
       {ready()
-        ? <Button small quiet id="party-link-join" label="Join" press={() => void join()} />
+        ? <Button small quiet id="party-link-join" label={t("Join")} press={() => void join()} />
         : null}
     </View>
   );
@@ -166,18 +173,19 @@ function Start() {
   const asked = computed(() => invitations().length > 0);
   const start = async () => {
     busy.set(true);
-    const next = await act(() => source().start(), "Could not start a party.");
+    const next = await act(() => source().start(), t("Could not start a party."));
     if (next) takeRoom(next);
     busy.set(false);
   };
   return (
     <View style={{ padding: 16, gap: 14 }}>
-      <Head text="Party" />
+      <Head text={t("Party")} />
       <Each of={invitations()} key={(to) => to.room_id}>{(to) => <Invited to={to()} />}</Each>
       {asked() ? null : (
         <Text style={type.body}>
-          Listen and watch in time with friends. Everyone can play, pause and choose what comes
-          next.
+          {t(
+            "Listen and watch in time with friends. Everyone can play, pause and choose what comes next.",
+          )}
         </Text>
       )}
       <View style={{ flexDirection: "row" }}>
@@ -186,7 +194,7 @@ function Start() {
           primary={!asked()}
           id="party-start"
           icon="users"
-          label={asked() ? "Start your own" : "Start a party"}
+          label={asked() ? t("Start your own") : t("Start a party")}
           disabled={busy()}
           press={() => void start()}
         />
@@ -199,7 +207,7 @@ function Start() {
 /** Somebody in the party. A press only leads somewhere for the one who runs it. */
 function Face(p: { who: Member; chosen: boolean; press?: () => void }) {
   const id = () => "party-member-" + p.who.id;
-  const label = () => (p.who.you ? "You" : p.who.name) + ", " + memberNote(p.who);
+  const label = () => (p.who.you ? t("You") : p.who.name) + ", " + memberNote(p.who);
   const look = (): ViewStyle => ({
     alignItems: "center",
     gap: 5,
@@ -214,7 +222,7 @@ function Face(p: { who: Member; chosen: boolean; press?: () => void }) {
         <Avatar who={p.who} you={p.who.you} size={38} />
       </View>
       <Text style={[type.meta, { fontSize: 12, color: ink.text, numberOfLines: 1 }]}>
-        {p.who.you ? "You" : p.who.name}
+        {p.who.you ? t("You") : p.who.name}
       </Text>
       <Text style={[type.meta, { fontSize: 11, numberOfLines: 1 }]}>{memberNote(p.who)}</Text>
     </>
@@ -252,7 +260,7 @@ function Invite(p: { close: () => void }) {
     problem.set("");
     source().people(here().id).then(
       people.set,
-      () => problem.set("Could not load the people on this server."),
+      () => problem.set(t("Could not load the people on this server.")),
     );
   };
   load();
@@ -260,37 +268,37 @@ function Invite(p: { close: () => void }) {
     asked.update((all) => [...all, who.id]);
     const next = await act(
       () => source().invite(here().id, [who.id]),
-      "Could not invite " + who.name + ".",
+      t("Could not invite {name}.", { name: who.name }),
     );
     if (next) takeRoom(next);
     else asked.update((all) => all.filter((id) => id !== who.id));
   };
   const copy = async () => {
-    const link = await act(() => source().link(here().id), "Could not make a link.");
+    const link = await act(() => source().link(here().id), t("Could not make a link."));
     if (!link) return;
     await copyText(
       link,
-      "Link copied. It works for people with an account on this server.",
-      "Could not copy the link.",
+      t("Link copied. It works for people with an account on this server."),
+      t("Could not copy the link."),
     );
   };
   return (
     <View testID="party-invite-list" style={{ gap: 8 }}>
       <View style={[row, { justifyContent: "space-between" }]}>
-        <Head text="Invite" />
-        <Circle id="party-invite-close" icon="close" size={15} label="Close" press={p.close} />
+        <Head text={t("Invite")} />
+        <Circle id="party-invite-close" icon="close" size={15} label={t("Close")} press={p.close} />
       </View>
       {problem()
         ? (
           <View style={{ gap: 8, alignItems: "flex-start" }}>
             <Text style={type.body}>{problem()}</Text>
-            <Button small id="party-people-retry" label="Try again" press={load} />
+            <Button small id="party-people-retry" label={t("Try again")} press={load} />
           </View>
         )
         : !people()
-        ? <Text style={type.meta}>Loading…</Text>
+        ? <Text style={type.meta}>{t("Loading…")}</Text>
         : people()!.length === 0
-        ? <Text style={type.meta}>Everybody with an account here is invited already.</Text>
+        ? <Text style={type.meta}>{t("Everybody with an account here is invited already.")}</Text>
         : (
           <Scroll style={{ maxHeight: 190 }}>
             <Each of={people()!} key={(who) => who.id}>
@@ -301,7 +309,7 @@ function Invite(p: { close: () => void }) {
                   <Button
                     small
                     id={"party-ask-" + who().id}
-                    label={asked().includes(who().id) ? "Invited" : "Invite"}
+                    label={asked().includes(who().id) ? t("Invited") : t("Invite")}
                     about={who().name}
                     disabled={asked().includes(who().id)}
                     press={() => void ask(who())}
@@ -312,7 +320,13 @@ function Invite(p: { close: () => void }) {
           </Scroll>
         )}
       <View style={{ flexDirection: "row" }}>
-        <Button small quiet id="party-link" label="Copy a new link" press={() => void copy()} />
+        <Button
+          small
+          quiet
+          id="party-link"
+          label={t("Copy a new link")}
+          press={() => void copy()}
+        />
       </View>
     </View>
   );
@@ -339,7 +353,7 @@ function Now() {
     busy.set(true);
     const next = await act(
       () => (old.state.playing ? source().pause(old) : source().play(old)),
-      old.state.playing ? "Could not pause." : "Could not play.",
+      old.state.playing ? t("Could not pause.") : t("Could not play."),
     );
     if (next) takeRoom(next);
     busy.set(false);
@@ -361,12 +375,15 @@ function Now() {
         <Text style={[type.label, { numberOfLines: 1 }]}>
           {state().item?.title ??
             (state().locked === "unavailable"
-              ? "A title that is not available now"
-              : "Something your account cannot play")}
+              ? t("A title that is not available now")
+              : t("Something your account cannot play"))}
         </Text>
         <Text style={[type.meta, { fontSize: 12, numberOfLines: locked() ? 3 : 1 }]}>
           {locked() ||
-            [state().item?.about, state().playing ? "Playing for everyone" : "Paused for everyone"]
+            [
+              state().item?.about,
+              state().playing ? t("Playing for everyone") : t("Paused for everyone"),
+            ]
               .filter(Boolean).join("  ·  ")}
         </Text>
         {length()
@@ -391,7 +408,7 @@ function Now() {
         id="party-toggle"
         icon={state().playing ? "pause" : "play"}
         size={18}
-        label={state().playing ? "Pause for everyone" : "Play for everyone"}
+        label={state().playing ? t("Pause for everyone") : t("Play for everyone")}
         disabled={busy()}
         press={() => void toggle()}
       />
@@ -411,7 +428,7 @@ function ChatLine(p: { line: RoomMessage; place?: () => number }) {
   const remove = async () => {
     const gone = await act(
       () => source().unsay(here().id, p.line.id).then(() => true),
-      "Could not delete the message.",
+      t("Could not delete the message."),
     );
     if (gone) dropMessage(p.line.id);
   };
@@ -436,17 +453,19 @@ function ChatLine(p: { line: RoomMessage; place?: () => number }) {
             color: who()?.you ? ink.accent : personColor(p.line.account_id),
           }]}
         >
-          {who()?.you ? "You" : who()?.name ?? "Someone who left"}
+          {who()?.you ? t("You") : who()?.name ?? t("Someone who left")}
         </Text>
         {hidden()
           ? (
             <Tap
               id={"party-ahead-" + p.line.id}
-              label="Show a message from further ahead"
+              label={t("Show a message from further ahead")}
               press={() => opened.set(true)}
               style={{ paddingVertical: 3, borderRadius: radius.button }}
             >
-              <Text style={[type.meta, { fontSize: 13 }]}>From further ahead. Press to show.</Text>
+              <Text style={[type.meta, { fontSize: 13 }]}>
+                {t("From further ahead. Press to show.")}
+              </Text>
             </Tap>
           )
           : (
@@ -468,7 +487,7 @@ function ChatLine(p: { line: RoomMessage; place?: () => number }) {
         ? (
           <Tap
             id={"party-unsay-" + p.line.id}
-            label="Delete the message"
+            label={t("Delete the message")}
             press={() => void remove()}
             tip
             style={[center, { width: 28, height: 28, borderRadius: radius.round, opacity: 0.55 }]}
@@ -496,11 +515,11 @@ function Apart() {
         backgroundColor: ink.selected,
       }]}
     >
-      <Text style={[type.label, { flex: 1 }]}>The party goes on without you</Text>
+      <Text style={[type.label, { flex: 1 }]}>{t("The party goes on without you")}</Text>
       <Button
         small
         id="party-back"
-        label="Go back"
+        label={t("Go back")}
         disabled={busy()}
         press={() => {
           busy.set(true);
@@ -515,11 +534,11 @@ function Waiting() {
   const names = computed(() =>
     (room()?.state.waiting?.for ?? []).map((id) => {
       const who = memberOf(id);
-      return who?.you ? "you" : who?.name;
+      return who?.you ? t("you") : who?.name;
     }).filter(Boolean)
   );
   const goOn = async () => {
-    const next = await act(() => source().goOn(here()), "Could not go on.");
+    const next = await act(() => source().goOn(here()), t("Could not go on."));
     if (next) takeRoom(next);
   };
   return (
@@ -536,9 +555,9 @@ function Waiting() {
       }]}
     >
       <Text style={[type.label, { flex: 1 }]}>
-        {"Waiting for " + (names().join(" and ") || "somebody")}
+        {t("Waiting for {names}", { names: names().join(" " + t("and") + " ") || t("somebody") })}
       </Text>
-      <Button small id="party-go-on" label="Continue" press={() => void goOn()} />
+      <Button small id="party-go-on" label={t("Continue")} press={() => void goOn()} />
     </View>
   );
 }
@@ -572,7 +591,7 @@ function Together(p: { place?: () => number }) {
     const id = here().id;
     const done = await act(
       () => (all ? source().end(id) : source().leave(id)).then(() => true),
-      all ? "Could not end the party." : "Could not leave the party.",
+      all ? t("Could not end the party.") : t("Could not leave the party."),
     );
     if (done) endRoom(id);
   };
@@ -580,7 +599,7 @@ function Together(p: { place?: () => number }) {
     const who = untracked(picked)!;
     const next = await act(
       () => source().remove(here().id, who.id),
-      "Could not remove " + who.name + ".",
+      t("Could not remove {name}.", { name: who.name }),
     );
     if (next) takeRoom(next);
     chosen.set(undefined);
@@ -590,7 +609,7 @@ function Together(p: { place?: () => number }) {
       <View style={{ padding: 16, gap: 14 }}>
         <View style={[row, { gap: 6 }]}>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Head text="Party" />
+            <Head text={t("Party")} />
             <Text role="header" style={[type.title, { fontSize: 18, numberOfLines: 1 }]}>
               {room()?.name}
             </Text>
@@ -600,7 +619,7 @@ function Together(p: { place?: () => number }) {
             quiet
             id="party-invite"
             icon="plus"
-            label="Invite"
+            label={t("Invite")}
             selected={part() === "invite"}
             press={() => part.update((v) => (v === "invite" ? undefined : "invite"))}
           />
@@ -608,7 +627,7 @@ function Together(p: { place?: () => number }) {
             small
             quiet
             id="party-leave"
-            label="Leave"
+            label={t("Leave")}
             selected={part() === "leave"}
             press={() => {
               // Whoever runs it chooses for the others too.
@@ -621,11 +640,16 @@ function Together(p: { place?: () => number }) {
         {part() === "leave"
           ? (
             <View testID="party-leaving" style={[row, { gap: 8 }]}>
-              <Button small id="party-leave-alone" label="Leave" press={() => void leave(false)} />
+              <Button
+                small
+                id="party-leave-alone"
+                label={t("Leave")}
+                press={() => void leave(false)}
+              />
               <Button
                 small
                 id="party-end"
-                label="End for everyone"
+                label={t("End for everyone")}
                 press={() => void leave(true)}
               />
             </View>
@@ -651,7 +675,7 @@ function Together(p: { place?: () => number }) {
               <Button
                 small
                 id="party-remove"
-                label={"Remove " + picked()?.name + " from the party"}
+                label={t("Remove {name} from the party", { name: picked()?.name ?? "" })}
                 press={() => void remove()}
               />
             </View>
@@ -663,17 +687,17 @@ function Together(p: { place?: () => number }) {
       </View>
       <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
         <View style={[row, { justifyContent: "space-between" }]}>
-          <Head text="Chat" />
+          <Head text={t("Chat")} />
           {p.place
             ? (
               <Tap
                 id="party-over-film"
-                label="Messages over the picture"
+                label={t("Messages over the picture")}
                 selected={filmChat()}
                 press={() => filmChat.update((v) => !v)}
                 style={[row, { gap: 6, minHeight: 28, paddingHorizontal: 6, borderRadius: 8 }]}
               >
-                <Text style={[type.meta, { fontSize: 12 }]}>Over the picture</Text>
+                <Text style={[type.meta, { fontSize: 12 }]}>{t("Over the picture")}</Text>
                 <Icon
                   name={filmChat() ? "check" : "hide"}
                   size={13}
@@ -699,7 +723,7 @@ function Together(p: { place?: () => number }) {
           <Each of={lines()} key={(line) => String(line.id)}>
             {(line) => <ChatLine line={line()} place={p.place} />}
           </Each>
-          {lines().length === 0 ? <Text style={type.meta}>Nothing said yet.</Text> : null}
+          {lines().length === 0 ? <Text style={type.meta}>{t("Nothing said yet.")}</Text> : null}
         </Scroll>
         <Write id="party-write" place={p.place} />
       </View>
@@ -739,11 +763,11 @@ function Trigger(p: { place?: () => number; opened?: (open: boolean) => void }) 
   const asked = computed(() => !inParty() && invitations().length > 0);
   const label = () =>
     [
-      "Party and devices",
-      inParty() ? count() + (count() === 1 ? " person" : " people") : "",
-      asked() ? "you are invited" : "",
+      t("Party and devices"),
+      inParty() ? plural(count(), "{n} person", "{n} people") : "",
+      asked() ? t("you are invited") : "",
     ].filter(Boolean).join(", ");
-  const tip = iconTip(() => (inParty() ? "Party" : asked() ? "You are invited" : "Party"));
+  const tip = iconTip(() => (inParty() ? t("Party") : asked() ? t("You are invited") : t("Party")));
   const target = focusTarget();
   let trigger: ViewRef | undefined;
   const film = !!p.place;

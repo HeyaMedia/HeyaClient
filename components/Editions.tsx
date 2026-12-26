@@ -1,3 +1,4 @@
+import { plural, t } from "../i18n";
 import type { Schema } from "../api/client";
 import { resolveTracks } from "../api/people";
 import type { Playable } from "../library";
@@ -22,17 +23,17 @@ export const editionKey = (e: AlbumEdition) => e.release_id ?? e.album_id;
 /** The songs of an edition, each with the edition's own file. `known` saves reading them again. */
 export async function editionTracks(edition: AlbumEdition, known: Playable[]) {
   const have = new Map(known.map((item) => [trackId(item), item]));
-  const missing = edition.tracks.map((t) => t.track_id).filter((id) => !have.has(id));
+  const missing = edition.tracks.map((entry) => entry.track_id).filter((id) => !have.has(id));
   for (const item of missing.length ? await resolveTracks(missing) : []) {
     have.set(trackId(item), item);
   }
-  return edition.tracks.flatMap((t) => {
-    const item = have.get(t.track_id);
-    return item ? [{ ...item, editionFile: t.file_id }] : [];
+  return edition.tracks.flatMap((entry) => {
+    const item = have.get(entry.track_id);
+    return item ? [{ ...item, editionFile: entry.file_id }] : [];
   });
 }
 
-const count = (n: number) => n + (n === 1 ? " track" : " tracks");
+const count = (n: number) => plural(n, "{n} track", "{n} tracks");
 const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** What tells an edition apart from the others of its album: "Deluxe", "CD" or its length. */
@@ -45,7 +46,7 @@ export function editionName(e: AlbumEdition, album: string) {
     : same
     ? ""
     : e.title;
-  const media = e.media === "Digital Media" ? "Digital" : e.media ?? "";
+  const media = e.media === "Digital Media" ? t("Digital") : e.media ?? "";
   return [added || media, count(e.track_count)].filter(Boolean).join(", ");
 }
 
@@ -62,17 +63,17 @@ export function editionCell(p: {
 }): PlayCell | undefined {
   if (p.editions.length < 2) return undefined;
   const now = p.editions.find((e) => editionKey(e) === p.shown);
-  const usual = "Plays by default";
+  const usual = t("Plays by default");
   return {
     id: "album-editions",
-    label: "Edition",
-    value: now ? editionName(now, p.album) : "All editions",
+    label: t("Edition"),
+    value: now ? editionName(now, p.album) : t("All editions"),
     note: now ? editionQuality(now.quality) : count(p.whole),
     items: [
       ...(p.whole
         ? [{
           id: "all",
-          label: "All editions",
+          label: t("All editions"),
           note: [count(p.whole), usual].join("  ·  "),
           checked: !now,
         }]

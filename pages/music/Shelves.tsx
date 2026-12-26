@@ -1,5 +1,6 @@
 // Every artist or album of the library, of one genre, or of a shelf on Home.
 import { batch, computed, List, type ListRef, signal, Text, untracked, View } from "nsh";
+import { said } from "../../i18n";
 import { type PageModel } from "../../api/catalog";
 import { pageSize, useBrowseWindow } from "../../api/browseWindow";
 import {
@@ -84,7 +85,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   const shelfSorts = computed(() => [
     ...(shelf() ? [shelf()!] : []),
     ...(isAlbums ? (["added", "year", "artist", "title"] as const) : (["title", "added"] as const))
-      .map((id) => ({ id, label: sortLabels[id] })),
+      .map((id) => ({ id, label: said(sortLabels[id]) })),
   ]);
   const choose = (id: string) => {
     if (id === untracked(shelf)?.id) return;

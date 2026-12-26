@@ -4,6 +4,7 @@
 // The browser gets its version from the server, and a development run has none.
 import { cleanup, effect, signal, untracked } from "nsh";
 import * as nsh from "nsh/updater";
+import { t } from "../i18n";
 import { describe } from "../api/client";
 import { autoUpdates } from "../preferences";
 
@@ -74,7 +75,7 @@ export async function loadUpdate() {
     await updater.installOnQuit();
     updateStep.set("ready");
   } catch (error) {
-    updateProblem.set("Could not load the new version. " + reason(error));
+    updateProblem.set(t("Could not load the new version. {error}", { error: reason(error) }));
     updateStep.set("failed");
   } finally {
     busy = false;
@@ -94,7 +95,7 @@ export async function lookForUpdate(quiet = false) {
   } catch (error) {
     if (quiet || before === "ready") updateStep.set(before);
     else {
-      updateProblem.set("Could not look for a new version. " + reason(error));
+      updateProblem.set(t("Could not look for a new version. {error}", { error: reason(error) }));
       updateStep.set("failed");
     }
     return;
@@ -112,7 +113,7 @@ export async function restartToUpdate() {
   try {
     await updater.installAndRestart();
   } catch (error) {
-    updateProblem.set("Could not change to the new version. " + reason(error));
+    updateProblem.set(t("Could not change to the new version. {error}", { error: reason(error) }));
     updateStep.set("failed");
   }
 }

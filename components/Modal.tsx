@@ -1,5 +1,6 @@
 import { context, type JSX, signal, Text, View, type ViewRef } from "nsh";
 import { Dialog } from "nsh/base";
+import { capitals, inside, t } from "../i18n";
 import { center, ink, pane, radius, reduceMotion, row, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { onEscape } from "./Escape";
@@ -98,14 +99,14 @@ export function Modal(p: {
       >
         <View style={{ flex: 1, gap: 4 }}>
           {p.eyebrow
-            ? <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow.toUpperCase()}</Text>
+            ? <Text style={[type.mono, { color: ink.accent }]}>{capitals(p.eyebrow)}</Text>
             : null}
           <Text style={[type.section, { fontSize: 20 }]}>{p.title}</Text>
         </View>
         {p.actions ?? null}
         <Circle
           id={p.closeId}
-          label={"Close " + p.title.toLowerCase()}
+          label={t("Close {title}", { title: inside(p.title) })}
           icon="close"
           press={() => p.unsaved?.() ? ask() : p.close()}
         />
@@ -125,14 +126,14 @@ export function Modal(p: {
               borderColor: ink.rule,
             }]}
           >
-            <Text style={[type.label, { flex: 1 }]}>Discard changes?</Text>
+            <Text style={[type.label, { flex: 1 }]}>{t("Discard changes?")}</Text>
             <Choice
               id="discard-keep"
-              label="Keep editing"
+              label={t("Keep editing")}
               press={resume}
               node={(n) => (keep = n)}
             />
-            <Choice id="discard-confirm" label="Discard" press={p.close} />
+            <Choice id="discard-confirm" label={t("Discard")} press={p.close} />
           </View>
         )
         : null}

@@ -1,6 +1,7 @@
 // The lyrics menu: Romaji and translation, each shown only where a song can have it.
 // Both are off until chosen and are kept with the account's settings.
 import { View } from "nsh";
+import { t } from "../../i18n";
 import { Icon } from "../../components/Icon";
 import { MenuButton, type MenuChoice } from "../../components/Menu";
 import { lyricsRomaji, lyricsTranslation } from "../../store";
@@ -30,29 +31,31 @@ export function Options(p: {
   opened: () => void;
 }) {
   const switches = (): MenuChoice[] => [
-    ...(hasRomaji(p.sheet) ? [{ id: "romaji", label: "Romaji", checked: lyricsRomaji() }] : []),
+    ...(hasRomaji(p.sheet) ? [{ id: "romaji", label: t("Romaji"), checked: lyricsRomaji() }] : []),
     ...(hasTranslation(p.sheet, p.local)
-      ? [{ id: "translation", label: "Translation", checked: lyricsTranslation() }]
+      ? [{ id: "translation", label: t("Translation"), checked: lyricsTranslation() }]
       : []),
     // The system can translate once it has the language; offer to get it.
     ...(p.local === "download" && !hasTranslation(p.sheet)
       ? [{
         id: "translation-download",
-        label: "Download " + languageName(originalLanguage(p.sheet)) + " for translation…",
+        label: t("Download {sheet} for translation…", {
+          sheet: languageName(originalLanguage(p.sheet)),
+        }),
       }]
       : []),
   ];
   const items = (): MenuChoice[] => [
     ...switches(),
-    { id: "other", label: "Other lyrics…", divided: switches().length > 0 },
-    ...(p.sheet.source ? [{ id: "wrong", label: "Wrong lyrics" }] : []),
-    ...(p.sheet.hidden ? [{ id: "restore", label: "Show hidden lyrics again" }] : []),
+    { id: "other", label: t("Other lyrics…"), divided: switches().length > 0 },
+    ...(p.sheet.source ? [{ id: "wrong", label: t("Wrong lyrics") }] : []),
+    ...(p.sheet.hidden ? [{ id: "restore", label: t("Show hidden lyrics again") }] : []),
   ];
   return (
     <View>
       <MenuButton
         testID="lyrics-options"
-        accessibilityLabel="Lyrics options"
+        accessibilityLabel={t("Lyrics options")}
         items={items()}
         several
         opened={p.opened}

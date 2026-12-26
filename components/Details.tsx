@@ -1,4 +1,5 @@
 import { computed, type JSX, openUrl, Scroll, type ScrollRef, signal, Text, View } from "nsh";
+import { capitals, t } from "../i18n";
 import { unfolded } from "../store";
 import type { Art, Clip, Credit, Suggestion } from "../model";
 import { center, compact, fill, ink, inset, radius, reduceMotion, row, type } from "../theme";
@@ -48,7 +49,7 @@ export function Ledger(p: { cells: Cell[] }) {
                 borderColor: ink.rule,
               }}
             >
-              <Text style={[type.mono, { fontSize: 10 }]}>{cell().label.toUpperCase()}</Text>
+              <Text style={[type.mono, { fontSize: 10 }]}>{capitals(cell().label)}</Text>
               <Text style={[type.figure, { color: cell().color ?? ink.text, numberOfLines: 1 }]}>
                 {cell().value}
               </Text>
@@ -119,7 +120,9 @@ export function Fold<T>(p: {
   const toggle = (
     <Tap
       id={"fold-" + p.kind}
-      label={(open() ? "Show less of " : "Show all of ") + p.title}
+      label={open()
+        ? t("Show less of {title}", { title: p.title })
+        : t("Show all of {title}", { title: p.title })}
       selected={open()}
       press={() => unfolded.update((all) => ({ ...all, [p.kind]: !open() }))}
       style={[row, {
@@ -131,7 +134,7 @@ export function Fold<T>(p: {
       }]}
     >
       <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
-        {open() ? "Show less" : "Show all"}
+        {open() ? t("Show less") : t("Show all")}
       </Text>
       <View style={{ transform: [{ rotate: open() ? "-90deg" : "90deg" }] }}>
         <Icon name="right" size={13} color={ink.muted} />
@@ -178,7 +181,7 @@ export function Fold<T>(p: {
               contentStyle={{ flexDirection: "row", gap: 10, paddingVertical: 2 }}
             >
               <Each of={p.items} key={p.keyOf}>
-                {(t) => <View style={{ width: p.slimWidth }}>{p.slim(t())}</View>}
+                {(entry) => <View style={{ width: p.slimWidth }}>{p.slim(entry())}</View>}
               </Each>
             </Scroll>
           </View>
@@ -247,7 +250,7 @@ export function Facts(p: { rows: [string, string][] }) {
       <Each of={p.rows.filter((r) => r[1])} key={(r) => r[0]}>
         {(r) => (
           <View style={[row, { gap: 14, alignItems: "flex-start" }]}>
-            <Text style={[type.mono, { width: 112, paddingTop: 3 }]}>{r()[0].toUpperCase()}</Text>
+            <Text style={[type.mono, { width: 112, paddingTop: 3 }]}>{capitals(r()[0])}</Text>
             <Text style={[type.label, { flex: 1, color: ink.secondary, lineHeight: 20 }]}>
               {r()[1]}
             </Text>
@@ -265,7 +268,7 @@ export function LinkChips(p: { items: string[]; tone?: string; open: (item: stri
       <Each of={p.items}>
         {(item) => (
           <Tap
-            label={"Browse " + item()}
+            label={t("Browse {item}", { item: item() })}
             press={() => p.open(item())}
             hover={{ backgroundColor: ink.raised }}
             style={{
@@ -299,7 +302,9 @@ export function FaceTile(p: { credit: Credit; prefix: string; press: () => void 
   return (
     <Tap
       id={p.prefix + "-" + p.credit.person}
-      label={p.credit.name + (p.credit.character ? " as " + p.credit.character : "")}
+      label={p.credit.character
+        ? t("{name} as {character}", { name: p.credit.name, character: p.credit.character })
+        : p.credit.name}
       press={p.press}
       hover={{ opacity: 0.84 }}
       style={{ gap: 9, borderRadius: radius.art }}
@@ -338,7 +343,7 @@ export function ClipCard(p: { clip: Clip }) {
   return (
     <Tap
       id={"clip-" + p.clip.id}
-      label={"Watch " + p.clip.title + " on YouTube"}
+      label={t("Watch {title} on YouTube", { title: p.clip.title })}
       press={() => void openUrl(watchUrl(p.clip))}
       hover={{ opacity: 0.84 }}
       style={{ gap: 9, borderRadius: radius.art }}
@@ -368,7 +373,7 @@ export function ClipCard(p: { clip: Clip }) {
               },
             ]}
           >
-            {p.clip.kind.toUpperCase()}
+            {capitals(p.clip.kind)}
           </Text>
           <View
             style={[
@@ -397,7 +402,7 @@ export function Elsewhere(p: { item: Suggestion }) {
   return (
     <View
       accessible
-      accessibilityLabel={p.item.title + ", not in your library"}
+      accessibilityLabel={t("{title}, not in your library", { title: p.item.title })}
       style={{ opacity: 0.66 }}
     >
       <View
@@ -425,7 +430,7 @@ export function Elsewhere(p: { item: Suggestion }) {
               },
             ]}
           >
-            NOT IN LIBRARY
+            {capitals(t("Not in library"))}
           </Text>
           <View style={{ gap: 3 }}>
             <Text style={[type.title, { fontSize: 14, numberOfLines: 2, color: ink.onArt }]}>
@@ -449,7 +454,7 @@ export function LinkChip(p: { name: string; url: string }) {
   return (
     <Tap
       id={"link-" + p.name}
-      label={"Open " + p.name}
+      label={t("Open {name}", { name: p.name })}
       press={() => void openUrl(p.url)}
       style={[
         row,

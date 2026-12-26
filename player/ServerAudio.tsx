@@ -2,6 +2,7 @@ import { applySound } from "./soundSettings";
 import type { AudioTrack } from "heya-native";
 import { Audio, AudioEvents } from "./audio";
 import { batch, cleanup, computed, effect, platform, signal, untracked } from "nsh";
+import { t } from "../i18n";
 import { failure, link, sessionVersion, sourceState } from "../api/client";
 import {
   activeAudio,
@@ -263,9 +264,14 @@ export function ServerAudio() {
       );
     release();
     paused.set(true);
-    notify(["Could not play " + choice.item.title + ".", reason].filter(Boolean).join(" "), {
-      tone: "poor",
-    });
+    notify(
+      [t("Could not play {title}.", { title: choice.item.title }), reason].filter(Boolean).join(
+        " ",
+      ),
+      {
+        tone: "poor",
+      },
+    );
     if (follows && ++skips <= MAX_SKIPS) return advance(1);
     skips = 0;
     retry.set(() => reopen(choice));
@@ -432,8 +438,8 @@ export function ServerAudio() {
         paused.set(true);
         notify(
           platform.os === "web"
-            ? "This browser cannot play music."
-            : "Audio playback needs a desktop audio output.",
+            ? t("This browser cannot play music.")
+            : t("Audio playback needs a desktop audio output."),
           { tone: "poor" },
         );
         position.set(slot.session.resolved.position_ms / 1000);
@@ -484,8 +490,8 @@ export function ServerAudio() {
       told = true;
       notify(
         untracked(unreadable)
-          ? "The server cannot reach its files. Music continues when it can."
-          : "The server does not answer. Music continues when it is back.",
+          ? t("The server cannot reach its files. Music continues when it can.")
+          : t("The server does not answer. Music continues when it is back."),
       );
     }, 1000);
     return () => clearTimeout(timer);
@@ -717,7 +723,7 @@ export function ServerAudio() {
     untracked(() =>
       void queueSection.run(op).catch(() => {
         if (!disposed && key === sessionVersion() + "/" + queueSection.revision()) {
-          notify("Could not extend the queue. Try again in Music.");
+          notify(t("Could not extend the queue. Try again in Music."));
         }
       })
     );
@@ -816,7 +822,7 @@ export function ServerAudio() {
       queueMicrotask(() => {
         if (rate() > MAX_SPOKEN_RATE) {
           rate.set(MAX_SPOKEN_RATE);
-          notify("Playback speed is capped at 2.0× on this player.");
+          notify(t("Playback speed is capped at 2.0× on this player."));
         }
       });
     }
@@ -972,7 +978,9 @@ export function ServerAudio() {
           ) {
             // The other deck holds the next song. Resume starts it.
             skips++;
-            notify("Could not play " + slot.selection.item.title + ".", { tone: "poor" });
+            notify(t("Could not play {title}.", { title: slot.selection.item.title }), {
+              tone: "poor",
+            });
             Audio.resume();
           } else unplayable({ ...slot.selection, seek: at });
         });

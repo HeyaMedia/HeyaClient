@@ -1,5 +1,6 @@
 import { cleanup, computed, effect, openUrl, Scroll, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
+import { t } from "../i18n";
 import { Audio, AudioEvents } from "../player/audio";
 import { autoEqLicense, type AutoEqResult, loadAutoEq, searchAutoEq } from "../api/autoEq";
 import { audioOutput, profileOutputId, setOutputProfile } from "../player/sound";
@@ -59,8 +60,8 @@ export function HeadphonePicker() {
 function CorrectionPicker(p: { id: string; close: () => void }) {
   return (
     <Modal
-      title="Choose your headphones"
-      label="Choose your headphones"
+      title={t("Choose your headphones")}
+      label={t("Choose your headphones")}
       closeId="close-autoeq"
       close={p.close}
       width={600}
@@ -90,20 +91,22 @@ function AutoEqSearch(p: { id: string; close: () => void }) {
     const ticket = ++request;
     matches.set([]);
     loading.set(true);
-    status.set("Searching AutoEQ…");
+    status.set(t("Searching AutoEQ…"));
     try {
       const found = await searchAutoEq(term);
       if (disposed || ticket !== request) return;
       matches.set(found.matches.slice(0, 40));
       const summary = !found.matches.length
-        ? "No matching headphones."
+        ? t("No matching headphones.")
         : found.matches.length > 40
-        ? "Showing 40 results. Enter a more specific model to narrow the list."
-        : "Choose a target to apply it to this output.";
-      status.set(found.cached ? `Using the saved AutoEQ catalog. ${summary}` : summary);
+        ? t("Showing 40 results. Enter a more specific model to narrow the list.")
+        : t("Choose a target to apply it to this output.");
+      status.set(
+        found.cached ? t("Using the saved AutoEQ catalog. {summary}", { summary }) : summary,
+      );
     } catch (error) {
       if (!disposed && ticket === request) {
-        status.set(error instanceof Error ? error.message : "Could not search AutoEQ.");
+        status.set(error instanceof Error ? error.message : t("Could not search AutoEQ."));
       }
     } finally {
       if (!disposed && ticket === request) loading.set(false);
@@ -113,7 +116,7 @@ function AutoEqSearch(p: { id: string; close: () => void }) {
   async function apply(result: AutoEqResult) {
     if (downloading()) return;
     downloading.set(true);
-    status.set("Loading headphone correction…");
+    status.set(t("Loading headphone correction…"));
     const id = p.id;
     try {
       const correction = await loadAutoEq(result);
@@ -126,7 +129,7 @@ function AutoEqSearch(p: { id: string; close: () => void }) {
       p.close();
     } catch (error) {
       if (!disposed) {
-        status.set(error instanceof Error ? error.message : "Could not load this correction.");
+        status.set(error instanceof Error ? error.message : t("Could not load this correction."));
       }
     } finally {
       if (!disposed) downloading.set(false);
@@ -138,10 +141,10 @@ function AutoEqSearch(p: { id: string; close: () => void }) {
       <View style={[row, { gap: 8 }]}>
         <Input
           testID="autoeq-query"
-          accessibilityLabel="Headphone model"
+          accessibilityLabel={t("Headphone model")}
           ref={(node) => scope.claim(node, "input")}
           value={query()}
-          placeholder="Headphone model"
+          placeholder={t("Headphone model")}
           onChange={(event) => {
             query.set(event.value.slice(0, 256));
             request++;
@@ -168,7 +171,7 @@ function AutoEqSearch(p: { id: string; close: () => void }) {
         <Button
           small
           primary
-          label="Search"
+          label={t("Search")}
           id="autoeq-search"
           press={() => void search()}
           disabled={loading() || downloading() || query().trim().length < 2}
@@ -204,7 +207,7 @@ function AutoEqSearch(p: { id: string; close: () => void }) {
         <Button
           small
           quiet
-          label="AutoEQ (MIT license)"
+          label={t("AutoEQ (MIT license)")}
           press={() => void openUrl(autoEqLicense)}
         />
       </View>

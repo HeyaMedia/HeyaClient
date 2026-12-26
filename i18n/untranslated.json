@@ -13,7 +13,6 @@
     "api/files.ts",
     "api/imports.ts",
     "api/library.ts",
-    "api/libraryQuery.ts",
     "api/libraryReview.ts",
     "api/lists.ts",
     "api/matching.ts",
@@ -38,66 +37,6 @@
     "api/songStore.ts",
     "api/subtitles.ts",
     "api/userState.ts",
-    "components/AlbumHero.tsx",
-    "components/Backdrop.tsx",
-    "components/Backdrops.tsx",
-    "components/BannerTrailer.tsx",
-    "components/BrowseControls.tsx",
-    "components/BrowseLoadState.tsx",
-    "components/Cards.tsx",
-    "components/Columns.tsx",
-    "components/Details.tsx",
-    "components/Editions.tsx",
-    "components/Enlarge.tsx",
-    "components/Hero.tsx",
-    "components/HeroPager.tsx",
-    "components/KindArt.tsx",
-    "components/KnownFor.tsx",
-    "components/LanguagePicks.tsx",
-    "components/Layout.tsx",
-    "components/LetterRail.tsx",
-    "components/LibraryFilters.tsx",
-    "components/LibraryToolbar.tsx",
-    "components/LibraryViews.tsx",
-    "components/ListButton.tsx",
-    "components/ListenStatus.tsx",
-    "components/ListeningControls.tsx",
-    "components/LocalExtras.tsx",
-    "components/Menu.tsx",
-    "components/MissingEpisodes.tsx",
-    "components/MissingParts.tsx",
-    "components/MixArt.tsx",
-    "components/Modal.tsx",
-    "components/MusicCredits.tsx",
-    "components/NewBadge.tsx",
-    "components/NewEpisodesRow.tsx",
-    "components/OutputEqualizer.tsx",
-    "components/Path.tsx",
-    "components/PlayBar.tsx",
-    "components/PlayFrom.ts",
-    "components/PlaylistArt.tsx",
-    "components/PlaylistDetails.tsx",
-    "components/PlexPlaylist.tsx",
-    "components/PlexWriting.tsx",
-    "components/RuleEditor.tsx",
-    "components/ShowNotices.tsx",
-    "components/SongFiles.tsx",
-    "components/SongTools.tsx",
-    "components/Sound.tsx",
-    "components/StripArrows.tsx",
-    "components/Toast.tsx",
-    "components/TrackDetails.tsx",
-    "components/TrackSelection.tsx",
-    "components/Tracks.tsx",
-    "components/WidthHandle.tsx",
-    "components/download.ts",
-    "components/noLibrary.ts",
-    "components/reader/Comic.tsx",
-    "components/reader/Epub.tsx",
-    "components/reader/Excerpt.tsx",
-    "components/reader/Frame.tsx",
-    "components/reader/Pdf.tsx",
-    "components/reader/file.ts",
     "pages/Artist.tsx",
     "pages/ArtistExtras.tsx",
     "pages/Audiobook.tsx",
@@ -138,11 +77,9 @@
     "pages/music/MixBuilder.tsx",
     "pages/music/Mixes.tsx",
     "pages/music/Moods.tsx",
-    "pages/music/People.tsx",
     "pages/music/PlaylistEdit.tsx",
     "pages/music/PlaylistHero.tsx",
     "pages/music/ServerTracks.tsx",
-    "pages/music/Shelves.tsx",
     "pages/music/Smart.tsx",
     "pages/music/SongCard.tsx",
     "pages/music/Songs.tsx",
@@ -164,53 +101,60 @@
     "pages/settings/PlexPlays.tsx",
     "pages/settings/PlexSignIn.tsx",
     "pages/videoDetailPlayback.ts",
-    "party/Connect.tsx",
-    "party/FilmChat.tsx",
-    "party/Menu.tsx",
-    "party/Player.tsx",
-    "party/Settings.tsx",
-    "party/parts.tsx",
-    "party/server.ts",
-    "party/state.ts",
-    "player/Autopilot.tsx",
-    "player/Lyrics.tsx",
-    "player/MediaSession.tsx",
-    "player/NativeVideo.tsx",
-    "player/Player.tsx",
-    "player/Queue.tsx",
     "player/Remote.tsx",
-    "player/ServerAudio.tsx",
-    "player/ServerMessage.tsx",
-    "player/SignalPath.tsx",
-    "player/SongInfo.tsx",
-    "player/SongNotices.tsx",
-    "player/Stats.tsx",
-    "player/Tracks.tsx",
-    "player/VideoPlayer.tsx",
-    "player/Visualizer.tsx",
-    "player/VisualizerModes.tsx",
-    "player/WebVideo.tsx",
-    "player/browserAudio.ts",
-    "player/controls.tsx",
-    "player/lyrics/Line.tsx",
-    "player/lyrics/Options.tsx",
-    "player/lyrics/Other.tsx",
-    "player/lyrics/language.ts",
-    "player/lyrics/translate.ts",
-    "player/signalSteps.ts",
-    "player/sound.ts",
     "preferences.ts",
     "reading.ts",
-    "shell/Bar.tsx",
-    "shell/CommandPalette.tsx",
-    "shell/ServerActivity.tsx",
-    "shell/menus.ts",
-    "shell/place.ts",
-    "shell/updates.ts",
     "store.ts",
     "theme.ts"
   ],
   "accepted": {
+    "api/libraryQuery.ts": [
+      "Atmos",
+      "NFKD"
+    ],
+    "components/Backdrop.tsx": [
+      "linear-gradient(to bottom, #000000 0%, "
+    ],
+    "components/Cards.tsx": [
+      "opacity, transform"
+    ],
+    "components/Hero.tsx": [
+      "Movies",
+      "left center"
+    ],
+    "components/KindArt.tsx": [
+      "\nstruct Uniforms {\n  color: vec4f,\n  seed: f32,\n};\n\nfn shade(uv: vec2f) -> vec4f {\n  let wide = nsh.size.x / max(nsh.size.y, 1.0);\n  let t = nsh.time * 0.4;\n  let p = vec2f(uv.x * wide, uv.y) + vec2f(uniforms.seed * 7.0, uniforms.seed * 3.0);\n  let a = sin(p.x * 1.7 + t + 1.4 * sin(p.y * 2.1 - t * 0.7));\n  let b = sin(p.y * 3.1 - t * 0.8 + 1.2 * sin(p.x * 1.3 + t * 0.6));\n  let light = 0.5 + 0.25 * (a + b);\n  // A thin bright crest where the two waves meet.\n  let crest = pow(1.0 - abs(a - b) * 0.5, 14.0);\n  let base = vec3f(0.045, 0.045, 0.065);\n  let color = mix(base, uniforms.color.rgb * 0.95, 0.12 + 0.88 * light) + uniforms.color.rgb * crest * 0.4;\n  return vec4f(color * (1.0 - 0.3 * uv.y), 1.0);\n}\n"
+    ],
+    "components/Layout.tsx": [
+      "linear-gradient(to bottom, "
+    ],
+    "components/MixArt.tsx": [
+      "\nstruct Uniforms {\n  deep: vec4f,\n  main: vec4f,\n  light: vec4f,\n  style: f32,\n  seed: f32,\n};\nfn luma(c: vec3f) -> f32 { return dot(c, vec3f(0.299, 0.587, 0.114)); }\nfn noise(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.547); }\nfn photo(uv: vec2f) -> f32 {\n  let g = luma(sample_content(clamp(uv, vec2f(0.002), vec2f(0.998))).rgb);\n  return clamp((g - levels.x) / max(levels.y - levels.x, 0.15), 0.0, 1.0);\n}\n// Black, white and middle of the picture, so that a dark photo prints as well as a bright one.\nvar<private> levels: vec3f = vec3f(0.0, 1.0, 1.0);\nvar<private> dark: bool = false;\nfn measure() {\n  var lo = 1.0; var hi = 0.0; var sum = 0.0;\n  for (var y = 0; y < 5; y++) { for (var x = 0; x < 5; x++) {\n    let g = luma(sample_content(vec2f(0.14 + 0.18 * f32(x), 0.1 + 0.15 * f32(y))).rgb);\n    lo = min(lo, g); hi = max(hi, g); sum += g;\n  } }\n  let mid = clamp((sum / 25.0 - lo) / max(hi - lo, 0.15), 0.08, 0.85);\n  dark = sum / 25.0 < 0.13;\n  levels = vec3f(lo, mix(hi, 1.0, 0.15), clamp(log(0.48) / log(mid), 0.36, 1.5));\n}\nfn even(g: f32) -> f32 { return pow(g, levels.z); }\n// The mean of a small neighborhood, for smooth tones under dots and paper.\nfn soft(uv: vec2f, r: f32) -> f32 {\n  var sum = photo(uv) * 2.0;\n  for (var i = 0; i < 6; i++) {\n    let a = f32(i) * 1.0472;\n    sum += photo(uv + vec2f(cos(a), sin(a)) * r);\n  }\n  return sum / 8.0;\n}\nfn duo(g: f32) -> vec3f {\n  let low = mix(uniforms.deep.rgb, uniforms.main.rgb, smoothstep(0.0, 0.58, g));\n  return mix(low, uniforms.light.rgb, smoothstep(0.5, 1.0, g));\n}\nfn turn(p: vec2f, a: f32) -> vec2f { return vec2f(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a)); }\n\nfn shade(uv: vec2f) -> vec4f {\n  let t = nsh.time * 0.25;\n  let s = uniforms.seed;\n  let px = 1.0 / max(nsh.size.y, 1.0);\n  var color = vec3f(0.0);\n  measure();\n  // A photo that is nearly all night leaves only dots here and there: it becomes a Leak.\n  var style = uniforms.style;\n  if (style > 0.5 && style < 1.5 && dark) { style = 2.0; }\n  if (style < 0.5) {\n    // Eclipse: a round light falls on the photo. Inside it the same picture has the bright\n    // tones, outside the dark ones, so a face at the edge stays whole.\n    let g = even(photo(uv));\n    let middle = vec2f(0.5 + 0.2 * cos(s * 6.28 + t * 0.4), 0.38 + 0.08 * sin(s * 9.0 + t * 0.3));\n    let d = length(uv - middle);\n    let disc = 1.0 - smoothstep(0.35 - px, 0.35 + px, d);\n    let night = mix(uniforms.deep.rgb, uniforms.main.rgb, smoothstep(0.05, 1.0, g));\n    let day = mix(mix(uniforms.deep.rgb, uniforms.main.rgb, smoothstep(0.0, 0.4, g)), uniforms.light.rgb, smoothstep(0.25, 0.85, g));\n    color = mix(night + uniforms.main.rgb * 0.35 * exp(-7.0 * max(d - 0.35, 0.0)), day, disc);\n  } else if (style < 1.5) {\n    // Print: a coarse dot screen in dark ink on paper of the mix's own color.\n    let cells = 84.0;\n    let q = turn(uv - 0.5, 0.42) * cells;\n    let cell = floor(q) + 0.5;\n    let at = turn(cell / cells, -0.42) + 0.5;\n    let g = smoothstep(0.02, 0.95, even(soft(at, 0.005)));\n    let dot_ = length(q - cell);\n    let size = sqrt(clamp(1.0 - g, 0.0, 1.0)) * 0.74;\n    let ink_ = 1.0 - smoothstep(size - 0.09, size + 0.09, dot_);\n    let paper = mix(uniforms.main.rgb, uniforms.light.rgb, smoothstep(0.15, 0.95, 1.0 - uv.y + 0.25 * sin(uv.x * 3.0 + s * 6.0 + t)));\n    color = mix(paper, uniforms.deep.rgb, ink_);\n  } else if (style < 2.5) {\n    // Leak: a dark, grainy photo with light that fell into the camera.\n    let shift = vec2f(0.006, 0.0);\n    let g = photo(uv);\n    color = vec3f(photo(uv + shift), g, photo(uv - shift)) * 0.86;\n    color = mix(color, color * uniforms.main.rgb * 1.7, 0.45);\n    let along = turn(uv - vec2f(0.5), 0.5 + s * 1.4);\n    let a = exp(-7.0 * pow(along.x - 0.42 - 0.05 * sin(along.y * 5.0 + t), 2.0) * 3.0);\n    let b = exp(-9.0 * pow(along.x + 0.5 + 0.06 * sin(along.y * 4.0 - t * 0.8), 2.0) * 3.0);\n    let leak = uniforms.main.rgb * a * 1.05 + uniforms.light.rgb * pow(a, 4.0) * 0.6 + uniforms.light.rgb * b * 0.45;\n    color = 1.0 - (1.0 - clamp(color, vec3f(0.0), vec3f(1.0))) * (1.0 - clamp(leak, vec3f(0.0), vec3f(1.0)));\n    color += (noise(floor(uv * nsh.size * 1.4)) - 0.5) * 0.11;\n  } else {\n    // Cut: the photo inside an arch, on paper with rings that run out from it.\n    let c = vec2f(0.56, 0.47);\n    let half_ = vec2f(0.34, 0.6);\n    let p = uv - c;\n    let top = length(p - vec2f(0.0, -0.05)) - half_.x;\n    let body = max(abs(p.x) - half_.x, -(p.y + 0.05));\n    let d = select(body, top, p.y < -0.05);\n    let rings = 0.5 + 0.5 * cos((d * 26.0 - t * 0.6) * 3.14159);\n    let ground = mix(uniforms.main.rgb, uniforms.main.rgb * 0.8, smoothstep(0.42, 0.58, rings) * step(0.0, d));\n    // The photo stands in the arch as a whole, so that a head at its top or side stays on.\n    let g = photo(vec2f(0.5 + p.x / 0.9, (uv.y - 0.06) / 0.94));\n    let inside = 1.0 - smoothstep(-px, px, d);\n    let print = mix(uniforms.deep.rgb, uniforms.light.rgb, smoothstep(0.04, 0.9, even(g)));\n    color = mix(ground * (1.0 - 0.3 * exp(-16.0 * max(d, 0.0))), print, inside);\n  }\n  // Room for the name, in the mix's own dark tone.\n  let cut = step(2.5, style);\n  let foot = smoothstep(mix(0.5, 0.46, cut), mix(0.98, 0.84, cut), uv.y);\n  color = mix(color, uniforms.deep.rgb * 0.72, foot * mix(0.9, 0.94, cut));\n  color += (noise(floor(uv * nsh.size * 2.0) + s * 40.0) - 0.5) * 0.05;\n  return vec4f(clamp(color, vec3f(0.0), vec3f(1.0)), 1.0);\n}\n",
+      "mix look "
+    ],
+    "components/PlaylistArt.tsx": [
+      "\nstruct Uniforms {\n  colors: array<vec4f, 10>,\n  count: f32,\n  seed: f32,\n  mark: f32,\n  rise: f32,\n};\n\n// The colors in a ring, so the flow never meets a seam.\nfn ring(at: f32) -> vec3f {\n  let n = max(uniforms.count, 1.0);\n  let x = fract(at) * n;\n  let i = u32(x) % u32(n);\n  let j = (i + 1u) % u32(n);\n  return mix(uniforms.colors[i].rgb, uniforms.colors[j].rgb, smoothstep(0.15, 0.85, fract(x)));\n}\n\n// The folded flow at a point, without the edge shade and grain.\nfn liquid(uv: vec2f) -> vec3f {\n  let t = nsh.time * 0.16;\n  let s = uniforms.seed * 6.2831853;\n  var p = (uv - 0.5) * vec2f(nsh.size.x / max(nsh.size.y, 1.0), 1.0) * 2.6;\n  p = vec2f(p.x * cos(s) - p.y * sin(s), p.x * sin(s) + p.y * cos(s)) + vec2f(s * 1.7, s * 2.3);\n\n  // Each pass folds the plane along the last one's waves.\n  for (var i = 1; i <= 5; i++) {\n    let k = f32(i);\n    p.x += 0.75 / k * sin(k * 1.25 * p.y + t + s * k);\n    p.y += 0.75 / k * cos(k * 1.35 * p.x - t * 0.8 + s);\n  }\n\n  let flow = 0.5 + 0.25 * (sin(p.x * 0.9) + sin(p.y * 0.8 + p.x * 0.4));\n  var color = ring(flow + uniforms.seed + t * 0.05);\n  // Depth in the folds, and a sheen along their crests.\n  let fold = 0.5 + 0.5 * sin(p.x * 1.6 + p.y * 1.2);\n  color *= 0.62 + 0.5 * fold;\n  color += ring(flow + uniforms.seed + 0.35) * pow(fold, 9.0) * 0.45;\n  return color;\n}\n\nfn segment(p: vec2f, a: vec2f, b: vec2f) -> f32 {\n  let along = clamp(dot(p - a, b - a) / dot(b - a, b - a), 0.0, 1.0);\n  return length(p - a - (b - a) * along);\n}\n\n// Signed distance to the mark, with y up and the mark about one unit tall.\nfn mark(at: vec2f) -> f32 {\n  if (uniforms.mark < 1.5) {\n    // A heart: two round lobes over a square corner.\n    // A rounded fold keeps the glass smooth where the halves meet.\n    let p = vec2f(sqrt(at.x * at.x + 0.0035) - 0.02, at.y + 0.56);\n    if (p.x + p.y > 1.0) {\n      return length(p - vec2f(0.25, 0.75)) - 0.35355;\n    }\n    let tip = p - vec2f(0.0, 1.0);\n    let side = p - vec2f(0.5 * max(p.x + p.y, 0.0));\n    return sqrt(min(dot(tip, tip), dot(side, side))) * sign(p.x - p.y);\n  }\n  if (uniforms.mark < 2.5) {\n    // A leaf: two circles crossed, leaning right, with a vein and a stem.\n    let p = vec2f(at.x * 0.7071 - at.y * 0.7071, at.x * 0.7071 + at.y * 0.7071);\n    let leaf = max(length(p - vec2f(0.38, 0.06)) - 0.66, length(p + vec2f(0.38, -0.06)) - 0.66);\n    let vein = segment(p, vec2f(0.0, -0.72), vec2f(0.0, 0.2)) - 0.022;\n    return min(max(leaf, -vein), max(vein - 0.012, p.y + 0.46));\n  }\n  if (uniforms.mark < 3.5) {\n    // A clock.\n    let face = abs(length(at) - 0.44) - 0.065;\n    let hands = min(segment(at, vec2f(0.0), vec2f(0.0, 0.25)), segment(at, vec2f(0.0), vec2f(0.17, -0.1)));\n    return min(face, hands - 0.055);\n  }\n  // A plus.\n  let q = abs(at);\n  let bar = vec2f(max(q.x, q.y), min(q.x, q.y)) - vec2f(0.36, 0.0);\n  return length(max(bar, vec2f(0.0))) - 0.1;\n}\n\nfn shade(uv: vec2f) -> vec4f {\n  var color = liquid(uv);\n  let edge = distance(uv, vec2f(0.5));\n  color *= 1.0 - 0.45 * smoothstep(0.35, 0.8, edge);\n\n  if (uniforms.mark > 0.5) {\n    // The mark is a drop of glass on the flow: it bends the colors below it,\n    // catches light from the top left and beats slowly.\n    let beat = 1.0 + 0.025 * sin(nsh.time * 1.9) * step(uniforms.mark, 1.5);\n    let scale = 2.15 / beat;\n    let at = vec2f(uv.x - 0.5, 0.47 - uniforms.rise - uv.y) * scale;\n    let d = mark(at);\n    let e = 0.012;\n    let slope = vec2f(\n      mark(at + vec2f(e, 0.0)) - mark(at - vec2f(e, 0.0)),\n      mark(at + vec2f(0.0, e)) - mark(at - vec2f(0.0, e)),\n    );\n    let normal = slope / max(length(slope), 0.0001);\n    let soft = 1.5 * scale / max(nsh.size.y, 1.0);\n    let inside = 1.0 - smoothstep(-soft, soft, d);\n\n    // A shadow below it, and its own glow around it.\n    let shadow = mark(at + vec2f(0.0, 0.07));\n    color *= 1.0 - 0.5 * exp(-9.0 * max(shadow, 0.0)) * (1.0 - inside);\n    color += ring(uniforms.seed + 0.5) * 0.28 * exp(-7.0 * max(d, 0.0)) * (1.0 - inside);\n\n    let bevel = exp(select(9.0, 15.0, uniforms.mark < 1.5) * min(d, 0.0));\n    let bent = uv - vec2f(normal.x, -normal.y) * bevel * 0.16;\n    var glass = mix(liquid(bent) * 1.25, vec3f(1.0), 0.46);\n    let light = dot(normal, normalize(vec2f(-0.6, 0.8)));\n    glass += vec3f(1.0) * bevel * max(light, 0.0) * 0.55;\n    glass *= 1.0 - bevel * max(-light, 0.0) * 0.42;\n    // A slow sheen crosses it.\n    let sheen = fract(nsh.time * 0.07 + 0.35) * 3.4 - 1.7;\n    glass += vec3f(1.0) * 0.16 * exp(-40.0 * pow(at.x + at.y * 0.45 - sheen, 2.0));\n    color = mix(color, glass, inside);\n  }\n\n  // Fine grain hides banding in the slow gradients.\n  let grain = fract(sin(dot(floor(uv * nsh.size * 2.0), vec2f(12.9898, 78.233))) * 43758.547) - 0.5;\n  return vec4f(clamp(color + grain * 0.035, vec3f(0.0), vec3f(1.0)), 1.0);\n}\n",
+      "hue "
+    ],
+    "components/TrackDetails.tsx": [
+      "ISRC"
+    ],
+    "components/reader/Comic.tsx": [
+      "Double",
+      "Height",
+      "Left to right",
+      "Right to left",
+      "Single",
+      "Width"
+    ],
+    "components/reader/Epub.tsx": [
+      "EPUB",
+      "Normal",
+      "Pages",
+      "Sans",
+      "Scroll",
+      "Serif"
+    ],
     "pages/Preferences.tsx": [
       "Accounts",
       "Activity",
@@ -239,11 +183,69 @@
       "This device",
       "Traffic"
     ],
+    "pages/admin/HeldFiles.tsx": [
+      "held files "
+    ],
+    "pages/admin/Jobs.tsx": [
+      "jobs "
+    ],
+    "pages/admin/LibraryDetail.tsx": [
+      "missing files ",
+      "unread paths "
+    ],
     "pages/admin/MatchEvidence.tsx": [
       "ISRC"
     ],
+    "pages/admin/Overview.tsx": [
+      "running jobs"
+    ],
     "pages/admin/Processes.tsx": [
       "HTTP"
+    ],
+    "pages/music/People.tsx": [
+      " in your library",
+      "Albums",
+      "Artist page",
+      "Browse albums",
+      "Composers, conductors and players show here once your music has them in its tags.",
+      "Credits",
+      "Everyone named on your music, from the tags in its files.",
+      "Everything",
+      "Loading songs…",
+      "Loading…",
+      "Most songs",
+      "Movement ",
+      "Name (A–Z)",
+      "No credits yet",
+      "Nothing here yet.",
+      "Nothing matches “",
+      "Open ",
+      "Open album",
+      "Play",
+      "Search names",
+      "Search works",
+      "Show more",
+      "Shuffle",
+      "Songs",
+      "Sort",
+      "Try again",
+      "Work",
+      "Works"
+    ],
+    "pages/music/Shelves.tsx": [
+      " match this filter.",
+      " to show.",
+      "Albums",
+      "Artists",
+      "Latest releases",
+      "More by this artist",
+      "More from this label",
+      "More in this genre",
+      "Most played",
+      "No ",
+      "On this day",
+      "Recently played",
+      "You haven't played in a while"
     ],
     "pages/settings/Panels.tsx": [
       "Alt ← / Alt →",
@@ -283,6 +285,56 @@
     ],
     "pages/settings/path.ts": [
       "Dashboard"
+    ],
+    "player/Stats.tsx": [
+      " Hz",
+      " fps",
+      " ms"
+    ],
+    "player/Visualizer.tsx": [
+      "\nstruct Uniforms {\n  levels: array<vec4f, 16>,\n  low: vec4f,\n  mid: vec4f,\n  high: vec4f,\n  count: f32,\n  mirror: f32,\n};\n\nfn level(i: i32) -> f32 {\n  let c = clamp(i, 0, 63);\n  return uniforms.levels[c / 4][c % 4];\n}\n\nfn shade(uv: vec2f) -> vec4f {\n  let n = max(uniforms.count, 1.0);\n  let x = uv.x * n;\n  let f = fract(x);\n  let h = max(level(i32(floor(x))), 0.015);\n  var y = 1.0 - uv.y;\n  if (uniforms.mirror > 0.5) {\n    y = abs(uv.y - 0.5) * 2.0;\n  }\n  let bar = nsh.size.x / n;\n  let gap = clamp(2.0 / max(bar, 1.0), 0.08, 0.45);\n  let edge = 1.0 / max(bar, 1.0);\n  let inside = smoothstep(gap * 0.5, gap * 0.5 + edge, f) * (1.0 - smoothstep(1.0 - gap * 0.5 - edge, 1.0 - gap * 0.5, f));\n  let soft = 1.5 / max(nsh.size.y, 1.0);\n  let lit = 1.0 - smoothstep(h - soft, h, y);\n  let warm = mix(uniforms.low, uniforms.mid, clamp(y / 0.54, 0.0, 1.0));\n  let color = mix(warm, uniforms.high, clamp((y - 0.54) / 0.46, 0.0, 1.0));\n  return vec4f(color.rgb, color.a * inside * lit);\n}\n",
+      "\nstruct Uniforms {\n  wave: array<vec4f, 64>,\n  low: vec4f,\n  high: vec4f,\n};\n\nfn sample(i: i32) -> f32 {\n  let c = clamp(i, 0, 255);\n  return uniforms.wave[c / 4][c % 4];\n}\n\nfn shade(uv: vec2f) -> vec4f {\n  let x = uv.x * 255.0;\n  let i = i32(floor(x));\n  let a = sample(i);\n  let b = sample(i + 1);\n  let v = mix(a, b, fract(x));\n  let y = 0.5 - v * 0.42;\n  // Distance across the line, in points, so steep parts keep their width.\n  let slope = (b - a) * 0.42 * nsh.size.y / max(nsh.size.x / 255.0, 0.001);\n  let d = abs(uv.y - y) * nsh.size.y / sqrt(1.0 + slope * slope);\n  let line = 1.0 - smoothstep(1.2, 2.4, d);\n  let glow = (1.0 - smoothstep(0.0, 14.0, d)) * 0.28;\n  let color = mix(uniforms.low, uniforms.high, clamp(abs(v) * 1.6, 0.0, 1.0));\n  return vec4f(color.rgb, max(line, glow));\n}\n"
+    ],
+    "player/VisualizerModes.tsx": [
+      "\nstruct Uniforms {\n  colors: array<vec4f, 10>,\n  count: f32,\n  travel: f32,\n  streak: f32,\n};\n\nconst MAX_DEPTH = 1500.0;\nconst FOV = 256.0;\nconst LAYERS = 6u;\nconst SECTORS = 140.0;\nconst TAU = 6.2831853;\n\nfn pcg(v: u32) -> u32 {\n  let state = v * 747796405u + 2891336453u;\n  let word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;\n  return (word >> 22u) ^ word;\n}\n\nfn rand(a: u32, b: u32, c: u32) -> f32 {\n  return f32(pcg(a ^ pcg(b ^ pcg(c)))) / 4294967295.0;\n}\n\n// White-blue, or one of the colors for the tinted fifth.\nfn tint(h: f32) -> vec3f {\n  if (h >= 0.2 || uniforms.count < 1.0) {\n    return vec3f(0.863, 0.902, 1.0);\n  }\n  let i = min(u32(h / 0.2 * uniforms.count), u32(uniforms.count) - 1u);\n  return uniforms.colors[i].rgb;\n}\n\nfn shade(uv: vec2f) -> vec4f {\n  let point = uv * nsh.size;\n  let p = point - nsh.size * 0.5;\n  let r = length(p);\n  let angle = atan2(p.y, p.x) / TAU + 0.5;\n  var light = vec3f(0.0);\n\n  // The fixed backdrop: at most one faint star in each 48-point cell.\n  let cell = floor(point / 48.0);\n  let cx = u32(cell.x);\n  let cy = u32(cell.y);\n  if (rand(cx, cy, 7u) < 0.6) {\n    let at = (cell + vec2f(rand(cx, cy, 11u), rand(cx, cy, 13u))) * 48.0;\n    let size = 0.3 + rand(cx, cy, 17u);\n    let glow = 1.0 - smoothstep(size - 0.5, size + 0.5, distance(point, at));\n    light += tint(rand(cx, cy, 23u) * 0.75) * glow * (0.03 + 0.15 * rand(cx, cy, 19u));\n  }\n\n  for (var layer = 0u; layer < LAYERS; layer++) {\n    let u = angle * SECTORS + f32(layer) * 0.37;\n    let home = floor(u);\n    for (var k = -1; k <= 1; k++) {\n      let s = home + f32(k);\n      let id = u32((s + SECTORS) % SECTORS);\n      let progress = rand(id, layer, 1u) + uniforms.travel / MAX_DEPTH;\n      let cycle = u32(floor(progress));\n      let z = MAX_DEPTH * (1.0 - fract(progress));\n      if (z < 1.0) {\n        continue;\n      }\n      let offset = rand(id, layer, cycle * 3u + 101u);\n      let reach = sqrt(rand(id, layer, cycle * 3u + 102u)) * length(nsh.size);\n      let turn = (u - (s + offset)) / SECTORS * TAU;\n      let along = r * cos(turn);\n      let across = abs(r * sin(turn));\n      let head = reach / z * FOV;\n      let depth = 1.0 - z / MAX_DEPTH;\n      let brightness = min(1.0, depth * depth * 1.5);\n      let size = max(0.5, depth * 3.0);\n      let dot = 1.0 - smoothstep(size - 0.6, size + 0.6, length(vec2f(along - head, across)));\n      var trail = 0.0;\n      if (uniforms.streak > 0.0) {\n        let tail = reach / min(MAX_DEPTH, z + uniforms.streak) * FOV;\n        let width = size * 0.3;\n        if (along >= tail && along <= head) {\n          trail = (1.0 - smoothstep(width - 0.5, width + 0.5, across)) * 0.6;\n        }\n      }\n      light += tint(rand(id, layer, cycle * 3u + 103u)) * brightness * max(dot, trail);\n    }\n  }\n  let a = clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0);\n  if (a <= 0.0) {\n    return vec4f(0.0);\n  }\n  return vec4f(min(light / a, vec3f(1.0)), a);\n}\n",
+      "'SF Mono', ui-monospace, Menlo, monospace",
+      "PEAK",
+      "px "
+    ],
+    "player/browserAudio.ts": [
+      "The browser → gain {…}{…} dB{…} → {…} Hz"
+    ],
+    "player/signalSteps.ts": [
+      "resampled to"
+    ],
+    "player/sound.ts": [
+      "Flat"
+    ],
+    "shell/Bar.tsx": [
+      "Books",
+      "Heya",
+      "Music",
+      "Podcasts",
+      "Profile",
+      "Radio",
+      "Settings",
+      "bg-[{…}] rounded-[{…}px] p-[5px] border border-[{…}] min-w-[220px]",
+      "h-px my-[4px] bg-[{…}]"
+    ],
+    "shell/CommandPalette.tsx": [
+      "Create playlist",
+      "Home",
+      "Loved songs",
+      "Movies",
+      "page:All lists",
+      "page:Coming up",
+      "page:Loved songs",
+      "page:My list"
+    ],
+    "shell/menus.ts": [
+      "About",
+      "Keyboard",
+      "Settings"
     ]
   }
 }

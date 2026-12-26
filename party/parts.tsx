@@ -1,6 +1,7 @@
 // People, their messages and the field to write one, in the menu and over a film.
 import { computed, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { Input } from "nsh/base";
+import { capitals, t } from "../i18n";
 import { ArtView, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { notify } from "../components/Toast";
@@ -105,7 +106,7 @@ export async function say(kind: Said["kind"], text: string, place?: number) {
         entry: here.state.entry,
         place_ms: place === undefined ? null : Math.round(place),
       }),
-    kind === "text" ? "Could not send the message." : "Could not send the reaction.",
+    kind === "text" ? t("Could not send the message.") : t("Could not send the reaction."),
   );
   if (!sent) return false;
   takeMessage(here.id, sent);
@@ -162,7 +163,7 @@ export function Write(p: {
               {(reaction) => (
                 <Tap
                   id={p.id + "-" + reaction()}
-                  label={"Send " + reaction()}
+                  label={t("Send {reaction}", { reaction: reaction() })}
                   press={() => react(reaction())}
                   style={[center, { width: 40, height: 40, borderRadius: radius.round }]}
                 >
@@ -187,8 +188,8 @@ export function Write(p: {
       >
         <Input
           testID={p.id}
-          accessibilityLabel="Message to the party"
-          placeholder="Message"
+          accessibilityLabel={t("Message to the party")}
+          placeholder={t("Message")}
           value={text()}
           ref={(node) => p.node?.(node)}
           onChange={(e) => text.set(e.value.slice(0, longest))}
@@ -207,7 +208,7 @@ export function Write(p: {
           ? (
             <Tap
               id={p.id + "-send"}
-              label="Send"
+              label={t("Send")}
               press={() => void send()}
               tip
               style={[center, { width: 38, height: 38, borderRadius: radius.round }]}
@@ -218,7 +219,7 @@ export function Write(p: {
           : (
             <Tap
               id={p.id + "-react"}
-              label="React"
+              label={t("React")}
               selected={picking()}
               press={() => picking.update((v) => !v)}
               tip
@@ -232,5 +233,5 @@ export function Write(p: {
   );
 }
 export const Head = (p: { text: string }) => (
-  <Text role="header" style={type.mono}>{p.text.toUpperCase()}</Text>
+  <Text role="header" style={type.mono}>{capitals(p.text)}</Text>
 );

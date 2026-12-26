@@ -1,6 +1,7 @@
 // Names a new song in a system notification while another app is in front.
 import { computed, effect, Notifications, signal, untracked } from "nsh";
 import { focusedWindow } from "nsh/desktop";
+import { t } from "../i18n";
 import { paused, playing, spoken } from "../store";
 import { songNotices } from "../preferences";
 
@@ -13,8 +14,8 @@ export async function allowSongNotices(): Promise<string> {
   const answer = await Notifications.requestPermission().catch(() => "unavailable");
   if (answer === "granted") return "";
   return answer === "unavailable"
-    ? "This system shows no notifications for Heya."
-    : "Notifications are off for Heya. Turn them on in the system settings.";
+    ? t("This system shows no notifications for Heya.")
+    : t("Notifications are off for Heya. Turn them on in the system settings.");
 }
 
 /** `away`: another app is in front. */

@@ -1,4 +1,5 @@
 import { Text, View } from "nsh";
+import { capitals, inside, t } from "../i18n";
 import { Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { center, ink, inset, radius, row, type } from "../theme";
@@ -8,7 +9,7 @@ export function SeeAll(p: { id: string; label: string; press: () => void }) {
   return (
     <Tap
       id={p.id}
-      label={"See all " + p.label.toLowerCase()}
+      label={t("See all {label}", { label: inside(p.label) })}
       press={p.press}
       style={[row, center, {
         gap: 4,
@@ -17,7 +18,7 @@ export function SeeAll(p: { id: string; label: string; press: () => void }) {
         borderRadius: radius.button,
       }]}
     >
-      <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>See all</Text>
+      <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>{t("See all")}</Text>
       <Icon name="right" size={14} color={ink.accent} />
     </Tap>
   );
@@ -40,7 +41,13 @@ export function ListEnd(p: { state: Growing }) {
             style={[row, center, { gap: 14, paddingVertical: 18, flexWrap: "wrap" }]}
           >
             <Text style={[type.body, { textAlign: "center" }]}>{p.state.failed()}</Text>
-            <Retry id="list-retry" small icon="restart" label="Try again" press={p.state.retry} />
+            <Retry
+              id="list-retry"
+              small
+              icon="restart"
+              label={t("Try again")}
+              press={p.state.retry}
+            />
           </View>
         )
         : p.state.more()
@@ -48,11 +55,11 @@ export function ListEnd(p: { state: Growing }) {
           <View
             testID="list-loading"
             accessible
-            accessibilityLabel="Loading more"
+            accessibilityLabel={t("Loading more")}
             accessibilityState={{ busy: true }}
             style={[row, center, { paddingVertical: 18 }]}
           >
-            <Text style={[type.mono, { color: ink.muted }]}>LOADING MORE…</Text>
+            <Text style={[type.mono, { color: ink.muted }]}>{capitals(t("Loading more…"))}</Text>
           </View>
         )
         : null}
@@ -87,8 +94,8 @@ export function PageEnd(p: { state: Growing }) {
 export function PageStatus(p: { state: { problem: () => string; retry: () => void } }) {
   return (
     <View style={[center, { flex: 1, padding: 24, gap: 12 }]}>
-      <Text style={type.body}>{p.state.problem() || "Loading…"}</Text>
-      {p.state.problem() ? <Retry label="Try again" press={p.state.retry} /> : null}
+      <Text style={type.body}>{p.state.problem() || t("Loading…")}</Text>
+      {p.state.problem() ? <Retry label={t("Try again")} press={p.state.retry} /> : null}
     </View>
   );
 }

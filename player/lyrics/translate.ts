@@ -2,6 +2,7 @@
 // nobody: it is never sent to a server, and the result is kept only while the app runs.
 import { Translator } from "heya-native";
 import { batch, computed, effect, lifecycle, locale, openUrl, signal, untracked } from "nsh";
+import { t } from "../../i18n";
 import { notify } from "../../components/Toast";
 import { lyricsTranslation } from "../../store";
 import type { Sheet } from "./model";
@@ -16,11 +17,13 @@ const lookAgain = 10_000;
 async function openSettings(language: string) {
   const name = languageName(language);
   if (await openUrl(settings).then((r) => r.opened, () => false)) {
-    notify("Choose Translation Languages, then download " + name + ".");
+    notify(t("Choose Translation Languages, then download {name}.", { name }));
   } else {
     notify(
-      "Open System Settings > General > Language & Region > Translation Languages, then download " +
-        name + ".",
+      t(
+        "Open System Settings > General > Language & Region > Translation Languages, then download {name}.",
+        { name },
+      ),
       { tone: "poor" },
     );
   }

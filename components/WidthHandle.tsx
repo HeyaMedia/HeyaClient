@@ -1,6 +1,7 @@
 // The inner edge of the side menu and of the panel with the queue or the lyrics. Drag it to
 // change the width; a double click brings back the usual one. This device keeps both.
 import { batch, cleanup, signal, Storage, untracked, View } from "nsh";
+import { t } from "../i18n";
 import { dragged, ink, limitWidth, panelWidth, sideWidth, widths } from "../theme";
 
 const key = "heya.widths";
@@ -50,7 +51,7 @@ export function WidthHandle(p: { of: "side" | "panel" }) {
     <View
       testID={"resize-" + of}
       role="adjustable"
-      accessibilityLabel={of === "side" ? "Width of the side menu" : "Width of the panel"}
+      accessibilityLabel={of === "side" ? t("Width of the side menu") : t("Width of the panel")}
       accessibilityValue={{ now: Math.round(now()) }}
       focusable
       onMouseEnter={() => over.set(true)}

@@ -2,6 +2,7 @@
 import { bass, crossfeed } from "../preferences";
 import { inBrowser } from "./audio";
 import { computed, signal, untracked } from "nsh";
+import { later, t } from "../i18n";
 import { type AudioOutputDevice } from "heya-native";
 import type { HeadphoneCorrection } from "../api/autoEq";
 
@@ -9,11 +10,11 @@ import type { HeadphoneCorrection } from "../api/autoEq";
 // path applies it; the browser keeps the settings only.
 export const bands = ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 export const presets: Record<string, number[]> = {
-  Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  "Bass boost": [6, 5, 4, 2, 0, 0, 0, 0, 0, 0],
-  Vocal: [-2, -1, 0, 2, 4, 4, 3, 1, 0, -1],
-  Treble: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6],
-  Loudness: [5, 4, 2, 0, -1, -1, 0, 2, 4, 5],
+  [later("Flat")]: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [later("Bass boost")]: [6, 5, 4, 2, 0, 0, 0, 0, 0, 0],
+  [later("Vocal")]: [-2, -1, 0, 2, 4, 4, 3, 1, 0, -1],
+  [later("Treble")]: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6],
+  [later("Loudness")]: [5, 4, 2, 0, -1, -1, 0, 2, 4, 5],
 };
 export interface ToneEqualizer {
   on: boolean;
@@ -22,7 +23,11 @@ export interface ToneEqualizer {
 }
 
 /** The default EQ, saved by the account's preferences. */
-export const equalizer = signal<ToneEqualizer>({ on: false, preset: "Flat", gains: presets.Flat });
+export const equalizer = signal<ToneEqualizer>({
+  on: false,
+  preset: "Flat",
+  gains: presets.Flat,
+});
 
 export interface OutputEqualizerProfile {
   tone?: ToneEqualizer;
@@ -72,7 +77,7 @@ export function setOutputToneBand(index: number, gain: number) {
   const { gains } = untracked(outputTone);
   setOutputTone({
     on: true,
-    preset: "Custom",
+    preset: t("Custom"),
     gains: gains.map((value, i) => i === index ? gain : value),
   });
 }

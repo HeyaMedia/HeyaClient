@@ -1,5 +1,6 @@
 import { computed, platform } from "nsh";
 import type { MenuItem, WindowRef } from "nsh/desktop";
+import { said, t } from "../i18n";
 import { signedIn } from "../api/client";
 import { overlayOpen } from "../components/Escape";
 import { hasSidebar } from "../components/Sidebar";
@@ -94,8 +95,8 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
     disabled,
     onSelect: action,
   });
-  const newer = item("Check for updates…", undefined, checkForUpdates, false);
-  const settings = item("Settings…", "mod+,", openSettings, false);
+  const newer = item(t("Check for updates…"), undefined, checkForUpdates, false);
+  const settings = item(t("Settings…"), "mod+,", openSettings, false);
   return [
     mac && {
       label: "Heya",
@@ -113,17 +114,17 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
       ],
     },
     {
-      label: "File",
+      label: t("File"),
       submenu: [
-        item("Search", "mod+f", openSearch),
+        item(t("Search"), "mod+f", openSearch),
         !mac && settings,
         separator,
-        { label: "Close window", role: "close" },
+        { label: t("Close window"), role: "close" },
         !mac && { role: "quit" },
       ],
     },
     {
-      label: "Edit",
+      label: t("Edit"),
       submenu: [
         { role: "undo" },
         { role: "redo" },
@@ -135,46 +136,46 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
       ],
     },
     {
-      label: "View",
+      label: t("View"),
       submenu: [
         {
-          label: sidebarHidden() ? "Show sidebar" : "Hide sidebar",
+          label: sidebarHidden() ? t("Show sidebar") : t("Hide sidebar"),
           shortcut: mac ? "ctrl+cmd+s" : "ctrl+b",
           when: "notEditing",
           disabled: !sidebarToggles(),
           onSelect: () => sidebarHidden.update((v) => !v),
         },
-        { label: "TV layout", checked: tvLayout(), onSelect: () => tvLayout.update((v) => !v) },
+        { label: t("TV layout"), checked: tvLayout(), onSelect: () => tvLayout.update((v) => !v) },
         separator,
-        item("Bigger text", "mod+plus", () => resize(1), !nextTextSize(1)),
-        item("Smaller text", "mod+minus", () => resize(-1), !nextTextSize(-1)),
-        item("Actual size", "mod+0", () => textScale.set(0), !textScale()),
+        item(t("Bigger text"), "mod+plus", () => resize(1), !nextTextSize(1)),
+        item(t("Smaller text"), "mod+minus", () => resize(-1), !nextTextSize(-1)),
+        item(t("Actual size"), "mod+0", () => textScale.set(0), !textScale()),
         separator,
         // macOS names and checks its own item. Elsewhere the item follows the window.
         mac || !win ? { role: "toggleFullScreen" } : {
-          label: fullScreen ? "Exit full screen" : "Enter full screen",
+          label: fullScreen ? t("Exit full screen") : t("Enter full screen"),
           shortcut: "f11",
           onSelect: () => win.setMode(fullScreen ? "normal" : "fullScreen"),
         },
       ],
     },
     {
-      label: "Playback",
+      label: t("Playback"),
       submenu: [
         // The keymap leaves Space with the text field or player that owns it.
-        item(idle || paused() ? "Play" : "Pause", undefined, togglePause, idle),
-        item("Next", "mod+right", () => advance(1), idle),
-        item("Previous", "mod+left", () => advance(-1), idle),
+        item(idle || paused() ? t("Play") : t("Pause"), undefined, togglePause, idle),
+        item(t("Next"), "mod+right", () => advance(1), idle),
+        item(t("Previous"), "mod+left", () => advance(-1), idle),
         separator,
-        item("Volume up", "mod+up", () => nudgeVolume(0.1), idle),
-        item("Volume down", "mod+down", () => nudgeVolume(-0.1), idle),
-        { ...item("Mute", "mod+shift+down", toggleMute, idle), checked: muted() },
+        item(t("Volume up"), "mod+up", () => nudgeVolume(0.1), idle),
+        item(t("Volume down"), "mod+down", () => nudgeVolume(-0.1), idle),
+        { ...item(t("Mute"), "mod+shift+down", toggleMute, idle), checked: muted() },
         separator,
-        { label: "Shuffle", checked: shuffled(), disabled: idle, onSelect: toggleShuffle },
+        { label: t("Shuffle"), checked: shuffled(), disabled: idle, onSelect: toggleShuffle },
         {
-          label: "Repeat",
+          label: t("Repeat"),
           submenu: (["off", "all", "one"] as const).map((mode) => ({
-            label: mode === "off" ? "Off" : mode === "all" ? "All" : "One",
+            label: mode === "off" ? t("Off") : mode === "all" ? t("All") : t("One"),
             checked: repeat() === mode,
             disabled: idle,
             onSelect: () => repeat.set(mode),
@@ -183,22 +184,22 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
       ],
     },
     {
-      label: "Go",
+      label: t("Go"),
       submenu: [
-        item("Back", "mod+[", back, !nav.canBack()),
-        item("Forward", "mod+]", forward, !nav.canForward()),
+        item(t("Back"), "mod+[", back, !nav.canBack()),
+        item(t("Forward"), "mod+]", forward, !nav.canForward()),
         separator,
-        ...tabs.map((tab, i) => item(tab, "mod+" + (i + 1), goTo(tab))),
+        ...tabs.map((tab, i) => item(said(tab), "mod+" + (i + 1), goTo(tab))),
       ],
     },
-    { label: "Window", submenu: [{ role: "minimize" }, { role: "zoom" }] },
+    { label: t("Window"), submenu: [{ role: "minimize" }, { role: "zoom" }] },
     {
-      label: "Help",
+      label: t("Help"),
       submenu: [
-        item("Keyboard shortcuts", "shift+/", openShortcuts, false),
+        item(t("Keyboard shortcuts"), "shift+/", openShortcuts, false),
         !mac && separator,
         !mac && newer,
-        !mac && item("About Heya", undefined, goTo("Settings", "About"), false),
+        !mac && item(t("About Heya"), undefined, goTo("Settings", "About"), false),
       ],
     },
   ];

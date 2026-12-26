@@ -22,6 +22,7 @@ import {
 } from "nsh";
 import { Input, Slider } from "nsh/base";
 import { currentWindow, isAvailable } from "nsh/desktop";
+import { capitals, later, plural, said, t } from "../i18n";
 import { Audio, inBrowser } from "./audio";
 import classicManifest from "../ext/heya-presets/presets";
 import { time } from "../library";
@@ -84,36 +85,36 @@ type PresetFilter = "all" | "favorites" | "heya" | "classic" | "user";
 type PresetCatalog = "heya" | "winamp" | "cream" | "user";
 
 /** The stock presets in the native API's order. */
-const STOCK_PRESET_NAMES = [
-  "Heya Aurora",
-  "Amber Pulse",
-  "Azure Tunnel",
-  "Chromatic Prism",
-  "Crimson Tide",
-  "Crystal Lattice",
-  "Cyber Grid",
-  "Deep Nebula",
-  "Echo Chamber",
-  "Electric Bloom",
-  "Emerald Vortex",
-  "Event Horizon",
-  "Fractal Fern",
-  "Golden Spiral",
-  "Hologram Rings",
-  "Indigo Rain",
-  "Jade Ripple",
-  "Kaleidoscope Bloom",
-  "Lunar Orbit",
-  "Midnight Silk",
-  "Neon Ribbon",
-  "Obsidian Shard",
-  "Plasma Horizon",
-  "Prism Vortex",
-  "Rose Nebula",
-  "Solar Flare",
-  "Starfield Drift",
-  "Velvet Wave",
-  "Idle",
+const STOCK_PRESET_NAMES = () => [
+  t("Heya Aurora"),
+  t("Amber Pulse"),
+  t("Azure Tunnel"),
+  t("Chromatic Prism"),
+  t("Crimson Tide"),
+  t("Crystal Lattice"),
+  t("Cyber Grid"),
+  t("Deep Nebula"),
+  t("Echo Chamber"),
+  t("Electric Bloom"),
+  t("Emerald Vortex"),
+  t("Event Horizon"),
+  t("Fractal Fern"),
+  t("Golden Spiral"),
+  t("Hologram Rings"),
+  t("Indigo Rain"),
+  t("Jade Ripple"),
+  t("Kaleidoscope Bloom"),
+  t("Lunar Orbit"),
+  t("Midnight Silk"),
+  t("Neon Ribbon"),
+  t("Obsidian Shard"),
+  t("Plasma Horizon"),
+  t("Prism Vortex"),
+  t("Rose Nebula"),
+  t("Solar Flare"),
+  t("Starfield Drift"),
+  t("Velvet Wave"),
+  t("Idle"),
 ];
 
 const classicPresets = new Map<string, "winamp" | "cream">();
@@ -158,11 +159,12 @@ function stemName(fileName: string) {
 export const visualizerOpen = signal(false);
 
 /** A preview spectrum where no engine plays: smooth waves, louder in the bass. */
-function preview(count: number, t: number) {
+function preview(count: number, subject: number) {
   return Array.from({ length: count }, (_, i) => {
     const x = i / count;
-    const beat = Math.max(0, Math.sin(t * Math.PI * 2 * 1.9)) ** 6 * (1 - x) * 0.35;
-    const v = 0.38 + 0.22 * Math.sin(t * 1.7 + i * 0.41) * Math.sin(t * 0.83 + i * 0.13) + beat;
+    const beat = Math.max(0, Math.sin(subject * Math.PI * 2 * 1.9)) ** 6 * (1 - x) * 0.35;
+    const v = 0.38 +
+      0.22 * Math.sin(subject * 1.7 + i * 0.41) * Math.sin(subject * 0.83 + i * 0.13) + beat;
     return Math.max(0, Math.min(1, v * (1 - x * 0.45)));
   });
 }
@@ -186,13 +188,13 @@ function audioFrames(bands = BANDS, points = 0) {
       return !paused() || next.some((v) => v >= 0.01) || samples.some((v) => Math.abs(v) >= 0.01);
     }
     if (isMusic(playing()) && !paused()) {
-      const t = Date.now() / 1000;
-      if (bands) levels.set(preview(bands, t));
+      const subject = Date.now() / 1000;
+      if (bands) levels.set(preview(bands, subject));
       if (points) {
         wave.set(
           Array.from(
             { length: points },
-            (_, i) => 0.3 * Math.sin(i * 0.19 + t * 9) * Math.sin(i * 0.031 + t),
+            (_, i) => 0.3 * Math.sin(i * 0.19 + subject * 9) * Math.sin(i * 0.031 + subject),
           ),
         );
       }
@@ -288,7 +290,7 @@ function SpectrumBars(p: {
 }) {
   const count = Math.min(64, Math.max(4, p.bands ?? 48));
   const { levels } = audioFrames(count);
-  const label = p.label ?? "Spectrum visualizer";
+  const label = p.label ?? t("Spectrum visualizer");
   if (shadersAvailable()) {
     return (
       <Shader
@@ -349,7 +351,7 @@ function Scope(p: { style?: StyleProp<ViewStyle> }) {
         source={scopeShader}
         paused
         accessible
-        accessibilityLabel="Oscilloscope visualizer"
+        accessibilityLabel={t("Oscilloscope visualizer")}
         uniforms={{
           wave: packed(wave(), POINTS),
           low: visualizerPalette().low.rgb,
@@ -362,7 +364,7 @@ function Scope(p: { style?: StyleProp<ViewStyle> }) {
   return (
     <Canvas
       accessible
-      accessibilityLabel="Oscilloscope visualizer"
+      accessibilityLabel={t("Oscilloscope visualizer")}
       style={[{ pointerEvents: "none" }, p.style]}
       draw={(cx, size) => {
         const values = wave();
@@ -455,7 +457,7 @@ export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number 
           }}
         />
         <Slider
-          accessibilityLabel="Playback position"
+          accessibilityLabel={t("Playback position")}
           testID="waveform-timeline"
           style={{ flex: 1, height }}
           min={0}
@@ -506,20 +508,20 @@ export const milkdropPresets = (): string[] => {
   } catch {
     names = [];
   }
-  if (!names.length) names = [...STOCK_PRESET_NAMES, ...classicPresets.keys()];
+  if (!names.length) names = [...STOCK_PRESET_NAMES(), ...classicPresets.keys()];
   cachedPresetNames = names;
   return names;
 };
 
-const allModes = [
-  { id: "bars", label: "Spectrum" },
-  { id: "scope", label: "Oscilloscope" },
+const allModes = () => ([
+  { id: "bars", label: t("Spectrum") },
+  { id: "scope", label: t("Oscilloscope") },
   { id: "vu", label: "VU" },
-  { id: "starfield", label: "Starfield" },
-  { id: "mirror", label: "Mirror" },
-  { id: "milkdrop", label: "MilkDrop" },
-] as const;
-type Mode = (typeof allModes)[number]["id"];
+  { id: "starfield", label: t("Starfield") },
+  { id: "mirror", label: t("Mirror") },
+  { id: "milkdrop", label: t("MilkDrop") },
+] as const);
+type Mode = (ReturnType<typeof allModes>)[number]["id"];
 const mode = signal<Mode>("bars");
 
 function StarfieldSlider(p: {
@@ -529,10 +531,10 @@ function StarfieldSlider(p: {
 }) {
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Text style={type.label}>{p.label}</Text>
+      <Text style={type.label}>{said(p.label)}</Text>
       <Slider
         testID={"starfield-" + p.label.toLowerCase()}
-        accessibilityLabel={p.label}
+        accessibilityLabel={said(p.label)}
         min={0}
         max={100}
         step={1}
@@ -558,7 +560,7 @@ export function VisualizerButton(p: { open?: () => void } = {}) {
       small
       id="open-visualizer"
       icon="headphones"
-      label="Visualizer"
+      label={t("Visualizer")}
       selected={visualizerOpen()}
       press={p.open ?? (() => visualizerOpen.set(true))}
     />
@@ -672,15 +674,15 @@ export function VisualizerView(props: { close?: () => void } = {}) {
 
   const names = milkdropPresets();
   const classicNames = [...classicPresets.keys()];
-  const classicStart = STOCK_PRESET_NAMES.length;
+  const classicStart = STOCK_PRESET_NAMES().length;
   const hasClassics = classicNames.every((name, index) => names[classicStart + index] === name);
   const ids = new Map<string, number>();
   const bundledList: MilkdropPreset[] = names.map((name, index) => {
     const classic = hasClassics && classicNames[index - classicStart] === name
       ? classicPresets.get(name)
       : undefined;
-    const catalog = STOCK_PRESET_NAMES[index] === name ? "heya" : classic ?? "user";
-    const baseId = `${classic ? `classic-${classic}` : "bundled"}-${slug(name)}`;
+    const catalog = STOCK_PRESET_NAMES()[index] === name ? "heya" : classic ?? "user";
+    const baseId = classic ? "classic-" + classic + "-" + slug(name) : "bundled-" + slug(name);
     const count = (ids.get(baseId) ?? 0) + 1;
     ids.set(baseId, count);
     return {
@@ -694,7 +696,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
 
   const allPresets = computed<MilkdropPreset[]>(() => [...bundledList, ...userPresets()]);
   const modes = computed(() =>
-    allModes.filter((m) => m.id !== "milkdrop" || (!inBrowser && allPresets().length > 0))
+    allModes().filter((m) => m.id !== "milkdrop" || (!inBrowser && allPresets().length > 0))
   );
   const shown = computed<Mode>(() => modes().some((m) => m.id === mode()) ? mode() : "bars");
 
@@ -826,7 +828,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       if (first) selectPreset(first, false);
     }
     void Storage.setItem(STORAGE_USER_PRESETS, JSON.stringify(data)).catch(() => {
-      notify("Could not save custom presets on this device.", { tone: "poor" });
+      notify(t("Could not save custom presets on this device."), { tone: "poor" });
     });
   };
 
@@ -836,25 +838,23 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         multiple: true,
         limit: MAX_USER_PRESET_COUNT,
         maxSize: MAX_USER_PRESET_BYTES,
-        filters: [{ name: "MilkDrop presets", extensions: ["milk"] }],
+        filters: [{ name: t("MilkDrop presets"), extensions: ["milk"] }],
       });
       if (!picked.length) return;
-      const result = await readPickedPresets(picked, "Selected files");
+      const result = await readPickedPresets(picked, t("Selected files"));
       if (!result.presets.length) {
-        notify("No .milk presets found in that selection.", { tone: "fair" });
+        notify(t("No .milk presets found in that selection."), { tone: "fair" });
         return;
       }
       persistUserPresets(result);
       notify(
-        `Added ${result.presets.length} custom ${
-          result.presets.length === 1 ? "preset" : "presets"
-        }.`,
+        plural(result.presets.length, "Added {n} custom preset.", "Added {n} custom presets."),
         {
           tone: "good",
         },
       );
     } catch {
-      notify("Could not read those preset files.", { tone: "poor" });
+      notify(t("Could not read those preset files."), { tone: "poor" });
     }
   };
 
@@ -865,29 +865,32 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         maxSize: MAX_USER_PRESET_BYTES,
       });
       if (!picked.length) return;
-      const result = await readPickedPresets(picked, "Custom folder");
+      const result = await readPickedPresets(picked, t("Custom folder"));
       if (!result.presets.length) {
-        notify("No .milk presets found in that folder.", { tone: "fair" });
+        notify(t("No .milk presets found in that folder."), { tone: "fair" });
         return;
       }
       persistUserPresets(result);
       notify(
-        `Loaded ${result.presets.length} ${
-          result.presets.length === 1 ? "preset" : "presets"
-        } from ${result.folder}.`,
+        plural(
+          result.presets.length,
+          "Loaded {n} preset from {folder}.",
+          "Loaded {n} presets from {folder}.",
+          { folder: result.folder },
+        ),
         {
           tone: "good",
         },
       );
     } catch (error) {
       if (error instanceof RangeError) {
-        notify("Folder has more than 100 files. Pick preset files instead.", {
+        notify(t("Folder has more than 100 files. Pick preset files instead."), {
           tone: "fair",
-          action: { label: "Pick files", run: () => void importFiles() },
+          action: { label: t("Pick files"), run: () => void importFiles() },
         });
         return;
       }
-      notify("Could not open that folder.", { tone: "poor" });
+      notify(t("Could not open that folder."), { tone: "poor" });
     }
   };
 
@@ -925,7 +928,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     Storage.getItem(STORAGE_SHUFFLE).catch(() => null),
   ]).then(([favRaw, userRaw, cycleRaw, presetRaw, modeRaw, shuffleRaw]) => {
     if (!mounted) return;
-    const savedMode = allModes.find((item) => item.id === modeRaw);
+    const savedMode = allModes().find((item) => item.id === modeRaw);
     if (!dirtyMode && savedMode) mode.set(savedMode.id);
     if (!dirtyFavs && favRaw) favorites.set(parseFavorites(favRaw));
     if (!dirtyUser && userRaw) {
@@ -1021,7 +1024,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     <View style={[row, { gap: 4, flexShrink: 0 }]}>
       <Circle
         id="visualizer-previous"
-        label="Previous"
+        label={t("Previous")}
         icon="prev"
         size={18}
         disabled={!canAdvance(-1)}
@@ -1029,7 +1032,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       />
       <Tap
         id="visualizer-play-pause"
-        label={paused() ? "Play" : "Pause"}
+        label={paused() ? t("Play") : t("Pause")}
         press={togglePause}
         hover={{ backgroundColor: ink.text }}
         style={[center, { width: 42, height: 42, borderRadius: 22, backgroundColor: ink.accent }]}
@@ -1038,7 +1041,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       </Tap>
       <Circle
         id="visualizer-next"
-        label="Next"
+        label={t("Next")}
         icon="next"
         size={18}
         disabled={!canAdvance(1)}
@@ -1051,7 +1054,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     <View style={[row, { gap: 4 }]}>
       <Circle
         id="prev-preset"
-        label="Previous preset"
+        label={t("Previous preset")}
         icon="prev"
         size={18}
         filled
@@ -1059,7 +1062,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       />
       <Tap
         id="preset-browser-toggle"
-        label="Presets"
+        label={t("Presets")}
         selected={browserOpen()}
         press={toggleBrowser}
         node={(n) => {
@@ -1080,7 +1083,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       >
         <Icon name="grid" size={16} color={browserOpen() ? ink.accent : ink.text} />
         <Text style={[type.label, { fontSize: 13, color: browserOpen() ? ink.accent : ink.text }]}>
-          Presets
+          {t("Presets")}
         </Text>
         <Text
           style={[type.mono, { fontSize: 10.5, letterSpacing: 1, color: ink.muted, opacity: 0.8 }]}
@@ -1090,7 +1093,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       </Tap>
       <Circle
         id="next-preset"
-        label="Next preset"
+        label={t("Next preset")}
         icon="next"
         size={18}
         filled
@@ -1099,8 +1102,8 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       <Circle
         id="favorite-preset"
         label={active() && isFavorite(active().id)
-          ? "Remove preset from favorites"
-          : "Favorite preset"}
+          ? t("Remove preset from favorites")
+          : t("Favorite preset")}
         icon={active() && isFavorite(active().id) ? "heartFilled" : "heart"}
         size={18}
         selected={!!active() && isFavorite(active().id)}
@@ -1109,7 +1112,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       />
       <Circle
         id="shuffle-presets"
-        label={shuffle() ? "Stop shuffling presets" : "Shuffle presets"}
+        label={shuffle() ? t("Stop shuffling presets") : t("Shuffle presets")}
         icon="shuffle"
         size={18}
         selected={shuffle()}
@@ -1120,12 +1123,13 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       <Tap
         id="cycle-step"
         label={cycleSeconds() === 0
-          ? "Auto-cycle off"
-          : `Auto-cycle every ${cycleSeconds()} seconds`}
+          ? t("Auto-cycle off")
+          : t("Auto-cycle every {cycleSeconds} seconds", { cycleSeconds: cycleSeconds() })}
         selected={cycleSeconds() > 0}
-        press={() => setCycle(
-          CYCLE_CHOICES[(CYCLE_CHOICES.indexOf(cycleSeconds()) + 1) % CYCLE_CHOICES.length],
-        )}
+        press={() =>
+          setCycle(
+            CYCLE_CHOICES[(CYCLE_CHOICES.indexOf(cycleSeconds()) + 1) % CYCLE_CHOICES.length],
+          )}
         hover={{ backgroundColor: ink.raised }}
         style={[
           row,
@@ -1143,7 +1147,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         <Text
           style={[type.mono, { fontSize: 11, color: cycleSeconds() > 0 ? ink.accent : ink.muted }]}
         >
-          {cycleSeconds() === 0 ? "OFF" : `${cycleSeconds()}S`}
+          {cycleSeconds() === 0 ? capitals(t("Off")) : `${cycleSeconds()}S`}
         </Text>
       </Tap>
     </View>
@@ -1152,7 +1156,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
   const browserPanel = () => (
     <View
       testID="preset-browser"
-      accessibilityLabel="Preset browser"
+      accessibilityLabel={t("Preset browser")}
       style={{
         width: compact() ? undefined : 380,
         flex: compact() ? 1 : undefined,
@@ -1177,13 +1181,16 @@ export function VisualizerView(props: { close?: () => void } = {}) {
           },
         ]}
       >
-        <Text style={[type.mono, { color: ink.accent }]}>PRESETS</Text>
+        <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Presets"))}</Text>
         <Text style={[type.mono, { color: ink.muted, flex: 1 }]}>
-          {`${filteredPresets().length} OF ${allPresets().length}`}
+          {capitals(t("{shown} of {all}", {
+            shown: filteredPresets().length,
+            all: allPresets().length,
+          }))}
         </Text>
         <Circle
           id="close-preset-browser"
-          label="Close preset browser"
+          label={t("Close preset browser")}
           icon="close"
           size={18}
           press={closeBrowser}
@@ -1216,10 +1223,10 @@ export function VisualizerView(props: { close?: () => void } = {}) {
           <Icon name="search" size={16} color={ink.muted} />
           <Input
             testID="preset-search"
-            accessibilityLabel="Search presets"
+            accessibilityLabel={t("Search presets")}
             value={searchQuery()}
             onChange={(e) => searchQuery.set(e.value)}
-            placeholder="Search presets…"
+            placeholder={t("Search presets…")}
             style={{
               flex: 1,
               height: 38,
@@ -1233,7 +1240,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             ? (
               <Circle
                 id="clear-preset-search"
-                label="Clear preset search"
+                label={t("Clear preset search")}
                 icon="close"
                 size={15}
                 press={() => searchQuery.set("")}
@@ -1246,14 +1253,14 @@ export function VisualizerView(props: { close?: () => void } = {}) {
           <Button
             small
             id="preset-filter-all"
-            label="All"
+            label={t("All")}
             selected={filter() === "all"}
             press={() => filter.set("all")}
           />
           <Button
             small
             id="preset-filter-favorites"
-            label="Favorites"
+            label={t("Favorites")}
             detail={favorites().length ? String(favorites().length) : undefined}
             selected={filter() === "favorites"}
             press={() => filter.set("favorites")}
@@ -1268,26 +1275,30 @@ export function VisualizerView(props: { close?: () => void } = {}) {
           <Button
             small
             id="preset-filter-classic"
-            label="Classic"
+            label={t("Classic")}
             selected={filter() === "classic"}
             press={() => filter.set("classic")}
           />
           <Button
             small
             id="preset-filter-user"
-            label="My folder"
+            label={t("My folder")}
             selected={filter() === "user"}
             press={() => filter.set("user")}
           />
         </View>
 
         <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-          <Text style={[type.mono, { color: ink.muted, marginRight: 2 }]}>AUTO-CYCLE</Text>
+          <Text style={[type.mono, { color: ink.muted, marginRight: 2 }]}>
+            {capitals(t("Auto-cycle"))}
+          </Text>
           <Each of={[...CYCLE_CHOICES]} key={(s) => String(s)}>
             {(s) => (
               <Tap
                 id={"cycle-" + s()}
-                label={s() === 0 ? "Auto-cycle off" : `Auto-cycle every ${s()} seconds`}
+                label={s() === 0
+                  ? t("Auto-cycle off")
+                  : t("Auto-cycle every {value} seconds", { value: s() })}
                 selected={cycleSeconds() === s()}
                 press={() => setCycle(s())}
                 style={[
@@ -1306,7 +1317,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                     { color: cycleSeconds() === s() ? ink.accent : ink.secondary },
                   ]}
                 >
-                  {s() === 0 ? "OFF" : `${s()}S`}
+                  {s() === 0 ? capitals(t("Off")) : `${s()}S`}
                 </Text>
               </Tap>
             )}
@@ -1318,7 +1329,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             small
             id="milkdrop-add-folder"
             icon="folder"
-            label={userFolder() ? "Change folder" : "Add folder"}
+            label={userFolder() ? t("Change folder") : t("Add folder")}
             press={() => void addFolder()}
           />
           {userFolder()
@@ -1329,14 +1340,18 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                 </Text>
                 <Circle
                   id="milkdrop-clear-folder"
-                  label="Remove custom folder"
+                  label={t("Remove custom folder")}
                   icon="close"
                   size={15}
                   press={clearFolder}
                 />
               </>
             )
-            : <Text style={[type.meta, { flex: 1, numberOfLines: 1 }]}>Kept on this device</Text>}
+            : (
+              <Text style={[type.meta, { flex: 1, numberOfLines: 1 }]}>
+                {t("Kept on this device")}
+              </Text>
+            )}
         </View>
       </View>
 
@@ -1355,15 +1370,17 @@ export function VisualizerView(props: { close?: () => void } = {}) {
               const label = () =>
                 ({
                   heya: "",
-                  winamp: "Winamp",
-                  cream: "Cream of the Crop",
-                  user: "Custom",
+                  winamp: t("Winamp"),
+                  cream: t("Cream of the Crop"),
+                  user: t("Custom"),
                 })[item().catalog];
               return (
                 <View style={[row, { height: 44, gap: 4, paddingHorizontal: 8 }]}>
                   <Tap
                     id={"preset-item-" + item().id}
-                    label={label() ? `${item().name}, ${label()} preset` : item().name}
+                    label={label()
+                      ? t("{name}, {label} preset", { name: item().name, label: label() })
+                      : item().name}
                     selected={selected()}
                     press={() => selectPreset(item(), true)}
                     style={[
@@ -1406,8 +1423,8 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                   <Circle
                     id={"preset-fav-" + item().id}
                     label={fav()
-                      ? `Remove ${item().name} from favorites`
-                      : `Favorite ${item().name}`}
+                      ? t("Remove {name} from favorites", { name: item().name })
+                      : t("Favorite {name}", { name: item().name })}
                     icon={fav() ? "heartFilled" : "heart"}
                     size={16}
                     selected={fav()}
@@ -1420,16 +1437,16 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         )
         : (
           <View style={[center, { paddingVertical: 40, paddingHorizontal: 20, gap: 12 }]}>
-            <Text style={[type.label, { textAlign: "center" }]}>No matching presets</Text>
+            <Text style={[type.label, { textAlign: "center" }]}>{t("No matching presets")}</Text>
             <Text style={[type.meta, { textAlign: "center" }]}>
               {filter() === "favorites" && !searchQuery().trim()
-                ? "Favorite presets with the heart icon or press F."
-                : "Try another search or clear your active filters."}
+                ? t("Favorite presets with the heart icon or press F.")
+                : t("Try another search or clear your active filters.")}
             </Text>
             <Button
               small
               id="preset-clear-filters"
-              label="Clear filters"
+              label={t("Clear filters")}
               press={() => {
                 searchQuery.set("");
                 filter.set("all");
@@ -1462,14 +1479,14 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                     blendSeconds={reduceMotion() ? 0 : 2}
                     paused={!visible()}
                     accessible
-                    accessibilityLabel="MilkDrop visualizer"
+                    accessibilityLabel={t("MilkDrop visualizer")}
                     style={{ flex: 1 }}
                   />
                 )
                 : (
                   <View
                     accessible
-                    accessibilityLabel="MilkDrop visualizer"
+                    accessibilityLabel={t("MilkDrop visualizer")}
                     style={[
                       center,
                       {
@@ -1500,13 +1517,15 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                       ]}
                     >
                       <Text style={[type.mono, { color: ink.accent }]}>
-                        {active()?.origin === "user" ? "CUSTOM PRESET" : "MILKDROP PRESET"}
+                        {active()?.origin === "user"
+                          ? capitals(t("Custom preset"))
+                          : capitals(t("Milkdrop preset"))}
                       </Text>
                       <Text style={[type.section, { textAlign: "center" }]}>
-                        {active()?.name ?? "Heya Aurora"}
+                        {active()?.name ?? t("Heya Aurora")}
                       </Text>
                       <Text style={[type.meta, { textAlign: "center" }]}>
-                        MilkDrop renders live with desktop audio.
+                        {t("MilkDrop renders live with desktop audio.")}
                       </Text>
                     </View>
                   </View>
@@ -1549,7 +1568,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                   },
                 ]}
               >
-                <Text style={[type.mono, { color: ink.accent }]}>PRESET</Text>
+                <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Preset"))}</Text>
                 <Text style={[type.label, { fontSize: 13 }]}>{banner()}</Text>
               </View>
             )
@@ -1595,7 +1614,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             ? (
               <Circle
                 id="visualizer-fullscreen"
-                label={full() ? "Exit full screen" : "Full screen"}
+                label={full() ? t("Exit full screen") : t("Full screen")}
                 icon="expand"
                 size={18}
                 press={toggleFull}
@@ -1604,7 +1623,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             : null}
           <Circle
             id="close-visualizer"
-            label="Close visualizer"
+            label={t("Close visualizer")}
             icon="close"
             size={18}
             press={close}
@@ -1621,19 +1640,19 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
           <View style={[row, { flex: 1, minWidth: 0, gap: 16 }]}>
             {!nativeActive()
-              ? <Text style={[type.mono, { color: ink.accent }]}>PREVIEW</Text>
+              ? <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Preview"))}</Text>
               : null}
             {shown() === "milkdrop" ? milkdropControls() : null}
             {shown() === "starfield"
               ? (
                 <View style={[row, { gap: 16, width: "100%", maxWidth: 360 }]}>
                   <StarfieldSlider
-                    label="Reactivity"
+                    label={later("Reactivity")}
                     value={reactivity()}
                     change={(v) => reactivity.set(v)}
                   />
                   <StarfieldSlider
-                    label="Speed"
+                    label={later("Speed")}
                     value={starSpeed()}
                     change={(v) => starSpeed.set(v)}
                   />

@@ -1,5 +1,6 @@
 // The way through a strip that scrolls sideways: whole items at a time, from two arrows.
 import { View } from "nsh";
+import { t } from "../i18n";
 import { row } from "../theme";
 import { Circle } from "./Controls";
 
@@ -22,7 +23,7 @@ export function StripArrows(p: {
     <View style={row}>
       <Circle
         id={p.id + "-prev"}
-        label={"Previous " + p.title}
+        label={t("Previous {title}", { title: p.title })}
         icon="left"
         disabled={p.x < 2}
         press={() => p.move(-1)}
@@ -30,7 +31,7 @@ export function StripArrows(p: {
       />
       <Circle
         id={p.id + "-next"}
-        label={"More " + p.title}
+        label={t("More {title}", { title: p.title })}
         icon="right"
         disabled={p.x >= p.max - 2}
         press={() => p.move(1)}

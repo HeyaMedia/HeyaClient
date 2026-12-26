@@ -1,5 +1,6 @@
 import { computed, List, openUrl, Scroll, type ScrollRef, signal, Text, View } from "nsh";
 import { TextView } from "nsh/base";
+import { capitals, later, plural, t } from "../../i18n";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
 import { bookFonts, compact, ink, paper, radius, reduceMotion, row, type } from "../../theme";
@@ -35,7 +36,8 @@ export function EpubReader(
   const total = Math.max(1, chapters.reduce((n, c) => n + c.chars, 0));
   const before = chapters.map((_, i) => chapters.slice(0, i).reduce((n, c) => n + c.chars, 0));
   const name = (i: number) =>
-    chapters[i]?.title || (i === 0 && !chapters[i]?.chars ? "Cover" : "Section " + (i + 1));
+    chapters[i]?.title ||
+    (i === 0 && !chapters[i]?.chars ? t("Cover") : t("Section {value}", { value: i + 1 }));
   const start = epubStart(p.book, file);
   const chapter = signal(start.index);
   // The part of the chapter to show once it is laid out; null once shown.
@@ -114,7 +116,11 @@ export function EpubReader(
     p.save({
       at,
       fraction: fraction(),
-      label: `${percent()}% · Chapter ${chapter() + 1} of ${count}`,
+      label: t("{percent}% · Chapter {chapter} of {count}", {
+        percent: percent(),
+        chapter: chapter() + 1,
+        count,
+      }),
       locator: p.book.server
         ? { href: chapters[chapter()].href, progression: within() }
         : undefined,
@@ -166,17 +172,17 @@ export function EpubReader(
 
   const panel = () => {
     switch (tab()) {
-      case "Contents":
+      case t("Contents"):
         return (
           <View style={{ flex: 1, minHeight: 0, gap: 10, paddingTop: 10 }}>
             <Ledger
               cells={[
-                { label: "Read", value: percent() + "%", color: ink.accent },
-                { label: "Chapter", value: chapter() + 1 + " / " + count },
+                { label: t("Read"), value: percent() + "%", color: ink.accent },
+                { label: t("Chapter"), value: chapter() + 1 + " / " + count },
               ]}
             />
             <View style={{ paddingHorizontal: 14 }}>
-              <Heading mono title="Contents" count={file.toc.length || count} />
+              <Heading mono title={t("Contents")} count={file.toc.length || count} />
             </View>
             <List
               {...panelScroll()}
@@ -202,11 +208,11 @@ export function EpubReader(
             </List>
           </View>
         );
-      case "Bookmarks":
+      case t("Bookmarks"):
         return (
           <View style={{ gap: 8, paddingTop: 14, paddingHorizontal: 6 }}>
             <View style={{ paddingHorizontal: 8 }}>
-              <Heading mono title="Bookmarks" count={marks().length} />
+              <Heading mono title={t("Bookmarks")} count={marks().length} />
             </View>
             {marks().length
               ? (
@@ -225,7 +231,11 @@ export function EpubReader(
                   )}
                 </Each>
               )
-              : <PanelNote text="Add a bookmark with the bookmark button to return to a page." />}
+              : (
+                <PanelNote
+                  text={t("Add a bookmark with the bookmark button to return to a page.")}
+                />
+              )}
           </View>
         );
       default:
@@ -235,58 +245,58 @@ export function EpubReader(
             style={{ flex: 1 }}
             contentStyle={{ gap: 18, paddingVertical: 16 }}
           >
-            <Setting label="Theme">
+            <Setting label={t("Theme")}>
               <Segments
                 id="theme"
-                label="Theme"
-                items={["Dark", "Sepia", "Light"]}
+                label={t("Theme")}
+                items={[later("Dark"), later("Sepia"), later("Light")]}
                 active={paperName()[0].toUpperCase() + paperName().slice(1)}
-                choose={(t) => paperName.set(t.toLowerCase() as "dark" | "sepia" | "light")}
+                choose={(item) => paperName.set(item.toLowerCase() as "dark" | "sepia" | "light")}
               />
             </Setting>
-            <Setting label="Typeface">
+            <Setting label={t("Typeface")}>
               <Segments
                 id="typeface"
-                label="Typeface"
-                items={["Serif", "Sans"]}
+                label={t("Typeface")}
+                items={[later("Serif"), later("Sans")]}
                 active={typeface() === "serif" ? "Serif" : "Sans"}
-                choose={(t) => typeface.set(t === "Serif" ? "serif" : "sans")}
+                choose={(item) => typeface.set(item === "Serif" ? "serif" : "sans")}
               />
             </Setting>
-            <Setting label={"Text size  ·  " + textSize() + " pt"}>
+            <Setting label={plural(textSize(), "Text size  ·  {n} pt", "Text size  ·  {n} pt")}>
               <View style={[row, { gap: 8 }]}>
                 <Button
                   id="text-smaller"
-                  label="Smaller"
+                  label={t("Smaller")}
                   small
                   disabled={textSize() <= textSizes.min}
                   press={() => textSize.update((n) => n - 1)}
                 />
                 <Button
                   id="text-larger"
-                  label="Larger"
+                  label={t("Larger")}
                   small
                   disabled={textSize() >= textSizes.max}
                   press={() => textSize.update((n) => n + 1)}
                 />
               </View>
             </Setting>
-            <Setting label="Line spacing">
+            <Setting label={t("Line spacing")}>
               <Segments
                 id="spacing"
-                label="Line spacing"
+                label={t("Line spacing")}
                 items={leadings.map((l) => l.label)}
                 active={leadings.find((l) => l.value === leading())?.label ?? "Normal"}
-                choose={(t) => leading.set(leadings.find((l) => l.label === t)?.value ?? 1.6)}
+                choose={(item) => leading.set(leadings.find((l) => l.label === item)?.value ?? 1.6)}
               />
             </Setting>
-            <Setting label="Layout">
+            <Setting label={t("Layout")}>
               <Segments
                 id="layout"
-                label="Layout"
-                items={["Pages", "Scroll"]}
+                label={t("Layout")}
+                items={[later("Pages"), later("Scroll")]}
                 active={paged() ? "Pages" : "Scroll"}
-                choose={(t) => flow.set(t === "Pages" ? "paged" : "scroll")}
+                choose={(item) => flow.set(item === "Pages" ? "paged" : "scroll")}
               />
             </Setting>
           </Scroll>
@@ -299,18 +309,28 @@ export function EpubReader(
       book={p.book}
       kind="EPUB"
       place={paged()
-        ? `${name(chapter())}  ·  page ${page()} of ${pages()}`
-        : `${name(chapter())}  ·  chapter ${chapter() + 1} of ${count}`}
+        ? t("{chapter}  ·  page {page} of {pages}", {
+          chapter: name(chapter()),
+          page: page(),
+          pages: pages(),
+        })
+        : t("{chapter}  ·  chapter {chapter2} of {count}", {
+          chapter: name(chapter()),
+          chapter2: chapter() + 1,
+          count,
+        })}
       fraction={fraction()}
       marked={!!here()}
       mark={mark}
-      tabs={["Contents", "Bookmarks", "Display"]}
+      tabs={[later("Contents"), later("Bookmarks"), later("Display")]}
       tab={tab()}
       choose={choose}
       panel={panel()}
       previous={backward}
       next={forward}
-      turns={paged() ? ["Previous page", "Next page"] : ["Previous chapter", "Next chapter"]}
+      turns={paged()
+        ? [t("Previous page"), t("Next page")]
+        : [t("Previous chapter"), t("Next chapter")]}
       canPrevious={chapter() > 0 || (paged() && offset() > 2)}
       canNext={chapter() < count - 1 || (paged() && offset() < range() - 2)}
       stage={colors().page}
@@ -352,12 +372,12 @@ export function EpubReader(
                   ? (
                     <View style={{ gap: 14, alignItems: "flex-start" }}>
                       <Text style={[type.section, { color: colors().text }]}>
-                        This chapter could not be opened.
+                        {t("This chapter could not be opened.")}
                       </Text>
                       <Text style={[type.body, { color: colors().muted }]}>
                         {String(html.error())}
                       </Text>
-                      <Retry label="Try again" press={() => html.refetch()} />
+                      <Retry label={t("Try again")} press={() => html.refetch()} />
                     </View>
                   )
                   : text()
@@ -373,7 +393,11 @@ export function EpubReader(
                       }}
                     />
                   )
-                  : <Text style={[type.mono, { color: colors().muted }]}>OPENING CHAPTER…</Text>}
+                  : (
+                    <Text style={[type.mono, { color: colors().muted }]}>
+                      {capitals(t("Opening chapter…"))}
+                    </Text>
+                  )}
                 {text() && chapter() < count - 1
                   ? (
                     <View
@@ -386,7 +410,7 @@ export function EpubReader(
                     >
                       <Tap
                         id="next-chapter"
-                        label={"Next: " + name(chapter() + 1)}
+                        label={t("Next: {chapter}", { chapter: name(chapter() + 1) })}
                         press={() => go(chapter() + 1, 0)}
                         hover={{ backgroundColor: colors().hover }}
                         style={[row, {
@@ -397,7 +421,7 @@ export function EpubReader(
                         }]}
                       >
                         <Text style={[type.label, { color: colors().link }]}>
-                          Next: {name(chapter() + 1)}
+                          {t("Next: {chapter}", { chapter: name(chapter() + 1) })}
                         </Text>
                         <Icon name="right" size={15} color={colors().link} />
                       </Tap>

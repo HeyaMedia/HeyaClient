@@ -1,6 +1,7 @@
 // Autopilot adds songs to the account's queue on the server, so every device sees them.
 // The server calls it the guest DJ, and its modes echo, flow and so on.
 import { computed, Scroll, signal, Text, View, windowSize } from "nsh";
+import { t } from "../i18n";
 import { describe, sessionVersion } from "../api/client";
 import { activeAudio } from "../api/music";
 import { chooseDj } from "../api/players";
@@ -15,27 +16,35 @@ import { ink, radius, row, type } from "../theme";
 import { BarPopover } from "./BarPopover";
 
 type Mode = NonNullable<QueueEntry["dj"]>;
-const modes: { id: Mode; name: string; text: string }[] = [
+const modes = (): { id: Mode; name: string; text: string }[] => [
   {
     id: "echo",
-    name: "More like this",
-    text: "Keeps adding songs that sound like the one playing",
+    name: t("More like this"),
+    text: t("Keeps adding songs that sound like the one playing"),
   },
-  { id: "flow", name: "Two extras", text: "Adds two songs that fit, then goes back to your queue" },
+  {
+    id: "flow",
+    name: t("Two extras"),
+    text: t("Adds two songs that fit, then goes back to your queue"),
+  },
   {
     id: "voyage",
-    name: "Smooth path",
-    text: "Adds three songs that lead gently into your next one",
+    name: t("Smooth path"),
+    text: t("Adds three songs that lead gently into your next one"),
   },
   {
     id: "encore",
-    name: "One more by them",
-    text: "Adds another song by the same artist between yours",
+    name: t("One more by them"),
+    text: t("Adds another song by the same artist between yours"),
   },
-  { id: "spotlight", name: "Artist takeover", text: "Continues with the artist's closest songs" },
-  { id: "timewarp", name: "Same era", text: "Sticks to songs from the same years" },
+  {
+    id: "spotlight",
+    name: t("Artist takeover"),
+    text: t("Continues with the artist's closest songs"),
+  },
+  { id: "timewarp", name: t("Same era"), text: t("Sticks to songs from the same years") },
 ];
-export const autopilot = () => modes.find((d) => d.id === serverQueue()?.dj);
+export const autopilot = () => modes().find((d) => d.id === serverQueue()?.dj);
 
 /** Only a queue that plays from the account's own can take songs. */
 export const queueTakesSongs = computed(() => {
@@ -56,7 +65,9 @@ export async function changeQueue(run: () => Promise<unknown>, done?: (before: n
     await run();
     if (version === sessionVersion()) done?.(before);
   } catch (e) {
-    if (version === sessionVersion()) notify("Could not change the queue. " + describe(e));
+    if (version === sessionVersion()) {
+      notify(t("Could not change the queue. {describe}", { describe: describe(e) }));
+    }
   } finally {
     queueChanging.set(false);
   }
@@ -71,7 +82,7 @@ export function AutopilotButton() {
   return (
     <BarPopover
       id="autopilot"
-      label={autopilot() ? "Autopilot: " + autopilot()!.name : "Autopilot"}
+      label={autopilot() ? t("Autopilot: {name}", { name: autopilot()!.name }) : t("Autopilot")}
       icon="autopilot"
       on={!!autopilot()}
       open={open}
@@ -105,9 +116,9 @@ function ModePanel(p: { close: () => void }) {
         }]}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text role="header" style={type.label}>Autopilot</Text>
+          <Text role="header" style={type.label}>{t("Autopilot")}</Text>
           <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
-            Adds songs to your queue as it plays
+            {t("Adds songs to your queue as it plays")}
           </Text>
         </View>
         {autopilot()
@@ -116,8 +127,8 @@ function ModePanel(p: { close: () => void }) {
               small
               quiet
               id="autopilot-off"
-              label="Turn off"
-              about="Autopilot"
+              label={t("Turn off")}
+              about={t("Autopilot")}
               press={() => {
                 p.close();
                 pick(null);
@@ -136,7 +147,7 @@ function ModePanel(p: { close: () => void }) {
 function ModeList(p: { close: () => void }) {
   return (
     <View style={{ padding: 8, gap: 2 }}>
-      <Each of={modes} key={(d) => d.id}>
+      <Each of={modes()} key={(d) => d.id}>
         {(d) => {
           const on = () => autopilot()?.id === d().id;
           return (
@@ -176,8 +187,8 @@ function ModeList(p: { close: () => void }) {
 export function AutopilotWindow(p: { close: () => void }) {
   return (
     <Modal
-      label="Autopilot"
-      title="Autopilot"
+      label={t("Autopilot")}
+      title={t("Autopilot")}
       closeId="close-autopilot"
       close={p.close}
       width={460}
@@ -188,8 +199,8 @@ export function AutopilotWindow(p: { close: () => void }) {
           <View style={[row, { justifyContent: "flex-end" }]}>
             <Button
               id="autopilot-off"
-              label="Turn off"
-              about="Autopilot"
+              label={t("Turn off")}
+              about={t("Autopilot")}
               press={() => {
                 p.close();
                 pick(null);

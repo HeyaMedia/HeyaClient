@@ -15,6 +15,7 @@ import {
 } from "nsh";
 import { currentWindow, isAvailable } from "nsh/desktop";
 import { Slider } from "nsh/base";
+import { t } from "../i18n";
 import { Video, type VideoChapter, VideoEvents, type VideoTrack } from "heya-native";
 import { languageName, time } from "../library";
 import {
@@ -139,7 +140,8 @@ function load(
       subtitleUrl: remote.subtitleUrl,
       styledSubtitleUrl: remote.styled?.url,
       subtitleFontsUrl: remote.styled?.fontsUrl,
-      subtitleTitle: remote.subtitleTitle || trackLanguage(remote.subtitleLanguage) || "Subtitles",
+      subtitleTitle: remote.subtitleTitle || trackLanguage(remote.subtitleLanguage) ||
+        t("Subtitles"),
       subtitleLanguage: remote.subtitleLanguage,
       renditions: remote.renditions.map(({ url, kbps }) => ({ url, kbps })),
       rendition: untracked(s.rendition),
@@ -311,7 +313,7 @@ export function NativeVideo(p: { session: NativeSession }) {
               session={s.id}
               style={fill}
               accessible
-              accessibilityLabel={"Video: " + (playing()?.title ?? "")}
+              accessibilityLabel={t("Video: {title}", { title: playing()?.title ?? "" })}
             />
             {platform.os === "macos"
               ? <EdrSurface session={s.id} style={[fill, { pointerEvents: "none" }]} />
@@ -356,7 +358,7 @@ export function NativeVideo(p: { session: NativeSession }) {
         onEnd={(e) => {
           const id = candidateId();
           if (id && s.playbackId === id && s.generation === e.generation) {
-            s.remote.qualityReady?.(id, "The replacement stream ended before it could play.");
+            s.remote.qualityReady?.(id, t("The replacement stream ended before it could play."));
             return;
           }
           if (!currentVideoLoad(s, e.generation) || s.remote.qualitySwitch?.()) return;
@@ -371,14 +373,14 @@ export function NativeVideo(p: { session: NativeSession }) {
           if (id && s.playbackId === id) {
             s.remote.qualityReady?.(
               id,
-              "The native player could not open the replacement stream.",
+              t("The native player could not open the replacement stream."),
             );
             return;
           }
           if (generation != null && !currentVideoLoad(s, generation)) return;
           s.error.set(
             s.remote
-              ? "The stream stopped. Check the server connection or reopen the title."
+              ? t("The stream stopped. Check the server connection or reopen the title.")
               : e.message,
           );
         }}
@@ -444,7 +446,7 @@ export function VideoTimeline(p: {
         onMouseLeave={() => pointer.set(undefined)}
       >
         <Slider
-          accessibilityLabel="Playback position"
+          accessibilityLabel={t("Playback position")}
           testID="timeline"
           style={{ flex: 1, height: 40 }}
           min={0}

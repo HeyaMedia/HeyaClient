@@ -1,4 +1,3 @@
-import { plural } from "../pages/admin/format";
 import {
   cleanup,
   computed,
@@ -14,6 +13,7 @@ import {
   type ViewStyle,
 } from "nsh";
 import { ContextMenu, Input, Menu, Submenu } from "nsh/base";
+import { capitals, plural, sentences, t } from "../i18n";
 import {
   createList,
   ensureLists,
@@ -111,10 +111,10 @@ export const Divider = MenuDivider;
 export function tell(failed: EditFailure | null, lead = "", ok?: () => void) {
   if (!failed) return ok?.();
   const again = failed.again;
-  notify(lead + failed.text, {
+  notify(sentences(lead.trim(), failed.text), {
     tone: "poor",
     action: again
-      ? { label: "Try again", run: () => void again().then((next) => tell(next, lead, ok)) }
+      ? { label: t("Try again"), run: () => void again().then((next) => tell(next, lead, ok)) }
       : undefined,
   });
 }
@@ -122,16 +122,20 @@ export function tell(failed: EditFailure | null, lead = "", ok?: () => void) {
  * unset, as the player's playlist button does. A server names the new one. */
 export async function addSongs(list: string | undefined, ids: string[]) {
   if (list) {
-    const name = playlists().find((l) => l.id === list)?.name ?? "the playlist";
+    const name = playlists().find((l) => l.id === list)?.name ?? t("the playlist");
     tell(
       await addToPlaylist(list, ids),
-      "Could not add to " + name + ". ",
-      () => notify("Added to " + name),
+      t("Could not add to {name}.", { name }),
+      () => notify(t("Added to {name}", { name })),
     );
     return;
   }
   const made = await createPlaylist(undefined, ids);
-  tell(made.failure, "Could not create a playlist. ", () => notify("Added to " + made.name));
+  tell(
+    made.failure,
+    t("Could not create a playlist."),
+    () => notify(t("Added to {name}", { name: made.name! })),
+  );
 }
 /** Loves or unloves a song, and says why when the server refuses. */
 export function love(item: Playable) {
@@ -147,7 +151,9 @@ export async function loveSongs(ids: string[], on: boolean) {
     }
   } catch (error) {
     if (sessionVersion() === version) {
-      notify("Could not update loved songs. " + describe(error), { tone: "poor" });
+      notify(t("Could not update loved songs. {error}", { error: describe(error) }), {
+        tone: "poor",
+      });
     }
   }
 }
@@ -156,26 +162,28 @@ export async function loveSongs(ids: string[], on: boolean) {
 export function addToQueue(items: Playable[]) {
   const quiet = !playing();
   enqueue(items);
-  if (!quiet) notify("Added to queue");
+  if (!quiet) notify(t("Added to queue"));
 }
 export function addNext(items: Playable[]) {
   const quiet = !playing();
   addUpNext(items);
-  if (!quiet) notify("Queued to play next");
+  if (!quiet) notify(t("Queued to play next"));
 }
 /** Names a watched change. Its Undo puts back what the change replaced, once the server has answered. */
 export function watchedNotice(text: string, change: Promise<WatchedUndo | undefined | null>) {
   const withdraw = notify(text, {
     action: {
-      label: "Undo",
+      label: t("Undo"),
       run: () =>
         void change.then(async (undo) => {
           const kept = undo ? await undo() : 0;
           if (kept) {
             notify(
-              kept === 1
-                ? "1 episode played since kept its progress."
-                : kept + " episodes played since kept their progress.",
+              kept === 1 ? t("1 episode played since kept its progress.") : plural(
+                kept,
+                "{n} episodes played since kept their progress.",
+                "{n} episodes played since kept their progress.",
+              ),
             );
           }
         }),
@@ -187,9 +195,14 @@ export function watchedNotice(text: string, change: Promise<WatchedUndo | undefi
   });
 }
 /** Marks a title watched or unwatched and says so, with Undo. */
-export function toggleWatched(t: ScreenTitle) {
-  const on = !isWatched(t);
-  watchedNotice("Marked " + t.title + (on ? " as watched" : " as unwatched"), markWatched(t, on));
+export function toggleWatched(subject: ScreenTitle) {
+  const on = !isWatched(subject);
+  watchedNotice(
+    on
+      ? t("Marked {title} as watched", { title: subject.title })
+      : t("Marked {title} as unwatched", { title: subject.title }),
+    markWatched(subject, on),
+  );
 }
 /** "Season 2", or the season's own name. */
 export const seasonTitle = (s: Season) => s.title ?? seasonName(s.number);
@@ -199,15 +212,17 @@ const seasonIndex = (series: Series, season: Season) =>
 export function toggleSeasonWatched(series: Series, season: Season) {
   const on = !seasonWatched(series, season);
   watchedNotice(
-    "Marked " + seasonTitle(season) + (on ? " as watched" : " as unwatched"),
+    on
+      ? t("Marked {season} as watched", { season: seasonTitle(season) })
+      : t("Marked {season} as unwatched", { season: seasonTitle(season) }),
     markSeasonWatched(series, seasonIndex(series, season), on),
   );
 }
 export const toggleList = (id: string) => {
   const had = saved().includes(id);
   toggleSaved(id);
-  notify(had ? "Removed from my list" : "Added to my list", {
-    action: { label: "Undo", run: () => toggleSaved(id) },
+  notify(had ? t("Removed from my list") : t("Added to my list"), {
+    action: { label: t("Undo"), run: () => toggleSaved(id) },
   });
 };
 /** What the buttons over a card act on: a title, or one season of a series. */
@@ -222,13 +237,13 @@ export interface Preview {
   /** Whether a list can hold it. */
   lists: boolean;
 }
-export const titlePreview = (t: ScreenTitle): Preview => ({
-  id: t.id,
-  name: t.title,
-  backdrop: t.backdrop,
-  play: () => playVideo(t),
-  watched: isWatched(t),
-  toggle: () => toggleWatched(t),
+export const titlePreview = (subject: ScreenTitle): Preview => ({
+  id: subject.id,
+  name: subject.title,
+  backdrop: subject.backdrop,
+  play: () => playVideo(subject),
+  watched: isWatched(subject),
+  toggle: () => toggleWatched(subject),
   lists: true,
 });
 const seasonPlayable = (s: Season) =>
@@ -248,7 +263,7 @@ export function PlaylistActions(p: { add: (list?: string) => void }) {
   return (
     <Submenu
       trigger={
-        <MenuRow id="action-Add to playlist" icon="plus" label="Add to playlist" items={[]} />
+        <MenuRow id="action-Add to playlist" icon="plus" label={t("Add to playlist")} items={[]} />
       }
     >
       <PlaylistEntries add={p.add} />
@@ -261,7 +276,7 @@ function PlaylistEntries(p: { add: (id?: string) => void }) {
       <Each of={songPlaylists()} key={(l) => l.id}>
         {(l) => <Action icon="queue" label={l().name} run={() => p.add(l().id)} />}
       </Each>
-      <Action icon="plus" label="New playlist" run={() => p.add()} />
+      <Action icon="plus" label={t("New playlist")} run={() => p.add()} />
     </>
   );
 }
@@ -269,7 +284,7 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
   const focus = menuRing();
   return (
     <Menu
-      accessibilityLabel="Add to playlist"
+      accessibilityLabel={t("Add to playlist")}
       popupMacos={popupGlass()}
       popupStyle={menuSurface()}
       onFocusIn={focus.focus}
@@ -287,7 +302,7 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
           hoverStyle={{ backgroundColor: ink.hover }}
         >
           <Icon name="plus" size={15} color={ink.text} />
-          <Text style={type.label}>Add to playlist</Text>
+          <Text style={type.label}>{t("Add to playlist")}</Text>
         </View>
       }
     >
@@ -299,7 +314,9 @@ export function PlaylistPicker(p: { add: (id?: string) => void }) {
 export function ListActions(p: { titleId: string; titleName: string; onNew: () => void }) {
   return (
     <Submenu
-      trigger={<MenuRow id="action-Add to list…" icon="queue" label="Add to list…" items={[]} />}
+      trigger={
+        <MenuRow id="action-Add to list…" icon="queue" label={t("Add to list…")} items={[]} />
+      }
     >
       <NamedListEntries titleId={p.titleId} titleName={p.titleName} onNew={p.onNew} />
     </Submenu>
@@ -319,7 +336,7 @@ function NamedListEntries(p: { titleId: string; titleName: string; onNew: () => 
           />
         )}
       </Each>
-      <Action icon="plus" label="New list…" run={p.onNew} />
+      <Action icon="plus" label={t("New list…")} run={p.onNew} />
     </>
   );
 }
@@ -341,7 +358,7 @@ export function NameField(p: {
   const note = signal<ViewRef | null>(null);
   return (
     <View style={{ gap: 7 }}>
-      <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
+      <Text style={[type.mono, { fontSize: 10.5 }]}>{capitals(p.label)}</Text>
       <View
         style={{
           paddingHorizontal: 12,
@@ -421,7 +438,7 @@ export function NewListDialog(p: { titleId: string; titleName: string; close: ()
         : await createList(typed, [p.titleId], p.titleName);
       unsure = result.again ? { name: typed, again: result.again } : undefined;
       if (result.ok) p.close();
-      else serverError.set(result.error || "Could not create the list.");
+      else serverError.set(result.error || t("Could not create the list."));
     } finally {
       busy.set(false);
     }
@@ -429,9 +446,9 @@ export function NewListDialog(p: { titleId: string; titleName: string; close: ()
   return (
     <Modal
       form
-      label="New list"
-      title="New list"
-      eyebrow="My lists"
+      label={t("New list")}
+      title={t("New list")}
+      eyebrow={t("My lists")}
       closeId="close-card-new-list"
       close={p.close}
       width={440}
@@ -439,24 +456,30 @@ export function NewListDialog(p: { titleId: string; titleName: string; close: ()
       <View style={{ gap: 16 }}>
         <NameField
           id="card-list-name"
-          label="List name"
+          label={t("List name")}
           value={name}
           change={(v) => {
             name.set(v);
             if (serverError()) serverError.set("");
           }}
           error={error}
-          hint="Give each list its own name."
-          placeholder="For example, Weekend movies"
+          hint={t("Give each list its own name.")}
+          placeholder={t("For example, Weekend movies")}
           disabled={busy}
           submit={() => void save()}
         />
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-          <Button id="card-list-cancel" quiet label="Cancel" press={p.close} disabled={busy()} />
+          <Button
+            id="card-list-cancel"
+            quiet
+            label={t("Cancel")}
+            press={p.close}
+            disabled={busy()}
+          />
           <Button
             id="card-list-save"
             primary
-            label={busy() ? "Creating…" : "Create list"}
+            label={busy() ? t("Creating…") : t("Create list")}
             disabled={busy()}
             press={() => void save()}
           />
@@ -530,7 +553,7 @@ export function MoreActions(
   },
 ) {
   // The title stands beside the button already.
-  const tip = iconTip(() => "More actions");
+  const tip = iconTip(() => t("More actions"));
   const focus = menuRing();
   return (
     <Menu
@@ -577,16 +600,21 @@ export function onPage(id: string) {
 export async function saveSongs(name: string, songs: readonly Playable[], opening?: () => void) {
   const made = await createPlaylist(name, songs.map(trackId));
   if (made.failure) return made.failure;
-  notify("Saved " + plural(songs.length, "song") + " to " + made.name, {
-    tone: "good",
-    action: {
-      label: "Open",
-      run: () => {
-        opening?.();
-        openPlaylist(made.id!);
+  notify(
+    plural(songs.length, "Saved {n} song to {name}", "Saved {n} songs to {name}", {
+      name: made.name!,
+    }),
+    {
+      tone: "good",
+      action: {
+        label: t("Open"),
+        run: () => {
+          opening?.();
+          openPlaylist(made.id!);
+        },
       },
     },
-  });
+  );
   return null;
 }
 
@@ -603,15 +631,15 @@ function SongActions(p: {
     <>
       <Action
         icon="play"
-        label="Play"
+        label={t("Play")}
         run={() => {
           const source = p.source();
           (p.first ?? p.songs)((tracks) => start(tracks, 0, true, { source }));
         }}
       />
       {p.children}
-      <Action icon="playNext" label="Play next" run={() => p.songs(addNext)} />
-      <Action icon="queue" label="Add to queue" run={() => p.songs(addToQueue)} />
+      <Action icon="playNext" label={t("Play next")} run={() => p.songs(addNext)} />
+      <Action icon="queue" label={t("Add to queue")} run={() => p.songs(addToQueue)} />
       <PlaylistActions
         add={(list) => p.songs((tracks) => void addSongs(list, tracks.map(trackId)))}
       />
@@ -639,7 +667,7 @@ function DestinationMenu(p: {
       {!p.entries()?.length
         ? (
           <Text style={[type.meta, { paddingVertical: 9, paddingHorizontal: 12 }]}>
-            {p.error?.() || (!p.entries() ? "Loading…" : "No matches")}
+            {p.error?.() || (!p.entries() ? t("Loading…") : t("No matches"))}
           </Text>
         )
         : null}
@@ -668,7 +696,9 @@ export function ArtistActions(p: {
       .then((tracks) => {
         if (tracks.length) run(tracks);
       })
-      .catch((error) => notify("Could not load the songs. " + describe(error), { tone: "poor" }));
+      .catch((error) =>
+        notify(t("Could not load the songs. {error}", { error: describe(error) }), { tone: "poor" })
+      );
   };
   const songs: WithTracks = (run) => read(run, collectTracks);
   const first: WithTracks = (run) => read(run, songQueue);
@@ -684,15 +714,15 @@ export function ArtistActions(p: {
         : null}
       <Action
         icon={loved() ? "heartFilled" : "heart"}
-        label={loved() ? "Remove from loved artists" : "Love artist"}
+        label={loved() ? t("Remove from loved artists") : t("Love artist")}
         run={() => void toggleLovedArtist(p.artist.id).then((failed) => tell(failed))}
       />
       <Divider />
-      <Action icon="user" label="Open" run={() => openTitle(p.artist)} />
+      <Action icon="user" label={t("Open")} run={() => openTitle(p.artist)} />
       {p.artist.albums.length
         ? (
           <DestinationMenu
-            label="Go to album"
+            label={t("Go to album")}
             icon="music"
             entries={() =>
               p.artist.albums.map((album) => ({
@@ -734,9 +764,11 @@ export function PlaylistCardActions(p: {
   const read = (run: (tracks: Playable[]) => void, from: Promise<Playable[]>) => {
     void from.then((items) => {
       if (items.length) run(items);
-      else notify("This playlist has no songs.");
+      else notify(t("This playlist has no songs."));
     }).catch((error) =>
-      notify("Could not load the playlist. " + describe(error), { tone: "poor" })
+      notify(t("Could not load the playlist. {error}", { error: describe(error) }), {
+        tone: "poor",
+      })
     );
   };
   const songs: WithTracks = (run) => read(run, load());
@@ -752,7 +784,7 @@ export function PlaylistCardActions(p: {
     problem.set("");
     void load().then((items) => tracks.set(items)).catch(() => {
       tracks.set(undefined);
-      problem.set("Could not load the playlist.");
+      problem.set(t("Could not load the playlist."));
     });
   };
   const links = (kind: "album" | "artist") => {
@@ -784,27 +816,27 @@ export function PlaylistCardActions(p: {
               ? (
                 <Action
                   icon="heart"
-                  label="Love songs"
+                  label={t("Love songs")}
                   run={() => songs((items) => void loveSongs(items.map(trackId), true))}
                 />
               )
               : null}
             <Action
               icon="heartFilled"
-              label="Remove from loved songs"
+              label={t("Remove from loved songs")}
               run={() => songs((items) => void loveSongs(items.map(trackId), false))}
             />
             <Divider />
             <DestinationMenu
               icon="music"
-              label="Go to album"
+              label={t("Go to album")}
               entries={() => links("album")}
               load={destinations}
               error={problem}
             />
             <DestinationMenu
               icon="user"
-              label="Go to artist"
+              label={t("Go to artist")}
               entries={() => links("artist")}
               load={destinations}
               error={problem}
@@ -812,7 +844,7 @@ export function PlaylistCardActions(p: {
           </>
         )
         : null}
-      <Action icon="queue" label="Open" run={p.open} />
+      <Action icon="queue" label={t("Open")} run={p.open} />
       {p.children ?? null}
     </Actions>
   );
@@ -958,7 +990,7 @@ export function Card(p: {
                         },
                       ]}
                     >
-                      {p.badge.toUpperCase()}
+                      {capitals(p.badge)}
                     </Text>
                   )
                   : <View />}
@@ -1100,14 +1132,14 @@ export function TitleActions(p: {
             <>
               <Action
                 icon="play"
-                label={started() ? "Resume" : "Play"}
+                label={started() ? t("Resume") : t("Play")}
                 run={() => playVideo(screen()!)}
               />
               {started()
                 ? (
                   <Action
                     icon="restart"
-                    label="Play from start"
+                    label={t("Play from start")}
                     run={() => playVideo(screen()!, next(), true)}
                   />
                 )
@@ -1118,7 +1150,7 @@ export function TitleActions(p: {
           : null}
         <Action
           icon="info"
-          label="Open"
+          label={t("Open")}
           run={() => (p.open ? p.open(p.item) : openTitle(p.item))}
         />
         <Divider />
@@ -1126,14 +1158,14 @@ export function TitleActions(p: {
           ? (
             <Action
               icon="check"
-              label={isWatched(screen()!) ? "Mark as unwatched" : "Mark as watched"}
+              label={isWatched(screen()!) ? t("Mark as unwatched") : t("Mark as watched")}
               run={() => toggleWatched(screen()!)}
             />
           )
           : null}
         <Action
           icon={saved().includes(p.item.id) ? "bookmark" : "plus"}
-          label={saved().includes(p.item.id) ? "Remove from my list" : "Add to my list"}
+          label={saved().includes(p.item.id) ? t("Remove from my list") : t("Add to my list")}
           run={() => toggleList(p.item.id)}
         />
         <ListActions
@@ -1197,7 +1229,7 @@ function PosterActions(p: {
   const playable = computed(() => !!p.item.play);
   const lists = computed(() => p.item.lists);
   const marks = computed(() => !!p.item.toggle);
-  const tip = iconTip(() => "Add to list");
+  const tip = iconTip(() => t("Add to list"));
   const focus = menuRing();
   return (
     <View
@@ -1213,7 +1245,7 @@ function PosterActions(p: {
         ? (
           <Tap
             id={p.id + "-preview-play"}
-            label="Play"
+            label={t("Play")}
             tip
             press={() => p.item.play?.()}
             style={button()}
@@ -1226,7 +1258,7 @@ function PosterActions(p: {
         ? (
           <Tap
             id={p.id + "-preview-watched"}
-            label={watched() ? "Mark as unwatched" : "Mark as watched"}
+            label={watched() ? t("Mark as unwatched") : t("Mark as watched")}
             tip
             press={() => p.item.toggle?.()}
             style={button()}
@@ -1238,7 +1270,7 @@ function PosterActions(p: {
       {lists()
         ? (
           <Menu
-            accessibilityLabel="Add to list"
+            accessibilityLabel={t("Add to list")}
             onOpenChange={({ open }) => p.setMenu(open)}
             tooltip={tip.tooltip()}
             onFocusIn={() => {
@@ -1264,7 +1296,7 @@ function PosterActions(p: {
           >
             <Action
               icon="bookmark"
-              label={saved().includes(p.item.id) ? "Remove from my list" : "Add to my list"}
+              label={saved().includes(p.item.id) ? t("Remove from my list") : t("Add to my list")}
               run={() => toggleList(p.item.id)}
             />
             <NamedListEntries titleId={p.item.id} titleName={p.item.name} onNew={p.onNew} />
@@ -1333,26 +1365,26 @@ export function SeasonCard(p: {
             <>
               <Action
                 icon="play"
-                label={started() ? "Resume" : "Play"}
+                label={started() ? t("Resume") : t("Play")}
                 run={() => playSeason(p.series, p.season)}
               />
               <Action
                 icon="restart"
-                label="Play from start"
+                label={t("Play from start")}
                 run={() => playSeason(p.series, p.season, true)}
               />
               <Divider />
             </>
           )
           : null}
-        <Action icon="info" label="Open" run={open} />
+        <Action icon="info" label={t("Open")} run={open} />
         {onPage(p.series.id)
           ? null
-          : <Action icon="tv" label="Go to series" run={() => openTitle(p.series)} />}
+          : <Action icon="tv" label={t("Go to series")} run={() => openTitle(p.series)} />}
         <Divider />
         <Action
           icon="check"
-          label={watched() ? "Mark as unwatched" : "Mark as watched"}
+          label={watched() ? t("Mark as unwatched") : t("Mark as watched")}
           run={() => toggleSeasonWatched(p.series, p.season)}
         />
         {lists()
@@ -1360,7 +1392,7 @@ export function SeasonCard(p: {
             <>
               <Action
                 icon={listed() ? "bookmark" : "plus"}
-                label={listed() ? "Remove from my list" : "Add to my list"}
+                label={listed() ? t("Remove from my list") : t("Add to my list")}
                 run={() => toggleList(p.season.id)}
               />
               <ListActions
@@ -1405,15 +1437,15 @@ export function TitleCard(p: {
   // Episodes of a series watched to the end, while some remain: the
   // server's counts, or the sample's positions.
   const episodes = computed(() => {
-    const t = screen();
-    if (!t || t.kind === "movie" || isWatched(t)) return undefined;
-    const r = latest(t.server);
+    const subject = screen();
+    if (!subject || subject.kind === "movie" || isWatched(subject)) return undefined;
+    const r = latest(subject.server);
     if (r) {
       return r.watched_count
         ? { done: r.watched_count, total: r.total_count ?? 0, fraction: r.progress_fraction ?? 0 }
         : undefined;
     }
-    const items = seriesEpisodes(t).map(({ episode }) => movieItem(t, episode));
+    const items = seriesEpisodes(subject).map(({ episode }) => movieItem(subject, episode));
     const done = items.filter((i) =>
       i.duration > 0 && (positions()[i.id] ?? 0) >= i.duration
     ).length;
@@ -1423,12 +1455,18 @@ export function TitleCard(p: {
   const film = () => screen()?.kind === "movie" && started();
   const label = () => {
     if (episodes()) {
-      return p.item.title + ", " + episodes()!.done + " of " + episodes()!.total +
-        " episodes watched";
+      return plural(
+        episodes()!.total,
+        "{title}, {done} of {n} episodes watched",
+        "{title}, {done} of {n} episodes watched",
+        { title: p.item.title, done: episodes()!.done },
+      );
     }
     if (film()) {
-      return p.item.title + ", " + Math.ceil((next().duration - resumeAt(next())) / 60) +
-        " min left";
+      return t("{title}, {duration} min left", {
+        title: p.item.title,
+        duration: Math.ceil((next().duration - resumeAt(next())) / 60),
+      });
     }
   };
   let main: ViewRef | undefined;
@@ -1607,8 +1645,8 @@ function ContinueTile(p: {
 }
 // Removing keeps the progress, unlike Clear progress; Undo shows the title again.
 function removeFromContinue(entry: Resume, title: string) {
-  const withdraw = notify("Removed " + title + " from Continue", {
-    action: { label: "Undo", run: () => setContinueHidden(entry, false) },
+  const withdraw = notify(t("Removed {title} from Continue", { title }), {
+    action: { label: t("Undo"), run: () => setContinueHidden(entry, false) },
   });
   setContinueHidden(entry, true, withdraw);
 }
@@ -1616,15 +1654,15 @@ function removeFromContinue(entry: Resume, title: string) {
 /** How much of it is left. Without a known duration, the place says how far the viewer got. */
 export const timeLeft = (item: Playable) =>
   item.duration > resumeAt(item)
-    ? Math.ceil((item.duration - resumeAt(item)) / 60) + " min left"
-    : "At " + time(resumeAt(item));
+    ? t("{duration} min left", { duration: Math.ceil((item.duration - resumeAt(item)) / 60) })
+    : t("At {item}", { item: time(resumeAt(item)) });
 
 /** An episode or movie in Continue, or the episode the server put next. */
 export function ResumeCard(p: { item: Playable }) {
   const at = computed(() => resumeAt(p.item));
   const series = () => (p.item.video!.kind === "movie" ? undefined : p.item.video);
-  const left = () => at() ? timeLeft(p.item) : "Up next";
-  const play = () => (at() ? "Resume at " + time(at()) : "Play");
+  const left = () => at() ? timeLeft(p.item) : t("Up next");
+  const play = () => (at() ? t("Resume at {at}", { at: time(at()) }) : t("Play"));
   const open = () => {
     const show = series();
     if (show && p.item.episode) openEpisode(show, p.item.episode);
@@ -1646,26 +1684,26 @@ export function ResumeCard(p: { item: Playable }) {
         fraction={playedFraction(p.item) ?? 0}
         open={open}
         resume={at()
-          ? "Resume " + p.item.title + " at " + time(at())
-          : "Play " + p.item.title + ", " + p.item.subtitle}
+          ? t("Resume {title} at {at}", { title: p.item.title, at: time(at()) })
+          : t("Play {title}, {subtitle}", { title: p.item.title, subtitle: p.item.subtitle })}
         play={() => playVideo(p.item.video!, p.item)}
       >
         <Action icon="play" label={play()} run={() => playVideo(p.item.video!, p.item)} />
         <Action
           icon="restart"
-          label="Play from start"
+          label={t("Play from start")}
           run={() => playVideo(p.item.video!, p.item, true)}
         />
         <Divider />
-        <Action icon="info" label={series() ? "Open episode" : "Open movie"} run={open} />
+        <Action icon="info" label={series() ? t("Open episode") : t("Open movie")} run={open} />
         {series()
-          ? <Action icon="tv" label="Go to series" run={() => openTitle(series()!)} />
+          ? <Action icon="tv" label={t("Go to series")} run={() => openTitle(series()!)} />
           : null}
         <Divider />
         <Action
           icon="check"
-          label="Mark as watched"
-          run={() => settle(true, "Marked " + p.item.title + " as watched")}
+          label={t("Mark as watched")}
+          run={() => settle(true, t("Marked {title} as watched", { title: p.item.title }))}
         />
         <ListActions
           titleId={p.item.video!.id}
@@ -1674,13 +1712,13 @@ export function ResumeCard(p: { item: Playable }) {
         />
         <Action
           icon="hide"
-          label="Remove from Continue"
+          label={t("Remove from Continue")}
           run={() => removeFromContinue({ kind: "video", item: p.item }, p.item.title)}
         />
         <Action
           icon="close"
-          label="Clear progress"
-          run={() => settle(false, "Cleared progress for " + p.item.title)}
+          label={t("Clear progress")}
+          run={() => settle(false, t("Cleared progress for {title}", { title: p.item.title }))}
         />
       </ContinueTile>
       {creating()
@@ -1717,16 +1755,16 @@ export function ReadingCard(p: { book: Book }) {
       note={place()?.label ?? ""}
       fraction={place()?.fraction ?? 0}
       open={() => openTitle(p.book)}
-      resume={"Continue reading " + p.book.title}
+      resume={t("Continue reading {title}", { title: p.book.title })}
       play={() => readBook(p.book)}
     >
-      <Action icon="book" label="Continue reading" run={() => readBook(p.book)} />
+      <Action icon="book" label={t("Continue reading")} run={() => readBook(p.book)} />
       <Divider />
-      <Action icon="info" label="Open book" run={() => openTitle(p.book)} />
+      <Action icon="info" label={t("Open book")} run={() => openTitle(p.book)} />
       <Divider />
       <Action
         icon="hide"
-        label="Remove from Continue"
+        label={t("Remove from Continue")}
         run={() => removeFromContinue({ kind: "book", book: p.book }, p.book.title)}
       />
     </ContinueTile>
@@ -1739,12 +1777,15 @@ export function ListeningCard(p: { book: Audiobook }) {
   const record = () => latest(p.book.server);
   const chapter = () => record()?.next?.number ?? ((where()?.index ?? 0) + 1);
   const total = () => record()?.total_count;
-  const note = () => "Chapter " + chapter() + (total() ? " of " + total() : "");
+  const note =
+    () => (total()
+      ? t("Chapter {chapter} of {total}", { chapter: chapter(), total: total()! })
+      : t("Chapter {chapter}", { chapter: chapter() }));
   const resume = () => {
     const w = where();
     if (w) start(w.chapters, w.index);
   };
-  const at = () => (where()?.at ? " at " + time(where()!.at) : "");
+  const at = () => (where()?.at ? time(where()!.at) : "");
   return (
     <ContinueTile
       id={p.book.id}
@@ -1764,16 +1805,28 @@ export function ListeningCard(p: { book: Audiobook }) {
       note={note()}
       fraction={where()?.fraction ?? 0}
       open={() => openAudiobook(p.book)}
-      resume={"Resume " + p.book.title + ", chapter " + chapter() + at()}
+      resume={at()
+        ? t("Resume {title}, chapter {chapter} at {at}", {
+          title: p.book.title,
+          chapter: chapter(),
+          at: at(),
+        })
+        : t("Resume {title}, chapter {chapter}", { title: p.book.title, chapter: chapter() })}
       play={resume}
     >
-      <Action icon="play" label={"Resume chapter " + chapter() + at()} run={resume} />
+      <Action
+        icon="play"
+        label={at()
+          ? t("Resume chapter {chapter} at {at}", { chapter: chapter(), at: at() })
+          : t("Resume chapter {chapter}", { chapter: chapter() })}
+        run={resume}
+      />
       <Divider />
-      <Action icon="headphones" label="Open audiobook" run={() => openAudiobook(p.book)} />
+      <Action icon="headphones" label={t("Open audiobook")} run={() => openAudiobook(p.book)} />
       <Divider />
       <Action
         icon="hide"
-        label="Remove from Continue"
+        label={t("Remove from Continue")}
         run={() => removeFromContinue({ kind: "audiobook", book: p.book }, p.book.title)}
       />
     </ContinueTile>

@@ -1,6 +1,7 @@
 // Controls that the music bar and the film player share.
 import { computed, effect, fontScale, signal, Text, View } from "nsh";
 import { Slider } from "nsh/base";
+import { t } from "../i18n";
 import { type Playable } from "../library";
 import {
   advance,
@@ -39,7 +40,7 @@ export function Play() {
   return (
     <View style={center}>
       <Tap
-        label={paused() ? "Play" : "Pause"}
+        label={paused() ? t("Play") : t("Pause")}
         tip
         id="play-pause"
         press={togglePause}
@@ -53,7 +54,7 @@ export function Play() {
           <View
             testID="audio-opening"
             role="status"
-            accessibilityLabel="Opening audio"
+            accessibilityLabel={t("Opening audio")}
             style={[
               {
                 position: "absolute",
@@ -85,7 +86,7 @@ export function Play() {
 export function Skip(p: { by: number }) {
   return (
     <Circle
-      label={p.by > 0 ? "Next" : "Previous"}
+      label={p.by > 0 ? t("Next") : t("Previous")}
       icon={p.by > 0 ? "next" : "prev"}
       id={p.by > 0 ? "next-item" : "previous-item"}
       disabled={!canAdvance(p.by)}
@@ -160,7 +161,7 @@ export const chipFits = computed(() => barLayout().middle >= 460);
 export function VolumeSlider(p: { value: number; width: number; change: (value: number) => void }) {
   return (
     <Slider
-      accessibilityLabel="Volume"
+      accessibilityLabel={t("Volume")}
       style={{ width: p.width, height: 32 }}
       min={0}
       max={1}
@@ -186,7 +187,7 @@ export function Volume() {
     >
       <Circle
         id="mute"
-        label={volume() ? "Mute" : "Unmute"}
+        label={volume() ? t("Mute") : t("Unmute")}
         icon={volume() ? "volume" : "mute"}
         size={18}
         color={ink.secondary}
@@ -244,7 +245,7 @@ export function PlayingFrom(p: { id: string; close?: () => void; maxWidth?: numb
   });
   const linked = computed(() => !!source()?.open);
   const shown = computed(() => !!source());
-  const label = () => "Playing from " + (source()?.name ?? "");
+  const label = () => t("Playing from {name}", { name: source()?.name ?? "" });
   return (
     <>
       {linked()

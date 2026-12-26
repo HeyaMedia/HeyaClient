@@ -1,6 +1,7 @@
 // The lyrics of the song that plays, in the side panel and the full-screen player.
 // They follow the song until the listener scrolls. Only they scroll, never the page.
 import { cleanup, computed, effect, List, type ListRef, openUrl, signal, Text, View } from "nsh";
+import { capitals, t } from "../i18n";
 import { describe } from "../api/client";
 import { Button, Circle, Tap } from "../components/Controls";
 import { lyricsRomaji, lyricsTranslation, position, seek } from "../store";
@@ -48,12 +49,15 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
   const credit = computed(() => [
     ...sheet().credit,
     ...(translate() && sheet().translatedBy
-      ? [{ text: "Translated by " + sheet().translatedBy, url: "" }]
+      ? [{
+        text: t("Translated by {translatedBy}", { translatedBy: sheet().translatedBy }),
+        url: "",
+      }]
       : []),
-    ...(translate() && local.lines() ? [{ text: "Translated on this Mac", url: "" }] : []),
+    ...(translate() && local.lines() ? [{ text: t("Translated on this Mac"), url: "" }] : []),
     // Without this, the switch would be on and nothing would happen.
     ...(translate() && !local.lines() && sheet().untranslated === "limit"
-      ? [{ text: "The server has used up its translations for now", url: "" }]
+      ? [{ text: t("The server has used up its translations for now"), url: "" }]
       : []),
   ]);
   const items = computed((): Item[] => [
@@ -87,14 +91,14 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
 
   const missing = () =>
     sheet().instrumental
-      ? "This song is instrumental."
+      ? t("This song is instrumental.")
       : source.busy()
-      ? "Looking for lyrics…"
-      : "No lyrics are available for this song.";
+      ? t("Looking for lyrics…")
+      : t("No lyrics are available for this song.");
   const message = (text: () => string) => (
     <View style={[center, { gap: 12, flex: 1 }]}>
       <Text style={type.body}>{text()}</Text>
-      {source.busy() ? null : <Button small label="Retry" press={source.reload} />}
+      {source.busy() ? null : <Button small label={t("Retry")} press={source.reload} />}
     </View>
   );
 
@@ -103,7 +107,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
       {source.problem()
         ? message(source.problem)
         : !source.loaded()
-        ? <Text style={type.body}>Loading lyrics…</Text>
+        ? <Text style={type.body}>{t("Loading lyrics…")}</Text>
         : (
           <View style={{ flex: 1, minHeight: 0 }}>
             <View style={[row, { gap: 2, justifyContent: "flex-end", paddingBottom: 4 }]}>
@@ -115,7 +119,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                         <Button
                           quiet
                           small
-                          label="Reset"
+                          label={t("Reset")}
                           press={() => shift.set(0)}
                         />
                       )
@@ -124,7 +128,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                       id="lyrics-earlier"
                       icon="left"
                       size={14}
-                      label="Show the lyrics earlier"
+                      label={t("Show the lyrics earlier")}
                       press={() => shift.set(offset() - step)}
                     />
                     <Text
@@ -137,13 +141,13 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                     >
                       {offset()
                         ? (offset() > 0 ? "+" : "−") + (Math.abs(offset()) / 1000).toFixed(1) + " s"
-                        : "IN SYNC"}
+                        : capitals(t("In sync"))}
                     </Text>
                     <Circle
                       id="lyrics-later"
                       icon="right"
                       size={14}
-                      label="Show the lyrics later"
+                      label={t("Show the lyrics later")}
                       press={() => shift.set(offset() + step)}
                     />
                   </View>
@@ -264,7 +268,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                   <Button
                     id="lyrics-follow"
                     small
-                    label="Follow"
+                    label={t("Follow")}
                     press={() => following.set(true)}
                   />
                 </View>

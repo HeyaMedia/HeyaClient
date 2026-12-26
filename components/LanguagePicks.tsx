@@ -1,5 +1,6 @@
 // The audio and subtitle choices of a library, a series or a film.
 import { signal, Text, View } from "nsh";
+import { t } from "../i18n";
 import { describe } from "../api/client";
 import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
 import { fallbackLanguages, languageChoices, type Languages } from "../api/play";
@@ -58,18 +59,18 @@ export function LanguagePicks(p: { target: RuleTarget; wider: string; stacked?: 
           ? { gap: 8, alignItems: "flex-start" }
           : [row, { gap: 8, flexWrap: "wrap" }]}
       >
-        {pick("audio", "Audio")}
-        {pick("subtitles", "Subtitles")}
+        {pick("audio", t("Audio"))}
+        {pick("subtitles", t("Subtitles"))}
         {language()
           ? (
             <Pick
               id={"language-when-" + p.target.id}
-              label="Show subtitles"
+              label={t("Show subtitles")}
               value={when()}
               items={[
                 { id: same, label: p.wider },
-                { id: "always", label: "Always" },
-                { id: "foreign", label: "Only when the audio is foreign" },
+                { id: "always", label: t("Always") },
+                { id: "foreign", label: t("Only when the audio is foreign") },
               ]}
               choose={(id) =>
                 save({ subtitles_foreign_only: id === same ? null : id === "foreign" })}
@@ -78,7 +79,11 @@ export function LanguagePicks(p: { target: RuleTarget; wider: string; stacked?: 
           : null}
       </View>
       {failed()
-        ? <Text style={[type.meta, { color: ink.poor }]}>{"Not saved. " + failed()}</Text>
+        ? (
+          <Text style={[type.meta, { color: ink.poor }]}>
+            {t("Not saved. {failed}", { failed: failed() })}
+          </Text>
+        )
         : null}
     </View>
   );

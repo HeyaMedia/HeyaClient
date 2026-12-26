@@ -1,4 +1,5 @@
 import { Text, View } from "nsh";
+import { capitals, t } from "../i18n";
 import { listenProblem } from "../api/radio";
 import { Notice } from "../pages/admin/parts";
 import { ink, inset, type } from "../theme";
@@ -21,14 +22,27 @@ export function ListenStatus(p: {
             <Notice
               id={p.id + "-error"}
               tone={p.state.loaded ? "fair" : "poor"}
-              text={(p.state.loaded ? "Could not refresh your " : "Could not load your ") +
-                p.noun + ". " + listenProblem(p.state.error)}
+              text={p.state.loaded
+                ? p.noun === "podcasts"
+                  ? t("Could not refresh your podcasts. {error}", {
+                    error: listenProblem(p.state.error),
+                  })
+                  : t("Could not refresh your stations. {error}", {
+                    error: listenProblem(p.state.error),
+                  })
+                : p.noun === "podcasts"
+                ? t("Could not load your podcasts. {error}", {
+                  error: listenProblem(p.state.error),
+                })
+                : t("Could not load your stations. {error}", {
+                  error: listenProblem(p.state.error),
+                })}
               action={
                 <Retry
                   small
                   id={p.id + "-retry"}
                   icon="restart"
-                  label="Retry"
+                  label={t("Retry")}
                   press={p.retry}
                 />
               }
@@ -45,7 +59,7 @@ export function ListenStatus(p: {
               paddingBottom: 18,
             }]}
           >
-            {"LOADING " + p.noun.toUpperCase() + "…"}
+            {capitals(p.noun === "podcasts" ? t("Loading podcasts…") : t("Loading stations…"))}
           </Text>
         )
         : null}

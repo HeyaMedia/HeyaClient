@@ -1,4 +1,5 @@
 import { Text, View, type ViewRef } from "nsh";
+import { t } from "../i18n";
 import type { Letter } from "../api/libraryQuery";
 import { ink, radius, type } from "../theme";
 import { Tap } from "./Controls";
@@ -50,7 +51,7 @@ export function LetterRail(
         {(l) => (
           <Tap
             id={"letter-" + (l().letter === "#" ? "hash" : l().letter)}
-            label={"Jump to " + l().letter}
+            label={t("Jump to {letter}", { letter: l().letter })}
             selected={p.active === l().letter}
             press={() => p.jump(l())}
             hover={{ backgroundColor: ink.hover }}

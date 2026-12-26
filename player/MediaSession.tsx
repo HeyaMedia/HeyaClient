@@ -4,6 +4,7 @@ import {
   type NowPlayingInfo,
 } from "heya-native";
 import { cleanup, computed, effect, platform, signal, untracked } from "nsh";
+import { t } from "../i18n";
 import { sized, useArt } from "../api/artwork";
 import { pageWindow } from "../api/page";
 import { songOnAir } from "../api/onAir";
@@ -176,7 +177,7 @@ export function nowLines(item: Playable) {
       ? stationAbout(item.station)
       : "");
   const album = item.album?.title ??
-    (season ? season.title || `Season ${season.number}` : undefined) ??
+    (season ? season.title || t("Season {number}", { number: season.number }) : undefined) ??
     item.episode?.server?.parent_title ?? item.podcast?.title ?? item.audiobook?.title ??
     item.station?.title ?? "";
   return {

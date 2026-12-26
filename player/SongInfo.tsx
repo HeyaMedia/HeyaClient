@@ -1,6 +1,7 @@
 // What is known about the playing song: its format, analysis and path to the speakers.
 import { computed, effect, Scroll, signal, Text, View, windowSize } from "nsh";
 import { Popover } from "nsh/base";
+import { t } from "../i18n";
 import { type Playable, trackQuality } from "../library";
 import { queue, start } from "../store";
 import { center, ink, pane, popupGlass, radius, row, type } from "../theme";
@@ -58,10 +59,10 @@ export function SongAnalysis(p: { id: string }) {
         ? (
           <Facts
             rows={[
-              ["Tempo", profile()?.bpm ? Math.round(profile()!.bpm!) + " BPM" : ""],
-              ["Key", profile()?.key ?? ""],
+              [t("Tempo"), profile()?.bpm ? Math.round(profile()!.bpm!) + " BPM" : ""],
+              [t("Key"), profile()?.key ?? ""],
               [
-                "Styles",
+                t("Styles"),
                 profile()
                   ?.inference?.styles?.slice(0, 3)
                   .map((s) => s.name)
@@ -73,7 +74,7 @@ export function SongAnalysis(p: { id: string }) {
         : null}
       {related().length
         ? (
-          <Section flush title="Similar songs">
+          <Section flush title={t("Similar songs")}>
             <Each of={related()} key={(s) => s.id}>
               {(song, index) => (
                 <TrackRow
@@ -149,8 +150,10 @@ export function AudioInfo() {
   const focus = menuRing();
   const label = () => {
     const quality = resolvedAudio(now())?.quality;
-    const source = quality && !quality.original_audio ? "source " + quality.source.label : "";
-    return ["Song info", format(), source].filter(Boolean).join(", ");
+    const source = quality && !quality.original_audio
+      ? t("source {label}", { label: quality.source.label })
+      : "";
+    return [t("Song info"), format(), source].filter(Boolean).join(", ");
   };
   return (
     <Popover
@@ -247,18 +250,18 @@ function TrackInfo(p: { close: () => void }) {
           borderColor: ink.rule,
         }]}
       >
-        <Text style={[type.title, { flex: 1, numberOfLines: 1 }]}>Song information</Text>
+        <Text style={[type.title, { flex: 1, numberOfLines: 1 }]}>{t("Song information")}</Text>
         <Circle
           id="track-info-close"
-          label="Close song information"
+          label={t("Close song information")}
           icon="close"
           size={17}
           press={p.close}
         />
       </View>
       <View style={[row, { gap: 4, paddingHorizontal: 12, paddingTop: 10 }]}>
-        {choice("track", "Song")}
-        {choice("playback", "Playback")}
+        {choice("track", t("Song"))}
+        {choice("playback", t("Playback"))}
       </View>
       <Scroll
         style={{ maxHeight: Math.max(160, windowSize().height - 280) }}
@@ -276,7 +279,7 @@ function PlaybackFacts() {
   return (
     <View style={{ gap: 14 }}>
       <SignalPath item={now()} />
-      {plan() ? <Facts rows={[["Playback", plan()]]} /> : null}
+      {plan() ? <Facts rows={[[t("Playback"), plan()]]} /> : null}
     </View>
   );
 }
@@ -285,7 +288,7 @@ function PlaybackFacts() {
 export function loudnessText(item: Playable) {
   const level = resolvedAudio(item)?.loudness;
   if (!level || level.gain_db == null) return "";
-  const mode = level.mode === "album" ? "Album gain" : "Track gain";
+  const mode = level.mode === "album" ? t("Album gain") : t("Track gain");
   return mode + " · " + level.gain_db.toFixed(1) + " dB";
 }
 
@@ -294,10 +297,10 @@ export function planText(item: Playable) {
   const plan = resolvedAudio(item)?.playback.plan;
   if (!plan) return "";
   const actions = {
-    direct: "Direct play",
-    remux: "Remux",
-    convert_audio: "Convert audio",
-    transcode: "Transcode",
+    direct: t("Direct play"),
+    remux: t("Remux"),
+    convert_audio: t("Convert audio"),
+    transcode: t("Transcode"),
   };
   return [actions[plan.action], ...plan.reasons.map((reason) => reason.replaceAll("_", " "))]
     .join(" · ");

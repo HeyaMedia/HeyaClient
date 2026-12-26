@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from "nsh";
 import { currentWindow, isAvailable } from "nsh/desktop";
+import { t } from "../i18n";
 import type { AudioLevels } from "heya-native";
 import { Audio } from "./audio";
 import { artPalette } from "../api/palettes";
@@ -292,14 +293,14 @@ function drawMeter(
     if (!major) continue;
     const label = r + 20 * s;
     cx.fillStyle = vu > 0 ? hot : alpha(ink.text, 0.8);
-    cx.font = `600 ${Math.round(13 * s)}px ${VU_FONT}`;
+    cx.font = "600 " + Math.round(13 * s) + "px " + VU_FONT;
     cx.fillText(vu > 0 ? "+" + vu : String(Math.abs(vu)), px + cos * label, py + sin * label);
   }
 
   cx.fillStyle = alpha(ink.text, 0.5);
-  cx.font = `700 ${Math.round(26 * s)}px ${VU_FONT}`;
+  cx.font = "700 " + Math.round(26 * s) + "px " + VU_FONT;
   cx.fillText("VU", px, py - r * 0.4);
-  cx.font = `600 ${Math.round(13 * s)}px ${VU_FONT}`;
+  cx.font = "600 " + Math.round(13 * s) + "px " + VU_FONT;
   cx.textAlign = "left";
   cx.fillText(channel, x + 18 * s, y + 22 * s);
 
@@ -307,7 +308,7 @@ function drawMeter(
   const ledX = x + w - 22 * s;
   const ledY = y + 22 * s;
   cx.textAlign = "right";
-  cx.font = `600 ${Math.round(10 * s)}px ${VU_FONT}`;
+  cx.font = "600 " + Math.round(10 * s) + "px " + VU_FONT;
   cx.fillStyle = alpha(ink.text, 0.45);
   cx.fillText("PEAK", ledX - 11 * s, ledY);
   cx.save();
@@ -363,7 +364,7 @@ export function VuMeters(p: { style?: StyleProp<ViewStyle> }) {
   return (
     <Canvas
       accessible
-      accessibilityLabel="Stereo VU visualizer"
+      accessibilityLabel={t("Stereo VU visualizer")}
       style={[{ pointerEvents: "none" }, p.style]}
       draw={(cx, { width, height }) => {
         drawTick();
@@ -600,7 +601,7 @@ export function Starfield(p: {
         source={starsShader}
         paused
         accessible
-        accessibilityLabel="Starfield visualizer"
+        accessibilityLabel={t("Starfield visualizer")}
         uniforms={uniforms()}
         style={[{ pointerEvents: "none" }, p.style]}
       />
@@ -610,7 +611,7 @@ export function Starfield(p: {
   return (
     <Canvas
       accessible
-      accessibilityLabel="Starfield visualizer"
+      accessibilityLabel={t("Starfield visualizer")}
       style={[{ pointerEvents: "none" }, p.style]}
       draw={(cx, { width, height }) => {
         drawTick();

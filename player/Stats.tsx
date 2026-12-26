@@ -1,4 +1,5 @@
 import { Scroll, Text, View } from "nsh";
+import { capitals, later, said, t } from "../i18n";
 import type { VideoStats } from "heya-native";
 import { bitrate, time } from "../library";
 import { playing, position } from "../store";
@@ -30,7 +31,7 @@ export const dynamicRangeLabel = (range: PlaybackDynamicRange | null | undefined
       hdr10: "HDR10",
       hlg: "HLG",
       dolby_vision: "Dolby Vision",
-      unknown: "Unknown",
+      unknown: t("Unknown"),
     }[range]
     : "";
 
@@ -42,12 +43,14 @@ const upper = (s: string | null | undefined) => (s ? s.toUpperCase() : "");
 function range(gamma: string | null | undefined, peak: number | null | undefined) {
   if (gamma === "pq") return "HDR10 (PQ)";
   if (gamma === "hlg") return "HLG";
-  return gamma ? "SDR" + (peak && peak > 1 ? " · peak " + peak.toFixed(1) : "") : "";
+  return gamma
+    ? (peak && peak > 1 ? t("SDR · peak {peak}", { peak: peak.toFixed(1) }) : "SDR")
+    : "";
 }
 
 function averageBitrate(bytes: number, duration: number) {
   const average = bitrate(8 * bytes / duration);
-  return average ? average + " (file average)" : "";
+  return average ? t("{average} (file average)", { average }) : "";
 }
 
 /** libmpv's figures, with the catalog's file size when the demuxer has no rate or size. */
@@ -61,10 +64,10 @@ export function nativeRows(
   const measured = bitrate(s.videoBitrate) ||
     averageBitrate(s.fileSize ?? (file?.gigabytes ?? 0) * 1e9, s.duration || duration);
   return [
-    ["Container", s.fileFormat ?? ""],
-    ["Video", join(upper(s.videoFormat), s.videoCodec)],
+    [t("Container"), s.fileFormat ?? ""],
+    [t("Video"), join(upper(s.videoFormat), s.videoCodec)],
     [
-      "Resolution",
+      t("Resolution"),
       join(
         s.width && s.height ? s.width + "×" + s.height : "",
         s.pixelFormat,
@@ -72,42 +75,47 @@ export function nativeRows(
       ),
     ],
     [
-      "Frame rate",
+      t("Frame rate"),
       join(
         fixed(s.estimatedFps, 3, " fps"),
-        s.containerFps ? "container " + fixed(s.containerFps, 3) : "",
+        s.containerFps
+          ? t("container {containerFps}", { containerFps: fixed(s.containerFps, 3) })
+          : "",
       ),
     ],
     [
-      "Decoder",
+      t("Decoder"),
       s.hwdecCurrent && s.hwdecCurrent !== "no"
-        ? s.hwdecCurrent + " (hardware)"
+        ? t("{decoder} (hardware)", { decoder: s.hwdecCurrent })
         : output.hardwareDecodeSupported === false
-        ? "Software · no " + upper(s.videoFormat) + " hardware decoder"
-        : "software",
+        ? t("Software · no {videoFormat} hardware decoder", { videoFormat: upper(s.videoFormat) })
+        : t("software"),
     ],
     [
-      "Dropped",
+      t("Dropped"),
       join(
-        fixed(s.frameDropCount ?? 0, 0, " output"),
-        fixed(s.decoderFrameDropCount ?? 0, 0, " decoder"),
-        fixed(s.delayedFrameCount ?? 0, 0, " late"),
+        fixed(s.frameDropCount ?? 0, 0, " " + t("output")),
+        fixed(s.decoderFrameDropCount ?? 0, 0, " " + t("decoder")),
+        fixed(s.delayedFrameCount ?? 0, 0, " " + t("late")),
       ),
     ],
-    ["Video bitrate", measured],
-    ["Transfer", bitrate(s.transferBps)],
+    [t("Video bitrate"), measured],
+    [t("Transfer"), bitrate(s.transferBps)],
     [
-      "Adaptive quality",
-      join(s.qualityDecision, s.targetKbps ? bitrate(s.targetKbps * 1000) + " target" : ""),
+      t("Adaptive quality"),
+      join(
+        s.qualityDecision,
+        s.targetKbps ? t("{targetKbps} target", { targetKbps: bitrate(s.targetKbps * 1000) }) : "",
+      ),
     ],
-    ["Color", join(s.colorMatrix, s.primaries, s.gamma, s.colorLevels)],
-    ["Range", range(s.gamma, s.signalPeak)],
-    ["Display output", output.outputRange ?? "Unknown"],
-    ["Sampled peak", fixed(output.sampledPeak, 2, "× SDR white before display mapping")],
-    ["Display headroom", fixed(output.displayHeadroom, 2, "× SDR white")],
-    ["Renderer tone map", s.toneMapping ?? ""],
+    [t("Color"), join(s.colorMatrix, s.primaries, s.gamma, s.colorLevels)],
+    [t("Range"), range(s.gamma, s.signalPeak)],
+    [t("Display output"), output.outputRange ?? t("Unknown")],
+    [t("Sampled peak"), fixed(output.sampledPeak, 2, t("× SDR white before display mapping"))],
+    [t("Display headroom"), fixed(output.displayHeadroom, 2, t("× SDR white"))],
+    [t("Renderer tone map"), s.toneMapping ?? ""],
     [
-      "Audio",
+      t("Audio"),
       join(
         upper(s.audioCodecName),
         s.audioChannels,
@@ -116,19 +124,22 @@ export function nativeRows(
         bitrate(s.audioBitrate),
       ),
     ],
-    ["Cache", fixed(s.cacheSeconds, 1, " s ahead")],
-    ["A/V sync", fixed(s.avsync == null ? null : s.avsync * 1000, 1, " ms")],
-    ["Position", time(s.position ?? 0) + " / " + time(s.duration ?? 0)],
-    ["Speed", speed + "×"],
-    ["Renderer", join(s.renderer ?? "libmpv", s.surface, fixed(s.renderedFrames, 0, " frames"))],
+    [t("Cache"), fixed(s.cacheSeconds, 1, " " + t("s ahead"))],
+    [t("A/V sync"), fixed(s.avsync == null ? null : s.avsync * 1000, 1, " ms")],
+    [t("Position"), time(s.position ?? 0) + " / " + time(s.duration ?? 0)],
+    [t("Speed"), speed + "×"],
+    [
+      t("Renderer"),
+      join(s.renderer ?? "libmpv", s.surface, fixed(s.renderedFrames, 0, " " + t("frames"))),
+    ],
   ];
 }
 
 const actions: Record<string, string> = {
-  direct: "Direct play",
-  remux: "Remux",
-  convert_audio: "Convert audio",
-  transcode: "Transcode",
+  direct: later("Direct play"),
+  remux: later("Remux"),
+  convert_audio: later("Convert audio"),
+  transcode: later("Transcode"),
 };
 /** How the server delivers the file and what it plays, from the play response. */
 function serverRows(plan: PlaybackPlan, summary: PlaySummary): Rows {
@@ -136,23 +147,29 @@ function serverRows(plan: PlaybackPlan, summary: PlaySummary): Rows {
   const reasons = plan.reasons.map((reason) => reason.replace(/_/g, " ")).join(", ");
   const option = plan.quality_options?.find(({ id }) => id === plan.quality);
   return [
-    ["Selection", option?.label ?? (plan.quality === "auto" ? "Automatic" : plan.quality ?? "")],
-    ["Source video", summary.video ?? ""],
-    ["Source audio", summary.audio ?? ""],
-    ["Source range", summary.hdr || dynamicRangeLabel(plan.source_dynamic_range)],
-    ["Delivery", join(actions[plan.action] ?? plan.action, reasons)],
     [
-      "Delivered video",
+      t("Selection"),
+      option?.label ?? (plan.quality === "auto" ? t("Automatic") : plan.quality ?? ""),
+    ],
+    [t("Source video"), summary.video ?? ""],
+    [t("Source audio"), summary.audio ?? ""],
+    [t("Source range"), summary.hdr || dynamicRangeLabel(plan.source_dynamic_range)],
+    [t("Delivery"), join(said(actions[plan.action]) ?? plan.action, reasons)],
+    [
+      t("Delivered video"),
       join(
         upper(output?.video_codec),
         output?.width && output.height ? output.width + "×" + output.height : "",
       ),
     ],
-    ["Delivered audio", upper(output?.audio_codec)],
-    ["Delivered range", dynamicRangeLabel(output?.dynamic_range) || (plan.tone_map ? "SDR" : "")],
-    ["Planned bitrate", output?.kbps ? bitrate(output.kbps * 1000) : ""],
-    ["Server tone map", plan.tone_map ? "HDR to SDR" : ""],
-    ["Subtitles", plan.burn_subtitle ? "Server overlay" : ""],
+    [t("Delivered audio"), upper(output?.audio_codec)],
+    [
+      t("Delivered range"),
+      dynamicRangeLabel(output?.dynamic_range) || (plan.tone_map ? "SDR" : ""),
+    ],
+    [t("Planned bitrate"), output?.kbps ? bitrate(output.kbps * 1000) : ""],
+    [t("Server tone map"), plan.tone_map ? t("HDR to SDR") : ""],
+    [t("Subtitles"), plan.burn_subtitle ? t("Server overlay") : ""],
   ];
 }
 
@@ -175,15 +192,17 @@ export function Stats(p: {
   const rows = (): Rows => {
     const file = playing()?.file;
     const server = p.server ? serverRows(p.server.plan, p.server.summary) : [];
-    if (p.recovery) server.push(["Recovery", p.recovery]);
+    if (p.recovery) server.push([t("Recovery"), p.recovery]);
     if (p.session != null) {
       const s = p.nativeStats;
-      if (!s) return [...server, ["Status", "Reading statistics…"], ["Speed", p.rate + "×"]];
+      if (!s) {
+        return [...server, [t("Status"), t("Reading statistics…")], [t("Speed"), p.rate + "×"]];
+      }
       const renderer = nativeRows(s, p.server ? undefined : file, p.duration, s.speed ?? p.rate)
         .map(([label, value]): [string, string] => {
-          if (label === "Range") return ["Decoded range", value];
+          if (label === "Range") return [t("Decoded range"), value];
           if (p.server && label === "Video bitrate") {
-            return [label, bitrate(s.videoBitrate) || "Unavailable"];
+            return [label, bitrate(s.videoBitrate) || t("Unavailable")];
           }
           return [label, value];
         });
@@ -192,14 +211,14 @@ export function Stats(p: {
     if (p.web) {
       return [
         ...server,
-        ["Renderer", "Browser video"],
+        [t("Renderer"), t("Browser video")],
         [
-          "Decoded size",
+          t("Decoded size"),
           p.webDimensions ? p.webDimensions.width + "×" + p.webDimensions.height : "",
         ],
-        ["Video bitrate", "Unavailable from the browser"],
-        ["Position", time(position()) + " / " + time(p.duration)],
-        ["Speed", p.rate + "×"],
+        [t("Video bitrate"), t("Unavailable from the browser")],
+        [t("Position"), time(position()) + " / " + time(p.duration)],
+        [t("Speed"), p.rate + "×"],
       ];
     }
     return server;
@@ -207,7 +226,7 @@ export function Stats(p: {
   return (
     <View
       accessible
-      accessibilityLabel="Statistics for nerds"
+      accessibilityLabel={t("Statistics for nerds")}
       onFocusIn={() => p.focus(true)}
       onFocusOut={() => p.focus(false)}
       style={{
@@ -226,24 +245,24 @@ export function Stats(p: {
       }}
     >
       <View style={[row, { justifyContent: "space-between", marginTop: -6, marginRight: -8 }]}>
-        <Text style={[type.mono, { color: ink.accent }]}>STATS FOR NERDS</Text>
+        <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Stats for nerds"))}</Text>
         <View style={[row, { gap: 4 }]}>
           <Button
             small
             id="copy-stats"
-            label="Copy"
+            label={t("Copy")}
             press={() => {
               const text = rows().filter((r) => r[1]).map((r) => r.join(": ")).join("\n");
               void copyText(
                 text,
-                "Copied the playback details.",
-                "Could not copy the playback details.",
+                t("Copied the playback details."),
+                t("Could not copy the playback details."),
               );
             }}
           />
           <Circle
             id="close-stats"
-            label="Close statistics"
+            label={t("Close statistics")}
             icon="close"
             size={16}
             press={p.close}
@@ -256,7 +275,7 @@ export function Stats(p: {
             {(r) => (
               <View style={[row, { gap: 12, alignItems: "flex-start" }]}>
                 <Text style={[type.mono, { width: compact() ? 114 : 148 }]}>
-                  {r()[0].toUpperCase()}
+                  {capitals(r()[0])}
                 </Text>
                 <Text style={[type.mono, { flex: 1, color: ink.text, letterSpacing: 0.4 }]}>
                   {r()[1]}

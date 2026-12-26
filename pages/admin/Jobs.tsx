@@ -61,7 +61,7 @@ export function JobList(
   const first = live(
     () => admin.jobs({ ...filter(), limit: 50 }),
     whileWork(5000),
-    () => t("jobs {stringify}", { stringify: JSON.stringify(filter()) }),
+    () => "jobs " + JSON.stringify(filter()),
   );
   const libraries = live(admin.libraries);
   const kinds = computed(

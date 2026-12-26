@@ -1,4 +1,5 @@
 import { signal, Text, View } from "nsh";
+import { capitals, t } from "../../i18n";
 import type { Book } from "../../model";
 import { gap, ink, row, type } from "../../theme";
 import { Button } from "../Controls";
@@ -17,15 +18,17 @@ export function Excerpt(p: { book: Book; notice?: string; retry?: () => void }) 
         style={{ alignSelf: "center", width: "100%", maxWidth: 685, gap: 24, paddingVertical: 20 }}
       >
         <View style={[row, { gap: gap() }]}>
-          <Text style={[type.eyebrow, { flex: 1 }]}>{p.book.serverFile ? "BOOK" : "EXCERPT"}</Text>
+          <Text style={[type.eyebrow, { flex: 1 }]}>
+            {p.book.serverFile ? capitals(t("Book")) : capitals(t("Excerpt"))}
+          </Text>
           <Button
-            label="Smaller"
+            label={t("Smaller")}
             small
             disabled={size() <= 16}
             press={() => size.update((n) => n - 2)}
           />
           <Button
-            label="Larger"
+            label={t("Larger")}
             small
             disabled={size() >= 32}
             press={() => size.update((n) => n + 2)}
@@ -46,7 +49,7 @@ export function Excerpt(p: { book: Book; notice?: string; retry?: () => void }) 
               <Text style={[type.body, { flex: 1, minWidth: 220, color: ink.text }]}>
                 {p.notice}
               </Text>
-              {p.retry ? <Retry small label="Try again" press={() => p.retry?.()} /> : null}
+              {p.retry ? <Retry small label={t("Try again")} press={() => p.retry?.()} /> : null}
             </View>
           )
           : null}

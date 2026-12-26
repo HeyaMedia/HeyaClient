@@ -1,5 +1,6 @@
 import { effect, Image, List, pixelRatio, Scroll, signal, Text, View } from "nsh";
 import { Input } from "nsh/base";
+import { capitals, later, t } from "../../i18n";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
 import { center, compact, ink, paper, radius, row, type } from "../../theme";
@@ -59,7 +60,11 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
   effect(() => {
     const i = index();
     queueMicrotask(() =>
-      p.save({ at: i, fraction: (i + 1) / count, label: `Page ${i + 1} of ${count}` })
+      p.save({
+        at: i,
+        fraction: (i + 1) / count,
+        label: t("Page {value} of {count}", { value: i + 1, count }),
+      })
     );
     // Draw the neighbors ahead of a page turn.
     const width = pixels();
@@ -70,14 +75,17 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
   const marks = () => bookmarks()[p.book.id] ?? [];
   const here = () => marks().find((m) => m.at === index());
   const mark = () =>
-    toggleBookmark(p.book.id, here() ?? { at: index(), label: `Page ${index() + 1}` });
+    toggleBookmark(
+      p.book.id,
+      here() ?? { at: index(), label: t("Page {index}", { index: index() + 1 }) },
+    );
 
   const panel = () =>
     tab() === "Bookmarks"
       ? (
         <View style={{ gap: 8, paddingTop: 14, paddingHorizontal: 6 }}>
           <View style={{ paddingHorizontal: 8 }}>
-            <Heading mono title="Bookmarks" count={marks().length} />
+            <Heading mono title={t("Bookmarks")} count={marks().length} />
           </View>
           {marks().length
             ? (
@@ -92,13 +100,15 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
                 )}
               </Each>
             )
-            : <PanelNote text="Add a bookmark with the bookmark button to return to a page." />}
+            : (
+              <PanelNote text={t("Add a bookmark with the bookmark button to return to a page.")} />
+            )}
         </View>
       )
       : (
         <View style={{ flex: 1, minHeight: 0, gap: 10, paddingTop: 14 }}>
           <View style={{ paddingHorizontal: 14 }}>
-            <Heading mono title="Pages" count={count} />
+            <Heading mono title={t("Pages")} count={count} />
           </View>
           <List
             {...panelScroll()}
@@ -112,7 +122,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
               <View style={{ flex: 1, padding: 6 }}>
                 <Tap
                   id={"thumb-" + i()}
-                  label={"Page " + (i() + 1)}
+                  label={t("Page {value}", { value: i() + 1 })}
                   selected={i() === index()}
                   press={() => {
                     go(i());
@@ -161,14 +171,14 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
     <View style={[row, { gap: 2 }]}>
       <Glyph
         id="zoom-out"
-        label="Zoom out"
+        label={t("Zoom out")}
         glyph="−"
         disabled={zoom() <= zooms[0]}
         press={() => stepZoom(-1)}
       />
       <Tap
         id="zoom-reset"
-        label={"Zoom " + Math.round(zoom() * 100) + "%, show the whole page"}
+        label={t("Zoom {zoom}%, show the whole page", { zoom: Math.round(zoom() * 100) })}
         press={() => zoom.set(1)}
         style={[center, { minWidth: 54, height: 44, borderRadius: radius.button }]}
       >
@@ -176,7 +186,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
       </Tap>
       <Glyph
         id="zoom-in"
-        label="Zoom in"
+        label={t("Zoom in")}
         glyph="+"
         disabled={zoom() >= zooms[zooms.length - 1]}
         press={() => stepZoom(1)}
@@ -185,7 +195,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
         <View style={[row, { gap: 8, marginLeft: 8 }]}>
           <Input
             testID="page-jump"
-            accessibilityLabel={"Page number, 1 to " + count}
+            accessibilityLabel={t("Page number, 1 to {count}", { count })}
             value={draft() ?? String(index() + 1)}
             onChange={(e) => draft.set(e.value)}
             onSubmit={() => {
@@ -206,7 +216,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
               caretColor: ink.accent,
             }}
           />
-          <Text style={[type.mono, { color: ink.muted }]}>OF {count}</Text>
+          <Text style={[type.mono, { color: ink.muted }]}>{t("OF {count}", { count })}</Text>
         </View>
       )}
     </View>
@@ -216,12 +226,12 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
     <Frame
       book={p.book}
       kind="PDF"
-      place={`Page ${index() + 1} of ${count}`}
+      place={t("Page {index} of {count}", { index: index() + 1, count })}
       fraction={p.book.server && count > 1 ? readingPlace(p.book).fraction : (index() + 1) / count}
       tools={tools}
       marked={!!here()}
       mark={mark}
-      tabs={["Pages", "Bookmarks"]}
+      tabs={[later("Pages"), later("Bookmarks")]}
       tab={tab()}
       choose={choose}
       panel={panel()}
@@ -249,7 +259,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
           >
             <View
               accessible
-              accessibilityLabel={`Page ${index() + 1} of ${count}`}
+              accessibilityLabel={t("Page {index} of {count}", { index: index() + 1, count })}
               style={[center, {
                 width: shown().width,
                 height: shown().height,
@@ -272,7 +282,7 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
                 )
                 : (
                   <Text style={[type.mono, { color: paper.light.muted }]}>
-                    DRAWING PAGE {index() + 1}…
+                    {capitals(t("Drawing page {index}…", { index: index() + 1 }))}
                   </Text>
                 )}
             </View>

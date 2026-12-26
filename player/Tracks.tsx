@@ -1,4 +1,5 @@
 import { cleanup, effect, signal, Text, untracked, View } from "nsh";
+import { later, plural, said, sentences, t } from "../i18n";
 import { describe, failure, sessionVersion } from "../api/client";
 import {
   type Candidate,
@@ -12,30 +13,35 @@ import { ink, radius, type } from "../theme";
 
 const explanations: Record<string, string> = {
   // An administrator reads this too, and can go there.
-  not_configured:
+  not_configured: later(
     "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.",
-  not_allowed: "Your account may not download subtitles. Ask the server owner.",
-  credentials_rejected:
+  ),
+  not_allowed: later("Your account may not download subtitles. Ask the server owner."),
+  credentials_rejected: later(
     "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.",
-  missing_identity:
+  ),
+  missing_identity: later(
     "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.",
-  unavailable: "Subtitle lookup is unavailable. Try again later.",
-  expired: "This choice expired. Search again to see current matches.",
-  invalid_subtitle: "This subtitle could not be read. Search again and choose another release.",
-  cache_full: "The server subtitle cache is full. Try again later.",
+  ),
+  unavailable: later("Subtitle lookup is unavailable. Try again later."),
+  expired: later("This choice expired. Search again to see current matches."),
+  invalid_subtitle: later(
+    "This subtitle could not be read. Search again and choose another release.",
+  ),
+  cache_full: later("The server subtitle cache is full. Try again later."),
 };
 const wait = (seconds: number) => {
   const minutes = Math.ceil(seconds / 60);
   return seconds < 90
-    ? seconds + (seconds === 1 ? " second" : " seconds")
+    ? plural(seconds, "{n} second", "{n} seconds")
     : minutes < 90
-    ? minutes + " minutes"
-    : Math.ceil(minutes / 60) + " hours";
+    ? plural(minutes, "{n} minutes", "{n} minutes")
+    : plural(Math.ceil(minutes / 60), "{n} hours", "{n} hours");
 };
 const confidence = {
-  file: "File fingerprint and title match",
-  movie: "Movie ID matches. Timing may differ.",
-  episode: "Series, season and episode match. Timing may differ.",
+  file: later("File fingerprint and title match"),
+  movie: later("Movie ID matches. Timing may differ."),
+  episode: later("Series, season and episode match. Timing may differ."),
 };
 
 function Choice(
@@ -112,10 +118,10 @@ export function FindSubtitles(
     clear();
     pending.set(
       action.action === "status"
-        ? "Checking availability…"
+        ? t("Checking availability…")
         : action.action === "search"
-        ? "Finding subtitles…"
-        : "Getting subtitles…",
+        ? t("Finding subtitles…")
+        : t("Getting subtitles…"),
     );
     try {
       const answer = await subtitles(target, action);
@@ -128,37 +134,40 @@ export function FindSubtitles(
         case "matches":
           results.set(answer.candidates);
           if (!answer.candidates.length) {
-            message.set("No matching releases. Try a different language or selection.");
+            message.set(t("No matching releases. Try a different language or selection."));
           }
           break;
         case "acquired":
           message.set(
-            answer.remaining == null ? "This file had the subtitle already." : "Downloaded.",
+            answer.remaining == null ? t("This file had the subtitle already.") : t("Downloaded."),
           );
           p.select(answer.track);
           break;
         case "limited":
           message.set(
-            (answer.share
-              ? "You have used your downloads for today."
-              : answer.quota
-              ? "The server has used its downloads for today."
-              : "Too many requests.") + " Try again in " + wait(answer.retry_seconds) + ".",
+            sentences(
+              answer.share
+                ? t("You have used your downloads for today.")
+                : answer.quota
+                ? t("The server has used its downloads for today.")
+                : t("Too many requests."),
+              t("Try again in {time}.", { time: wait(answer.retry_seconds) }),
+            ),
           );
           break;
         case "disabled":
           ready.set(undefined);
-          message.set(explanations[answer.reason] ?? explanations.unavailable);
+          message.set(said(explanations[answer.reason]) ?? said(explanations.unavailable));
           break;
         case "failed":
-          message.set(explanations[answer.reason] ?? explanations.unavailable);
+          message.set(said(explanations[answer.reason]) ?? said(explanations.unavailable));
           break;
       }
     } catch (error) {
       if (valid()) {
         message.set(
           failure(error).status === 404
-            ? "Subtitle lookup is unavailable for this title."
+            ? t("Subtitle lookup is unavailable for this title.")
             : describe(error),
         );
       }
@@ -172,7 +181,7 @@ export function FindSubtitles(
         ? (
           <Choice
             id="subtitle-find"
-            label="Find subtitles"
+            label={t("Find subtitles")}
             note="OpenSubtitles"
             press={() => void run({ action: "status" })}
           />
@@ -182,7 +191,7 @@ export function FindSubtitles(
           <View>
             <Choice
               id="subtitle-language-back"
-              label="Back to search"
+              label={t("Back to search")}
               press={() => picking.set(false)}
             />
             <Each of={ready()?.languages ?? []} key={(item) => item.code}>
@@ -205,12 +214,14 @@ export function FindSubtitles(
           <View style={{ gap: 4 }}>
             <Choice
               id="subtitle-language"
-              label={"Language · " + ready()?.languages.find((l) => l.code === language())?.label}
+              label={t("Language · {label}", {
+                label: ready()?.languages.find((l) => l.code === language())?.label ?? "",
+              })}
               press={() => picking.set(true)}
             />
             <Choice
               id="subtitle-sdh"
-              label={"Hearing impaired · " + (impaired() ? "Yes" : "No")}
+              label={impaired() ? t("Hearing impaired · Yes") : t("Hearing impaired · No")}
               selected={impaired()}
               press={() => {
                 clear();
@@ -219,7 +230,7 @@ export function FindSubtitles(
             />
             <Choice
               id="subtitle-forced"
-              label={"Forced only · " + (forced() ? "Yes" : "No")}
+              label={forced() ? t("Forced only · Yes") : t("Forced only · No")}
               selected={forced()}
               press={() => {
                 clear();
@@ -228,8 +239,8 @@ export function FindSubtitles(
             />
             <Choice
               id="subtitle-search"
-              label="Search OpenSubtitles"
-              note="Send the title ID and file fingerprint."
+              label={t("Search OpenSubtitles")}
+              note={t("Send the title ID and file fingerprint.")}
               press={() =>
                 void run({
                   action: "search",
@@ -241,7 +252,9 @@ export function FindSubtitles(
             {results().length
               ? (
                 <Text style={type.meta}>
-                  Choose a release to download and use. Each request counts toward the server quota.
+                  {t(
+                    "Choose a release to download and use. Each request counts toward the server quota.",
+                  )}
                 </Text>
               )
               : null}
@@ -249,10 +262,20 @@ export function FindSubtitles(
               {(item, index) => (
                 <Choice
                   id={"subtitle-result-" + index()}
-                  label={item().release || `Release ${index() + 1}`}
-                  note={`${confidence[item().confidence]} · ${item().downloads} downloads${
-                    item().trusted ? " · Trusted" : ""
-                  }`}
+                  label={item().release || t("Release {index}", { index: index() + 1 })}
+                  note={item().trusted
+                    ? plural(
+                      item().downloads,
+                      "{confidence} · {n} downloads · Trusted",
+                      "{confidence} · {n} downloads · Trusted",
+                      { confidence: said(confidence[item().confidence]) },
+                    )
+                    : plural(
+                      item().downloads,
+                      "{confidence} · {n} downloads",
+                      "{confidence} · {n} downloads",
+                      { confidence: said(confidence[item().confidence]) },
+                    )}
                   press={() => void run({ action: "acquire", choice: item().choice })}
                 />
               )}

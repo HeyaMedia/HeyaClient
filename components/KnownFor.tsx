@@ -1,5 +1,6 @@
 // The titles a person is best known for, with those outside the library.
 import { signal, Text, untracked, View } from "nsh";
+import { plural, t } from "../i18n";
 import { hydrate } from "../api/catalog";
 import { describe } from "../api/client";
 import type { KnownForTitle } from "../api/person";
@@ -17,7 +18,7 @@ export async function openById(id: string) {
   try {
     const title = (await hydrate([id])).titlesOn("results")[0];
     if (title) openTitle(title);
-    else notify("This title is no longer in your libraries.");
+    else notify(t("This title is no longer in your libraries."));
   } catch (e) {
     notify(describe(e));
   } finally {
@@ -28,7 +29,7 @@ export async function openById(id: string) {
 function Known(p: { item: KnownForTitle; width: number }) {
   const owned = !!p.item.item_id;
   const part = p.item.character || p.item.job || "";
-  const label = [p.item.title, p.item.year, part, owned ? "" : "not in your library"]
+  const label = [p.item.title, p.item.year, part, owned ? "" : t("not in your library")]
     .filter(Boolean).join(", ");
   const body = (
     <View style={{ width: p.width, gap: 8 }}>
@@ -75,9 +76,14 @@ export function KnownFor(p: { items: KnownForTitle[] }) {
   const here = () => p.items.filter((i) => i.item_id).length;
   return (
     <Rail
-      title="Known for"
+      title={t("Known for")}
       id="known-for"
-      note={here() + " of " + p.items.length + " in your library"}
+      note={plural(
+        p.items.length,
+        "{here} of {n} in your library",
+        "{here} of {n} in your library",
+        { here: here() },
+      )}
       items={p.items}
       itemWidth={width()}
       keyOf={(i) => i.kind + i.tmdb_id}

@@ -40,7 +40,7 @@ export function HeldFiles(p: { library: string; name: string; changed: () => voi
   const state = live(
     () => admin.heldFiles(id, { limit: pageSize }),
     whileWork(60_000),
-    () => t("held files {id}", { id }),
+    () => "held files " + id,
   );
   const extra = signal<Held["files"]>([]);
   const open = signal(false);

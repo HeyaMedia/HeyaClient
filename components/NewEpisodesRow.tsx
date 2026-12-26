@@ -1,5 +1,6 @@
 // Home's row of the episodes that arrived in followed shows. A card opens its show.
 import { computed, View } from "nsh";
+import { t } from "../i18n";
 import { newCount, newRows, openShow } from "../api/newEpisodes";
 import { openSection } from "../store";
 import { cardWidth, roomWidth } from "../theme";
@@ -14,7 +15,7 @@ export function NewEpisodesRow() {
         ? (
           <Rail
             id="home-new-episodes"
-            title="New episodes"
+            title={t("New episodes")}
             note={String(newCount() ?? newRows().length)}
             items={newRows()}
             keyOf={(row) => row.id}

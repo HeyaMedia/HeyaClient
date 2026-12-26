@@ -1,6 +1,7 @@
 // A message from the server's administrator. It shows over every page and over
 // video, and stays for a minute or until it is dismissed.
 import { signal, Text, View } from "nsh";
+import { capitals, t } from "../i18n";
 import { Button } from "../components/Controls";
 import { ink, radius, row, type } from "../theme";
 
@@ -52,7 +53,7 @@ export function ServerMessage() {
             >
               <View style={{ flexShrink: 1, gap: 4 }}>
                 <Text style={[type.mono, { fontSize: 10.5, color: ink.accent }]}>
-                  {"MESSAGE FROM " + serverMessage()!.from.toUpperCase()}
+                  {capitals(t("Message from {from}", { from: serverMessage()!.from }))}
                 </Text>
                 <Text style={type.body}>{serverMessage()!.text}</Text>
               </View>

@@ -1,5 +1,6 @@
 // The one list button of a page: My list and every named list in one menu.
 import { cleanup, computed, signal, Text, untracked } from "nsh";
+import { plural, t } from "../i18n";
 
 import { ensureLists, namedLists, toggleListItem } from "../api/lists";
 import { saved } from "../store";
@@ -21,27 +22,30 @@ export function ListButton(p: {
   const creating = signal(false);
   cleanup(() => pickingList.set(false));
   const holding = computed(() => [
-    ...(saved().includes(p.titleId) ? ["My list"] : []),
+    ...(saved().includes(p.titleId) ? [t("My list")] : []),
     ...namedLists().filter((l) => l.items.includes(p.titleId)).map((l) => l.name),
   ]);
   const listed = () => holding().length > 0;
   const items = computed<MenuChoice[]>(() => [
-    { id: "saved", label: "My list", checked: saved().includes(p.titleId) },
+    { id: "saved", label: t("My list"), checked: saved().includes(p.titleId) },
     // The rules of a smart list decide what it holds.
     ...namedLists().filter((l) => !l.rules).map((l) => ({
       id: "list:" + l.id,
       label: l.name,
       checked: l.items.includes(p.titleId),
     })),
-    { id: "new-list", label: "New list…", icon: "plus", divided: true },
+    { id: "new-list", label: t("New list…"), icon: "plus", divided: true },
   ]);
   return (
     <>
       <MenuButton
         testID={p.small ? "bar-add-to-list" : "add-to-list"}
         accessibilityLabel={listed()
-          ? p.titleName + " is in " + holding().join(", ")
-          : "Add " + p.titleName + " to a list"}
+          ? t("{titleName} is in {holding}", {
+            titleName: p.titleName,
+            holding: holding().join(", "),
+          })
+          : t("Add {titleName} to a list", { titleName: p.titleName })}
         items={items()}
         several
         opened={() => pickingList.set(true)}
@@ -76,10 +80,10 @@ export function ListButton(p: {
             }]}
           >
             {holding().length > 1
-              ? "In " + holding().length + " lists"
+              ? plural(holding().length, "In {n} lists", "In {n} lists")
               : listed()
-              ? "In " + holding()[0]
-              : "Add to list"}
+              ? t("In {holding}", { holding: holding()[0] })
+              : t("Add to list")}
           </Text>
         )}
       </MenuButton>

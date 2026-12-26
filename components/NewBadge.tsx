@@ -1,5 +1,6 @@
 // The number of new podcast episodes beside a way to them.
 import { computed, Text, View } from "nsh";
+import { plural } from "../i18n";
 import { newCount } from "../api/newEpisodes";
 import { ink, type } from "../theme";
 
@@ -11,7 +12,7 @@ export function NewBadge(p: { over?: boolean }) {
         ? (
           <View
             testID="new-episodes-badge"
-            accessibilityLabel={newCount() + " new episodes"}
+            accessibilityLabel={plural(newCount()!, "{n} new episodes", "{n} new episodes")}
             style={{
               minWidth: 18,
               height: 18,

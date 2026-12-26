@@ -1,6 +1,7 @@
 // The bar under a movie's or an episode's hero. Audio, subtitles, version and
 // episode open a menu when there is something to choose; the rest is text.
 import { Scroll, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../i18n";
 
 import { describe } from "../api/client";
 import { languageRules, type RuleTarget, setLanguageRule } from "../api/languages";
@@ -52,20 +53,20 @@ export function mediaCells(p: {
   const rule = languageRules()?.find((r) => r.id === p.target.id);
   const save = (change: Parameters<typeof setLanguageRule>[1]) =>
     void setLanguageRule(p.target, change).catch((e) =>
-      notify("The choice was not saved. " + describe(e), { tone: "poor" })
+      notify(t("The choice was not saved. {describe}", { describe: describe(e) }), { tone: "poor" })
     );
   const exact = p.item && p.tracks;
   const keep = (change: Parameters<typeof saveTrack>[2]) =>
     void saveTrack(p.item!, p.tracks!.file_id, change).catch((e) =>
-      notify("The choice was not saved. " + describe(e), { tone: "poor" })
+      notify(t("The choice was not saved. {describe}", { describe: describe(e) }), { tone: "poor" })
     );
   /** The file's own tracks: two of one language stay apart. */
   const rows = (kind: "audio" | "subtitles", list: ItemTracks["audio_tracks"], on: boolean) =>
-    list.filter((t) => !t.commentary).map((t) => ({
-      id: String(t.id),
-      label: trackLabel(t, kind),
-      note: trackNote(t),
-      checked: on && !!t.selected,
+    list.filter((entry) => !entry.commentary).map((entry) => ({
+      id: String(entry.id),
+      label: trackLabel(entry, kind),
+      note: trackNote(entry),
+      checked: on && !!entry.selected,
     }));
   const code = (kind: "audio" | "subtitles", language: string) =>
     list[kind].find((l) => l.label === language)?.code;
@@ -80,8 +81,8 @@ export function mediaCells(p: {
   const cells: PlayCell[] = [];
   if (file.resolution || p.versions) {
     cells.push({
-      label: "Video",
-      value: file.resolution || "Unknown",
+      label: t("Video"),
+      value: file.resolution || t("Unknown"),
       note: [file.video.split(" ")[0], file.hdr].filter(Boolean).join(" · "),
       ...p.versions,
     });
@@ -91,7 +92,7 @@ export function mediaCells(p: {
   const chosen = rule?.audio
     ? sounds.find((a) => a.language === label("audio", rule.audio!))
     : undefined;
-  const taken = p.tracks?.audio_tracks.find((t) => t.selected);
+  const taken = p.tracks?.audio_tracks.find((entry) => entry.selected);
   const sound = taken
     ? {
       language: label("audio", taken.language) ?? "",
@@ -107,20 +108,20 @@ export function mediaCells(p: {
     const own = p.tracks?.remembered.audio ?? false;
     const all = exact ? rows("audio", exact.audio_tracks, own) : [];
     cells.push({
-      label: "Audio",
+      label: t("Audio"),
       value: known(sound) ? sound.language : sound.codec,
       note: [known(sound) ? sound.codec : "", sound.channels].filter(Boolean).join(" · "),
       ...(all.length > 1
         ? {
           id: "bar-audio",
-          items: [{ id: same, label: "As in Settings", checked: !own }, ...all],
+          items: [{ id: same, label: t("As in Settings"), checked: !own }, ...all],
           choose: (id: string) => keep({ audio_track: id === same ? null : Number(id) }),
         }
         : items.length > 1 && !exact
         ? {
           id: "bar-audio",
           items: [
-            { id: same, label: "As in Settings", checked: !rule?.audio },
+            { id: same, label: t("As in Settings"), checked: !rule?.audio },
             ...items.map((i) => ({ ...i, checked: i.id === rule?.audio })),
           ],
           choose: (id: string) => save({ audio: id === same ? null : id, commentary: null }),
@@ -131,45 +132,45 @@ export function mediaCells(p: {
 
   const texts = languages("subtitles", file.subtitles);
   const wanted = rule?.subtitles ?? undefined;
-  const text = p.tracks?.subtitle_tracks.find((t) => t.selected);
+  const text = p.tracks?.subtitle_tracks.find((entry) => entry.selected);
   const held = text
     ? { label: label("subtitles", text.language) ?? trackLabel(text, "subtitles") }
-    : texts.find((t) => t.id === wanted);
+    : texts.find((entry) => entry.id === wanted);
   // A title from a list comes without its subtitle tracks. Its own answer brings them.
   const unknown = !!p.item && !p.tracks && !file.subtitles.length;
   const none = p.tracks ? !p.tracks.subtitle_tracks.length : !file.subtitles.length;
   const forced = file.subtitles.some((s) => s.forced || /signs|forced/i.test(s.title ?? ""));
   const own = p.tracks?.remembered.subtitles ?? false;
   cells.push({
-    label: "Subtitles",
+    label: t("Subtitles"),
     value: unknown
       ? "…"
       : none
-      ? "None"
+      ? t("None")
       : text?.forced
-      ? "Signs only"
+      ? t("Signs only")
       : held
       ? held.label
       : p.tracks || wanted === "off"
-      ? "Off"
-      : "Automatic",
+      ? t("Off")
+      : t("Automatic"),
     note: none
       ? undefined
       : text
       ? trackNote(text)
       : wanted && !["off", "forced"].includes(wanted) && !held
-      ? "No " + (label("subtitles", wanted) ?? wanted)
+      ? t("No {label}", { label: label("subtitles", wanted) ?? wanted })
       : held || p.tracks || wanted === "off"
       ? undefined
       : texts.length > 1
-      ? texts.length + " languages"
+      ? plural(texts.length, "{n} languages", "{n} languages")
       : texts[0]?.label,
     ...(exact && exact.subtitle_tracks.length
       ? {
         id: "bar-subtitles",
         items: [
-          { id: same, label: "As in Settings", checked: !own },
-          { id: "-1", label: "Off", checked: own && !text },
+          { id: same, label: t("As in Settings"), checked: !own },
+          { id: "-1", label: t("Off"), checked: own && !text },
           ...rows("subtitles", exact.subtitle_tracks, own),
         ],
         choose: (id: string) => keep({ subtitle_track: id === same ? null : Number(id) }),
@@ -178,10 +179,12 @@ export function mediaCells(p: {
       ? {
         id: "bar-subtitles",
         items: [
-          { id: same, label: "As in Settings", checked: !wanted },
-          { id: "off", label: "Off", checked: wanted === "off" },
-          ...(forced ? [{ id: "forced", label: "Signs only", checked: wanted === "forced" }] : []),
-          ...texts.map((t) => ({ ...t, checked: t.id === wanted })),
+          { id: same, label: t("As in Settings"), checked: !wanted },
+          { id: "off", label: t("Off"), checked: wanted === "off" },
+          ...(forced
+            ? [{ id: "forced", label: t("Signs only"), checked: wanted === "forced" }]
+            : []),
+          ...texts.map((entry) => ({ ...entry, checked: entry.id === wanted })),
         ],
         choose: (id: string) =>
           save(
@@ -221,7 +224,7 @@ export function useVersion(
     return {
       id: "video-versions",
       items: [
-        { id: "auto", label: "Automatic", checked: !all.some((v) => v.file_id === now) },
+        { id: "auto", label: t("Automatic"), checked: !all.some((v) => v.file_id === now) },
         ...all.map((v) => ({ id: v.file_id, label: v.label, checked: v.file_id === now })),
       ],
       choose: (id) => choose(id === "auto" ? undefined : id),
@@ -236,7 +239,7 @@ export function useVersion(
 export function PlayBar(p: { cells: PlayCell[] }) {
   const line = (cell: () => PlayCell) => (
     <>
-      <Text style={[type.mono, { fontSize: 10 }]}>{cell().label.toUpperCase()}</Text>
+      <Text style={[type.mono, { fontSize: 10 }]}>{capitals(cell().label)}</Text>
       <View style={[row, { gap: 7 }]}>
         <Text
           style={[type.label, { fontSize: 15, color: cell().color ?? ink.text, numberOfLines: 1 }]}

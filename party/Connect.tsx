@@ -1,5 +1,6 @@
 // Connects the app to the parties of its server while somebody is signed in.
 import { cleanup, effect, platform, untracked } from "nsh";
+import { later, said } from "../i18n";
 import { notify } from "../components/Toast";
 import { parked, paused, playing, position, queue, queueIndex } from "../store";
 import { followParty, type Opening, serverParties } from "./server";
@@ -25,9 +26,9 @@ function opening(): Opening | undefined {
 }
 
 const endings = {
-  ended: "The party has ended.",
-  removed: "You are no longer in the party.",
-  empty: "The party has ended, because nobody was left.",
+  ended: later("The party has ended."),
+  removed: later("You are no longer in the party."),
+  empty: later("The party has ended, because nobody was left."),
 };
 export function PartyConnection() {
   // A browser cannot start a film or a song at a set time.
@@ -43,7 +44,7 @@ export function PartyConnection() {
     const end = partyEnded();
     if (!end) return;
     partyEnded.set(undefined);
-    notify(endings[end.reason]);
+    notify(said(endings[end.reason]));
   });
   return <></>;
 }

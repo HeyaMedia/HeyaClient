@@ -1,6 +1,7 @@
 // The audio engine of the browser: the interface of `Audio` in heya-native, with the
 // browser's own means. Two media elements read the server's address, and Web Audio joins them.
 // player/audio.tsx chooses between the two engines.
+import { later, t } from "../i18n";
 import type {
   AudioCorrection,
   AudioDeviceEq,
@@ -117,7 +118,7 @@ export interface EngineEvents {
 /** The one output that a page knows. The equalizer and the headphones are kept under this name. */
 export const browserOutput: AudioOutputDevice = {
   id: "browser",
-  name: "This browser",
+  name: later("This browser"),
   stable: true,
   transport: null,
 };
@@ -667,7 +668,7 @@ export class BrowserAudio {
   private async broke(deck: Deck) {
     const { track, serial, media } = deck;
     if (!track || !media.error) return;
-    const message = media.error.message || "The browser could not play this file.";
+    const message = media.error.message || t("The browser could not play this file.");
     const place = deck.from ?? this.place(deck);
     const why = await this.page.look(track.path);
     if (serial !== deck.serial) return;

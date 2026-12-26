@@ -12,6 +12,7 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { t } from "../i18n";
 import { Video, VideoEvents } from "heya-native";
 import { request, server } from "../api/client";
 import type { Schema } from "../api/client";
@@ -169,7 +170,7 @@ export function TrailerSound() {
         ? (
           <Circle
             id="trailer-sound"
-            label={silent() ? "Turn the trailer's sound on" : "Turn the trailer's sound off"}
+            label={silent() ? t("Turn the trailer's sound on") : t("Turn the trailer's sound off")}
             icon={silent() ? "mute" : "volume"}
             filled
             press={() => {

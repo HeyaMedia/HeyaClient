@@ -3,6 +3,7 @@
 // the pointer rests on it, and behind its arrow for the keyboard and touch.
 import { computed, type JSX, Scroll, Text, View } from "nsh";
 import { HoverCard } from "nsh/base";
+import { said, t } from "../i18n";
 import type { Art } from "../model";
 import { openSection, type Screen } from "../store";
 import { center, compact, ink, popupGlass, radius, row, type } from "../theme";
@@ -39,7 +40,7 @@ export const sectionPart = (
   label: string = area ?? name,
 ): PathPart => ({
   id: "go-to-" + label.toLowerCase().replaceAll(" ", "-"),
-  label,
+  label: said(label),
   open: () => openSection(name, area),
 });
 
@@ -48,7 +49,7 @@ export function Neighbors(p: { part: PathPart; id: string; size?: number; color?
   return (
     <MenuButton
       testID={p.id}
-      accessibilityLabel={"Choose another " + (p.part.what ?? "page")}
+      accessibilityLabel={t("Choose another {what}", { what: said(p.part.what) ?? t("page") })}
       items={p.part.places!.map(({ current, ...place }) => ({ ...place, checked: !!current }))}
       onSelect={(e) => p.part.choose?.(e.id)}
       style={[center, { width: 28, height: 28, borderRadius: radius.button }]}
@@ -97,7 +98,7 @@ function Part(p: { part: PathPart; prefix: string; accent?: string }) {
       ? (
         <Tap
           id={p.prefix + p.part.id}
-          label={"Go to " + p.part.label}
+          label={t("Go to {label}", { label: p.part.label })}
           press={() => p.part.open?.()}
           hover={{ backgroundColor: ink.hover }}
           style={{
@@ -160,7 +161,7 @@ function Part(p: { part: PathPart; prefix: string; accent?: string }) {
 export function Path(p: { parts: PathPart[]; accent?: string; prefix?: string }) {
   return (
     <View
-      accessibilityLabel="Where you are"
+      accessibilityLabel={t("Where you are")}
       style={[row, { flexShrink: 1, minWidth: 0, marginLeft: -7 }]}
     >
       <Each of={p.parts} key={(part) => part.id}>

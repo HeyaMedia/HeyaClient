@@ -1,5 +1,6 @@
 // The copies of a song, to pick the one that plays. Hidden when there is only one.
 import { signal, Text, untracked, View } from "nsh";
+import { capitals, t } from "../i18n";
 import { describe } from "../api/client";
 import { live } from "../api/live";
 import { chooseTrackFile, type TrackFile, trackFiles } from "../api/music";
@@ -24,9 +25,11 @@ export function SongFiles(p: { id: string }) {
     try {
       await chooseTrackFile(id, file === now.default_file_id ? null : file);
       await state.refresh();
-      notify("This file plays the next time the song starts.");
+      notify(t("This file plays the next time the song starts."));
     } catch (e) {
-      notify("Could not choose the file. " + describe(e), { tone: "poor" });
+      notify(t("Could not choose the file. {describe}", { describe: describe(e) }), {
+        tone: "poor",
+      });
     } finally {
       busy.set(false);
     }
@@ -37,7 +40,9 @@ export function SongFiles(p: { id: string }) {
       bytes(f.size_bytes),
       libraries() ? f.library_name : "",
       f.file_id === state.data()?.default_file_id
-        ? f.format === files()[0]?.format ? "Best quality" : "Default. The others differ in length"
+        ? f.format === files()[0]?.format
+          ? t("Best quality")
+          : t("Default. The others differ in length")
         : "",
     ].filter(Boolean).join("  ·  ");
   return (
@@ -45,7 +50,7 @@ export function SongFiles(p: { id: string }) {
       {files().length > 1
         ? (
           <View testID="song-files" style={{ gap: 6 }}>
-            <Text style={type.mono}>FILE THAT PLAYS</Text>
+            <Text style={type.mono}>{capitals(t("File that plays"))}</Text>
             <Each of={files()} key={(f) => f.file_id}>
               {(f, i) => (
                 <Tap

@@ -1,5 +1,6 @@
 // Which language lyrics are in, and which one the listener reads.
 import { locale } from "nsh";
+import { later, said, t } from "../../i18n";
 import type { Sheet } from "./model";
 
 /** The client's language, which a translation is made into. */
@@ -20,8 +21,8 @@ export const variants = (language: string, full?: string) => [
   ]),
 ];
 
-const names: Record<string, string> = { ja: "Japanese", ko: "Korean" };
-export const languageName = (code: string) => names[code] ?? "the language";
+const names: Record<string, string> = { ja: later("Japanese"), ko: later("Korean") };
+export const languageName = (code: string) => said(names[code]) ?? t("the language");
 
 /** The server's word for the language, or the script's where that says it by itself. */
 export function originalLanguage(sheet: Sheet) {

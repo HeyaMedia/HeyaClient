@@ -1,6 +1,7 @@
 // The backdrops of a movie or series, one at a time over the whole window.
 import { computed, keymap, Scroll, signal, untracked, View } from "nsh";
 import { Dialog } from "nsh/base";
+import { t } from "../i18n";
 import { sized } from "../api/artwork";
 import { request } from "../api/client";
 import { current } from "../store";
@@ -49,7 +50,7 @@ function Gallery(p: { title: string; pictures: string[]; close: () => void }) {
   return (
     <Dialog
       open
-      accessibilityLabel={"Pictures of " + p.title}
+      accessibilityLabel={t("Pictures of {title}", { title: p.title })}
       animation={reduceMotion() ? "none" : "fade"}
       closeOnEscape={false}
       closeOnBackdropPress
@@ -86,7 +87,10 @@ function Gallery(p: { title: string; pictures: string[]; close: () => void }) {
             {(src, i) => (
               <Tap
                 id={"backdrop-" + i()}
-                label={`Picture ${i() + 1} of ${p.pictures.length}`}
+                label={t("Picture {value} of {pictures}", {
+                  value: i() + 1,
+                  pictures: p.pictures.length,
+                })}
                 selected={i() === at()}
                 press={() => show(i())}
                 style={{
@@ -105,7 +109,7 @@ function Gallery(p: { title: string; pictures: string[]; close: () => void }) {
           </Each>
         </Scroll>
       </View>
-      {([["left", "Previous picture", -1], ["right", "Next picture", 1]] as const).map((
+      {([["left", t("Previous picture"), -1], ["right", t("Next picture"), 1]] as const).map((
         [side, label, by],
       ) => (
         <View
@@ -131,7 +135,7 @@ function Gallery(p: { title: string; pictures: string[]; close: () => void }) {
           filled
           id="close-backdrops"
           icon="close"
-          label="Close the pictures"
+          label={t("Close the pictures")}
           press={p.close}
         />
       </View>

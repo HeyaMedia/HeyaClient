@@ -13,6 +13,7 @@ import {
   windowSize,
 } from "nsh";
 import { Slider } from "nsh/base";
+import { capitals, t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
 import { WidthHandle } from "../components/WidthHandle";
 import { AutopilotButton, AutopilotWindow, choosingMode, queueTakesSongs } from "./Autopilot";
@@ -129,7 +130,7 @@ function Timeline() {
     <View style={[row, { gap: 9, flexGrow: 1, flexShrink: 1, minWidth: 0, height: 42 }]}>
       <Text style={type.time}>{time(position())}</Text>
       <Slider
-        accessibilityLabel="Playback position"
+        accessibilityLabel={t("Playback position")}
         testID="timeline"
         style={{ flex: 1, height: 40 }}
         min={0}
@@ -199,7 +200,7 @@ function NowPlaying() {
   return (
     <View style={[row, barSide, { gap: 12 }]}>
       <Tap
-        label={p().album ? "Open " + p().album!.title : p().title}
+        label={p().album ? t("Open {title}", { title: p().album!.title }) : p().title}
         disabled={!p().album && !p().audiobook}
         press={() => (p().audiobook
           ? openAudiobook(p().audiobook!)
@@ -230,14 +231,14 @@ function NowPlaying() {
                 accessibilityLiveRegion="polite"
                 style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}
               >
-                Waiting for the server
+                {t("Waiting for the server")}
               </Text>
             )
             : p().station
             ? (
               <Tap
                 id="open-station"
-                label={"Open " + p().station!.title}
+                label={t("Open {title}", { title: p().station!.title })}
                 press={() => openStation(p().station!)}
                 hover={{ opacity: 0.75 }}
                 style={{ flexShrink: 1, minWidth: 0, minHeight: 24, justifyContent: "center" }}
@@ -250,7 +251,7 @@ function NowPlaying() {
             : p().artist
             ? (
               <Tap
-                label={"Open " + p().artist!.title}
+                label={t("Open {title}", { title: p().artist!.title })}
                 press={() => openTitle(p().artist!)}
                 hover={{ opacity: 0.75 }}
                 style={{ flexShrink: 1, minWidth: 0 }}
@@ -266,7 +267,7 @@ function NowPlaying() {
               <>
                 <Text style={type.meta}>·</Text>
                 <Tap
-                  label={"Open " + p().album!.title}
+                  label={t("Open {title}", { title: p().album!.title })}
                   press={() => openAlbum(p().artist!, p().album!)}
                   hover={{ opacity: 0.75 }}
                   style={{ flexShrink: 1, minWidth: 0 }}
@@ -280,10 +281,10 @@ function NowPlaying() {
             ? (
               <Text
                 testID="audio-offline"
-                accessibilityLabel="The server does not answer. Music plays from this device."
+                accessibilityLabel={t("The server does not answer. Music plays from this device.")}
                 style={[type.meta, { flexShrink: 0 }]}
               >
-                · Offline
+                {"· " + t("Offline")}
               </Text>
             )
             : null}
@@ -331,9 +332,9 @@ function SoundPopover() {
         }]}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text role="header" style={type.label}>Sound</Text>
+          <Text role="header" style={type.label}>{t("Sound")}</Text>
           <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
-            {audioOutput()?.name ?? "No output detected"}
+            {audioOutput()?.name ?? t("No output detected")}
           </Text>
         </View>
         <Compare />
@@ -354,7 +355,7 @@ function Equalizer() {
         ? (
           <BarPopover
             id="equalizer"
-            label="Equalizer and sound"
+            label={t("Equalizer and sound")}
             icon="equalizer"
             on={on()}
             open={eqOpen}
@@ -367,8 +368,8 @@ function Equalizer() {
       {dialog()
         ? (
           <Modal
-            label="Sound"
-            title="Sound"
+            label={t("Sound")}
+            title={t("Sound")}
             eyebrow={audioOutput()?.name}
             closeId="close-equalizer"
             close={() => eqOpen.set(false)}
@@ -387,11 +388,19 @@ function Equalizer() {
 
 // Pauses after a while, or when the current track ends.
 const sleepItems = () => [
-  { id: "off", label: "Off", checked: !sleep() },
-  ...[15, 30, 45, 60].map((m) => ({ id: String(m), label: m + " minutes", checked: false })),
+  { id: "off", label: t("Off"), checked: !sleep() },
+  ...[15, 30, 45, 60].map((m) => ({
+    id: String(m),
+    label: t("{value} minutes", { value: m }),
+    checked: false,
+  })),
   {
     id: "track",
-    label: now().audiobook ? "End of chapter" : now().episode ? "End of episode" : "End of song",
+    label: now().audiobook
+      ? t("End of chapter")
+      : now().episode
+      ? t("End of episode")
+      : t("End of song"),
     checked: sleep()?.kind === "track",
   },
 ];
@@ -407,16 +416,22 @@ const chooseSleep = (id: string) =>
 
 function SleepTimer() {
   const label = () => {
-    const t = sleep();
-    if (!t) return "";
-    if (t.kind === "track") {
-      return now().audiobook ? "END OF CHAPTER" : now().episode ? "END OF EPISODE" : "END OF SONG";
+    const entry = sleep();
+    if (!entry) return "";
+    if (entry.kind === "track") {
+      return now().audiobook
+        ? capitals(t("End of chapter"))
+        : now().episode
+        ? capitals(t("End of episode"))
+        : capitals(t("End of song"));
     }
-    return Math.floor(t.left / 60) + ":" + String(t.left % 60).padStart(2, "0");
+    return Math.floor(entry.left / 60) + ":" + String(entry.left % 60).padStart(2, "0");
   };
   return (
     <MenuButton
-      accessibilityLabel={sleep() ? "Sleep timer, " + label() : "Sleep timer"}
+      accessibilityLabel={sleep()
+        ? t("Sleep timer, {label}", { label: label() })
+        : t("Sleep timer")}
       testID="sleep-timer"
       items={sleepItems()}
       placement="top"
@@ -454,13 +469,15 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
   const reaction = () => reactions()[id()];
   const fast = () => music() && audioRate() !== 1;
   const repeats = [
-    { id: "repeat-off", label: "Off", value: "off" as const },
-    { id: "repeat-all", label: "All", value: "all" as const },
-    { id: "repeat-one", label: "One", value: "one" as const },
+    { id: "repeat-off", label: t("Off"), value: "off" as const },
+    { id: "repeat-all", label: t("All"), value: "all" as const },
+    { id: "repeat-one", label: t("One"), value: "one" as const },
   ];
   return (
     <MenuButton
-      accessibilityLabel={fast() ? "More, speed " + speedLabel(audioRate()) : "More"}
+      accessibilityLabel={fast()
+        ? t("More, speed {audioRate}", { audioRate: speedLabel(audioRate()) })
+        : t("More")}
       testID="more"
       several
       placement="top"
@@ -469,10 +486,10 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
       items={[
         ...(tight()
           ? [
-            { id: "shuffle", label: "Shuffle", checked: shuffled() },
+            { id: "shuffle", label: t("Shuffle"), checked: shuffled() },
             {
               id: "repeat",
-              label: "Repeat",
+              label: t("Repeat"),
               items: repeats.map((r) => ({
                 id: r.id,
                 label: r.label,
@@ -482,12 +499,12 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
           ]
           : []),
         ...(now().album && !showsLove()
-          ? [{ id: "love", label: "Love this song", checked: isLoved(trackId(now())) }]
+          ? [{ id: "love", label: t("Love this song"), checked: isLoved(trackId(now())) }]
           : []),
         ...(now().album && !showsAdd() && !compact()
           ? [{
             id: "playlists",
-            label: "Add to playlist",
+            label: t("Add to playlist"),
             items: playlistChoices([trackId(now())]).map((list) => ({
               ...list,
               id: "add-" + list.id,
@@ -496,16 +513,16 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
           : []),
         ...(now().album && !showsThumbs()
           ? [
-            { id: "up", label: "More like this", checked: reaction() === 1 },
-            { id: "down", label: "Less like this", checked: reaction() === -1 },
+            { id: "up", label: t("More like this"), checked: reaction() === 1 },
+            { id: "down", label: t("Less like this"), checked: reaction() === -1 },
           ]
           : []),
-        ...(now().serverAudio?.kind === "track" ? [{ id: "radio", label: "Song radio" }] : []),
+        ...(now().serverAudio?.kind === "track" ? [{ id: "radio", label: t("Song radio") }] : []),
         ...(music()
           ? [
             {
               id: "speed",
-              label: "Speed",
+              label: t("Speed"),
               items: musicRates.map((r) => ({
                 id: "speed-" + r,
                 label: speedLabel(r),
@@ -515,28 +532,30 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
           ]
           : []),
         ...(music() && !showsLyrics()
-          ? [{ id: "lyrics", label: "Lyrics", checked: p.lyrics }]
+          ? [{ id: "lyrics", label: t("Lyrics"), checked: p.lyrics }]
           : []),
         ...(music() && !showsVisualizer()
-          ? [{ id: "visualizer", label: "Visualizer", checked: showingVisualizer() }]
+          ? [{ id: "visualizer", label: t("Visualizer"), checked: showingVisualizer() }]
           : []),
         ...((compact() || tight()) && queueTakesSongs()
-          ? [{ id: "autopilot", label: "Autopilot…" }]
+          ? [{ id: "autopilot", label: t("Autopilot…") }]
           : []),
-        ...(!showsEqualizer() ? [{ id: "equalizer", label: "Equalizer and sound…" }] : []),
+        ...(!showsEqualizer() ? [{ id: "equalizer", label: t("Equalizer and sound…") }] : []),
         ...(!showsSleep()
           ? [
             {
               id: "sleep",
-              label: "Sleep timer",
+              label: t("Sleep timer"),
               items: sleepItems().map((i) => ({ ...i, id: "sleep-" + i.id })),
             },
           ]
           : []),
         ...(!showsExpand()
-          ? [{ id: "now-playing", label: "Now playing", checked: nowOpen() }]
+          ? [{ id: "now-playing", label: t("Now playing"), checked: nowOpen() }]
           : []),
-        ...(!showsMute() && !compact() ? [{ id: "mute", label: "Mute", checked: !volume() }] : []),
+        ...(!showsMute() && !compact()
+          ? [{ id: "mute", label: t("Mute"), checked: !volume() }]
+          : []),
       ]}
       onSelect={(e) => {
         if (e.id === "up") react(id(), 1);
@@ -653,7 +672,7 @@ function PanelLyrics() {
     <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 16, paddingTop: 12 }}>
       {id()
         ? <Lyrics id={id()!} />
-        : <Text style={type.meta}>No lyrics are available for this song.</Text>}
+        : <Text style={type.meta}>{t("No lyrics are available for this song.")}</Text>}
     </View>
   );
 }
@@ -693,7 +712,7 @@ export function PlayerSidePanel() {
                 <Button
                   small
                   id="music-dock-queue"
-                  label="Queue"
+                  label={t("Queue")}
                   selected={tab() === "queue"}
                   press={() => saveMusicPanel({ tab: "queue" })}
                 />
@@ -702,7 +721,7 @@ export function PlayerSidePanel() {
                     <Button
                       small
                       id="music-dock-lyrics"
-                      label="Lyrics"
+                      label={t("Lyrics")}
                       selected={tab() === "lyrics"}
                       press={() => saveMusicPanel({ tab: "lyrics" })}
                     />
@@ -713,13 +732,13 @@ export function PlayerSidePanel() {
                   id="pin-music-dock"
                   icon="pin"
                   size={17}
-                  label={musicPanel().pinned ? "Unpin" : "Pin"}
+                  label={musicPanel().pinned ? t("Unpin") : t("Pin")}
                   selected={musicPanel().pinned}
                   press={() => saveMusicPanel({ pinned: !musicPanel().pinned })}
                 />
                 <Circle
                   id="close-queue"
-                  label={tab() === "queue" ? "Close queue" : "Close lyrics"}
+                  label={tab() === "queue" ? t("Close queue") : t("Close lyrics")}
                   icon="close"
                   size={17}
                   press={() => saveMusicPanel({ open: false })}
@@ -751,7 +770,7 @@ function useNotices() {
     untracked(() =>
       notify(n.text, {
         tone: n.tone,
-        action: n.again ? { label: "Try again", run: n.again } : undefined,
+        action: n.again ? { label: t("Try again"), run: n.again } : undefined,
       })
     );
   });
@@ -764,7 +783,7 @@ export function IdleBar(p: { shuffle: () => void }) {
   const shuffle = () => (
     <Circle
       id="idle-shuffle"
-      label="Shuffle library"
+      label={t("Shuffle library")}
       icon="shuffle"
       size={18}
       color={ink.secondary}
@@ -773,7 +792,7 @@ export function IdleBar(p: { shuffle: () => void }) {
   );
   const playButton = () => (
     <Tap
-      label={hasQueue() ? "Resume queue" : "Play your library"}
+      label={hasQueue() ? t("Resume queue") : t("Play your library")}
       tip
       id="play-pause"
       press={play}
@@ -806,10 +825,10 @@ export function IdleBar(p: { shuffle: () => void }) {
         </View>
         <View style={{ flexShrink: 1, minWidth: 0, gap: 3 }}>
           <Text style={[type.title, { numberOfLines: 1, color: ink.secondary }]}>
-            Nothing playing
+            {t("Nothing playing")}
           </Text>
           <Text style={[type.meta, { numberOfLines: 1 }]}>
-            {hasQueue() ? "Your queue is ready." : "Choose something, or shuffle your music."}
+            {hasQueue() ? t("Your queue is ready.") : t("Choose something, or shuffle your music.")}
           </Text>
         </View>
       </View>
@@ -824,16 +843,22 @@ export function IdleBar(p: { shuffle: () => void }) {
           <View style={{ flexShrink: 0, width: barLayout().middle }}>
             <View style={[row, center, { gap: 6 }]}>
               {shuffle()}
-              <Circle id="previous-item" label="Previous" icon="prev" disabled press={() => {}} />
+              <Circle
+                id="previous-item"
+                label={t("Previous")}
+                icon="prev"
+                disabled
+                press={() => {}}
+              />
               {playButton()}
-              <Circle id="next-item" label="Next" icon="next" disabled press={() => {}} />
+              <Circle id="next-item" label={t("Next")} icon="next" disabled press={() => {}} />
               <Toggle
                 id="repeat"
                 label={repeat() === "off"
-                  ? "Repeat"
+                  ? t("Repeat")
                   : repeat() === "all"
-                  ? "Repeat one"
-                  : "Stop repeating"}
+                  ? t("Repeat one")
+                  : t("Stop repeating")}
                 icon={repeat() === "one" ? "repeatOne" : "repeat"}
                 on={repeat() !== "off"}
                 press={cycleRepeat}
@@ -878,7 +903,7 @@ export function NowPlayingView() {
       small
       id="song-lyrics"
       selected={tab() === "lyrics"}
-      label={tab() === "lyrics" ? "Hide lyrics" : "Lyrics"}
+      label={tab() === "lyrics" ? t("Hide lyrics") : t("Lyrics")}
       press={() => choose(tab() === "lyrics" ? "next" : "lyrics", "song-lyrics")}
     />
   );
@@ -889,12 +914,12 @@ export function NowPlayingView() {
       <View style={[row, { paddingHorizontal: inset(), paddingTop: 14, gap: 10 }]}>
         <Circle
           id="close-now-playing"
-          label="Close now playing"
+          label={t("Close now playing")}
           icon="left"
           filled
           press={closeNowPlaying}
         />
-        <Text style={[type.mono, { color: ink.accent }]}>NOW PLAYING</Text>
+        <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Now playing"))}</Text>
         <View style={{ flex: 1 }} />
         {compact() && lyrics() ? lyricTab() : null}
         {p().album || p().serverAudio?.kind === "track"
@@ -967,7 +992,7 @@ export function NowPlayingView() {
               <View style={row}>
                 <Circle
                   id="now-love"
-                  label={isLoved(trackId(p())) ? "Remove from loved songs" : "Love this song"}
+                  label={isLoved(trackId(p())) ? t("Remove from loved songs") : t("Love this song")}
                   icon={isLoved(trackId(p())) ? "heartFilled" : "heart"}
                   selected={isLoved(trackId(p()))}
                   color={isLoved(trackId(p())) ? ink.accent : ink.secondary}
@@ -988,14 +1013,14 @@ export function NowPlayingView() {
                   small
                   id="now-up-next"
                   selected={tab() === "next"}
-                  label={"Up next · " + upcoming().length}
+                  label={t("Up next · {upcoming}", { upcoming: upcoming().length })}
                   press={() => choose("next", "now-up-next")}
                 />
                 <Button
                   id="song-details"
                   small
                   selected={tab() === "details"}
-                  label="Details"
+                  label={t("Details")}
                   press={() => choose("details", "song-details")}
                 />
                 {lyrics() ? lyricTab() : null}
@@ -1030,28 +1055,31 @@ export function NowPlayingView() {
                     <Facts
                       rows={[
                         [
-                          "Track",
+                          t("Track"),
                           p().album
-                            ? String(
-                              p().album!.tracks.findIndex((t) => p().id.endsWith("/" + t.id)) + 1,
-                            ) +
-                              " of " +
-                              p().album!.tracks.length
+                            ? t("{findIndex} of {tracks}", {
+                              findIndex: String(
+                                p().album!.tracks.findIndex((entry) =>
+                                  p().id.endsWith("/" + entry.id)
+                                ) + 1,
+                              ),
+                              tracks: p().album!.tracks.length,
+                            })
                             : "",
                         ],
                         [
-                          "Album",
+                          t("Album"),
                           p().serverAudio?.parent_title ??
                             (p().album ? p().album!.title + "  ·  " + p().album!.year : ""),
                         ],
-                        ["Artist", p().serverAudio?.creator ?? p().artist?.title ?? ""],
-                        ["Length", time(length())],
-                        ["Quality", playingQuality(p()) ?? ""],
-                        ["Playback", playbackPlan()],
-                        ["Loudness", loudness()],
-                        ["Plays", String(trackRecord()?.play_count ?? "")],
-                        ["Last played", lastPlayed()],
-                        ["Released", p().album?.released ?? ""],
+                        [t("Artist"), p().serverAudio?.creator ?? p().artist?.title ?? ""],
+                        [t("Length"), time(length())],
+                        [t("Quality"), playingQuality(p()) ?? ""],
+                        [t("Playback"), playbackPlan()],
+                        [t("Loudness"), loudness()],
+                        [t("Plays"), String(trackRecord()?.play_count ?? "")],
+                        [t("Last played"), lastPlayed()],
+                        [t("Released"), p().album?.released ?? ""],
                       ]}
                     />
                     {p().serverAudio?.kind === "track"
@@ -1130,7 +1158,7 @@ export function AudioBar() {
     <>
       <Toggle
         id="open-queue"
-        label={queueSelected() ? "Hide queue" : "Show queue"}
+        label={queueSelected() ? t("Hide queue") : t("Show queue")}
         icon="queue"
         on={queueSelected()}
         press={() => musicPlaying() ? selectPanel("queue") : queueOpen.update((v) => !v)}
@@ -1140,7 +1168,7 @@ export function AudioBar() {
           <>
             <Toggle
               id="open-lyrics"
-              label={lyricsShown() ? "Hide lyrics" : "Show lyrics"}
+              label={lyricsShown() ? t("Hide lyrics") : t("Show lyrics")}
               icon="captions"
               on={lyricsShown()}
               press={toggleLyrics}
@@ -1166,7 +1194,7 @@ export function AudioBar() {
         ? (
           <Toggle
             id="shuffle"
-            label="Shuffle"
+            label={t("Shuffle")}
             icon="shuffle"
             on={shuffled()}
             press={toggleShuffle}
@@ -1181,10 +1209,10 @@ export function AudioBar() {
           <Toggle
             id="repeat"
             label={repeat() === "off"
-              ? "Repeat"
+              ? t("Repeat")
               : repeat() === "all"
-              ? "Repeat one"
-              : "Stop repeating"}
+              ? t("Repeat one")
+              : t("Stop repeating")}
             icon={repeat() === "one" ? "repeatOne" : "repeat"}
             on={repeat() !== "off"}
             press={cycleRepeat}
@@ -1210,7 +1238,7 @@ export function AudioBar() {
                 },
               ]}
             >
-              {live() ? "● LIVE" : playingQuality(now())?.toUpperCase()}
+              {live() ? "● " + capitals(t("Live")) : playingQuality(now())?.toUpperCase()}
             </Text>
           )
           : null}
@@ -1246,7 +1274,7 @@ export function AudioBar() {
           ? (
             <Circle
               id="stop"
-              label="Stop"
+              label={t("Stop")}
               icon="close"
               size={18}
               color={ink.secondary}
@@ -1263,7 +1291,7 @@ export function AudioBar() {
               ? (
                 <Toggle
                   id="bar-visualizer"
-                  label={showingVisualizer() ? "Close visualizer" : "Open visualizer"}
+                  label={showingVisualizer() ? t("Close visualizer") : t("Open visualizer")}
                   icon="activity"
                   on={showingVisualizer()}
                   press={toggleVisualizer}
@@ -1277,7 +1305,7 @@ export function AudioBar() {
               ? (
                 <Toggle
                   id="open-now-playing"
-                  label={nowOpen() ? "Close now playing" : "Open now playing"}
+                  label={nowOpen() ? t("Close now playing") : t("Open now playing")}
                   icon="expand"
                   on={nowOpen()}
                   press={toggleNowPlaying}
@@ -1286,7 +1314,7 @@ export function AudioBar() {
               : null}
             <Circle
               id="stop"
-              label="Stop"
+              label={t("Stop")}
               icon="close"
               size={18}
               color={ink.secondary}
@@ -1310,7 +1338,7 @@ export function AudioBar() {
                   <Devices />
                   <Toggle
                     id="open-now-playing"
-                    label={nowOpen() ? "Close now playing" : "Open now playing"}
+                    label={nowOpen() ? t("Close now playing") : t("Open now playing")}
                     icon="expand"
                     on={nowOpen()}
                     press={toggleNowPlaying}
@@ -1331,8 +1359,8 @@ export function AudioBar() {
       {dialogTab()
         ? (
           <Modal
-            label={dialogTab() === "queue" ? "Play queue" : "Lyrics"}
-            title={dialogTab() === "queue" ? "Queue" : "Lyrics"}
+            label={dialogTab() === "queue" ? t("Play queue") : t("Lyrics")}
+            title={dialogTab() === "queue" ? t("Queue") : t("Lyrics")}
             closeId={dialogTab() === "queue" ? "close-queue-dialog" : "close-lyrics-dialog"}
             actions={dialogTab() === "queue"
               ? (

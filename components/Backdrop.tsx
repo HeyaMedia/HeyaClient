@@ -115,7 +115,7 @@ export function HeroLayer(p: {
     const stops = fading.map(([at, seen]) =>
       `#000000${seen} ${(from + (100 - from) * Number(at) / 100).toFixed(1)}%`
     );
-    return `linear-gradient(to bottom, #000000 0%, ${stops.join(", ")})`;
+    return "linear-gradient(to bottom, #000000 0%, " + stops.join(", ") + ")";
   };
   // The frame moves with the page, and its content moves back by the same distance.
   const { up, down } = untracked(() => ({

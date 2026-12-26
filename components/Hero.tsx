@@ -12,6 +12,7 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { capitals, plural, t } from "../i18n";
 import { useArt } from "../api/artwork";
 import { HeroLayer, HeroShade, useBackdrop } from "./Backdrop";
 import { Page } from "./Layout";
@@ -200,12 +201,12 @@ export function Cinema(
 }
 
 /** Movies > collection, or TV: what stands above a title's page. */
-export function titlePath(t: ScreenTitle): PathPart[] {
-  if (t.kind !== "movie") {
+export function titlePath(entry: ScreenTitle): PathPart[] {
+  if (entry.kind !== "movie") {
     return [sectionPart("TV")];
   }
-  const collection = t.collection && t.collectionId
-    ? { id: t.collectionId, name: t.collection }
+  const collection = entry.collection && entry.collectionId
+    ? { id: entry.collectionId, name: entry.collection }
     : undefined;
   return [
     sectionPart("Movies"),
@@ -224,9 +225,11 @@ export function titlePath(t: ScreenTitle): PathPart[] {
   ];
 }
 
-function eyebrow(t: ScreenTitle) {
-  if (t.kind === "movie") return ["Movie", t.collection].filter(Boolean).join("  ·  ");
-  return [t.kind === "anime" ? "Anime" : "Series", t.network, t.status].filter(Boolean).join(
+function eyebrow(entry: ScreenTitle) {
+  if (entry.kind === "movie") return [t("Movie"), entry.collection].filter(Boolean).join("  ·  ");
+  return [entry.kind === "anime" ? t("Anime") : t("Series"), entry.network, entry.status].filter(
+    Boolean,
+  ).join(
     "  ·  ",
   );
 }
@@ -238,22 +241,20 @@ function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
   const rest = () =>
     p.item.kind === "movie"
       ? (p.item.collectionId ? "" : p.item.collection ?? "")
-      : [p.item.kind === "anime" ? "Anime" : "", p.item.network, p.item.status].filter(Boolean)
+      : [p.item.kind === "anime" ? t("Anime") : "", p.item.network, p.item.status].filter(Boolean)
         .join("  ·  ");
   return (
     <View>
       {p.featured
         ? (
           <Text style={[...style, { numberOfLines: 1 }]}>
-            {((p.label ?? "Featured") + "  ·  " + eyebrow(p.item)).toUpperCase()}
+            {capitals((p.label ?? t("Featured")) + "  ·  " + eyebrow(p.item))}
           </Text>
         )
         : (
           <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
             <Path parts={titlePath(p.item)} accent={ink.accent} />
-            {rest()
-              ? <Text style={[type.mono, { fontSize: 10 }]}>{rest().toUpperCase()}</Text>
-              : null}
+            {rest() ? <Text style={[type.mono, { fontSize: 10 }]}>{capitals(rest())}</Text> : null}
           </View>
         )}
     </View>
@@ -326,7 +327,7 @@ export function Hero(p: {
     }
     if (p.episode) return p.episode.minutes ? minutes(p.episode.minutes) : "";
     const count = v.server?.children ?? v.total?.seasons ?? v.seasons.length;
-    return count ? count + " season" + (count === 1 ? "" : "s") : "";
+    return count ? plural(count, "{n} season", "{n} seasons") : "";
   });
   const featured = !!p.select;
   const action = () => p.playback?.action;
@@ -468,7 +469,7 @@ export function Hero(p: {
                       <View style={[row, { gap: 9 }]}>
                         {i() ? <Text style={type.meta}>·</Text> : null}
                         <Tap
-                          label={"Browse " + genre()}
+                          label={t("Browse {genre}", { genre: genre() })}
                           press={() =>
                             openLibrary({
                               group: item().kind === "movie" ? "movies" : "tv",
@@ -544,17 +545,17 @@ export function Hero(p: {
                   id="hero-play"
                   disabled={!playable()}
                   label={!playable()
-                    ? "Unavailable"
+                    ? t("Unavailable")
                     : resumed()
-                    ? "Resume at " + time(at())
+                    ? t("Resume at {at}", { at: time(at()) })
                     : next().episode
-                    ? "Play episode"
-                    : "Play"}
+                    ? t("Play episode")
+                    : t("Play")}
                   detail={next().episode
-                    ? episodeLabel(next()).toUpperCase() || undefined
+                    ? capitals(episodeLabel(next())) || undefined
                     : resumed() || !tag() || !playable()
                     ? undefined
-                    : tag().toUpperCase()}
+                    : capitals(tag())}
                   icon="play"
                   primary
                   press={() => playVideo(item(), next())}
@@ -565,7 +566,7 @@ export function Hero(p: {
               ? (
                 <Button
                   id="hero-info"
-                  label="More info"
+                  label={t("More info")}
                   icon="info"
                   press={() => openTitle(item())}
                 />
@@ -573,7 +574,7 @@ export function Hero(p: {
               : action()?.restart
               ? (
                 <Button
-                  label="Play from start"
+                  label={t("Play from start")}
                   icon="restart"
                   press={() => action()?.restart?.()}
                 />
@@ -581,7 +582,7 @@ export function Hero(p: {
               : !p.playback && resumed() && playable()
               ? (
                 <Button
-                  label="Play from start"
+                  label={t("Play from start")}
                   icon="restart"
                   press={() => playVideo(item(), next(), true)}
                 />
@@ -592,7 +593,7 @@ export function Hero(p: {
                 ? (
                   <Button
                     id="watched"
-                    label={isWatched(item()) ? "Mark as unwatched" : "Mark as watched"}
+                    label={isWatched(item()) ? t("Mark as unwatched") : t("Mark as watched")}
                     icon="check"
                     selected={isWatched(item())}
                     press={() => toggleWatched(item())}
@@ -601,7 +602,7 @@ export function Hero(p: {
                 : (
                   <Circle
                     id="watched"
-                    label={isWatched(item()) ? "Mark as unwatched" : "Mark as watched"}
+                    label={isWatched(item()) ? t("Mark as unwatched") : t("Mark as watched")}
                     icon="check"
                     selected={isWatched(item())}
                     filled
@@ -614,7 +615,7 @@ export function Hero(p: {
               ? (
                 <Button
                   id="trailer"
-                  label="Trailer"
+                  label={t("Trailer")}
                   icon="movie"
                   press={() => void openUrl(watchUrl(item().clips![0]))}
                 />
@@ -625,12 +626,12 @@ export function Hero(p: {
           {!featured && !item().server && p.chooseFile && (item().files?.length ?? 0) > 1
             ? (
               <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-                <Text style={[type.mono, { marginRight: 4 }]}>EDITION</Text>
+                <Text style={[type.mono, { marginRight: 4 }]}>{capitals(t("Edition"))}</Text>
                 <Each of={item().files!} key={(f) => f.id}>
                   {(f) => (
                     <Tap
                       id={"edition-" + f().id}
-                      label={(f().edition ?? "Default") + " edition"}
+                      label={t("{edition} edition", { edition: f().edition ?? t("Default") })}
                       selected={f().id === p.file?.id}
                       press={() => p.chooseFile!(f())}
                       style={[
@@ -650,7 +651,7 @@ export function Hero(p: {
                           color: f().id === p.file?.id ? ink.accent : ink.text,
                         }]}
                       >
-                        {f().edition ?? "Default"}
+                        {f().edition ?? t("Default")}
                       </Text>
                       {f().minutes
                         ? <Text style={[type.meta, { fontSize: 12 }]}>{minutes(f().minutes!)}</Text>

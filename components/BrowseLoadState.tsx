@@ -1,4 +1,5 @@
 import { cleanup, computed, signal, Text, View } from "nsh";
+import { t } from "../i18n";
 import {
   cardWidth,
   center,
@@ -64,7 +65,7 @@ function PosterGridSkeleton(p: { columns?: number; tileWidth?: number; square?: 
     <View
       testID="skeleton-grid"
       accessible
-      accessibilityLabel="Loading titles"
+      accessibilityLabel={t("Loading titles")}
       accessibilityState={{ busy: true }}
       style={[
         row,
@@ -95,7 +96,7 @@ function RailSkeleton(
     <View
       testID="skeleton-rail"
       accessible
-      accessibilityLabel={p.title ? "Loading " + p.title : "Loading shelf"}
+      accessibilityLabel={p.title ? t("Loading {title}", { title: p.title }) : t("Loading shelf")}
       accessibilityState={{ busy: true }}
       style={p.title
         ? { paddingHorizontal: inset(), marginTop: compact() ? 14 : 20, gap: 7 }
@@ -141,7 +142,7 @@ export function RailPart(p: {
             </View>
             <View style={[row, { gap: 16, flexWrap: "wrap" }]}>
               <Text style={type.meta}>{p.problem}</Text>
-              <Retry small id={"retry-" + p.id} label="Try again" press={p.retry} />
+              <Retry small id={"retry-" + p.id} label={t("Try again")} press={p.retry} />
             </View>
           </View>
         )
@@ -162,7 +163,7 @@ function EpisodeRowsSkeleton() {
     <View
       testID="skeleton-episodes"
       accessible
-      accessibilityLabel="Loading episodes"
+      accessibilityLabel={t("Loading episodes")}
       accessibilityState={{ busy: true }}
       style={{ paddingHorizontal: inset(), paddingTop: 12 }}
     >
@@ -201,7 +202,7 @@ function HeroSkeleton() {
     <View
       testID="skeleton-hero"
       accessible
-      accessibilityLabel="Loading details"
+      accessibilityLabel={t("Loading details")}
       accessibilityState={{ busy: true }}
       style={{ flex: 1 }}
     >
@@ -277,8 +278,10 @@ export function BrowseLoadState(p: {
               paddingTop: 22,
             }]}
           >
-            <Text style={type.body}>The server takes long to answer. Heya keeps waiting.</Text>
-            <Button small id="browse-late-retry" label="Ask again" press={p.state.retry} />
+            <Text style={type.body}>
+              {t("The server takes long to answer. Heya keeps waiting.")}
+            </Text>
+            <Button small id="browse-late-retry" label={t("Ask again")} press={p.state.retry} />
           </View>
         )
         : null}
@@ -286,7 +289,7 @@ export function BrowseLoadState(p: {
         ? (
           <View style={[center, { flex: 1, padding: 24, gap: 14 }]}>
             <Text style={[type.body, { textAlign: "center" }]}>{p.state.problem()}</Text>
-            <Retry id="browse-retry" label="Try again" press={p.state.retry} />
+            <Retry id="browse-retry" label={t("Try again")} press={p.state.retry} />
           </View>
         )
         : !delayed()

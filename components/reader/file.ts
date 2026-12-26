@@ -1,4 +1,5 @@
 import { cleanup, signal, untracked } from "nsh";
+import { t } from "../../i18n";
 import { BookFile, type OpenedBook } from "heya-native";
 import { readDocument } from "../../api/client";
 import type { ReadingLocator } from "../../api/library";
@@ -47,26 +48,30 @@ export class Unavailable extends Error {}
  */
 export async function openFile(book: Book, abort?: AbortSignal): Promise<OpenedBook> {
   if ((!book.file && !book.serverFile) || !book.format || book.format === "text") {
-    throw new Unavailable("This book has no file.");
+    throw new Unavailable(t("This book has no file."));
   }
   if (book.format === "pdf" && !BookFile.drawsPdf()) {
-    throw new Unavailable("PDF pages show in the macOS app.");
+    throw new Unavailable(t("PDF pages show in the macOS app."));
   }
   let bytes: Uint8Array;
   if (book.serverFile) {
     bytes = await readDocument(book.serverFile, abort);
   } else {
     const response = await fetch(book.file!, { signal: abort });
-    if (!response.ok) throw new Error(`The file could not be read (HTTP ${response.status}).`);
+    if (!response.ok) {
+      throw new Error(
+        t("The file could not be read (HTTP {status}).", { status: response.status }),
+      );
+    }
     bytes = new Uint8Array(await response.arrayBuffer());
   }
   if (bytes.byteLength > bookByteLimit) {
-    throw new Unavailable("This book exceeds the 256 MiB reader limit.");
+    throw new Unavailable(t("This book exceeds the 256 MiB reader limit."));
   }
   const opened = await BookFile.open(bytes, book.format);
   if (abort?.aborted) {
     BookFile.close(opened.id);
-    throw new Error("The reader closed.");
+    throw new Error(t("The reader closed."));
   }
   return opened;
 }

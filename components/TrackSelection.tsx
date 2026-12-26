@@ -10,6 +10,7 @@ import {
   untracked,
   View,
 } from "nsh";
+import { plural, t } from "../i18n";
 import type { BrowseQuery } from "../api/catalog";
 import { describe, sessionVersion } from "../api/client";
 import type { Playable } from "../library";
@@ -108,8 +109,12 @@ export function useTrackSelection(
   async function stretch(start: number, end: number, add: boolean) {
     if (end - start > longest) {
       notify(
-        "That is " + (end - start).toLocaleString() + " songs. Select up to " +
-          longest.toLocaleString() + " at a time.",
+        plural(
+          end - start,
+          "That is {n} songs. Select up to {longest} at a time.",
+          "That is {n} songs. Select up to {longest} at a time.",
+          { longest: longest.toLocaleString() },
+        ),
       );
       return;
     }
@@ -123,7 +128,11 @@ export function useTrackSelection(
       const range = await readTracks(untracked(server!.query), start, end);
       if (active()) extendTo(range, add, start);
     } catch (error) {
-      if (active()) notify("Could not select these songs. " + describe(error), { tone: "poor" });
+      if (active()) {
+        notify(t("Could not select these songs. {error}", { error: describe(error) }), {
+          tone: "poor",
+        });
+      }
     } finally {
       if (active()) pending.set(false);
     }
@@ -177,8 +186,12 @@ export function useTrackSelection(
     const total = server.total?.() ?? 0;
     if (total > most) {
       notify(
-        "This list has " + total.toLocaleString() + " songs. Heya selects all of up to " +
-          most.toLocaleString() + ".",
+        plural(
+          total,
+          "This list has {n} songs. Heya selects all of up to {most}.",
+          "This list has {n} songs. Heya selects all of up to {most}.",
+          { most: most.toLocaleString() },
+        ),
       );
       return;
     }
@@ -192,7 +205,11 @@ export function useTrackSelection(
       all.set(items);
       applyAll(items);
     } catch (error) {
-      if (active()) notify("Could not select all songs. " + describe(error), { tone: "poor" });
+      if (active()) {
+        notify(t("Could not select all songs. {error}", { error: describe(error) }), {
+          tone: "poor",
+        });
+      }
     } finally {
       if (active()) pending.set(false);
     }
@@ -255,14 +272,14 @@ export function TrackSelectionBar(
                   }]}
                 >
                   <Text role="status" style={[type.label, { paddingHorizontal: 6 }]}>
-                    {total() + " selected"}
+                    {plural(total(), "{n} selected", "{n} selected")}
                   </Text>
                   <Button
                     id="selection-play"
                     small
                     primary
                     icon="play"
-                    label="Play"
+                    label={t("Play")}
                     press={() =>
                       start(selectedQueue(), 0, true, {
                         source: queueSourceForPage("Selected songs"),
@@ -272,14 +289,14 @@ export function TrackSelectionBar(
                     small
                     quiet
                     icon="playNext"
-                    label="Play next"
+                    label={t("Play next")}
                     press={() => addNext(selectedQueue())}
                   />
                   <Button
                     small
                     quiet
                     icon="queue"
-                    label="Add to queue"
+                    label={t("Add to queue")}
                     press={() => addToQueue(selectedQueue())}
                   />
                   <PlaylistPicker add={(list) => void addSongs(list, selectedIds())} />
@@ -288,7 +305,7 @@ export function TrackSelectionBar(
                     small
                     quiet
                     icon="heart"
-                    label="Love"
+                    label={t("Love")}
                     press={() => void loveSongs(selectedIds(), true)}
                   />
                   <Button
@@ -296,7 +313,7 @@ export function TrackSelectionBar(
                     small
                     quiet
                     icon="close"
-                    label="Clear"
+                    label={t("Clear")}
                     press={selection.clear}
                   />
                 </View>
@@ -307,12 +324,12 @@ export function TrackSelectionBar(
                   small
                   quiet
                   icon={selection.mode() ? "close" : undefined}
-                  label={selection.mode() ? "Cancel selection" : "Select songs"}
+                  label={selection.mode() ? t("Cancel selection") : t("Select songs")}
                   press={selection.toggleMode}
                 />
               )}
             {selection.pending()
-              ? <Text role="status" style={type.meta}>Selecting songs…</Text>
+              ? <Text role="status" style={type.meta}>{t("Selecting songs…")}</Text>
               : null}
             {p.extra && !hasSelection()
               ? (

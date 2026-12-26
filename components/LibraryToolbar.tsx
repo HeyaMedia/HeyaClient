@@ -13,6 +13,7 @@ import {
   windowSize,
 } from "nsh";
 import { Input, Menu, type MenuProps, MenuSeparator, Slider, Submenu } from "nsh/base";
+import { inside, later, plural, said, t } from "../i18n";
 import type { FacetPage } from "../api/facets";
 import {
   countFilters,
@@ -61,17 +62,17 @@ interface ToolbarProps {
   simple?: boolean;
 }
 
-const modes: { id: ViewMode; label: string; icon: SymbolName }[] = [
-  { id: "posters", label: "Posters", icon: "grid" },
-  { id: "list", label: "List", icon: "libraryList" },
-  { id: "details", label: "Details", icon: "libraryDetails" },
+const modes = (): { id: ViewMode; label: string; icon: SymbolName }[] => [
+  { id: "posters", label: t("Posters"), icon: "grid" },
+  { id: "list", label: t("List"), icon: "libraryList" },
+  { id: "details", label: t("Details"), icon: "libraryDetails" },
 ];
 const musicFilters: Partial<Record<QuickFilter, string>> = {
-  unwatched: "Unplayed",
-  in_progress: "Started",
-  watched: "Played",
+  unwatched: later("Unplayed"),
+  in_progress: later("Started"),
+  watched: later("Played"),
 };
-const musicSorts: Partial<Record<SortField, string>> = { viewed: "Last Played" };
+const musicSorts: Partial<Record<SortField, string>> = { viewed: later("Last Played") };
 const smallFacetLimit = 25;
 
 function ToolbarMenu(p: {
@@ -190,7 +191,7 @@ function FacetMenu(p: FacetMenuProps) {
   let explicit = false;
   return (
     <Submenu
-      trigger={<Choice id={"library-field-" + p.field} label={fieldLabels[p.field]} nested />}
+      trigger={<Choice id={"library-field-" + p.field} label={said(fieldLabels[p.field])} nested />}
       onOpenChange={({ open, reason }) => {
         explicit = open && reason === "triggerPress";
       }}
@@ -221,14 +222,14 @@ function FacetMenuValues(p: FacetMenuProps & { requested: () => boolean }) {
   return (
     <>
       {failed()
-        ? <Choice id="facet-retry" label="Retry loading values" keepOpen run={load} />
+        ? <Choice id="facet-retry" label={t("Retry loading values")} keepOpen run={load} />
         : !page()
-        ? <Choice id="facet-loading" label="Loading…" disabled />
+        ? <Choice id="facet-loading" label={t("Loading…")} disabled />
         : needsPicker(page()!)
         ? (
           <Choice
             id="facet-open-picker"
-            label={"Search " + fieldLabels[p.field].toLowerCase() + "…"}
+            label={t("Search {fieldLabels}…", { fieldLabels: inside(said(fieldLabels[p.field])) })}
             icon="search"
             run={() => p.picker(page()!)}
           />
@@ -247,7 +248,7 @@ function FacetMenuValues(p: FacetMenuProps & { requested: () => boolean }) {
             )}
           </Each>
         )
-        : <Choice id="facet-empty" label="No values" disabled />}
+        : <Choice id="facet-empty" label={t("No values")} disabled />}
     </>
   );
 }
@@ -267,8 +268,10 @@ function FacetSearch(p: { field: FacetField; search: (text: string) => void }) {
       <Icon name="search" size={16} color={ink.secondary} />
       <Input
         testID="facet-search"
-        accessibilityLabel={"Search " + fieldLabels[p.field].toLowerCase()}
-        placeholder="Search values"
+        accessibilityLabel={t("Search {fieldLabels}", {
+          fieldLabels: inside(said(fieldLabels[p.field])),
+        })}
+        placeholder={t("Search values")}
         ref={(node) => scope.claim(node, "input")}
         onChange={(e) => p.search(e.value.trim())}
         style={{ flex: 1, height: 44, fontSize: 15, color: ink.text, placeholderColor: ink.muted }}
@@ -294,11 +297,11 @@ function FacetPicker(p: {
     list?.scrollToOffset({ offset: 0, animated: false });
     find(text);
   }
-  const heading = () => fieldLabels[p.field];
+  const heading = () => said(fieldLabels[p.field]);
   return (
     <Modal
       form
-      label={"Filter by " + heading().toLowerCase()}
+      label={t("Filter by {heading}", { heading: inside(heading()) })}
       title={heading()}
       closeId="facet-close"
       close={p.close}
@@ -319,7 +322,7 @@ function FacetPicker(p: {
           }}
           empty={
             <Text style={[type.body, { padding: 12 }]}>
-              {loading() || failed() ? "" : "No matching values"}
+              {loading() || failed() ? "" : t("No matching values")}
             </Text>
           }
         >
@@ -345,14 +348,14 @@ function FacetPicker(p: {
         {loading()
           ? (
             <Text accessibilityLiveRegion="polite" style={[type.meta, { padding: 8 }]}>
-              Loading values…
+              {t("Loading values…")}
             </Text>
           )
           : failed() || next() != null
           ? (
             <Tap
               id="facet-load-more"
-              label={failed() ? "Retry loading values" : "Load more values"}
+              label={failed() ? t("Retry loading values") : t("Load more values")}
               press={more}
               style={[center, {
                 minHeight: 44,
@@ -361,7 +364,7 @@ function FacetPicker(p: {
               }]}
             >
               <Text style={type.label}>
-                {failed() ? "Retry loading values" : "Load more values"}
+                {failed() ? t("Retry loading values") : t("Load more values")}
               </Text>
             </Tap>
           )
@@ -373,7 +376,7 @@ function FacetPicker(p: {
 
 function sortDirection(q: LibraryQuery) {
   if (["title", "artist", "album", "content_rating"].includes(q.sort)) {
-    return q.descending ? "Z to A" : "A to Z";
+    return q.descending ? t("Z to A") : t("A to Z");
   }
   return q.descending ? "descending" : "ascending";
 }
@@ -391,8 +394,11 @@ function changeSort(query: LibraryQuery, sort: SortField): LibraryQuery {
 function PosterSize(
   p: { size: number; narrow: boolean; music?: boolean; change: (size: number) => void },
 ) {
-  const name = () => (p.music ? "Cover size: " : "Poster size: ") + Math.round(p.size * 100) + "%";
-  const choices = [{ size: 0, label: "Smaller" }, { size: 1, label: "Larger" }] as const;
+  const name =
+    () => (p.music
+      ? t("Cover size: {size}%", { size: Math.round(p.size * 100) })
+      : t("Poster size: {size}%", { size: Math.round(p.size * 100) }));
+  const choices = [{ size: 0, label: t("Smaller") }, { size: 1, label: t("Larger") }] as const;
   return p.narrow
     ? (
       <View
@@ -405,8 +411,12 @@ function PosterSize(
             const picked = () => choice().size === (p.size <= 0.5 ? 0 : 1);
             return (
               <Tap
-                id={"library-size-" + choice().label.toLowerCase()}
-                label={choice().label + (p.music ? " covers" : " posters")}
+                id={"library-size-" + (choice().size ? "larger" : "smaller")}
+                label={p.music
+                  ? choice().size ? t("Larger covers") : t("Smaller covers")
+                  : choice().size
+                  ? t("Larger posters")
+                  : t("Smaller posters")}
                 selected={picked()}
                 press={() => p.change(choice().size)}
                 style={[center, {
@@ -464,10 +474,10 @@ export function DisplayTools(p: {
   music?: boolean;
 }) {
   const offered = () =>
-    modes.filter(({ id }) => !p.simple || id !== "details").map((mode) =>
-      p.music && mode.id === "posters" ? { ...mode, label: "Covers" } : mode
+    modes().filter(({ id }) => !p.simple || id !== "details").map((mode) =>
+      p.music && mode.id === "posters" ? { ...mode, label: t("Covers") } : mode
     );
-  const mode = () => offered().find(({ id }) => p.look().mode === id) ?? modes[1];
+  const mode = () => offered().find(({ id }) => p.look().mode === id) ?? modes()[1];
   return (
     <View style={[row, { gap: p.narrow ? 2 : 5, flexShrink: 0 }]}>
       {mode().id === "posters"
@@ -480,7 +490,12 @@ export function DisplayTools(p: {
           />
         )
         : null}
-      <ToolbarMenu id="library-view" name={"View: " + mode().label} icon={mode().icon} align="end">
+      <ToolbarMenu
+        id="library-view"
+        name={t("View: {label}", { label: mode().label })}
+        icon={mode().icon}
+        align="end"
+      >
         <Each of={offered()} key={({ id }) => id}>
           {(entry) => (
             <Choice
@@ -506,8 +521,9 @@ export function LibraryToolbar(p: ToolbarProps) {
   const dialog = signal<{ start?: Parameters<Parameters<typeof FilterChips>[0]["open"]>[0] }>();
   const combined = () => !!p.filterValues && !!p.options()?.filterFields.length;
   let filterNode: ViewRef | undefined;
-  const quickLabel = (id: QuickFilter) => (p.music && musicFilters[id]) || filterLabels[id];
-  const sortLabel = (id: SortField) => (p.music && musicSorts[id]) || sortLabels[id];
+  const quickLabel = (id: QuickFilter) =>
+    (p.music && said(musicFilters[id])) || said(filterLabels[id]);
+  const sortLabel = (id: SortField) => (p.music && said(musicSorts[id])) || said(sortLabels[id]);
   const selectQuick = (quick: QuickFilter) => p.setQuery({ ...p.query(), quick, field: undefined });
   const selectFacet = (field: FacetField, value: FacetValue) =>
     p.setQuery({
@@ -529,7 +545,8 @@ export function LibraryToolbar(p: ToolbarProps) {
   const filterName = () => {
     const { field, quick } = p.query();
     return field
-      ? (field.field === "keyword" ? "Keyword" : fieldLabels[field.field]) + ": " + field.label
+      ? (field.field === "keyword" ? t("Keyword") : said(fieldLabels[field.field])) + ": " +
+        field.label
       : quickLabel(quick);
   };
   const active = () => !!p.query().field || p.query().quick !== "all";
@@ -562,7 +579,7 @@ export function LibraryToolbar(p: ToolbarProps) {
             ? (
               <ToolbarMenu
                 id="library-filter"
-                name={"Filter: " + filterName()}
+                name={t("Filter: {filterName}", { filterName: filterName() })}
                 label={filterName()}
                 active={active()}
                 open={filterOpen()}
@@ -571,7 +588,7 @@ export function LibraryToolbar(p: ToolbarProps) {
               >
                 <Choice
                   id="library-quick-all"
-                  label={filterLabels.all}
+                  label={said(filterLabels.all)}
                   note={allCount()?.toString()}
                   checked={!active()}
                   run={() => selectQuick("all")}
@@ -617,7 +634,7 @@ export function LibraryToolbar(p: ToolbarProps) {
             ? (
               <Circle
                 id="library-filter-clear"
-                label={"Clear filter: " + filterName()}
+                label={t("Clear filter: {filterName}", { filterName: filterName() })}
                 icon="close"
                 size={14}
                 press={() => {
@@ -631,8 +648,13 @@ export function LibraryToolbar(p: ToolbarProps) {
             ? (
               <Circle
                 id="library-filters"
-                label={"More filters" +
-                  (p.query().filters ? ", " + countFilters(p.query().filters) + " active" : "")}
+                label={p.query().filters
+                  ? plural(
+                    countFilters(p.query().filters),
+                    "More filters, {n} active",
+                    "More filters, {n} active",
+                  )
+                  : t("More filters")}
                 icon="filters"
                 size={17}
                 selected={!!p.query().filters}
@@ -644,8 +666,8 @@ export function LibraryToolbar(p: ToolbarProps) {
             ? (
               <ToolbarMenu
                 id="library-type"
-                name={"Type: " + typeOption()?.label}
-                label={typeOption()?.label}
+                name={t("Type: {label}", { label: said(typeOption()?.label) ?? "" })}
+                label={said(typeOption()?.label)}
               >
                 <Each of={p.options()?.types ?? []} key={({ id }) => id}>
                   {(entry) => (
@@ -664,11 +686,15 @@ export function LibraryToolbar(p: ToolbarProps) {
             ? (
               <ToolbarMenu
                 id="library-sort"
-                name={"Sort: " + sortName() +
-                  (p.query().sort === "random" ? "" : ", " + sortDirection(p.query()))}
+                name={p.query().sort === "random"
+                  ? t("Sort: {sortName}", { sortName: sortName() })
+                  : t("Sort: {sortName}, {query}", {
+                    sortName: sortName(),
+                    query: sortDirection(p.query()),
+                  })}
                 label={p.query().sort === "random" || (narrow() && active())
                   ? sortName()
-                  : "By " + sortName()}
+                  : t("By {sortName}", { sortName: sortName() })}
               >
                 <Each of={p.options()?.sorts ?? []} key={(sort) => sort}>
                   {(sort) => (
@@ -700,7 +726,7 @@ export function LibraryToolbar(p: ToolbarProps) {
               >
                 <Text
                   testID="library-count"
-                  accessibilityLabel={count() + " results"}
+                  accessibilityLabel={plural(count()!, "{n} results", "{n} results")}
                   style={[type.mono, { color: ink.secondary, letterSpacing: 0.2 }]}
                 >
                   {count()!.toLocaleString()}
@@ -721,7 +747,7 @@ export function LibraryToolbar(p: ToolbarProps) {
             ? (
               <Circle
                 id="library-play"
-                label="Play library"
+                label={t("Play library")}
                 icon="play"
                 size={17}
                 filled
@@ -733,7 +759,7 @@ export function LibraryToolbar(p: ToolbarProps) {
             ? (
               <Circle
                 id="library-shuffle"
-                label="Shuffle library"
+                label={t("Shuffle library")}
                 icon="shuffle"
                 size={18}
                 press={p.shuffle}
@@ -744,7 +770,7 @@ export function LibraryToolbar(p: ToolbarProps) {
             ? (
               <Circle
                 id="library-add-to-queue"
-                label="Add to queue"
+                label={t("Add to queue")}
                 icon="queue"
                 size={19}
                 press={p.addToQueue}
@@ -753,12 +779,17 @@ export function LibraryToolbar(p: ToolbarProps) {
             : null}
           {p.playNext || p.addToQueue
             ? (
-              <ToolbarMenu id="library-more" name="More library actions" icon="more" align="end">
+              <ToolbarMenu
+                id="library-more"
+                name={t("More library actions")}
+                icon="more"
+                align="end"
+              >
                 {p.playNext
                   ? (
                     <Choice
                       id="library-play-next"
-                      label="Play Next"
+                      label={t("Play Next")}
                       icon="playNext"
                       run={p.playNext}
                     />
@@ -768,7 +799,7 @@ export function LibraryToolbar(p: ToolbarProps) {
                   ? (
                     <Choice
                       id="library-queue-menu"
-                      label="Add to Queue"
+                      label={t("Add to Queue")}
                       icon="queue"
                       run={p.addToQueue}
                     />

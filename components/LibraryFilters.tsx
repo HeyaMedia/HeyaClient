@@ -2,6 +2,7 @@
 // chosen one on the right. The grid changes when the filters are applied.
 import { computed, List, Scroll, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
+import { capitals, inside, later, said, t } from "../i18n";
 import type { FacetPage } from "../api/facets";
 import {
   countFilters,
@@ -21,17 +22,17 @@ export type LoadValues = (field: FilterField, q: string, offset: number) => Prom
 
 type Pane = FilterField | "watched" | "played" | "years" | "rating" | "length";
 const fixed: Partial<Record<Pane, string>> = {
-  watched: "Watched",
-  played: "Played",
-  years: "Years",
-  rating: "Rating",
-  length: "Movie length",
+  watched: later("Watched"),
+  played: later("Played"),
+  years: later("Years"),
+  rating: later("Rating"),
+  length: later("Movie length"),
 };
-const paneLabel = (pane: Pane) => fixed[pane] ?? filterFieldLabels[pane as FilterField];
-const watchedValues = [
-  { id: "unwatched", label: "Unwatched" },
-  { id: "in_progress", label: "In progress" },
-  { id: "watched", label: "Watched" },
+const paneLabel = (pane: Pane) => said(fixed[pane]) ?? said(filterFieldLabels[pane as FilterField]);
+const watchedValues = () => [
+  { id: "unwatched", label: t("Unwatched") },
+  { id: "in_progress", label: t("In progress") },
+  { id: "watched", label: t("Watched") },
 ];
 const ratings = [0, 60, 70, 80, 90];
 const lengths = [0, 90, 120, 150, 180];
@@ -44,13 +45,13 @@ function describeFilters(set: FilterSet | undefined): { pane: Pane; text: string
   const list = (values: { label: string }[]) =>
     values.length > 2
       ? values[0].label + " +" + (values.length - 1)
-      : values.map((v) => v.label).join(" or ");
+      : values.map((v) => v.label).join(" " + t("or") + " ");
   if (set.watched?.length) {
-    const chosen = watchedValues.filter((v) => set.watched!.includes(v.id));
+    const chosen = watchedValues().filter((v) => set.watched!.includes(v.id));
     out.push({ pane: "watched", text: list(chosen) });
   }
   if (set.played != null) {
-    out.push({ pane: "played", text: set.played ? "Played" : "Never played" });
+    out.push({ pane: "played", text: set.played ? t("Played") : t("Never played") });
   }
   if (set.yearFrom || set.yearTo) {
     out.push({
@@ -58,12 +59,16 @@ function describeFilters(set: FilterSet | undefined): { pane: Pane; text: string
       text: set.yearFrom && set.yearTo
         ? set.yearFrom === set.yearTo ? String(set.yearFrom) : set.yearFrom + "–" + set.yearTo
         : set.yearFrom
-        ? "From " + set.yearFrom
-        : "Until " + set.yearTo,
+        ? t("From {yearFrom}", { yearFrom: set.yearFrom })
+        : t("Until {yearTo}", { yearTo: set.yearTo! }),
     });
   }
-  if (set.minRating) out.push({ pane: "rating", text: set.minRating + "% or higher" });
-  if (set.maxMinutes) out.push({ pane: "length", text: "Up to " + set.maxMinutes + " min" });
+  if (set.minRating) {
+    out.push({ pane: "rating", text: t("{minRating}% or higher", { minRating: set.minRating }) });
+  }
+  if (set.maxMinutes) {
+    out.push({ pane: "length", text: t("Up to {maxMinutes} min", { maxMinutes: set.maxMinutes }) });
+  }
   for (const field of Object.keys(filterFieldLabels) as FilterField[]) {
     const values = set.values[field];
     if (values?.length) out.push({ pane: field, text: list(values) });
@@ -111,7 +116,10 @@ export function FilterChips(
                 >
                   <Tap
                     id={"filter-chip-" + f().pane}
-                    label={"Change filter " + paneLabel(f().pane) + ": " + f().text}
+                    label={t("Change filter {pane}: {text}", {
+                      pane: paneLabel(f().pane),
+                      text: f().text,
+                    })}
                     press={() => p.open(untracked(f).pane)}
                     style={[row, {
                       height: 36,
@@ -128,7 +136,7 @@ export function FilterChips(
                   </Tap>
                   <Circle
                     id={"filter-remove-" + f().pane}
-                    label={"Remove filter " + paneLabel(f().pane)}
+                    label={t("Remove filter {pane}", { pane: paneLabel(f().pane) })}
                     icon="close"
                     size={12}
                     press={() => {
@@ -143,12 +151,12 @@ export function FilterChips(
               ? (
                 <Tap
                   id="filter-clear-all"
-                  label="Clear all filters"
+                  label={t("Clear all filters")}
                   press={() => p.change(undefined)}
                   style={{ height: 36, justifyContent: "center", paddingHorizontal: 8 }}
                 >
                   <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
-                    Clear all
+                    {t("Clear all")}
                   </Text>
                 </Tap>
               )
@@ -157,13 +165,13 @@ export function FilterChips(
               ? (
                 <Tap
                   id="filter-save"
-                  label="Save these filters as a smart list"
+                  label={t("Save these filters as a smart list")}
                   press={p.save}
                   style={[row, { height: 36, gap: 6, paddingHorizontal: 8 }]}
                 >
                   <Icon name="plus" size={13} color={ink.secondary} />
                   <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
-                    Save as smart list
+                    {t("Save as smart list")}
                   </Text>
                 </Tap>
               )
@@ -226,8 +234,8 @@ function Search(p: { label: string; change: (text: string) => void }) {
       <Icon name="search" size={16} color={ink.secondary} />
       <Input
         testID="filter-search"
-        accessibilityLabel={"Search " + p.label.toLowerCase()}
-        placeholder={"Search " + p.label.toLowerCase()}
+        accessibilityLabel={t("Search {label}", { label: inside(p.label) })}
+        placeholder={t("Search {label}", { label: inside(p.label) })}
         onChange={(e) => p.change(e.value.trim())}
         style={{ flex: 1, height: 42, fontSize: 15, color: ink.text, placeholderColor: ink.muted }}
       />
@@ -257,7 +265,7 @@ function Values(p: {
   const on = (id: string) => p.chosen().some((v) => v.id === id);
   return (
     <View style={{ flex: 1, minHeight: 0, gap: 10 }}>
-      <Search label={filterFieldLabels[p.field]} change={search} />
+      <Search label={said(filterFieldLabels[p.field])} change={search} />
       <List
         testID="filter-values"
         each={rows()}
@@ -270,7 +278,7 @@ function Values(p: {
         }}
         empty={
           <Text style={[type.body, { padding: 12 }]}>
-            {loading() ? "Loading…" : failed() ? "" : "No matching values"}
+            {loading() ? t("Loading…") : failed() ? "" : t("No matching values")}
           </Text>
         }
       >
@@ -292,7 +300,7 @@ function Values(p: {
           <Button
             small
             id="filter-retry"
-            label="Retry loading values"
+            label={t("Retry loading values")}
             press={() => more()}
           />
         )
@@ -305,11 +313,11 @@ function YearInput(p: { id: string; label: string; value?: number; set: (n?: num
   const text = signal(p.value ? String(p.value) : "");
   return (
     <View style={{ flex: 1, gap: 7 }}>
-      <Text style={[type.mono, { fontSize: 10.5 }]}>{p.label.toUpperCase()}</Text>
+      <Text style={[type.mono, { fontSize: 10.5 }]}>{capitals(p.label)}</Text>
       <Input
         testID={p.id}
         accessibilityLabel={p.label}
-        placeholder="Any"
+        placeholder={t("Any")}
         value={text()}
         maxLength={4}
         onChange={(e) => {
@@ -342,7 +350,7 @@ export function LibraryFilters(p: {
 }) {
   const draft = signal<FilterSet>(p.filters ?? { values: {} });
   const small = () => width() < 700;
-  const has = (id: string) => p.options.types.some((t) => t.id === id);
+  const has = (id: string) => p.options.types.some((item) => item.id === id);
   const { music } = p.options;
   const panes: Pane[] = music
     ? ["played", ...(music.years ? ["years" as const] : []), ...p.options.filterFields]
@@ -423,8 +431,8 @@ export function LibraryFilters(p: {
       form
       tall
       width={780}
-      label="Filter the library"
-      title="Filters"
+      label={t("Filter the library")}
+      title={t("Filters")}
       closeId="library-filters-close"
       close={p.close}
     >
@@ -439,7 +447,7 @@ export function LibraryFilters(p: {
                     ? (
                       <Circle
                         id="filter-back"
-                        label="All filters"
+                        label={t("All filters")}
                         icon="left"
                         size={16}
                         press={() => pane.set(undefined)}
@@ -455,7 +463,7 @@ export function LibraryFilters(p: {
                         small
                         quiet
                         id="filter-pane-clear"
-                        label="Clear"
+                        label={t("Clear")}
                         press={() => draft.set(withoutPane(untracked(draft), untracked(id)))}
                       />
                     )
@@ -484,14 +492,16 @@ export function LibraryFilters(p: {
           }]}
         >
           <Text style={[type.meta, { flex: 1 }]}>
-            {countFilters(draft()) ? "Only what fits every filter is shown." : "No filters chosen"}
+            {countFilters(draft())
+              ? t("Only what fits every filter is shown.")
+              : t("No filters chosen")}
           </Text>
           {countFilters(draft())
             ? (
               <Button
                 quiet
                 id="library-filters-reset"
-                label="Clear all"
+                label={t("Clear all")}
                 press={() => draft.set({ values: {} })}
               />
             )
@@ -499,7 +509,7 @@ export function LibraryFilters(p: {
           <Button
             primary
             id="library-filters-apply"
-            label={music ? "Show music" : "Show titles"}
+            label={music ? t("Show music") : t("Show titles")}
             disabled={upsideDown()}
             press={() => p.apply(countFilters(untracked(draft)) ? untracked(draft) : undefined)}
           />
@@ -523,7 +533,7 @@ function PaneBody(p: {
   if (pane === "watched") {
     return (
       <View style={{ gap: 2 }}>
-        <Each of={watchedValues} key={(v) => v.id}>
+        <Each of={watchedValues()} key={(v) => v.id}>
           {(v) => (
             <ValueRow
               id={"filter-watched-" + v().id}
@@ -547,9 +557,9 @@ function PaneBody(p: {
       <Choices
         id="filter-played"
         items={[
-          { id: "any", label: "Any" },
-          { id: "true", label: "Played" },
-          { id: "false", label: "Never played" },
+          { id: "any", label: t("Any") },
+          { id: "true", label: t("Played") },
+          { id: "false", label: t("Never played") },
         ]}
         value={String(p.draft.played ?? "any")}
         choose={(id) => p.change({ ...p.draft, played: id === "any" ? undefined : id === "true" })}
@@ -562,7 +572,7 @@ function PaneBody(p: {
         <View style={[row, { gap: 12 }]}>
           <YearInput
             id="filter-year-from"
-            label="From"
+            label={t("From")}
             value={untracked(() => p.draft.yearFrom)}
             set={(yearFrom) => {
               scope.changed();
@@ -571,7 +581,7 @@ function PaneBody(p: {
           />
           <YearInput
             id="filter-year-to"
-            label="To"
+            label={t("To")}
             value={untracked(() => p.draft.yearTo)}
             set={(yearTo) => {
               scope.changed();
@@ -584,8 +594,8 @@ function PaneBody(p: {
           style={[type.meta, p.wrongYears ? { color: ink.poor } : {}]}
         >
           {p.wrongYears
-            ? "The first year is after the last one."
-            : "Leave one empty for no limit on that side."}
+            ? t("The first year is after the last one.")
+            : t("Leave one empty for no limit on that side.")}
         </Text>
       </View>
     );
@@ -594,7 +604,7 @@ function PaneBody(p: {
     return (
       <Choices
         id="filter-rating"
-        items={ratings.map((n) => ({ id: String(n), label: n ? n + "%+" : "Any" }))}
+        items={ratings.map((n) => ({ id: String(n), label: n ? n + "%+" : t("Any") }))}
         value={String(p.draft.minRating ?? 0)}
         choose={(id) => p.change({ ...p.draft, minRating: Number(id) || undefined })}
       />
@@ -605,11 +615,14 @@ function PaneBody(p: {
       <View style={{ gap: 10 }}>
         <Choices
           id="filter-length"
-          items={lengths.map((n) => ({ id: String(n), label: n ? "Up to " + n + " min" : "Any" }))}
+          items={lengths.map((n) => ({
+            id: String(n),
+            label: n ? t("Up to {value} min", { value: n }) : t("Any"),
+          }))}
           value={String(p.draft.maxMinutes ?? 0)}
           choose={(id) => p.change({ ...p.draft, maxMinutes: Number(id) || undefined })}
         />
-        <Text style={type.meta}>Series are never left out by length.</Text>
+        <Text style={type.meta}>{t("Series are never left out by length.")}</Text>
       </View>
     );
   }

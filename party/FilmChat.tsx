@@ -1,6 +1,7 @@
 // What the party says over a film: the newest messages at the bottom right,
 // reactions that rise from the same corner, and one key to write.
 import { cleanup, computed, effect, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { t } from "../i18n";
 import { Circle } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon, type SymbolName } from "../components/Icon";
@@ -181,7 +182,7 @@ function Corner(p: Parameters<typeof FilmChat>[0]) {
             icon="edit"
             size={18}
             filled
-            label="Write to the party (T)"
+            label={t("Write to the party (T)")}
             press={() => p.write(true)}
           />
         )

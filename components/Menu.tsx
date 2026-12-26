@@ -15,6 +15,7 @@ import {
   type ViewStyle,
 } from "nsh";
 import { Input, Menu, MenuItem, type MenuProps, MenuSeparator, Submenu } from "nsh/base";
+import { t } from "../i18n";
 import { ink, pane, popupGlass, radius, row, type } from "../theme";
 import { menuRing } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
@@ -315,7 +316,7 @@ export function MenuButton(p: MenuButtonProps) {
         ? (
           <MenuItem
             testID="menu-search"
-            accessibilityLabel="Search this list"
+            accessibilityLabel={t("Search this list")}
             closeOnSelect={false}
             onSelect={() => searching.set(true)}
             style={[row, searchBox]}
@@ -323,7 +324,7 @@ export function MenuButton(p: MenuButtonProps) {
             focusStyle={{ backgroundColor: ink.hover }}
           >
             <Icon name="search" size={14} color={ink.muted} />
-            <Text style={[type.label, { fontSize: 13, color: ink.muted }]}>Search</Text>
+            <Text style={[type.label, { fontSize: 13, color: ink.muted }]}>{t("Search")}</Text>
           </MenuItem>
         )
         : null}
@@ -332,8 +333,8 @@ export function MenuButton(p: MenuButtonProps) {
           <Input
             ref={(node) => queueMicrotask(() => node.focus())}
             testID="menu-query"
-            accessibilityLabel="Search this list"
-            placeholder="Search"
+            accessibilityLabel={t("Search this list")}
+            placeholder={t("Search")}
             value={query()}
             onChange={(e) => {
               at = undefined;
@@ -362,7 +363,7 @@ export function MenuButton(p: MenuButtonProps) {
           }}
         />
         {query() && !found().length
-          ? <Text style={[type.meta, { padding: 12 }]}>Nothing found.</Text>
+          ? <Text style={[type.meta, { padding: 12 }]}>{t("Nothing found.")}</Text>
           : null}
       </Scroll>
     </Menu>

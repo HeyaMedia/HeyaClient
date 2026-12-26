@@ -13,6 +13,7 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { capitals, t } from "../i18n";
 import { sameCard } from "../api/alike";
 import { current, type Entry, horizontal } from "../store";
 import { compact, gap, ink, inset, radius, reduceMotion, row, type, width } from "../theme";
@@ -155,7 +156,9 @@ export function OpenButton(p: { id: string; title: string; usual?: boolean }) {
   return (
     <Circle
       id={p.id + "-open"}
-      label={open() ? "Show " + p.title + " in one row" : "Show all of " + p.title}
+      label={open()
+        ? t("Show {title} in one row", { title: p.title })
+        : t("Show all of {title}", { title: p.title })}
       icon="grid"
       selected={open()}
       color={open() ? ink.accent : ink.secondary}
@@ -215,14 +218,14 @@ export function OpenRail<T>(p: {
         onLayout={(e) => room.set(e.bounds.size.width)}
       >
         <Each of={shown()} key={p.keyOf}>
-          {(t) => <View style={{ width: cell() }}>{p.cell(t())}</View>}
+          {(entry) => <View style={{ width: cell() }}>{p.cell(entry())}</View>}
         </Each>
         {ended() ? <View style={{ width: cell() }}>{p.end}</View> : null}
       </View>
       {asks()
         ? (
           <View style={row}>
-            <Button small id={p.id + "-more"} label="Show more" press={() => p.more?.()} />
+            <Button small id={p.id + "-more"} label={t("Show more")} press={() => p.more?.()} />
           </View>
         )
         : null}
@@ -365,7 +368,7 @@ export function Rail<T>(p: {
         ? (
           <View
             accessible
-            accessibilityLabel={"Loading " + p.title}
+            accessibilityLabel={t("Loading {title}", { title: p.title })}
             accessibilityState={{ busy: true }}
             style={{
               flexDirection: "row",
@@ -417,7 +420,7 @@ export function Rail<T>(p: {
             }}
           >
             <Each of={drawn()} key={p.keyOf}>
-              {(t) => <View style={{ width: p.itemWidth }}>{p.cell(t())}</View>}
+              {(entry) => <View style={{ width: p.itemWidth }}>{p.cell(entry())}</View>}
             </Each>
             {last() ? <View style={{ width: p.itemWidth }}>{p.end}</View> : null}
           </Scroll>
@@ -452,7 +455,7 @@ export function Heading(p: { title: string; mono?: boolean; note?: string; count
             },
           ]}
         >
-          {p.title.toUpperCase()}
+          {capitals(p.title)}
         </Text>
         {p.count != null
           ? <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>{p.count}</Text>

@@ -1,6 +1,7 @@
 import { computed, Image, Scroll, signal, Text, View } from "nsh";
 import { MenuBar, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable, Menu, titleBar } from "nsh/desktop";
+import { said, t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
 import mark from "../assets/mark.svg";
 import {
@@ -54,7 +55,7 @@ function Links() {
       <Each of={signedIn() ? tabs : []}>
         {(tab) => (
           <Tap
-            label={tab()}
+            label={said(tab())}
             id={"tab-" + tab()}
             press={() => go(tab())}
             selected={active(tab())}
@@ -91,7 +92,7 @@ function Links() {
                 },
               ]}
             >
-              {tab()}
+              {said(tab())}
             </Text>
             {/* In a narrow window the number sits over the icon, so the label stays in line. */}
             <View style={width() < 650 ? { position: "absolute", top: -2, right: 0 } : undefined}>
@@ -132,7 +133,7 @@ export function TabBar() {
         <Each of={tabs}>
           {(tab) => (
             <Tap
-              label={tab()}
+              label={said(tab())}
               id={"tab-" + tab()}
               press={() => go(tab())}
               selected={active(tab())}
@@ -159,7 +160,7 @@ export function TabBar() {
                   },
                 ]}
               >
-                {tab()}
+                {said(tab())}
               </Text>
               <View style={{ position: "absolute", top: 0, right: 0 }}>
                 {tab() === "Podcasts" ? <NewBadge /> : null}
@@ -217,7 +218,7 @@ function Menus() {
             separatorClass={`h-px my-[4px] bg-[${ink.rule}]`}
           />
         )
-        : <Circle id="app-menu" icon="more" label="Menu" size={19} press={popup} />}
+        : <Circle id="app-menu" icon="more" label={t("Menu")} size={19} press={popup} />}
     </>
   );
 }
@@ -259,7 +260,7 @@ export function Bar() {
         </View>
         <View style={row}>
           <Circle
-            label="Back"
+            label={t("Back")}
             id="back"
             icon="left"
             disabled={!nav.canBack()}
@@ -267,7 +268,7 @@ export function Bar() {
             size={19}
           />
           <Circle
-            label="Forward"
+            label={t("Forward")}
             id="forward"
             icon="right"
             disabled={!nav.canForward()}
@@ -278,7 +279,7 @@ export function Bar() {
             ? (
               <Tap
                 id="sidebar-toggle"
-                label={sidebarHidden() ? "Show sidebar" : "Hide sidebar"}
+                label={sidebarHidden() ? t("Show sidebar") : t("Hide sidebar")}
                 press={() => sidebarHidden.update((v) => !v)}
                 tip
                 style={[center, { width: 44, height: 44, borderRadius: radius.round }]}
@@ -315,7 +316,7 @@ export function Bar() {
             <Circle
               id="search"
               icon="search"
-              label="Search"
+              label={t("Search")}
               selected={shownSection() === "Search"}
               press={() => openSection("Search")}
             />
@@ -329,7 +330,7 @@ export function Bar() {
             <Button
               small
               id="update-news"
-              label={updateStep() === "ready" ? "Update ready" : "New version"}
+              label={updateStep() === "ready" ? t("Update ready") : t("New version")}
               press={() => {
                 seenUpdate.set(update()!.version);
                 openSection("Settings", "This device");
@@ -340,7 +341,7 @@ export function Bar() {
         <Circle
           id="settings"
           icon="settings"
-          label="Settings"
+          label={t("Settings")}
           selected={shownSection() === "Settings"}
           press={() => go("Settings")}
         />
@@ -348,7 +349,7 @@ export function Bar() {
           ? (
             <Tap
               id="profile"
-              label="Profile"
+              label={t("Profile")}
               selected={shownSection() === "Profile"}
               press={() => go("Profile")}
               tip

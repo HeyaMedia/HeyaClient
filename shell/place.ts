@@ -2,6 +2,7 @@
 // side menu. The next start opens there. The device keeps it for the account that is signed in.
 // It holds IDs, never names or records. The queue itself is the server's (store.ts).
 import { batch, cleanup, computed, effect, signal, Storage, untracked } from "nsh";
+import { t } from "../i18n";
 import { hydrate } from "../api/catalog";
 import { restored, server, sessionVersion, signedIn, username } from "../api/client";
 import { openRecent, type RecentHit } from "../pages/search/recent";
@@ -54,7 +55,8 @@ interface Place {
   menuHidden: boolean;
 }
 
-const screens: readonly string[] = [...tabs, "Search", "Settings", "Profile", "My list"];
+const screens =
+  (): readonly string[] => [...tabs, t("Search"), t("Settings"), t("Profile"), t("My list")];
 const account = () => JSON.stringify([server(), username()]);
 
 /** The page can open: the place of the last time is known, or there is none. */
@@ -96,7 +98,7 @@ function read(raw: string | null): Place | undefined {
   try {
     const place = JSON.parse(raw ?? "null") as Place | null;
     const section = place?.section;
-    return place?.version === 1 && section && screens.includes(section.name) &&
+    return place?.version === 1 && section && screens().includes(section.name) &&
         (tabs as readonly string[]).includes(section.tab)
       ? place
       : undefined;

@@ -1,4 +1,5 @@
 import { Clipboard, effect, keymap, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { t } from "../i18n";
 import { center, ink, pane, radius, reduceMotion, row, type } from "../theme";
 import { Circle, Tap } from "./Controls";
 
@@ -174,7 +175,7 @@ function Toast(p: { note: Note }) {
           </Tap>
         )
         : null}
-      <Circle label="Dismiss notification" icon="close" size={16} press={dismiss} />
+      <Circle label={t("Dismiss notification")} icon="close" size={16} press={dismiss} />
     </View>
   );
 }

@@ -1,5 +1,6 @@
 // A playlist's description and tags, and the same playlist on ListenBrainz.
 import { computed, openUrl, signal, Text, untracked, View } from "nsh";
+import { capitals, later, plural, said, t } from "../i18n";
 import { failure } from "../api/client";
 import { live } from "../api/live";
 import {
@@ -23,9 +24,9 @@ import { notify } from "./Toast";
 
 const words = (text: string) => {
   const seen = new Set<string>();
-  return text.split(",").map((t) => t.trim()).filter((t) => {
-    const key = t.toLowerCase();
-    return !!t && !seen.has(key) && !!seen.add(key);
+  return text.split(",").map((item) => item.trim()).filter((item) => {
+    const key = item.toLowerCase();
+    return !!item && !seen.has(key) && !!seen.add(key);
   });
 };
 
@@ -39,9 +40,9 @@ export function DescribePlaylist(p: { list: Playlist; close: () => void }) {
     if (untracked(busy)) return;
     const text = untracked(description).trim();
     const list = words(untracked(tags));
-    if (text.length > 2000) return error.set("Keep the description under 2,000 characters.");
-    if (list.length > 20 || list.some((t) => t.length > 40)) {
-      return error.set("Use at most 20 tags of up to 40 characters each.");
+    if (text.length > 2000) return error.set(t("Keep the description under 2,000 characters."));
+    if (list.length > 20 || list.some((item) => item.length > 40)) {
+      return error.set(t("Use at most 20 tags of up to 40 characters each."));
     }
     busy.set(true);
     error.set("");
@@ -53,25 +54,25 @@ export function DescribePlaylist(p: { list: Playlist; close: () => void }) {
   return (
     <Modal
       form
-      label="Description and tags"
+      label={t("Description and tags")}
       title={before.name}
-      eyebrow="DESCRIPTION AND TAGS"
+      eyebrow={capitals(t("Description and tags"))}
       closeId="close-playlist-details"
       close={p.close}
     >
       <View style={{ gap: 16 }}>
         <Field
           id="playlist-description"
-          label="Description"
+          label={t("Description")}
           lines={4}
           value={description()}
           change={(v) => description.set(v)}
         />
         <Field
           id="playlist-tags"
-          label="Tags"
-          placeholder="For example, night, driving, 90s"
-          hint="Separate tags with commas. Search finds playlists by their tags."
+          label={t("Tags")}
+          placeholder={t("For example, night, driving, 90s")}
+          hint={t("Separate tags with commas. Search finds playlists by their tags.")}
           value={tags()}
           change={(v) => tags.set(v)}
           submit={() => void save()}
@@ -81,7 +82,7 @@ export function DescribePlaylist(p: { list: Playlist; close: () => void }) {
           <Button
             id="playlist-details-save"
             primary
-            label={busy() ? "Saving…" : "Save"}
+            label={busy() ? t("Saving…") : t("Save")}
             disabled={busy()}
             press={() => void save()}
           />
@@ -92,31 +93,41 @@ export function DescribePlaylist(p: { list: Playlist; close: () => void }) {
 }
 
 const reasons: Record<string, string> = {
-  not_connected: "Connect ListenBrainz first, in Settings › Import and export.",
-  token_refused:
+  not_connected: later("Connect ListenBrainz first, in Settings › Import and export."),
+  token_refused: later(
     "ListenBrainz refused the connection. Connect it again in Settings › Import and export.",
-  remote_emptied:
+  ),
+  remote_emptied: later(
     "The playlist is suddenly empty on ListenBrainz. Nothing was removed here. Sync again once it has songs, or stop syncing.",
-  service_unavailable: "ListenBrainz did not answer. Heya tries again later.",
+  ),
+  service_unavailable: later("ListenBrainz did not answer. Heya tries again later."),
 };
 const reason = (e: unknown) => {
   const f = failure(e);
-  return reasons[f.code] ?? f.message;
+  return said(reasons[f.code]) ?? f.message;
 };
 
 function Status(p: { sync: PlaylistSync }) {
   const notes = () =>
     [
-      p.sync.synced_at ? "Last synced " + when(p.sync.synced_at) : "Not synced yet",
-      p.sync.songs + (p.sync.songs === 1 ? " song" : " songs") + " on both sides",
-      p.sync.not_sent ? p.sync.not_sent + " without a MusicBrainz ID stay only here" : "",
+      p.sync.synced_at
+        ? t("Last synced {syncedAt}", { syncedAt: when(p.sync.synced_at) })
+        : t("Not synced yet"),
+      plural(p.sync.songs, "{n} song on both sides", "{n} songs on both sides"),
+      p.sync.not_sent
+        ? plural(
+          p.sync.not_sent,
+          "{n} without a MusicBrainz ID stay only here",
+          "{n} without a MusicBrainz ID stay only here",
+        )
+        : "",
     ].filter(Boolean).join("  ·  ");
   return (
     <View style={{ gap: 14 }}>
       <Text style={type.body}>
         {p.sync.mode === "follow"
-          ? "This playlist follows one that ListenBrainz makes. It changes when theirs does."
-          : "Changes on either side reach the other within a few minutes."}
+          ? t("This playlist follows one that ListenBrainz makes. It changes when theirs does.")
+          : t("Changes on either side reach the other within a few minutes.")}
       </Text>
       <Text style={type.meta}>{notes()}</Text>
       {p.sync.error
@@ -124,7 +135,8 @@ function Status(p: { sync: PlaylistSync }) {
           <Notice
             id="playlist-sync-problem"
             tone="fair"
-            text={reasons[p.sync.error] ?? "The last sync stopped. Heya tries again later."}
+            text={said(reasons[p.sync.error]) ??
+              t("The last sync stopped. Heya tries again later.")}
           />
         )
         : null}
@@ -132,7 +144,7 @@ function Status(p: { sync: PlaylistSync }) {
         ? (
           <View style={{ gap: 6 }}>
             <Text style={[type.mono, { color: ink.accent }]}>
-              {p.sync.missing.length + " NOT IN YOUR LIBRARY"}
+              {capitals(t("{missing} not in your library", { missing: p.sync.missing.length }))}
             </Text>
             <Each of={p.sync.missing.slice(0, 8)} key={(s) => s.recording_mbid}>
               {(s) => (
@@ -142,7 +154,11 @@ function Status(p: { sync: PlaylistSync }) {
               )}
             </Each>
             {p.sync.missing.length > 8
-              ? <Text style={type.meta}>{"and " + (p.sync.missing.length - 8) + " more"}</Text>
+              ? (
+                <Text style={type.meta}>
+                  {plural(p.sync.missing.length - 8, "and {n} more", "and {n} more")}
+                </Text>
+              )
               : null}
           </View>
         )
@@ -172,19 +188,20 @@ export function SyncPlaylist(p: { list: Playlist; close: () => void }) {
   }
   return (
     <Modal
-      label="Sync with ListenBrainz"
+      label={t("Sync with ListenBrainz")}
       title={name}
-      eyebrow="SYNC WITH LISTENBRAINZ"
+      eyebrow={capitals(t("Sync with listenbrainz"))}
       closeId="close-playlist-sync"
       close={p.close}
     >
       <View style={{ gap: 18 }}>
-        <Pending live={state} id="playlist-sync" what="the sync" />
+        <Pending live={state} id="playlist-sync" what={t("the sync")} />
         {state.data()
           ? linked() ? <Status sync={linked()!} /> : (
             <Text style={type.body}>
-              Makes a private playlist on your ListenBrainz profile and keeps the two the same:
-              songs, order and name.
+              {t(
+                "Makes a private playlist on your ListenBrainz profile and keeps the two the same: songs, order and name.",
+              )}
             </Text>
           )
           : null}
@@ -197,19 +214,19 @@ export function SyncPlaylist(p: { list: Playlist; close: () => void }) {
                   <>
                     <Button
                       quiet
-                      label="Open on ListenBrainz"
+                      label={t("Open on ListenBrainz")}
                       press={() => void openUrl(untracked(linked)!.url)}
                     />
                     <Button
                       id="playlist-sync-stop"
-                      label="Stop syncing"
+                      label={t("Stop syncing")}
                       disabled={!!busy()}
                       press={() => void run("stop", () => stopSync(id))}
                     />
                     <Button
                       id="playlist-sync-now"
                       primary
-                      label={busy() === "now" ? "Syncing…" : "Sync now"}
+                      label={busy() === "now" ? t("Syncing…") : t("Sync now")}
                       disabled={!!busy()}
                       press={() => void run("now", () => syncNow(id))}
                     />
@@ -219,7 +236,7 @@ export function SyncPlaylist(p: { list: Playlist; close: () => void }) {
                   <Button
                     id="playlist-sync-start"
                     primary
-                    label={busy() ? "Starting…" : "Start syncing"}
+                    label={busy() ? t("Starting…") : t("Start syncing")}
                     disabled={!!busy()}
                     press={() => void run("start", () => startSync(id))}
                   />
@@ -244,7 +261,7 @@ export function ImportFromListenBrainz(p: { close: () => void }) {
     try {
       await importRemote(list.remote_id);
       await Promise.all([state.refresh(), playlistSection.load()]);
-      notify("Added " + list.name, { tone: "good" });
+      notify(t("Added {name}", { name: list.name }), { tone: "good" });
     } catch (e) {
       error.set(reason(e));
     } finally {
@@ -254,7 +271,7 @@ export function ImportFromListenBrainz(p: { close: () => void }) {
   const group = (title: string, about: string, items: RemotePlaylist[], action: string) => (
     <View style={{ gap: 8 }}>
       <Text style={[type.mono, { color: ink.accent }]}>{title}</Text>
-      <Text style={type.meta}>{items.length ? about : "Nothing here yet."}</Text>
+      <Text style={type.meta}>{items.length ? about : t("Nothing here yet.")}</Text>
       <Each
         of={items}
         key={(l) =>
@@ -263,11 +280,11 @@ export function ImportFromListenBrainz(p: { close: () => void }) {
         {(l) => (
           <View style={[row, { gap: 12, minHeight: 44 }]}>
             <Text style={[type.label, { flex: 1, numberOfLines: 1 }]}>{l().name}</Text>
-            {l().playlist_id ? <Text style={type.meta}>Already here</Text> : (
+            {l().playlist_id ? <Text style={type.meta}>{t("Already here")}</Text> : (
               <Button
                 small
                 id={"remote-" + l().remote_id}
-                label={busy() === l().remote_id ? "Adding…" : action}
+                label={busy() === l().remote_id ? t("Adding…") : action}
                 disabled={!!busy()}
                 press={() => void add(l())}
               />
@@ -280,8 +297,8 @@ export function ImportFromListenBrainz(p: { close: () => void }) {
   const unconnected = () => failure(state.error()).code === "not_connected";
   return (
     <Modal
-      label="Playlists on ListenBrainz"
-      title="Playlists on ListenBrainz"
+      label={t("Playlists on ListenBrainz")}
+      title={t("Playlists on ListenBrainz")}
       closeId="close-remote-playlists"
       close={p.close}
     >
@@ -289,9 +306,9 @@ export function ImportFromListenBrainz(p: { close: () => void }) {
         {state.error() && unconnected()
           ? (
             <View style={{ gap: 14, alignItems: "flex-start" }}>
-              <Text style={type.body}>Connect your ListenBrainz profile first.</Text>
+              <Text style={type.body}>{t("Connect your ListenBrainz profile first.")}</Text>
               <Button
-                label="Open settings"
+                label={t("Open settings")}
                 press={() => {
                   p.close();
                   openSection("Settings", "Import and export");
@@ -299,21 +316,21 @@ export function ImportFromListenBrainz(p: { close: () => void }) {
               />
             </View>
           )
-          : <Pending live={state} id="remote-playlists" what="your ListenBrainz playlists" />}
+          : <Pending live={state} id="remote-playlists" what={t("your ListenBrainz playlists")} />}
         {state.data()
           ? (
             <>
               {group(
-                "MADE FOR YOU",
-                "Follow one, and it changes here when ListenBrainz makes a new edition.",
+                capitals(t("Made for you")),
+                t("Follow one, and it changes here when ListenBrainz makes a new edition."),
                 state.data()!.generated,
-                "Follow",
+                t("Follow"),
               )}
               {group(
-                "YOUR PLAYLISTS",
-                "Import one, and both sides stay the same from then on.",
+                capitals(t("Your playlists")),
+                t("Import one, and both sides stay the same from then on."),
                 state.data()!.own,
-                "Import",
+                t("Import"),
               )}
             </>
           )

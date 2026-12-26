@@ -2,6 +2,7 @@
 // Shapes and rules: notes/ROOMS-API.md and notes/ROOMS-DESIGN.md.
 // Nothing of it shows until a source is set. The server's routes become one.
 import { batch, computed, signal, untracked } from "nsh";
+import { later, said, t } from "../i18n";
 import type { Art } from "../model";
 
 export interface Person {
@@ -155,12 +156,15 @@ export interface PartySource {
 export function lockText({ locked, edition }: Pick<RoomState, "locked" | "edition">) {
   switch (locked) {
     case "edition":
-      return "This party plays " + (edition ? "the " + edition + " edition" : "another edition") +
-        ", which your libraries do not have.";
+      return (edition
+        ? t("This party plays the {edition} edition, which your libraries do not have.", {
+          edition,
+        })
+        : t("This party plays another edition, which your libraries do not have."));
     case "streams":
-      return "Your account plays as many streams as it may. Stop one to join in.";
+      return t("Your account plays as many streams as it may. Stop one to join in.");
     case "unavailable":
-      return "The server cannot read this file now. The party goes on with the next title.";
+      return t("The server cannot read this file now. The party goes on with the next title.");
     default:
       return "";
   }
@@ -236,18 +240,22 @@ export const spoils = (message: RoomMessage, entry: string | null, place: number
 export const comesSoon = (message: RoomMessage, entry: string | null, place: number) =>
   message.entry === entry && (message.place_ms ?? 0) <= place + 60_000;
 
-const doing: Record<string, string> = {
-  joined: "joined",
-  left: "left",
-  removed: "was removed",
-  played: "pressed play",
-  paused: "paused",
-  sought: "went to",
-  skipped: "skipped",
-  added: "added to the queue",
-  took_out: "took something out of the queue",
-  waiting: "is loading",
-  went_on: "went on without waiting",
+/** What somebody did, about oneself and about another person. */
+const doing: Record<string, [you: string, other: string]> = {
+  joined: [later("You joined"), later("{name} joined")],
+  left: [later("You left"), later("{name} left")],
+  removed: [later("You were removed"), later("{name} was removed")],
+  played: [later("You pressed play"), later("{name} pressed play")],
+  paused: [later("You paused"), later("{name} paused")],
+  sought: [later("You went to {time}"), later("{name} went to {time}")],
+  skipped: [later("You skipped"), later("{name} skipped")],
+  added: [later("You added to the queue"), later("{name} added to the queue")],
+  took_out: [
+    later("You took something out of the queue"),
+    later("{name} took something out of the queue"),
+  ],
+  waiting: [later("You are loading"), later("{name} is loading")],
+  went_on: [later("You went on without waiting"), later("{name} went on without waiting")],
 };
 const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
@@ -259,27 +267,24 @@ const clock = (ms: number) => {
 };
 /** "Anna paused · 1:12:04". An action this app does not know shows nothing. */
 export function actionText(message: RoomMessage) {
-  const what = doing[message.text];
-  if (!what) return "";
   const who = memberOf(message.account_id);
-  let line = (who?.you ? "You" : who?.name ?? "Someone") + " " +
-    (who?.you ? what.replace(/^is /, "are ").replace(/^was /, "were ") : what);
-  if (message.place_ms === null) return line;
-  if (message.text === "sought") line += " " + clock(message.place_ms);
-  else if (message.text === "paused") line += "  ·  " + clock(message.place_ms);
-  return line;
+  const line = doing[message.text]?.[who?.you ? 0 : 1];
+  if (!line) return "";
+  const time = message.place_ms == null ? "" : clock(message.place_ms);
+  const text = said(line, { name: who?.name ?? t("Someone"), time }).trimEnd();
+  return message.text === "paused" && time ? text + "  ·  " + time : text;
 }
 export function memberNote(member: Member) {
   switch (member.state) {
     case "invited":
-      return "Invited";
+      return t("Invited");
     case "away":
-      return "Away";
+      return t("Away");
     case "apart":
-      return "On their own";
+      return t("On their own");
   }
-  if (member.catching_up) return "Catching up";
-  if (!member.ready) return "Loading";
+  if (member.catching_up) return t("Catching up");
+  if (!member.ready) return t("Loading");
   const behind = Math.round(member.behind_ms / 1000);
-  return behind > 0 ? behind + " s behind" : "In time";
+  return behind > 0 ? t("{behind} s behind", { behind }) : t("In time");
 }

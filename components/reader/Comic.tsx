@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "nsh";
+import { capitals, later, t } from "../../i18n";
 import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
 import { center, compact, ink, radius, row, type } from "../../theme";
@@ -108,11 +109,13 @@ export function ComicReader(
 
   const place = () =>
     shownPages().length > 1
-      ? `Pages ${index() + 1}–${last() + 1} of ${count}`
-      : `Page ${index() + 1} of ${count}`;
+      ? t("Pages {index}–{last} of {count}", { index: index() + 1, last: last() + 1, count })
+      : t("Page {index} of {count}", { index: index() + 1, count });
   effect(() => {
     const [at, end] = [index(), last() + 1];
-    queueMicrotask(() => p.save({ at, fraction: end / count, label: `Page ${end} of ${count}` }));
+    queueMicrotask(() =>
+      p.save({ at, fraction: end / count, label: t("Page {end} of {count}", { end, count }) })
+    );
     const ahead = groups()[current() + 1] ?? [];
     for (const i of ahead) images.load(i, 0);
   });
@@ -124,13 +127,16 @@ export function ComicReader(
   const marks = () => bookmarks()[p.book.id] ?? [];
   const here = () => marks().find((m) => shownPages().includes(m.at));
   const mark = () =>
-    toggleBookmark(p.book.id, here() ?? { at: index(), label: `Page ${index() + 1}` });
+    toggleBookmark(
+      p.book.id,
+      here() ?? { at: index(), label: t("Page {index}", { index: index() + 1 }) },
+    );
 
   const fitChoice = () => (
     <Segments
       id="fit"
-      label="Fit pages to"
-      items={["Height", "Width"]}
+      label={t("Fit pages to")}
+      items={[later("Height"), later("Width")]}
       active={fit() === "height" ? "Height" : "Width"}
       choose={(f) => fit.set(f === "Height" ? "height" : "width")}
     />
@@ -138,8 +144,8 @@ export function ComicReader(
   const spreadChoice = () => (
     <Segments
       id="spread"
-      label="Pages at once"
-      items={["Single", "Double"]}
+      label={t("Pages at once")}
+      items={[later("Single"), later("Double")]}
       active={spread() === "double" ? "Double" : "Single"}
       choose={(s) => spread.set(s === "Double" ? "double" : "single")}
     />
@@ -152,7 +158,7 @@ export function ComicReader(
       {spreadChoice()}
       <Tap
         id="direction-toggle"
-        label="Read right to left"
+        label={t("Read right to left")}
         selected={rtl()}
         press={() => setDirection(!rtl())}
         style={[
@@ -166,7 +172,7 @@ export function ComicReader(
         ]}
       >
         <Text style={[type.label, { fontSize: 13, color: rtl() ? ink.accent : ink.secondary }]}>
-          Right to left
+          {t("Right to left")}
         </Text>
       </Tap>
     </View>
@@ -176,13 +182,13 @@ export function ComicReader(
     tab() === "Display"
       ? (
         <View style={{ gap: 18, paddingVertical: 16 }}>
-          <Setting label="Fit pages to">{fitChoice()}</Setting>
-          <Setting label="Pages at once">{spreadChoice()}</Setting>
-          <Setting label="Reading direction">
+          <Setting label={t("Fit pages to")}>{fitChoice()}</Setting>
+          <Setting label={t("Pages at once")}>{spreadChoice()}</Setting>
+          <Setting label={t("Reading direction")}>
             <Segments
               id="direction"
-              label="Reading direction"
-              items={["Left to right", "Right to left"]}
+              label={t("Reading direction")}
+              items={[later("Left to right"), later("Right to left")]}
               active={rtl() ? "Right to left" : "Left to right"}
               choose={(d) => setDirection(d === "Right to left")}
             />
@@ -192,7 +198,7 @@ export function ComicReader(
       : (
         <View style={{ gap: 8, paddingTop: 14, paddingHorizontal: 6 }}>
           <View style={{ paddingHorizontal: 8 }}>
-            <Heading mono title="Bookmarks" count={marks().length} />
+            <Heading mono title={t("Bookmarks")} count={marks().length} />
           </View>
           {marks().length
             ? (
@@ -207,7 +213,11 @@ export function ComicReader(
                 )}
               </Each>
             )
-            : <PanelNote text="Add a bookmark with the bookmark button to return to a page." />}
+            : (
+              <PanelNote
+                text={t("Add a bookmark with the bookmark button to return to a page.")}
+              />
+            )}
         </View>
       );
 
@@ -216,19 +226,19 @@ export function ComicReader(
   return (
     <Frame
       book={p.book}
-      kind={rtl() ? "Comic · right to left" : "Comic"}
+      kind={rtl() ? t("Comic · right to left") : t("Comic")}
       place={place()}
       fraction={p.book.server && count > 1 ? readingPlace(p.book).fraction : (last() + 1) / count}
       tools={compact() ? undefined : tools()}
       marked={!!here()}
       mark={mark}
-      tabs={["Bookmarks", "Display"]}
+      tabs={[later("Bookmarks"), later("Display")]}
       tab={tab()}
       choose={choose}
       panel={panel()}
       previous={left}
       next={right}
-      turns={rtl() ? ["Next page", "Previous page"] : ["Previous page", "Next page"]}
+      turns={rtl() ? [t("Next page"), t("Previous page")] : [t("Previous page"), t("Next page")]}
       canPrevious={rtl() ? current() < groups().length - 1 : current() > 0}
       canNext={rtl() ? current() > 0 : current() < groups().length - 1}
       stage={ink.stage}
@@ -256,7 +266,7 @@ export function ComicReader(
             {(i) => (
               <Tap
                 id={"strip-" + i()}
-                label={"Page " + (i() + 1)}
+                label={t("Page {value}", { value: i() + 1 })}
                 selected={shownPages().includes(i())}
                 press={() => go(groups().findIndex((g) => g.includes(i())))}
                 style={[center, { gap: 3, paddingHorizontal: 5, borderRadius: 6 }]}
@@ -319,7 +329,7 @@ export function ComicReader(
               {(i, k) => (
                 <View
                   accessible
-                  accessibilityLabel={`Page ${i() + 1} of ${count}`}
+                  accessibilityLabel={t("Page {value} of {count}", { value: i() + 1, count })}
                   style={[
                     center,
                     {
@@ -339,7 +349,9 @@ export function ComicReader(
                     )
                     : (
                       <Text style={[type.mono, { color: ink.muted }]}>
-                        {images.error(i()) ? images.error(i()) : "OPENING PAGE " + (i() + 1) + "…"}
+                        {images.error(i())
+                          ? images.error(i())
+                          : capitals(t("Opening page {value}…", { value: i() + 1 }))}
                       </Text>
                     )}
                 </View>

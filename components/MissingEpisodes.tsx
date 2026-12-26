@@ -1,5 +1,6 @@
 // The aired episodes of a series that are not on the server, under its seasons.
 import { computed, signal, Text, untracked, View } from "nsh";
+import { plural, t } from "../i18n";
 import { request, type Schema } from "../api/client";
 import { live } from "../api/live";
 import { longDate, ranges } from "../library";
@@ -27,13 +28,15 @@ function parts(report: Report): Line[] {
       ? [{
         key: "parts-" + season,
         season,
-        title: "Season " + season,
-        note: list.length + " episodes: " + ranges(list.map((part) => part.number)),
+        title: t("Season {season}", { season }),
+        note: plural(list.length, "{n} episodes: {list}", "{n} episodes: {list}", {
+          list: ranges(list.map((part) => part.number)),
+        }),
       }]
       : list.map((part) => ({
         key: "part-" + season + "-" + part.number,
         season,
-        title: part.name || "Episode " + part.number,
+        title: part.name || t("Episode {number}", { number: part.number }),
         note: "S" + season + " E" + part.number + "  ·  " + longDate(part.date),
       }))
   );
@@ -44,14 +47,16 @@ export function missingLines(report: Report): Line[] {
     ...report.absent_seasons.map((season) => ({
       key: "season-" + season,
       season,
-      title: "Season " + season,
-      note: "The whole season",
+      title: t("Season {season}", { season }),
+      note: t("The whole season"),
     })),
     ...report.gaps.map((gap) => ({
       key: "gap-" + gap.season,
       season: gap.season,
-      title: (gap.numbers.length === 1 ? "Episode " : "Episodes ") + ranges(gap.numbers),
-      note: "Season " + gap.season,
+      title: plural(gap.numbers.length, "Episode {numbers}", "Episodes {numbers}", {
+        numbers: ranges(gap.numbers),
+      }),
+      note: t("Season {season}", { season: gap.season }),
     })),
     ...parts(report),
   ].sort((a, b) => a.season - b.season);
@@ -78,7 +83,7 @@ export function MissingEpisodes(p: { series: string }) {
     <>
       {all().length
         ? (
-          <Section flush title="Not found on this server" count={total() || all().length}>
+          <Section flush title={t("Not found on this server")} count={total() || all().length}>
             <View style={[row, { flexWrap: "wrap", gap: 8, alignItems: "stretch" }]}>
               <Each of={shown()} key={(line) => line.key}>
                 {(line) => (
@@ -109,12 +114,12 @@ export function MissingEpisodes(p: { series: string }) {
               ? (
                 <Tap
                   id="missing-more"
-                  label={open() ? "Show fewer missing episodes" : "Show all missing episodes"}
+                  label={open() ? t("Show fewer missing episodes") : t("Show all missing episodes")}
                   press={() => open.set(!untracked(open))}
                   style={{ alignSelf: "flex-start", paddingVertical: 8 }}
                 >
                   <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
-                    {open() ? "Show fewer" : "Show all " + all().length}
+                    {open() ? t("Show fewer") : t("Show all {all}", { all: all().length })}
                   </Text>
                 </Tap>
               )

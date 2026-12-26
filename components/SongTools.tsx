@@ -1,6 +1,7 @@
 // What one does with a song or a playlist, on any page: love it, rate it, put it into a
 // playlist, and name or order a playlist.
 import { signal, untracked, View } from "nsh";
+import { t } from "../i18n";
 import type { Playable } from "../library";
 import { isLoved, react, reactions, trackId } from "../store";
 import { songPlaylists } from "../api/playlists";
@@ -18,8 +19,10 @@ export function Love(p: { item: Playable; id?: string; narrow?: boolean }) {
     <Tap
       id={p.id ?? "love"}
       label={on()
-        ? p.id ? "Remove " + p.item.title + " from loved songs" : "Remove from loved songs"
-        : "Love " + (p.id ? p.item.title : "this song")}
+        ? p.id
+          ? t("Remove {title} from loved songs", { title: p.item.title })
+          : t("Remove from loved songs")
+        : (p.id ? t("Love {title}", { title: p.item.title }) : t("Love this song"))}
       selected={on()}
       press={() => love(p.item)}
       tip
@@ -44,7 +47,7 @@ export function Reaction(p: { id: string; value: 1 | -1 }) {
   return (
     <Circle
       id={p.value > 0 ? "thumb-up" : "thumb-down"}
-      label={p.value > 0 ? "More like this" : "Less like this"}
+      label={p.value > 0 ? t("More like this") : t("Less like this")}
       icon={p.value > 0 ? "thumbUp" : "thumbDown"}
       size={17}
       selected={on()}
@@ -60,14 +63,14 @@ export const playlistChoices = (ids: string[]) => [
     label: list.name,
     checked: ids.every((id) => list.tracks.includes(id)),
   })),
-  { id: "new", label: "New playlist", icon: "plus" as const, divided: true },
+  { id: "new", label: t("New playlist"), icon: "plus" as const, divided: true },
 ];
 
 // Adds songs to a playlist, or to a new one.
 export function AddToPlaylist(p: { ids: string[] }) {
   return (
     <MenuButton
-      accessibilityLabel="Add to playlist"
+      accessibilityLabel={t("Add to playlist")}
       testID="add-to-playlist"
       items={playlistChoices(p.ids)}
       several
@@ -110,7 +113,7 @@ export function PlaylistName(p: {
       form
       label={p.title}
       title={p.title}
-      eyebrow="Playlist"
+      eyebrow={t("Playlist")}
       closeId="close-playlist-name"
       close={p.close}
       width={460}
@@ -118,20 +121,20 @@ export function PlaylistName(p: {
       <View style={{ gap: 14 }}>
         <NameField
           id="playlist-name"
-          label="Name"
+          label={t("Name")}
           value={name}
           change={(v) => {
             name.set(v);
             refused.set("");
           }}
           error={refused}
-          hint={"Leave it empty for the next New playlist number."}
-          placeholder="New playlist"
+          hint={t("Leave it empty for the next New playlist number.")}
+          placeholder={t("New playlist")}
           errorId="playlist-name-error"
           submit={() => void submit()}
         />
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={p.close} />
+          <Button quiet label={t("Cancel")} press={p.close} />
           <Button
             id="playlist-name-save"
             primary

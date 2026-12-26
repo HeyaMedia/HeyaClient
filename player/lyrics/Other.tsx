@@ -1,15 +1,16 @@
 // The other lyrics that the server has for a song. One press shows them instead.
 import { Scroll, Text, View } from "nsh";
+import { later, said, t } from "../../i18n";
 import { Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { ink, radius, type } from "../../theme";
 import type { Sheet } from "./model";
 
 const timings: Record<string, string> = {
-  word: "Word by word",
-  line: "Line by line",
-  plain: "Without times",
-  instrumental: "Instrumental",
+  word: later("Word by word"),
+  line: later("Line by line"),
+  plain: later("Without times"),
+  instrumental: later("Instrumental"),
 };
 const clock = (ms: number) => {
   const seconds = Math.round(ms / 1000);
@@ -19,7 +20,7 @@ const about = (other: Sheet["others"][number]) =>
   [
     other.title,
     other.duration_ms ? clock(other.duration_ms) : "",
-    timings[other.timing ?? ""],
+    said(timings[other.timing ?? ""]),
   ].filter(Boolean).join(" · ");
 
 export function OtherLyrics(p: {
@@ -32,9 +33,9 @@ export function OtherLyrics(p: {
     // A root of its own: this stands in a condition.
     <View>
       <Modal
-        label="Other lyrics"
-        title="Other lyrics"
-        eyebrow={p.sheet.source ? "Showing " + p.sheet.source.name : undefined}
+        label={t("Other lyrics")}
+        title={t("Other lyrics")}
+        eyebrow={p.sheet.source ? t("Showing {name}", { name: p.sheet.source.name }) : undefined}
         closeId="lyrics-other-close"
         close={p.close}
         width={440}
@@ -44,7 +45,7 @@ export function OtherLyrics(p: {
             {p.sheet.others.map((other) => (
               <Tap
                 id={"lyrics-other-" + other.key}
-                label={"Show the lyrics from " + other.name}
+                label={t("Show the lyrics from {name}", { name: other.name })}
                 press={() => p.pick(other.key)}
                 style={{ padding: 10, gap: 2, borderRadius: radius.button, cursor: "pointer" }}
                 hover={{ backgroundColor: ink.hover }}
@@ -56,7 +57,7 @@ export function OtherLyrics(p: {
             {p.searching || !p.sheet.others.length
               ? (
                 <Text style={[type.meta, { padding: 10 }]}>
-                  {p.searching ? "Looking for lyrics…" : "No other lyrics were found."}
+                  {p.searching ? t("Looking for lyrics…") : t("No other lyrics were found.")}
                 </Text>
               )
               : null}

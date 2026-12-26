@@ -2,6 +2,7 @@
 // pane and Settings show the same controls.
 import { Canvas, cleanup, computed, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
+import { later, plural, said, t } from "../i18n";
 import { inBrowser } from "../player/audio";
 import {
   audioOutput,
@@ -35,17 +36,17 @@ import { chooseHeadphones } from "./OutputEqualizer";
 import { correctionResponse, toneResponse } from "./response";
 
 const bassLevels: [string, number][] = [
-  ["Off", 0],
-  ["Light", 0.33],
-  ["Medium", 0.66],
-  ["Strong", 1],
+  [later("Off"), 0],
+  [later("Light"), 0.33],
+  [later("Medium"), 0.66],
+  [later("Strong"), 1],
 ];
 const fades = [0, 2, 4, 6, 8, 12];
 const loudnessModes: [string, LoudnessMode | "off"][] = [
-  ["Off", "off"],
-  ["Track", "track"],
-  ["Album", "album"],
-  ["Automatic", "auto"],
+  [later("Off"), "off"],
+  [later("Track"), "track"],
+  [later("Album"), "album"],
+  [later("Automatic"), "auto"],
 ];
 const loudnessTargets = [-23, -18, -16, -14, -11];
 
@@ -63,9 +64,9 @@ export function Compare() {
       role="button"
       focusable={toneShaped() || comparing()}
       disabled={!toneShaped() && !comparing()}
-      accessibilityLabel="Compare with the original sound"
+      accessibilityLabel={t("Compare with the original sound")}
       accessibilityState={{ selected: comparing(), disabled: !toneShaped() && !comparing() }}
-      tooltip={<Tip label="Hold to hear the original sound" />}
+      tooltip={<Tip label={t("Hold to hear the original sound")} />}
       onPressDown={() => {
         held = true;
         comparing.set(true);
@@ -85,7 +86,7 @@ export function Compare() {
       focusVisibleStyle={ring()}
     >
       <Text style={[type.label, { color: comparing() ? ink.accent : ink.text }]}>
-        {comparing() ? "Original" : "Compare"}
+        {comparing() ? t("Original") : t("Compare")}
       </Text>
     </View>
   );
@@ -116,9 +117,9 @@ function Curve() {
     return own && theirs ? own.map((db, i) => db + theirs[i]) : own ?? theirs;
   });
   const lines = (): { name: string; color: string }[] => [
-    { name: "Your equalizer", color: ink.accent },
-    { name: "Headphones", color: ink.muted },
-    { name: "Together", color: ink.text },
+    { name: t("Your equalizer"), color: ink.accent },
+    { name: t("Headphones"), color: ink.muted },
+    { name: t("Together"), color: ink.text },
   ];
   const mixed = computed(() => !!tone() && !!headphones());
   return (
@@ -167,7 +168,7 @@ function Curve() {
               <Slider
                 axis="vertical"
                 testID={"band-" + band()}
-                accessibilityLabel={band() + " hertz"}
+                accessibilityLabel={t("{band} hertz", { band: band() })}
                 style={{ flex: 1, minWidth: 0, height: plotHeight }}
                 min={-12}
                 max={12}
@@ -274,19 +275,19 @@ function EqualizerCard(p: { prefix: string }) {
     <View style={[card, { flexBasis: "100%" }]}>
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <View style={{ flex: 1, minWidth: 120 }}>
-          <Text role="header" style={type.label}>Equalizer</Text>
+          <Text role="header" style={type.label}>{t("Equalizer")}</Text>
         </View>
         <Button
           small
           quiet
           id={p.prefix + "equalizer-reset"}
-          label="Reset"
+          label={t("Reset")}
           disabled={tone().gains.every((gain) => !gain)}
-          press={() => setOutputTone({ ...tone(), preset: "Flat", gains: presets.Flat })}
+          press={() => setOutputTone({ ...tone(), preset: t("Flat"), gains: presets.Flat })}
         />
         <Tap
           id={p.prefix + "equalizer-power"}
-          label={tone().on ? "Turn the equalizer off" : "Turn the equalizer on"}
+          label={tone().on ? t("Turn the equalizer off") : t("Turn the equalizer on")}
           selected={tone().on}
           press={() => setOutputTone({ ...tone(), on: !tone().on })}
           hover={{ opacity: 0.85 }}
@@ -296,13 +297,15 @@ function EqualizerCard(p: { prefix: string }) {
         </Tap>
       </View>
       <View style={[row, { flexWrap: "wrap", gap: 6 }]}>
-        <Each of={[...Object.keys(presets), ...(tone().preset === "Custom" ? ["Custom"] : [])]}>
+        <Each
+          of={[...Object.keys(presets), ...(tone().preset === "Custom" ? [later("Custom")] : [])]}
+        >
           {(name) => {
             const on = () => tone().on && tone().preset === name();
             return (
               <Tap
                 id={p.prefix + "preset-" + name()}
-                label={name()}
+                label={said(name())}
                 selected={on()}
                 press={() =>
                   setOutputTone({
@@ -323,7 +326,7 @@ function EqualizerCard(p: { prefix: string }) {
                 <Text
                   style={[type.label, { fontSize: 12.5, color: on() ? ink.accent : ink.text }]}
                 >
-                  {name()}
+                  {said(name())}
                 </Text>
               </Tap>
             );
@@ -336,14 +339,16 @@ function EqualizerCard(p: { prefix: string }) {
           <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
             <Text style={[note, { flex: 1, minWidth: 180 }]}>
               {outputToneSaved()
-                ? "Plays on " + (audioOutput()?.name ?? "this output") + " only."
-                : "Plays on every output."}
+                ? t("Plays on {name} only.", { name: audioOutput()?.name ?? t("this output") })
+                : t("Plays on every output.")}
             </Text>
             <Button
               small
               quiet
               id={p.prefix + "equalizer-save"}
-              label={outputToneSaved() ? "Use one for every output" : "Keep one for this output"}
+              label={outputToneSaved()
+                ? t("Use one for every output")
+                : t("Keep one for this output")}
               press={() => {
                 const id = profileOutputId();
                 if (id) {
@@ -362,27 +367,30 @@ function HeadphonesCard(p: { prefix: string; choosing?: () => void; chosen?: () 
   const chosen = computed(() => !!outputCorrection());
   const known = computed(() => !!profileOutputId());
   const on = () => !!outputCorrection()?.enabled;
-  const place = () => inBrowser ? "this browser" : audioOutput()?.name ?? "this output";
+  const place = () => inBrowser ? t("this browser") : audioOutput()?.name ?? t("this output");
   return (
     <View style={card}>
       <Name
         id={p.prefix + "headphones"}
-        name="Headphones"
+        name={t("Headphones")}
         value={outputCorrection()
-          ? outputCorrection()!.name + (on() ? "" : " · Off")
-          : "None chosen"}
+          ? outputCorrection()!.name + (on() ? "" : " · " + t("Off"))
+          : t("None chosen")}
         on={on()}
       />
       <Text style={note}>
         {!known()
           ? audioOutput()
-            ? "The system does not identify the hardware on this output, so it cannot keep a model."
-            : "No audio output was found."
+            ? t(
+              "The system does not identify the hardware on this output, so it cannot keep a model.",
+            )
+            : t("No audio output was found.")
           : outputCorrection()
-          ? `Corrects this model on ${place()}, towards ${
-            outputCorrection()!.target
-          }. Your equalizer comes on top.`
-          : `Heya can even out the sound of your headphones on ${place()}.`}
+          ? t("Corrects this model on {place}, towards {target}. Your equalizer comes on top.", {
+            place: place(),
+            target: outputCorrection()!.target,
+          })
+          : t("Heya can even out the sound of your headphones on {place}.", { place: place() })}
       </Text>
       {known()
         ? (
@@ -391,7 +399,7 @@ function HeadphonesCard(p: { prefix: string; choosing?: () => void; chosen?: () 
               small
               quiet={chosen()}
               id={p.prefix + "headphones-choose"}
-              label={chosen() ? "Change…" : "Choose your headphones…"}
+              label={chosen() ? t("Change…") : t("Choose your headphones…")}
               press={() => {
                 chooseHeadphones(p.chosen);
                 p.choosing?.();
@@ -404,7 +412,7 @@ function HeadphonesCard(p: { prefix: string; choosing?: () => void; chosen?: () 
                     small
                     quiet
                     id={p.prefix + "headphones-power"}
-                    label={on() ? "Turn off" : "Turn on"}
+                    label={on() ? t("Turn off") : t("Turn on")}
                     press={() => {
                       const id = profileOutputId();
                       const correction = outputCorrection();
@@ -419,7 +427,7 @@ function HeadphonesCard(p: { prefix: string; choosing?: () => void; chosen?: () 
                     small
                     quiet
                     id={p.prefix + "headphones-remove"}
-                    label="Remove"
+                    label={t("Remove")}
                     press={() => {
                       const id = profileOutputId();
                       if (id) setOutputProfile(id, { correction: undefined });
@@ -435,7 +443,7 @@ function HeadphonesCard(p: { prefix: string; choosing?: () => void; chosen?: () 
         role="switch"
         testID={p.prefix + "crossfeed"}
         focusable
-        accessibilityLabel="Headphone crossfeed"
+        accessibilityLabel={t("Headphone crossfeed")}
         accessibilityState={{ selected: crossfeed(), checked: crossfeed() }}
         onPress={() => crossfeed.update((v) => !v)}
         focusVisibleStyle={ring()}
@@ -448,8 +456,8 @@ function HeadphonesCard(p: { prefix: string; choosing?: () => void; chosen?: () 
         }]}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text style={type.label}>Crossfeed</Text>
-          <Text style={note}>Softens hard left and right, as speakers do.</Text>
+          <Text style={type.label}>{t("Crossfeed")}</Text>
+          <Text style={note}>{t("Softens hard left and right, as speakers do.")}</Text>
         </View>
         <Knob on={crossfeed()} />
       </View>
@@ -464,37 +472,37 @@ function BassCard(p: { prefix: string }) {
     )[0];
   return (
     <View style={{ gap: 10 }}>
-      <Name name="Bass boost" value={level()} on={bass() > 0} />
+      <Name name={t("Bass boost")} value={said(level())} on={bass() > 0} />
       <Segments
         id={p.prefix + "bass"}
-        name="Bass boost"
+        name={t("Bass boost")}
         options={bassLevels.map((b) => b[0])}
         value={level()}
         choose={(v) => bass.set(bassLevels.find((b) => b[0] === v)?.[1] ?? 0)}
       />
-      <Text style={note}>Reinforces deep bass without lifting vocals.</Text>
+      <Text style={note}>{t("Reinforces deep bass without lifting vocals.")}</Text>
     </View>
   );
 }
 
 function CrossfadeCard(p: { prefix: string }) {
-  const say = (seconds: number) => seconds ? String(seconds) : "Off";
+  const say = (seconds: number) => seconds ? String(seconds) : later("Off");
   return (
     <View style={{ gap: 10 }}>
       <Name
-        name="Crossfade"
-        value={crossfade() ? crossfade() + " seconds" : "Off"}
+        name={t("Crossfade")}
+        value={crossfade() ? plural(crossfade(), "{n} seconds", "{n} seconds") : t("Off")}
         on={crossfade() > 0}
       />
       <Segments
         id={p.prefix + "crossfade"}
-        name="Crossfade in seconds"
+        name={t("Crossfade in seconds")}
         options={fades.map(say)}
         value={say(crossfade())}
         choose={(v) => crossfade.set(v === "Off" ? 0 : Number(v))}
       />
       <Text style={note}>
-        Overlaps the end of a song with the start of the next. Off plays without gaps.
+        {t("Overlaps the end of a song with the start of the next. Off plays without gaps.")}
       </Text>
     </View>
   );
@@ -505,14 +513,14 @@ function LoudnessCard(p: { prefix: string }) {
   return (
     <View style={[card, { flexBasis: "100%" }]}>
       <Name
-        name="Volume leveling"
-        value={normalize() ? `${mode()} · ${loudnessTarget()} LUFS` : "Off"}
+        name={t("Volume leveling")}
+        value={normalize() ? `${said(mode())} · ${loudnessTarget()} LUFS` : t("Off")}
         on={normalize()}
       />
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Segments
           id={p.prefix + "loudness"}
-          name="Volume leveling"
+          name={t("Volume leveling")}
           options={loudnessModes.map((m) => m[0])}
           value={mode()}
           choose={(v) => setLoudness(loudnessModes.find((m) => m[0] === v)?.[1] ?? "auto")}
@@ -521,7 +529,7 @@ function LoudnessCard(p: { prefix: string }) {
           ? (
             <Segments
               id={p.prefix + "loudness-target"}
-              name="Target level in LUFS"
+              name={t("Target level in LUFS")}
               options={loudnessTargets.map(String)}
               value={String(loudnessTarget())}
               choose={(v) => setLoudnessTarget(Number(v))}
@@ -530,8 +538,9 @@ function LoudnessCard(p: { prefix: string }) {
           : null}
       </View>
       <Text style={note}>
-        Plays songs at a similar volume. Automatic keeps an album's own balance while you play it in
-        order. A higher level is louder; quiet songs rise only as far as their peaks allow.
+        {t(
+          "Plays songs at a similar volume. Automatic keeps an album's own balance while you play it in order. A higher level is louder; quiet songs rise only as far as their peaks allow.",
+        )}
       </Text>
     </View>
   );

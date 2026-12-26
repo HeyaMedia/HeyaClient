@@ -1,4 +1,5 @@
 import { Text, View } from "nsh";
+import { capitals, t } from "../i18n";
 import { describe } from "../api/client";
 import type { Album, Artist } from "../model";
 import { openAlbum, openTitle, start } from "../store";
@@ -17,13 +18,13 @@ async function play(artist: Artist, album: Album) {
       sort: "sequence",
       id: album.id,
     });
-    if (!songs.length) return notify("This album has no songs to play.", { tone: "poor" });
+    if (!songs.length) return notify(t("This album has no songs to play."), { tone: "poor" });
     start(songs, 0, true, {
       album: album.id,
       source: { name: album.title, open: () => openAlbum(artist, album) },
     });
   } catch (e) {
-    notify("Could not load the songs. " + describe(e), { tone: "poor" });
+    notify(t("Could not load the songs. {describe}", { describe: describe(e) }), { tone: "poor" });
   }
 }
 
@@ -58,7 +59,7 @@ export function AlbumHero(p: {
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 14, alignItems: "flex-start" }}>
           <Text style={[type.mono, { color: ink.accent }]}>
-            {["Music", p.album.type].filter(Boolean).join("  ·  ").toUpperCase()}
+            {capitals([t("Music"), p.album.type].filter(Boolean).join("  ·  "))}
           </Text>
           <Text role="header" style={[headline(p.album.title), { numberOfLines: 3 }]}>
             {p.album.title}
@@ -74,14 +75,14 @@ export function AlbumHero(p: {
           <View style={[row, { gap: 10, marginTop: 4, flexWrap: "wrap" }]}>
             <Button
               id="hero-play"
-              label="Play"
+              label={t("Play")}
               icon="play"
               primary
               press={() => void play(p.artist, p.album)}
             />
             <Button
               id="hero-info"
-              label="Open album"
+              label={t("Open album")}
               icon="info"
               press={() => openAlbum(p.artist, p.album)}
             />

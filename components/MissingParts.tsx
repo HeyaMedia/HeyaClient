@@ -1,19 +1,27 @@
 // The films of a collection that are not in the library, under its grid.
 import { openById } from "./KnownFor";
 import { computed, Text, View } from "nsh";
+import { capitals, plural, t } from "../i18n";
 import type { MissingPart, MissingParts as MissingPartsAnswer } from "../api/collections";
 import { compact, ink, radius, row, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
 
 function Part(p: { part: MissingPart; width: number }) {
-  const note = () => p.part.year ? String(p.part.year) : p.part.released ? "" : "No date yet";
+  const note = () => p.part.year ? String(p.part.year) : p.part.released ? "" : t("No date yet");
   return (
     <View
       testID={"missing-" + p.part.tmdb_id}
       accessible
-      accessibilityLabel={p.part.title + ", " + (note() || "no date") +
-        (p.part.released ? ", not in your library" : ", not released yet")}
+      accessibilityLabel={p.part.released
+        ? t("{title}, {note}, not in your library", {
+          title: p.part.title,
+          note: note() || t("no date"),
+        })
+        : t("{title}, {note}, not released yet", {
+          title: p.part.title,
+          note: note() || t("no date"),
+        })}
       style={{ width: p.width, gap: 8 }}
     >
       <View
@@ -29,7 +37,7 @@ function Part(p: { part: MissingPart; width: number }) {
       <View style={{ gap: 2 }}>
         <Text style={[type.label, { numberOfLines: 1, color: ink.secondary }]}>{p.part.title}</Text>
         <Text style={[type.meta, { numberOfLines: 1 }]}>
-          {p.part.released ? note() : note() + "  ·  Upcoming"}
+          {p.part.released ? note() : t("{note}  ·  Upcoming", { note: note() })}
         </Text>
       </View>
     </View>
@@ -42,8 +50,16 @@ export function CollectionState(p: { answer: () => MissingPartsAnswer | undefine
     const a = p.answer();
     if (!a?.owned) return "";
     return [
-      a.total > a.owned ? a.owned + " of " + a.total + " films here" : a.owned + " films",
-      a.watched >= a.owned ? "all watched" : a.watched ? a.watched + " watched" : "",
+      a.total > a.owned
+        ? plural(a.total, "{owned} of {n} films here", "{owned} of {n} films here", {
+          owned: a.owned,
+        })
+        : plural(a.owned, "{n} films", "{n} films"),
+      a.watched >= a.owned
+        ? t("all watched")
+        : a.watched
+        ? plural(a.watched, "{n} watched", "{n} watched")
+        : "",
     ].filter(Boolean).join("  ·  ");
   };
   const next = () => p.answer()?.next;
@@ -57,7 +73,7 @@ export function CollectionState(p: { answer: () => MissingPartsAnswer | undefine
               ? (
                 <Tap
                   id="collection-next"
-                  label={"Next: " + next()!.title}
+                  label={t("Next: {title}", { title: next()!.title })}
                   press={() => void openById(next()!.item_id)}
                   style={[row, {
                     gap: 6,
@@ -68,7 +84,9 @@ export function CollectionState(p: { answer: () => MissingPartsAnswer | undefine
                   }]}
                 >
                   <Text style={[type.label, { color: ink.accent }]}>
-                    {"Next: " + next()!.title + (next()!.year ? " (" + next()!.year + ")" : "")}
+                    {next()!.year
+                      ? t("Next: {title} ({year})", { title: next()!.title, year: next()!.year! })
+                      : t("Next: {title}", { title: next()!.title })}
                   </Text>
                   <Icon name="right" size={14} color={ink.accent} />
                 </Tap>
@@ -93,9 +111,9 @@ export function MissingParts(p: { answer: () => MissingPartsAnswer | undefined }
         ? (
           <View testID="missing-parts" style={{ gap: 16, paddingTop: 30 }}>
             <View style={[row, { gap: 10 }]}>
-              <Text style={type.section}>Not in your library</Text>
+              <Text style={type.section}>{t("Not in your library")}</Text>
               <Text style={[type.mono, { color: ink.muted }]}>
-                {parts().length + " OF " + answer()!.total}
+                {capitals(t("{shown} of {all}", { shown: parts().length, all: answer()!.total }))}
               </Text>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 22 }}>

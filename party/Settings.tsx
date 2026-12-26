@@ -1,5 +1,6 @@
 // Whether others may invite this account, on the Profile page.
 import { signal, Text, untracked, View } from "nsh";
+import { t } from "../i18n";
 import { describe } from "../api/client";
 import { live } from "../api/live";
 import { notify } from "../components/Toast";
@@ -22,19 +23,21 @@ function Invitations() {
       allowed.set(await source().letInvite(on));
     } catch (e) {
       if (before !== undefined) allowed.set(before);
-      notify("Could not save this. " + describe(e), { tone: "poor" });
+      notify(t("Could not save this. {describe}", { describe: describe(e) }), { tone: "poor" });
     } finally {
       saving.set(false);
     }
   };
   return (
-    <Group title="Parties">
+    <Group title={t("Parties")}>
       {allowed.at()
         ? (
           <SwitchChoice
             id="party-invitations"
-            name="Invitations"
-            description="People on this server can invite you to listen or watch together. A link to a party works either way."
+            name={t("Invitations")}
+            description={t(
+              "People on this server can invite you to listen or watch together. A link to a party works either way.",
+            )}
             checked={!!allowed.data()}
             change={(on) => void change(on)}
           />
@@ -42,7 +45,7 @@ function Invitations() {
         : (
           <View style={{ padding: 18 }}>
             <Text style={type.meta}>
-              {allowed.error() ? "Could not read this setting." : "Loading…"}
+              {allowed.error() ? t("Could not read this setting.") : t("Loading…")}
             </Text>
           </View>
         )}

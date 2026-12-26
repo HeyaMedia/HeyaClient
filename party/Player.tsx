@@ -1,5 +1,6 @@
 // Stands in for the account's own player while a party lasts: controls, reports and the music.
 import { cleanup, computed, effect, signal, Storage, untracked } from "nsh";
+import { plural, t } from "../i18n";
 import { opId } from "../api/profile";
 import { parkServerQueue, partyControls, paused, position, showParty } from "../store";
 import { notify } from "../components/Toast";
@@ -42,7 +43,7 @@ export async function stepAside(apart: boolean) {
     : { entry, ready: false, stalled: false, place_ms: 0, at: Math.round(source.now()) };
   const done = await act(
     () => send(report, apart).then(() => true),
-    apart ? "Could not pause for you alone." : "Could not go back to the party.",
+    apart ? t("Could not pause for you alone.") : t("Could not go back to the party."),
   );
   if (!done) return;
   if (!apart) filmClosed.set(false);
@@ -69,7 +70,12 @@ async function add(here: Room, ids: string[], now: boolean) {
   const entry = here.state.entry;
   const next = await source.add(here, ids, now ? entry ?? undefined : undefined);
   const missing = here.item_count + ids.length - next.item_count;
-  if (missing > 0) notify("The party is full. " + missing + " did not fit.", { tone: "fair" });
+  if (missing > 0) {
+    notify(
+      plural(missing, "The party is full. {n} did not fit.", "The party is full. {n} did not fit."),
+      { tone: "fair" },
+    );
+  }
   if (!now) return next;
   const { items } = await source.entries(here.id);
   const at = entry ? items.findIndex((e) => e.id === entry) + 1 : here.item_count;
@@ -81,13 +87,13 @@ const controls = {
   add: (ids: string[], now: boolean) => {
     if (!ids.length) {
       return notify(
-        "A party plays songs, movies and episodes. Leave it to play this for yourself.",
+        t("A party plays songs, movies and episodes. Leave it to play this for yourself."),
       );
     }
     const before = untracked(room)?.item_count ?? 0;
-    void change((here) => add(here, ids, now), "Could not add it to the party.").then((done) => {
+    void change((here) => add(here, ids, now), t("Could not add it to the party.")).then((done) => {
       const all = (untracked(room)?.item_count ?? 0) >= before + ids.length;
-      if (done && !now && all) notify("Added to the party");
+      if (done && !now && all) notify(t("Added to the party"));
     });
   },
   toggle: () => {
@@ -96,7 +102,7 @@ const controls = {
     const plays = untracked(room)?.state.playing;
     void change(
       (here) => (plays ? source.pause(here) : source.play(here)),
-      plays ? "Could not pause." : "Could not play.",
+      plays ? t("Could not pause.") : t("Could not play."),
     );
   },
   seek: (seconds: number) => {
@@ -105,7 +111,7 @@ const controls = {
     position.set(seconds);
     void change(
       (here) => untracked(partySource)!.seek(here, seconds * 1000),
-      "Could not go there.",
+      t("Could not go there."),
     ).then((done) => done || position.set(before));
   },
   advance: (by: number) => {
@@ -113,7 +119,7 @@ const controls = {
       const next = here.state.next;
       if (by < 0) return previous(here);
       return next ? untracked(partySource)!.select(here, next.entry) : Promise.resolve(here);
-    }, by > 0 ? "Could not go to the next title." : "Could not go to the previous title.");
+    }, by > 0 ? t("Could not go to the next title.") : t("Could not go to the previous title."));
   },
   canAdvance: (by: number) => by > 0 ? !!room()?.state.next : !!room()?.state.entry,
   stop: () => {

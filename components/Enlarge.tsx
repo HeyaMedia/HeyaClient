@@ -2,6 +2,7 @@
 // anywhere, Escape or the close button puts it back.
 import { signal, View } from "nsh";
 import { Dialog } from "nsh/base";
+import { t } from "../i18n";
 import { sized } from "../api/artwork";
 import type { Art } from "../model";
 import { center, fill, ink, reduceMotion, width } from "../theme";
@@ -21,7 +22,7 @@ export function Enlarge(
         ? (
           <Tap
             id="enlarge-art"
-            label={"Show the picture of " + p.name + " in full"}
+            label={t("Show the picture of {name} in full", { name: p.name })}
             press={() => open.set(true)}
             style={[fill, { borderRadius: p.radius }]}
           >
@@ -39,7 +40,7 @@ function FullArt(p: { src: Art; name: string; close: () => void }) {
   return (
     <Dialog
       open
-      accessibilityLabel={"Picture of " + p.name}
+      accessibilityLabel={t("Picture of {name}", { name: p.name })}
       animation={reduceMotion() ? "none" : "fade"}
       closeOnEscape={false}
       closeOnBackdropPress
@@ -56,7 +57,7 @@ function FullArt(p: { src: Art; name: string; close: () => void }) {
       }}
     >
       <Tap
-        label="Close the picture"
+        label={t("Close the picture")}
         press={p.close}
         hover={{ backgroundColor: ink.clear }}
         style={[fill, center, { margin: 28 }]}
@@ -66,7 +67,7 @@ function FullArt(p: { src: Art; name: string; close: () => void }) {
         <ArtView transparent fit="contain" src={sized(p.src, 1920) ?? undefined} />
       </Tap>
       <View style={{ position: "absolute", top: 20, right: 20 }}>
-        <Circle filled id="close-art" icon="close" label="Close the picture" press={p.close} />
+        <Circle filled id="close-art" icon="close" label={t("Close the picture")} press={p.close} />
       </View>
     </Dialog>
   );

@@ -24,6 +24,7 @@ import {
 } from "nsh";
 import { Dialog, Menu, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable } from "nsh/desktop";
+import { capitals, inside, later, plural, said, sentences, t } from "../i18n";
 import { Video } from "heya-native";
 import { bitrate, type Playable, time } from "../library";
 import {
@@ -133,7 +134,24 @@ function Option(p: {
   );
 }
 
-const subtitleSizes: ("Small" | "Medium" | "Large")[] = ["Small", "Medium", "Large"];
+const subtitleSizes: ("Small" | "Medium" | "Large")[] = [
+  later("Small"),
+  later("Medium"),
+  later("Large"),
+];
+
+const skips: Record<string, string> = {
+  intro: later("Skip intro"),
+  recap: later("Skip recap"),
+  credits: later("Skip credits"),
+  preview: later("Skip preview"),
+};
+const watches: Record<string, string> = {
+  intro: later("Watch intro"),
+  recap: later("Watch recap"),
+  credits: later("Watch credits"),
+  preview: later("Watch preview"),
+};
 
 function SubtitleChoice<T extends string>(p: {
   name: "size" | "style";
@@ -144,13 +162,15 @@ function SubtitleChoice<T extends string>(p: {
   return (
     <View style={[row, { gap: 6, paddingTop: 12, borderTopWidth: 1, borderColor: ink.rule }]}>
       <Text style={[type.mono, { flexGrow: 1, flexShrink: 0, paddingHorizontal: 14 }]}>
-        {p.name.toUpperCase()}
+        {capitals(p.name === "size" ? t("Size") : t("Style"))}
       </Text>
       <Each of={p.choices}>
         {(choice) => (
           <Tap
             id={`subtitle-${p.name}-${choice()}`}
-            label={p.name === "size" ? choice() + " subtitles" : "Subtitle style, " + choice()}
+            label={p.name === "size"
+              ? t("{choice} subtitles", { choice: said(choice()) })
+              : t("Subtitle style, {choice}", { choice: said(choice()) })}
             selected={p.value === choice()}
             press={() => p.choose(choice())}
             style={{
@@ -161,7 +181,7 @@ function SubtitleChoice<T extends string>(p: {
             }}
           >
             <Text style={[type.label, { color: p.value === choice() ? ink.accent : ink.text }]}>
-              {choice()}
+              {said(choice())}
             </Text>
           </Tap>
         )}
@@ -183,7 +203,13 @@ function Timing(p: {
   const step = (by: number) => (
     <Tap
       id={`${p.name}-timing-${by}`}
-      label={`${p.label} ${Math.abs(by)} seconds ${by > 0 ? "later" : "earlier"}`}
+      label={by > 0
+        ? plural(Math.abs(by), "{label} {n} seconds later", "{label} {n} seconds later", {
+          label: p.label,
+        })
+        : plural(Math.abs(by), "{label} {n} seconds earlier", "{label} {n} seconds earlier", {
+          label: p.label,
+        })}
       press={() => move(by)}
       style={{ paddingVertical: 7, paddingHorizontal: 9, borderRadius: radius.button }}
     >
@@ -193,12 +219,14 @@ function Timing(p: {
   return (
     <View style={[row, { gap: 4, paddingTop: 12, borderTopWidth: 1, borderColor: ink.rule }]}>
       <Text style={[type.mono, { flexGrow: 1, flexShrink: 0, paddingHorizontal: 14 }]}>
-        {p.label.toUpperCase()}
+        {capitals(p.label)}
       </Text>
       {[...p.steps].reverse().map((s) => step(-s))}
       <Tap
         id={p.name + "-timing-reset"}
-        label={p.value ? `${p.label} ${signed(p.value)} seconds. Reset` : p.label + " unchanged"}
+        label={p.value
+          ? t("{label} {value} seconds. Reset", { label: p.label, value: signed(p.value) })
+          : t("{label} unchanged", { label: p.label })}
         press={() => p.choose(0)}
         style={[center, {
           minWidth: 68,
@@ -264,7 +292,7 @@ function UpNext(p: {
     <View
       testID="up-next"
       accessible={!!p.confirm}
-      accessibilityLabel={p.confirm ? "Still watching? " + p.title : undefined}
+      accessibilityLabel={p.confirm ? t("Still watching? {title}", { title: p.title }) : undefined}
       focusable={!!p.confirm}
       ref={(node) => {
         prompt = node;
@@ -289,10 +317,12 @@ function UpNext(p: {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
         <Text accessibilityLiveRegion="polite" style={[type.mono, { color: ink.accent }]}>
-          {p.confirm ? "Still watching?" : "Up next"}
+          {p.confirm ? t("Still watching?") : t("Up next")}
         </Text>
         <Text style={[type.title, { numberOfLines: 2 }]}>{p.title}</Text>
-        {counting() ? <Text style={type.meta}>Playing in {left()} s</Text> : null}
+        {counting()
+          ? <Text style={type.meta}>{t("Playing in {left} s", { left: left() })}</Text>
+          : null}
         <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
           <Button
             small
@@ -300,17 +330,17 @@ function UpNext(p: {
             id="play-next"
             icon="play"
             disabled={p.waiting}
-            label={p.confirm ? "Keep watching" : counting() ? "Play now" : "Play next"}
+            label={p.confirm ? t("Keep watching") : counting() ? t("Play now") : t("Play next")}
             press={() => p.play(false)}
           />
           {p.confirm
-            ? <Button small id="stop-watching" label="Stop watching" press={stop} />
+            ? <Button small id="stop-watching" label={t("Stop watching")} press={stop} />
             : counting()
             ? (
               <Button
                 small
                 id="cancel-next"
-                label="Cancel"
+                label={t("Cancel")}
                 press={() => {
                   canceled.set(true);
                   p.cancel();
@@ -352,7 +382,7 @@ function QualityChoices(p: {
     <Dialog
       open
       animation="none"
-      accessibilityLabel="Video quality"
+      accessibilityLabel={t("Video quality")}
       closeOnBackdropPress
       onOpenChange={(e) => {
         if (!e.open) p.close();
@@ -580,7 +610,11 @@ function TrackPanel(p: {
       >
         <View style={[row, { justifyContent: "space-between" }]}>
           <Text style={type.section}>{p.title}</Text>
-          <Circle label={"Close " + p.title.toLowerCase()} icon="close" press={p.close} />
+          <Circle
+            label={t("Close {title}", { title: inside(p.title) })}
+            icon="close"
+            press={p.close}
+          />
         </View>
         {p.children}
       </View>
@@ -591,10 +625,10 @@ function TrackPanel(p: {
 // The server lists a playback's tracks. A change asks it again, and the
 // player either keeps its stream or opens the one it sends back.
 const playingAudio = (remote: ServerPlayback) =>
-  remote.source().audio_tracks.find((t) => t.selected)?.id ?? null;
+  remote.source().audio_tracks.find((entry) => entry.selected)?.id ?? null;
 
 const shownSubtitle = (remote: ServerPlayback) =>
-  remote.source().subtitle_tracks.find((t) => t.selected)?.id ?? -1;
+  remote.source().subtitle_tracks.find((entry) => entry.selected)?.id ?? -1;
 
 function chooseTracks(remote: ServerPlayback, audio: number | null, subtitle: number) {
   discardNext(remote.source().playback.id);
@@ -606,17 +640,17 @@ function ServerAudioTracks(p: {
   close: () => void;
 }) {
   return (
-    <Each of={p.remote.source().audio_tracks} key={(t) => String(t.id)}>
-      {(t) => (
+    <Each of={p.remote.source().audio_tracks} key={(entry) => String(entry.id)}>
+      {(entry) => (
         <Option
-          id={"audio-track-" + t().id}
-          label={trackLabel(t(), "audio")}
-          note={serverTrackNote(t())}
-          selected={!!t().selected}
-          focus={!!t().selected}
+          id={"audio-track-" + entry().id}
+          label={trackLabel(entry(), "audio")}
+          note={serverTrackNote(entry())}
+          selected={!!entry().selected}
+          focus={!!entry().selected}
           press={() => {
             p.close();
-            chooseTracks(p.remote, t().id, shownSubtitle(p.remote));
+            chooseTracks(p.remote, entry().id, shownSubtitle(p.remote));
           }}
         />
       )}
@@ -637,7 +671,9 @@ function ServerSubtitleTracks(p: { remote: ServerPlayback; close: () => void }) 
   const asking = signal("");
   const gone = signal<string[]>([]);
   const subtitleTracks = () =>
-    source().subtitle_tracks.filter((t) => !t.downloaded || !gone().includes(t.downloaded.id));
+    source().subtitle_tracks.filter((entry) =>
+      !entry.downloaded || !gone().includes(entry.downloaded.id)
+    );
   const discard = async (id: string, track: number) => {
     const from = untracked(file);
     if (!from) return;
@@ -647,9 +683,11 @@ function ServerSubtitleTracks(p: { remote: ServerPlayback; close: () => void }) 
       if (untracked(subtitleId) === track) await p.remote.setTracks(untracked(audioId), -1);
       await deleteSubtitle(from, id);
       gone.update((all) => [...all, id]);
-      notify("Deleted the subtitle");
+      notify(t("Deleted the subtitle"));
     } catch (e) {
-      notify("Could not delete the subtitle. " + describe(e), { tone: "poor" });
+      notify(t("Could not delete the subtitle. {describe}", { describe: describe(e) }), {
+        tone: "poor",
+      });
     }
   };
   return (
@@ -664,39 +702,42 @@ function ServerSubtitleTracks(p: { remote: ServerPlayback; close: () => void }) 
         : null}
       <Option
         id="subtitle-track-off"
-        label="Off"
+        label={t("Off")}
         selected={subtitleId() === -1}
         focus={subtitleId() === -1}
         press={() => choose(-1)}
       />
-      <Each of={subtitleTracks()} key={(t) => String(t.id)}>
-        {(t) => (
+      <Each of={subtitleTracks()} key={(entry) => String(entry.id)}>
+        {(entry) => (
           <View>
             <Option
-              id={"subtitle-track-" + t().id}
-              label={trackLabel(t(), "subtitles")}
-              note={serverTrackNote(t())}
-              selected={!!t().selected}
-              focus={!!t().selected}
-              press={() => choose(t().id)}
+              id={"subtitle-track-" + entry().id}
+              label={trackLabel(entry(), "subtitles")}
+              note={serverTrackNote(entry())}
+              selected={!!entry().selected}
+              focus={!!entry().selected}
+              press={() => choose(entry().id)}
             />
-            {t().downloaded?.removable && file()
+            {entry().downloaded?.removable && file()
               ? (
                 <Tap
-                  id={"subtitle-delete-" + t().id}
-                  label={(asking() === t().downloaded!.id ? "Confirm: delete " : "Delete ") +
-                    trackLabel(t(), "subtitles")}
-                  press={() => void discard(t().downloaded!.id, t().id)}
+                  id={"subtitle-delete-" + entry().id}
+                  label={asking() === entry().downloaded!.id
+                    ? t("Confirm: delete {trackLabel}", {
+                      trackLabel: trackLabel(entry(), "subtitles"),
+                    })
+                    : t("Delete {trackLabel}", { trackLabel: trackLabel(entry(), "subtitles") })}
+                  press={() => void discard(entry().downloaded!.id, entry().id)}
                   style={{ minHeight: 32, paddingHorizontal: 14, justifyContent: "center" }}
                   hover={{ opacity: 0.7 }}
                 >
                   <Text
                     style={[type.meta, {
                       fontSize: 12,
-                      color: asking() === t().downloaded!.id ? ink.accent : ink.muted,
+                      color: asking() === entry().downloaded!.id ? ink.accent : ink.muted,
                     }]}
                   >
-                    {asking() === t().downloaded!.id ? "Delete for everyone?" : "Delete"}
+                    {asking() === entry().downloaded!.id ? t("Delete for everyone?") : t("Delete")}
                   </Text>
                 </Tap>
               )
@@ -720,7 +761,7 @@ export function VideoPlayer() {
   );
 }
 
-const goesOn = "The video goes on from here by itself when it is back.";
+const goesOn = () => t("The video goes on from here by itself when it is back.");
 
 function followVideo(
   remote: ServerPlayback,
@@ -828,7 +869,7 @@ function followVideo(
     const patience = buffering() ? 30_000 : 15_000;
     const timer = setTimeout(() => {
       if (active && untracked(remote.source) === source && untracked(position) === at) {
-        error.set("The stream stopped receiving data.");
+        error.set(t("The stream stopped receiving data."));
       }
     }, patience);
     return () => clearTimeout(timer);
@@ -848,7 +889,7 @@ function followVideo(
         return;
       }
       away.set(state);
-      error.set("The connection was lost.");
+      error.set(t("The connection was lost."));
     };
     let timer = setTimeout(ask, 2000);
     return () => {
@@ -892,11 +933,15 @@ function followVideo(
       const convert = failures === 2 && source.playback.plan.action !== "transcode" &&
         source.playback.plan.quality !== "original";
       if (convert) requestCompatibleStream(source.playback.id);
-      recovery.set(convert ? "Requested server conversion" : "Requested renewal at " + time(at));
+      recovery.set(
+        convert
+          ? t("Requested server conversion")
+          : t("Requested renewal at {at}", { at: time(at) }),
+      );
       try {
         await remote.restartAt(at);
         if (active && untracked(remote.source).playback.id !== source.playback.id) {
-          recovery.set("Renewed at " + time(at));
+          recovery.set(t("Renewed at {at}", { at: time(at) }));
         }
       } finally {
         if (active) recovering.set(false);
@@ -998,7 +1043,7 @@ function VideoTitle(p: { item: Playable }) {
   const audioCount = () => remote.source().audio_tracks.length;
   // Bitmap and styled subtitles bring their own look.
   const plainSubtitles = () => {
-    const codec = remote.source().subtitle_tracks.find((t) => t.selected)?.codec;
+    const codec = remote.source().subtitle_tracks.find((entry) => entry.selected)?.codec;
     return !/pgs|dvd_sub|dvb|xsub|ass|ssa/.test(codec ?? "");
   };
   // Other versions of the playing part; a multipart work lists each part's own.
@@ -1008,7 +1053,7 @@ function VideoTitle(p: { item: Playable }) {
   };
   const captioned = () =>
     !!remote.source().playback.plan.burn_subtitle ||
-    remote.source().subtitle_tracks.some((t) => t.selected);
+    remote.source().subtitle_tracks.some((entry) => entry.selected);
   const plan = () => remote.source().playback.plan;
   const output = () => plan()?.output;
   const activeHeight = computed(() => {
@@ -1035,7 +1080,7 @@ function VideoTitle(p: { item: Playable }) {
   };
   const qualityBadge = () => {
     const mode = currentMode();
-    const label = mode === "auto" ? "Auto" : mode === "original" ? "Original" : mode;
+    const label = mode === "auto" ? t("Auto") : mode === "original" ? t("Original") : mode;
     const picture = activePicture();
     return !compact() && picture && mode !== picture ? label + " · " + picture : label;
   };
@@ -1048,13 +1093,17 @@ function VideoTitle(p: { item: Playable }) {
     return qualityOptions().map((option) => {
       const checked = option.id === currentMode();
       const measured = checked ? live : "";
-      const planned = option.max_kbps ? bitrate(option.max_kbps * 1000) + " cap" : "";
+      const planned = option.max_kbps
+        ? t("{maxKbps} cap", { maxKbps: bitrate(option.max_kbps * 1000) })
+        : "";
       return {
         id: option.id,
         label: option.label,
         checked,
         detail: [
-          checked && activePicture() ? "Playing " + activePicture() : "",
+          checked && activePicture()
+            ? t("Playing {activePicture}", { activePicture: activePicture() })
+            : "",
           measured || planned,
           !checked && option.output?.dynamic_range !== "unknown"
             ? dynamicRangeLabel(option.output?.dynamic_range)
@@ -1173,7 +1222,8 @@ function VideoTitle(p: { item: Playable }) {
     timing.set({ ...timed(), ...change, id: playing().id });
   /** How far the captions move up to clear the controls, in points. */
   const subtitleLift = (stage: number) => {
-    const codec = native?.tracks().find((t) => t.kind === "sub" && t.selected)?.codec ?? "";
+    const codec = native?.tracks().find((entry) => entry.kind === "sub" && entry.selected)?.codec ??
+      "";
     // Bitmap and styled subtitles stay inside the picture, so a black bar below
     // it and their own margin already clear some of the controls. Plain text is
     // drawn at the bottom of the window, where libmpv leaves a smaller margin.
@@ -1306,7 +1356,7 @@ function VideoTitle(p: { item: Playable }) {
     <View style={[row, { flex: 1, gap: 12, paddingHorizontal: compact() ? 6 : 22 }]}>
       <Circle
         id="close-player"
-        label="Close player"
+        label={t("Close player")}
         icon="back"
         node={(node) => {
           backButton = node;
@@ -1322,12 +1372,12 @@ function VideoTitle(p: { item: Playable }) {
         </Text>
       </View>
       {!compact() && details()
-        ? <Text style={[type.mono, { color: ink.secondary }]}>{details().toUpperCase()}</Text>
+        ? <Text style={[type.mono, { color: ink.secondary }]}>{capitals(details())}</Text>
         : null}
       {(native || web) && qualityOptions().length > 0
         ? (
           <VideoMenu
-            label={"Video quality, " + qualityBadge()}
+            label={t("Video quality, {qualityBadge}", { qualityBadge: qualityBadge() })}
             id="video-quality"
             value={qualityBadge()}
             badge
@@ -1344,17 +1394,17 @@ function VideoTitle(p: { item: Playable }) {
         : native && remote.source().renditions.length > 1
         ? (
           <VideoMenu
-            label="Video quality"
+            label={t("Video quality")}
             id="video-quality"
             value={native.rendition() === null
-              ? "Auto"
+              ? t("Auto")
               : (remote.source().renditions[native.rendition()!]?.height ??
                 native.preferredHeight) + "p"}
             placement="bottom"
             open={menu() === "quality"}
             toggle={(open) => setMenu("quality", open)}
             items={[
-              { id: "auto", label: "Automatic", checked: native.rendition() === null },
+              { id: "auto", label: t("Automatic"), checked: native.rendition() === null },
               ...remote.source().renditions.map((r, i) => ({
                 id: String(i),
                 label: r.height + "p · " + bitrate(r.kbps * 1000),
@@ -1364,11 +1414,7 @@ function VideoTitle(p: { item: Playable }) {
             select={(id) => setNativeRendition(native, id === "auto" ? null : Number(id))}
           />
         )
-        : (
-          <Text style={type.eyebrow}>
-            HEYA SERVER
-          </Text>
-        )}
+        : <Text style={type.eyebrow}>{capitals(t("Heya server"))}</Text>}
     </View>
   );
   return (
@@ -1452,7 +1498,7 @@ function VideoTitle(p: { item: Playable }) {
         {!native && !web
           ? (
             <Text style={type.body}>
-              The native player could not start. Close the player and try again.
+              {t("The native player could not start. Close the player and try again.")}
             </Text>
           )
           : null}
@@ -1463,17 +1509,19 @@ function VideoTitle(p: { item: Playable }) {
                 style={[type.mono, { color: ink.text, backgroundColor: ink.darkGlass, padding: 8 }]}
               >
                 {switchingQuality()
-                  ? "Changing video quality…"
+                  ? t("Changing video quality…")
                   : opening()
-                  ? "OPENING…"
+                  ? capitals(t("Opening…"))
                   : native?.jumping()
-                  ? "JUMPING…"
-                  : "BUFFERING…"}
+                  ? capitals(t("Jumping…"))
+                  : capitals(t("Buffering…"))}
               </Text>
             </View>
           )
           : null}
-        {reliability?.recovering() ? <Text style={type.meta}>Reconnecting…</Text> : error?.()
+        {reliability?.recovering()
+          ? <Text style={type.meta}>{t("Reconnecting…")}</Text>
+          : error?.()
           ? (
             <View
               accessibilityLiveRegion="assertive"
@@ -1490,14 +1538,14 @@ function VideoTitle(p: { item: Playable }) {
             >
               <Text style={type.title}>
                 {reliability?.away()
-                  ? "Waiting for the connection"
-                  : playing().title + " could not play"}
+                  ? t("Waiting for the connection")
+                  : t("{title} could not play", { title: playing().title })}
               </Text>
               <Text style={type.meta}>
                 {reliability?.away() === "server"
-                  ? "The server does not answer. " + goesOn
+                  ? sentences(t("The server does not answer."), goesOn())
                   : reliability?.away() === "files"
-                  ? "The server cannot reach its files. " + goesOn
+                  ? sentences(t("The server cannot reach its files."), goesOn())
                   : error()}
               </Text>
               <View style={[row, { gap: 8 }]}>
@@ -1506,10 +1554,10 @@ function VideoTitle(p: { item: Playable }) {
                   primary
                   id="retry-playback"
                   icon="restart"
-                  label="Try again"
+                  label={t("Try again")}
                   press={() => native ? retry(native) : web?.retry()}
                 />
-                <Button small label="Close player" press={stop} />
+                <Button small label={t("Close player")} press={stop} />
               </View>
             </View>
           )
@@ -1535,7 +1583,7 @@ function VideoTitle(p: { item: Playable }) {
             }]}
           >
             <Text style={[type.label, { flexShrink: 1 }]}>
-              The connection is too slow for this quality.
+              {t("The connection is too slow for this quality.")}
             </Text>
             {lighter()
               ? (
@@ -1543,7 +1591,7 @@ function VideoTitle(p: { item: Playable }) {
                   small
                   primary
                   id="lower-quality"
-                  label={"Use " + lighter()!.label}
+                  label={t("Use {label}", { label: lighter()!.label })}
                   press={() => {
                     const option = lighter();
                     stage?.focus();
@@ -1555,7 +1603,7 @@ function VideoTitle(p: { item: Playable }) {
             <Button
               small
               id="keep-quality"
-              label={lighter() ? "Keep quality" : "Close"}
+              label={lighter() ? t("Keep quality") : t("Close")}
               press={() => {
                 stage?.focus();
                 reliability?.keepQuality();
@@ -1575,7 +1623,7 @@ function VideoTitle(p: { item: Playable }) {
             <Button
               primary
               id="skip-marker"
-              label={"Skip " + marker()!.kind}
+              label={said(skips[marker()!.kind]!)}
               press={() => {
                 const m = marker();
                 if (!m) return;
@@ -1609,7 +1657,7 @@ function VideoTitle(p: { item: Playable }) {
             <Button
               id="watch-marker"
               icon="restart"
-              label={"Watch " + skipped()!.kind}
+              label={said(watches[skipped()!.kind]!)}
               press={() => {
                 const m = skipped();
                 forgetSkip();
@@ -1664,7 +1712,7 @@ function VideoTitle(p: { item: Playable }) {
               ? (
                 <Circle
                   id="previous-episode"
-                  label="Previous episode"
+                  label={t("Previous episode")}
                   icon="prev"
                   disabled={remote.busy()}
                   press={() => void remote.previous?.()}
@@ -1677,8 +1725,8 @@ function VideoTitle(p: { item: Playable }) {
                 <Circle
                   id="next-episode"
                   label={remote.source().up_next.item?.kind === "movie"
-                    ? "Next title"
-                    : "Next episode"}
+                    ? t("Next title")
+                    : t("Next episode")}
                   icon="next"
                   disabled={remote.busy()}
                   press={() => void remote.next(false)}
@@ -1696,7 +1744,7 @@ function VideoTitle(p: { item: Playable }) {
             >
               <Circle
                 id="video-mute"
-                label={muted() ? "Unmute" : "Mute"}
+                label={muted() ? t("Unmute") : t("Mute")}
                 icon={muted() || !volume() ? "mute" : "volume"}
                 selected={muted()}
                 press={toggleMute}
@@ -1714,7 +1762,7 @@ function VideoTitle(p: { item: Playable }) {
             </View>
             <Circle
               id="stats"
-              label={stats() ? "Hide statistics" : "Show statistics"}
+              label={stats() ? t("Hide statistics") : t("Show statistics")}
               icon="info"
               selected={stats()}
               press={() => {
@@ -1725,7 +1773,7 @@ function VideoTitle(p: { item: Playable }) {
             {inParty() ? null : (
               <VideoMenu
                 id="video-speed"
-                label={"Playback speed, " + speedLabel(rate())}
+                label={t("Playback speed, {rate}", { rate: speedLabel(rate()) })}
                 value={speedLabel(rate())}
                 placement="top"
                 open={menu() === "speed"}
@@ -1742,8 +1790,8 @@ function VideoTitle(p: { item: Playable }) {
               ? (
                 <VideoMenu
                   id="video-version"
-                  label="Play version"
-                  value="VERSION"
+                  label={t("Play version")}
+                  value={capitals(t("Version"))}
                   placement="top"
                   open={menu() === "version"}
                   toggle={(open) => setMenu("version", open)}
@@ -1765,7 +1813,7 @@ function VideoTitle(p: { item: Playable }) {
               ? (
                 <Circle
                   id="audio"
-                  label="Audio"
+                  label={t("Audio")}
                   icon="audio"
                   node={(v) => {
                     audioButton = v;
@@ -1776,7 +1824,7 @@ function VideoTitle(p: { item: Playable }) {
               : null}
             <Circle
               id="captions"
-              label="Subtitles"
+              label={t("Subtitles")}
               icon="captions"
               selected={captioned()}
               node={(v) => {
@@ -1789,7 +1837,7 @@ function VideoTitle(p: { item: Playable }) {
               ? (
                 <Circle
                   id="fullscreen"
-                  label={full() ? "Exit full screen" : "Full screen"}
+                  label={full() ? t("Exit full screen") : t("Full screen")}
                   icon="expand"
                   selected={full()}
                   press={toggleFull}
@@ -1828,7 +1876,7 @@ function VideoTitle(p: { item: Playable }) {
         : null}
       {menu() === "audio"
         ? (
-          <TrackPanel title="Audio" anchor={audioButton} close={closeMenu}>
+          <TrackPanel title={t("Audio")} anchor={audioButton} close={closeMenu}>
             <Scroll
               style={{ flexShrink: 1 }}
               contentStyle={{ gap: 4 }}
@@ -1840,7 +1888,7 @@ function VideoTitle(p: { item: Playable }) {
               ? (
                 <Timing
                   name="audio"
-                  label="Audio timing"
+                  label={t("Audio timing")}
                   steps={[0.05]}
                   value={audioDelay()}
                   choose={(audio) => setTiming({ audio })}
@@ -1852,7 +1900,7 @@ function VideoTitle(p: { item: Playable }) {
         : null}
       {menu() === "captions"
         ? (
-          <TrackPanel title="Subtitles" anchor={captionButton} close={closeMenu}>
+          <TrackPanel title={t("Subtitles")} anchor={captionButton} close={closeMenu}>
             <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
               <ServerSubtitleTracks remote={remote} close={closeMenu} />
             </Scroll>
@@ -1877,7 +1925,7 @@ function VideoTitle(p: { item: Playable }) {
               ? (
                 <Timing
                   name="subtitle"
-                  label="Subtitle timing"
+                  label={t("Subtitle timing")}
                   steps={[0.1, 1]}
                   value={subtitleDelay()}
                   choose={(subtitle) => setTiming({ subtitle })}

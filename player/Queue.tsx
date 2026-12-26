@@ -1,6 +1,7 @@
 // The play queue: played songs above, the current one, then what follows.
 // The queue belongs to the account, so its radio does too.
 import { computed, effect, type JSX, List, type ListRef, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
 import { softEnds } from "../components/Layout";
 import { WidthHandle } from "../components/WidthHandle";
@@ -38,7 +39,6 @@ import { PlayingFrom, Toggle } from "./controls";
 import { autopilot, changeQueue, queueChanging, queueTakesSongs } from "./Autopilot";
 
 const isSong = (p: Playable) => !!p.album || p.serverAudio?.kind === "track";
-const queueCount = (n: number, noun: string) => n + " " + noun + (n === 1 ? "" : "s");
 
 /** Radio for the queue. It adds songs on the server, so every device sees them. */
 function QueueMixing() {
@@ -52,7 +52,7 @@ function QueueMixing() {
       () => queueSection.run(musicExtension(source, q.items[q.index], queueSection.revision())),
       (before) => {
         if (source !== "stop" && (saved()?.items.length ?? 0) <= before) {
-          notify("No more matching songs right now.");
+          notify(t("No more matching songs right now."));
         }
       },
     );
@@ -62,14 +62,16 @@ function QueueMixing() {
     if (radio()) {
       parts.push(
         !radio()!.available
-          ? "Radio found no more songs."
+          ? t("Radio found no more songs.")
           : radio()!.source === "similar"
-          ? "Radio is on. It adds similar songs after your queue."
-          : "Radio is on. It adds songs from your taste after your queue.",
+          ? t("Radio is on. It adds similar songs after your queue.")
+          : t("Radio is on. It adds songs from your taste after your queue."),
       );
     }
     const mode = autopilot();
-    if (mode) parts.push("Autopilot is on: " + mode.name + ". " + mode.text + ".");
+    if (mode) {
+      parts.push(t("Autopilot is on: {name}. {text}.", { name: mode.name, text: mode.text }));
+    }
     return parts.join(" ");
   };
   const pill = (
@@ -116,11 +118,11 @@ function QueueMixing() {
               {canExtend()
                 ? (
                   <>
-                    <Text style={[type.meta, { marginRight: 4 }]}>Radio</Text>
+                    <Text style={[type.meta, { marginRight: 4 }]}>{t("Radio")}</Text>
                     {radio()
                       ? pill({
                         id: "radio-stop",
-                        label: "Turn off",
+                        label: t("Turn off"),
                         on: true,
                         press: () => extend("stop"),
                       })
@@ -128,12 +130,12 @@ function QueueMixing() {
                         <>
                           {pill({
                             id: "radio-similar",
-                            label: "Similar",
+                            label: t("Similar"),
                             press: () => extend("similar"),
                           })}
                           {pill({
                             id: "radio-history",
-                            label: "Your taste",
+                            label: t("Your taste"),
                             press: () => extend("history"),
                           })}
                         </>
@@ -173,7 +175,9 @@ function QueueLine(
   return (
     <Tap
       id={(p.played ? "played-" : p.current ? "current-" : "track-") + p.item.id}
-      label={(p.current ? "Now playing " : "Play ") + p.item.title}
+      label={p.current
+        ? t("Now playing {title}", { title: p.item.title })
+        : t("Play {title}", { title: p.item.title })}
       press={p.press}
       hover={{ backgroundColor: ink.raised }}
       style={[row, {
@@ -210,7 +214,7 @@ function QueueLine(
                   borderRadius: 3,
                 }]}
               >
-                AUTO
+                {capitals(t("Auto"))}
               </Text>
             )
             : null}
@@ -312,21 +316,30 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         failed,
         "",
         () =>
-          notify("Removed " + item.title + " from the queue", {
-            action: { label: "Undo", run: undo([item], before) },
+          notify(t("Removed {title} from the queue", { title: item.title }), {
+            action: { label: t("Undo"), run: undo([item], before) },
           }),
       )
     );
   };
   const next = (index: number) => {
     void playNext(at(index)).then((failed) =>
-      tell(failed, "", () => notify("Queued to play next"))
+      tell(failed, "", () => notify(t("Queued to play next")))
     );
   };
   const move = (index: number, by: number) => {
     const item = upcoming()[index];
     void moveInQueue(at(index), at(index + by)).then((failed) =>
-      tell(failed, "", () => notify("Moved " + item.title + (by < 0 ? " up" : " down")))
+      tell(
+        failed,
+        "",
+        () =>
+          notify(
+            by < 0
+              ? t("Moved {title} up", { title: item.title })
+              : t("Moved {title} down", { title: item.title }),
+          ),
+      )
     );
   };
   const clear = () => {
@@ -337,9 +350,16 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         failed,
         "",
         () =>
-          notify("Removed " + queueCount(removed.length, "item") + " from Up next", {
-            action: { label: "Undo", run: undo(removed, null) },
-          }),
+          notify(
+            plural(
+              removed.length,
+              "Removed {n} item from Up next",
+              "Removed {n} items from Up next",
+            ),
+            {
+              action: { label: t("Undo"), run: undo(removed, null) },
+            },
+          ),
       )
     );
   };
@@ -352,7 +372,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
       ? (
         <Circle
           id="save-queue"
-          label="Save queue as playlist"
+          label={t("Save queue as playlist")}
           icon="plus"
           size={17}
           press={() => naming.set(true)}
@@ -361,11 +381,11 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
       : null;
   const tail = () =>
     repeat() === "one"
-      ? "This song repeats."
+      ? t("This song repeats.")
       : serverQueue()?.has_more_songs || serverQueue()?.continuation?.available || serverQueue()?.dj
-      ? "More songs load as the queue moves on."
+      ? t("More songs load as the queue moves on.")
       : repeat() === "all"
-      ? "The queue repeats."
+      ? t("The queue repeats.")
       : "";
   const heading = (label: JSX.Element, end?: JSX.Element, top = 10) => (
     <View
@@ -427,7 +447,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               ? (
                 <RowButton
                   id={"queue-next-" + index()}
-                  label={"Play " + item().title + " next"}
+                  label={t("Play {title} next", { title: item().title })}
                   icon="playNext"
                   press={() => next(index())}
                 />
@@ -435,7 +455,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               : null}
             <RowButton
               id={"queue-remove-" + index()}
-              label={"Remove " + item().title + " from the queue"}
+              label={t("Remove {title} from the queue", { title: item().title })}
               icon="close"
               press={() => remove(index())}
             />
@@ -446,15 +466,15 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         {entries(item, () => start(queue(), slot(), true), () => (
           <>
             {index() > 0
-              ? <Action icon="playNext" label="Play next" run={() => next(index())} />
+              ? <Action icon="playNext" label={t("Play next")} run={() => next(index())} />
               : null}
             {index() > 0
-              ? <Action icon="sort" label="Move up" run={() => move(index(), -1)} />
+              ? <Action icon="sort" label={t("Move up")} run={() => move(index(), -1)} />
               : null}
             {index() < upcoming().length - 1
-              ? <Action icon="sort" label="Move down" run={() => move(index(), 1)} />
+              ? <Action icon="sort" label={t("Move down")} run={() => move(index(), 1)} />
               : null}
-            <Action icon="close" label="Remove from queue" run={() => remove(index())} />
+            <Action icon="close" label={t("Remove from queue")} run={() => remove(index())} />
           </>
         ))}
       </Actions>
@@ -473,7 +493,13 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
     const slot = () => (entry() as { slot: number } | undefined)?.slot ?? -1;
     switch (kind) {
       case "played-head":
-        return heading(<Text style={type.mono}>PLAYED · {queueIndex()}</Text>, undefined, 4);
+        return heading(
+          <Text style={type.mono}>
+            {capitals(t("Played · {queueIndex}", { queueIndex: queueIndex() }))}
+          </Text>,
+          undefined,
+          4,
+        );
       case "played":
         return (
           <Actions
@@ -492,10 +518,12 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         );
       case "now-head":
         return heading(
-          <Text style={[type.mono, { color: ink.accent }]}>NOW PLAYING</Text>,
+          <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Now playing"))}</Text>,
           <View style={row}>
             <Text style={type.meta}>
-              {queueCount(queue().length, queue().every(isSong) ? "song" : "item")}
+              {queue().every(isSong)
+                ? plural(queue().length, "{n} song", "{n} songs")
+                : plural(queue().length, "{n} item", "{n} items")}
             </Text>
             {saveButton()}
           </View>,
@@ -528,13 +556,15 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
         );
       case "next-head":
         return heading(
-          <Text style={type.mono}>UP NEXT · {upcoming().length}</Text>,
+          <Text style={type.mono}>
+            {capitals(t("Up next · {upcoming}", { upcoming: upcoming().length }))}
+          </Text>,
           <View style={row}>
             {upcoming().length > 1 || shuffled()
               ? (
                 <Toggle
                   id="shuffle-upcoming"
-                  label={shuffled() ? "Turn off shuffle" : "Shuffle upcoming"}
+                  label={shuffled() ? t("Turn off shuffle") : t("Shuffle upcoming")}
                   icon="shuffle"
                   on={shuffled()}
                   press={toggleShuffle}
@@ -545,7 +575,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
               small
               quiet
               id="clear-upcoming"
-              label="Clear"
+              label={t("Clear")}
               disabled={!upcoming().length}
               press={clear}
             />
@@ -569,10 +599,10 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
       {p.dialog || p.docked ? null : <FrameTint side="right" />}
       {p.dialog || p.docked ? null : (
         <View style={[row, { gap: 2, paddingHorizontal: 16 }]}>
-          <Text style={[type.section, { flex: 1 }]}>Queue</Text>
+          <Text style={[type.section, { flex: 1 }]}>{t("Queue")}</Text>
           <Circle
             id="close-queue"
-            label="Close queue"
+            label={t("Close queue")}
             icon="close"
             press={() => queueOpen.set(false)}
           />
@@ -603,8 +633,8 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
       {naming()
         ? (
           <PlaylistName
-            title="Save queue as playlist"
-            action="Save playlist"
+            title={t("Save queue as playlist")}
+            action={t("Save playlist")}
             initial=""
             close={() => naming.set(false)}
             save={save}
