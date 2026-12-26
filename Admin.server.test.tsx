@@ -586,12 +586,15 @@ isolatedServerTest("sonic", "both admin entry points queue real music-analysis w
   const records = await library(app, "Records");
   const path = admin + "libraries/" + records.id + "/sonic";
   await press(app, "analyze-" + records.id);
-  await press(app, "sonic-schedule-off");
-  await press(app, "sonic-retry");
+  // On at the first time. Without a failed song there is nothing to try again.
+  await app.waitUntil(() => app.enabled("id:sonic-start"));
+  expect(app.accessibility("id:sonic-auto")?.checked).toBe(true);
+  expect(app.shows("id:sonic-retry")).toBe(false);
+  await press(app, "sonic-auto");
   await press(app, "sonic-start");
-  await app.waitUntil(() => shown(app, "analyses for Records"));
+  await app.waitUntil(() => shown(app, "Heya now listens to the songs of Records"));
   expect(JSON.parse(calls(app, "POST", path)[0].body ?? "null")).toEqual({
-    retry: true,
+    retry: false,
     scheduled: false,
   });
   const record = (await api<SonicLibrary[]>(app, admin + "sonic")).find((row) =>
@@ -603,9 +606,13 @@ isolatedServerTest("sonic", "both admin entry points queue real music-analysis w
   await press(app, "side-Libraries");
   await press(app, "open-library-" + records.id);
   await press(app, "sonic-" + records.id);
+  await app.waitUntil(() => app.enabled("id:sonic-start"));
   await press(app, "sonic-start");
   await app.waitUntil(() => calls(app, "POST", path).length === 2);
-  expect(JSON.parse(calls(app, "POST", path)[1].body ?? "null")).toEqual({ retry: false });
+  expect(JSON.parse(calls(app, "POST", path)[1].body ?? "null")).toEqual({
+    retry: false,
+    scheduled: false,
+  });
   await press(app, "library-back-to-grid");
   const cinema = await library(app);
   await press(app, "open-library-" + cinema.id);

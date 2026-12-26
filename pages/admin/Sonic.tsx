@@ -2,7 +2,7 @@
 // library, the worker's measured inference providers, and a run per library.
 // The jobs themselves are in the "sonic" queue under Activity.
 import { signal, Text, untracked, View } from "nsh";
-import { capitals, plural, t } from "../../i18n";
+import { capitals, number, plural, t } from "../../i18n";
 import { fromServer } from "../../i18n/server";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
@@ -32,12 +32,16 @@ import { bytes, count } from "./format";
 export function AnalyzeMusic(
   p: {
     library: { id: string; name: string };
-    scheduled?: boolean;
     close: () => void;
     done: (text: string) => void;
   },
 ) {
-  const schedule = signal<"keep" | "on" | "off">("keep");
+  const status = live(admin.sonic, onNews);
+  const known = () => status.data()?.find((l) => l.library_id === p.library.id);
+  const left = () => Math.max(0, (known()?.eligible ?? 0) - (known()?.analyzed ?? 0));
+  const chosen = signal<boolean | undefined>(undefined);
+  /** On the first run it is on, or new songs would stay out without a word. */
+  const auto = () => chosen() ?? (known()?.scheduled || !(known()?.analyzed || known()?.queued));
   const retry = signal(false);
   const busy = signal(false);
   const error = signal("");
@@ -45,20 +49,19 @@ export function AnalyzeMusic(
     busy.set(true);
     error.set("");
     try {
-      const choice = untracked(schedule);
       const { queued } = await admin.startSonic(p.library.id, {
         retry: untracked(retry),
-        ...(choice === "keep" ? {} : { scheduled: choice === "on" }),
+        // Without the present state only a choice made here may change it.
+        ...(untracked(known) || untracked(chosen) !== undefined
+          ? { scheduled: untracked(auto) }
+          : {}),
       });
       p.done(
         queued
-          ? plural(
-            queued,
-            "Queued {n} analysis for {name}. The worker adds the rest as slots open.",
-            "Queued {n} analyses for {name}. The worker adds the rest as slots open.",
-            { name: p.library.name },
-          )
-          : t("Every song of {name} is analyzed or queued already.", { name: p.library.name }),
+          ? t("Heya now listens to the songs of {name}. See how far it is in Activity.", {
+            name: p.library.name,
+          })
+          : t("Heya knows every song of {name} already, or is about to.", { name: p.library.name }),
       );
       p.close();
     } catch (e) {
@@ -83,35 +86,38 @@ export function AnalyzeMusic(
     >
       <View style={{ gap: 12 }}>
         <Text style={type.body}>
-          {t(
-            "The worker analyzes songs without a profile on this server: loudness, tempo, key, styles and similarity. Audio stays on the server.",
-          )}
+          {left()
+            ? plural(
+              [left(), count(left())],
+              "Heya listens to {n} song, so that mixes, similar songs and search by description work. The songs stay on your server.",
+              "Heya listens to {n} songs, so that mixes, similar songs and search by description work. This runs in the background and can take days. The songs stay on your server.",
+            )
+            : t(
+              "Heya listens to songs, so that mixes, similar songs and search by description work. The songs stay on your server.",
+            )}
         </Text>
-        <Choices
-          id="sonic-schedule"
-          label={t("Scheduled analysis")}
-          items={[
-            {
-              id: "keep",
-              label: p.scheduled === undefined
-                ? t("Keep as is")
-                : p.scheduled
-                ? t("Keep included")
-                : t("Keep left out"),
-            },
-            { id: "on", label: t("Include this library") },
-            { id: "off", label: t("Leave it out") },
-          ]}
-          value={schedule()}
-          choose={(v) => schedule.set(v as "keep" | "on" | "off")}
-        />
         <Switch
-          id="sonic-retry"
-          name={t("Retry failed and cancelled songs")}
-          description={t("Resolve the reported problem first. Silent audio fails again.")}
-          on={retry()}
-          change={(v) => retry.set(v)}
+          id="sonic-auto"
+          name={t("Analyze new songs automatically")}
+          description={t("Songs you add later show up in mixes too.")}
+          on={auto()}
+          change={(v) => chosen.set(v)}
         />
+        {known()?.failed
+          ? (
+            <Switch
+              id="sonic-retry"
+              name={plural(
+                [known()!.failed, count(known()!.failed)],
+                "Try the {n} failed song again",
+                "Try the {n} failed songs again",
+              )}
+              description={t("Songs without any sound will fail again.")}
+              on={retry()}
+              change={(v) => retry.set(v)}
+            />
+          )
+          : null}
         {error() ? <Notice id="sonic-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
           <Button quiet label={t("Cancel")} press={p.close} />
@@ -119,8 +125,8 @@ export function AnalyzeMusic(
             id="sonic-start"
             primary
             icon="play"
-            label={busy() ? t("Queuing…") : t("Analyze")}
-            disabled={busy()}
+            label={busy() ? t("Starting…") : t("Start")}
+            disabled={busy() || status.loading()}
             press={() => void go()}
           />
         </View>
@@ -365,13 +371,13 @@ export function SonicPanel() {
                       </View>
                     ),
                   },
-                  { label: t("Queued"), flex: 0.6, figure: true, text: (l) => count(l.queued) },
-                  { label: t("Failed"), flex: 0.6, figure: true, text: (l) => count(l.failed) },
+                  { label: t("Queued"), flex: 0.8, figure: true, text: (l) => count(l.queued) },
+                  { label: t("Failed"), flex: 0.8, figure: true, text: (l) => count(l.failed) },
                   {
                     label: t("Per song"),
                     flex: 0.7,
                     figure: true,
-                    text: (l) => (l.mean_ms != null ? (l.mean_ms / 1000).toFixed(1) + " s" : "—"),
+                    text: (l) => (l.mean_ms != null ? number(l.mean_ms / 1000, 1) + " s" : "—"),
                   },
                   {
                     label: t("Provider"),
@@ -402,7 +408,6 @@ export function SonicPanel() {
           ? (
             <AnalyzeMusic
               library={{ id: analyzing()!.library_id, name: analyzing()!.name }}
-              scheduled={analyzing()!.scheduled}
               close={() => analyzing.set(null)}
               done={(text) => {
                 say.say(text);
