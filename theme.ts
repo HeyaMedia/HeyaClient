@@ -449,9 +449,6 @@ export const ink = Object.assign(live(palette), {
     "linear-gradient(150deg,#445693,#232e54)",
   ],
   bookSpine: "linear-gradient(to right,#00000065,#ffffff25 35%,#00000040 80%,#00000000)",
-  /** A header's picture melts into the blurred one toward the header's end. */
-  heroMask:
-    "linear-gradient(to bottom, #000000 0%, #000000 58%, #000000b8 74%, #00000047 90%, #00000000 100%)",
 });
 
 /** The reader's page themes: the page, its text, quieter text, rules and links. */

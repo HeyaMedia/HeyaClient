@@ -1,6 +1,6 @@
 // The window's own background: one picture behind the bars, the sidebar and the content alike.
-// Behind a page's header it is sharp. Below the header, and everywhere once the page scrolls, the
-// same picture shows blurred and muted. Pages without a header show only the quiet one.
+// Behind a page's header it is sharp. Below the header the same picture shows
+// blurred and muted, and that border moves with the page. Pages without a header show only the quiet one.
 // The bars and side panels lie over it with one shared tint (`ink.frame`).
 import {
   type AnimatedValue,
@@ -22,11 +22,11 @@ import { barHeight, compact, fill, ink, reduceTransparency, splitBar } from "../
 /** The picture under a page's header, sharp until the page scrolls. */
 export interface HeroPicture {
   art: () => Art | undefined;
-  /** From 1 at the top of the page to 0. */
-  sharp: ReturnType<AnimatedValue["interpolate"]>;
+  /** How far the page has scrolled. */
+  y: AnimatedValue;
   /** What stays in view where the window crops it. */
   position?: string;
-  /** The height of the header. The sharp picture ends there. */
+  /** The height of the header. The sharp picture ends there and moves up with it. */
   end: () => number;
   /** Darkens the picture under the text. Other pages bring shades of their own. */
   shaded?: boolean;
@@ -74,7 +74,12 @@ export function Backdrop() {
             <Image
               src={quiet()}
               blurRadius={Math.round(backdropBlur() * 0.8)}
-              style={[fill, { objectFit: "cover", filter: ink.backdropTone }]}
+              style={[fill, {
+                objectFit: "cover",
+                // The same crop as the sharp picture, so the two meet.
+                objectPosition: top()?.hero?.position ?? "50% 50%",
+                filter: ink.backdropTone,
+              }]}
             />
             <View style={[fill, { backgroundColor: ink.page, opacity: veil() }]} />
           </>
@@ -89,12 +94,25 @@ export function Backdrop() {
   );
 }
 
-/** What lies behind a page's header: as large as the window, but seen only as far as the header. */
+/** The last part of a header, where the sharp picture turns into the blurred one. */
+const EDGE = 72;
+
+/**
+ * What lies behind a page's header, as large as the window. It stays in place, and its lower
+ * edge moves with the page: sharp above the header's end, blurred below it.
+ */
 export function HeroLayer(p: {
-  sharp: HeroPicture["sharp"];
+  y: AnimatedValue;
   end: () => number;
   children: JSX.Element;
 }) {
+  const height = () => barHeight + (splitBar() ? 48 : 0) + p.end();
+  const solid = () => Math.round(Math.max(0, 1 - EDGE / height()) * 100);
+  // The frame moves with the page, and its content moves back by the same distance.
+  const { up, down } = untracked(() => ({
+    up: p.y.interpolate({ inputRange: [-1000, 4000], outputRange: [1000, -4000], ...held }),
+    down: p.y.interpolate({ inputRange: [-1000, 4000], outputRange: [-1000, 4000], ...held }),
+  }));
   return (
     <View
       style={{
@@ -102,23 +120,32 @@ export function HeroLayer(p: {
         top: 0,
         left: 0,
         right: 0,
-        height: barHeight + (splitBar() ? 48 : 0) + p.end(),
+        height: height(),
         overflow: "hidden",
         pointerEvents: "none",
-        maskImage: ink.heroMask,
-        opacity: p.sharp,
+        maskImage: `linear-gradient(to bottom, #000000 0%, #000000 ${solid()}%, #00000000 100%)`,
+        transform: [{ translateY: up }],
       }}
     >
-      <View style={{ width: "100%", height: windowSize().height }}>{p.children}</View>
+      <View
+        style={{
+          width: "100%",
+          height: windowSize().height,
+          transform: [{ translateY: down }],
+        }}
+      >
+        {p.children}
+      </View>
     </View>
   );
 }
+const held = { extrapolate: "clamp" } as const;
 
 function Sharp(p: { hero: HeroPicture }) {
   const hero = untracked(() => p.hero);
   const src = useArt(hero.art);
   return (
-    <HeroLayer sharp={hero.sharp} end={hero.end}>
+    <HeroLayer y={hero.y} end={hero.end}>
       {src()
         ? (
           <Image

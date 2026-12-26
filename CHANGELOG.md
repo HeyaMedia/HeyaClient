@@ -5,7 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- One picture lies behind the whole app. It is sharp behind the header of Home, a title or an artist. Below the header, and as you scroll, it is blurred and quiet. **Background blur** and **Background strength** under Settings > Appearance say how much.
+- One picture lies behind the whole app. It is sharp behind the header of Home, a title or an artist. Below the header it is blurred and quiet, and that border moves up as you scroll. **Background blur** and **Background strength** under Settings > Appearance say how much.
 - The page stays still when the banner on Home changes from a movie to a series.
 - **Go through them one by one** shows the matches that wait one after the other: the cover, folder and names of your files beside the suggestion, and one key to take it, skip it, search or leave it. **Fix the likely ones for me** takes all good guesses at once, after a look at the list. The **Issues** of a library start with both, and the long table is folded.
 - The review of a match asks a question and offers the answers. An item with a match in doubt shows what the file name, the NFO file and Heya say beside each other, with **Keep this match** and **Choose another title**. An item without a match shows the best suggestion with its poster, and **Yes, this is it**. The counters above the list say what there is to do.

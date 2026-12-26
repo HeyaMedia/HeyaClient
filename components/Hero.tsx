@@ -119,7 +119,7 @@ export function CollapsingPage(p: {
 }) {
   const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
   const { art, at, position } = untracked(() => ({ art: p.art, at: p.at, position: p.position }));
-  if (art) useBackdrop(art, { art, sharp: sharpness(y), position, end: () => at, shaded: true });
+  if (art) useBackdrop(art, { art, y, position, end: () => at, shaded: true });
   const bar = collapseBar({ y, at: p.at, children: p.bar });
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
@@ -129,13 +129,6 @@ export function CollapsingPage(p: {
       {bar.view}
     </View>
   );
-}
-
-/** The scroll offset at which only the quiet picture is left. */
-const GONE = 360;
-/** Only opacity follows the scroll, on the UI thread. */
-function sharpness(y: AnimatedValue) {
-  return y.interpolate({ inputRange: [0, GONE], outputRange: [1, 0], extrapolate: "clamp" });
 }
 
 export function Cinema(
@@ -157,11 +150,10 @@ export function Cinema(
 ) {
   const start = untracked(current).offsets.page ?? 0;
   const y = createAnimatedValue(start);
-  const sharp = sharpness(y);
   const end = () => heroHeight(p.featured);
   useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow), {
     art: () => p.art ?? p.item?.backdrop,
-    sharp,
+    y,
     end,
   });
   const bar = p.bar ? collapseBar({ y, at: 380, children: p.bar }) : undefined;
@@ -174,7 +166,7 @@ export function Cinema(
         }]}
       >
         {/* The picture itself lies behind the whole window (Backdrop.tsx). */}
-        <HeroLayer sharp={sharp} end={end}>
+        <HeroLayer y={y} end={end}>
           <View style={fill}>{p.picture}</View>
           <HeroShade />
         </HeroLayer>
@@ -184,7 +176,7 @@ export function Cinema(
         scrollValue={y}
         onOffset={(offset) => {
           bar?.onOffset(offset);
-          p.onHidden?.(offset >= GONE);
+          p.onHidden?.(offset >= untracked(end));
           p.onOffset?.(offset);
         }}
       >
