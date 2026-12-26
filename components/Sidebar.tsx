@@ -7,6 +7,7 @@ import {
   compact,
   ink,
   radius,
+  reduceMotion,
   row,
   sidebarHidden,
   sideWidth,
@@ -91,6 +92,75 @@ const fold = (group: SideGroup) => {
   void Storage.setItem(closedKey, JSON.stringify(all)).catch(() => {});
 };
 
+/** The mark at the left of the chosen link. */
+function ChosenBar(p: { left?: number }) {
+  return (
+    <View
+      style={{
+        position: "absolute",
+        left: p.left ?? 0,
+        top: "50%",
+        marginTop: -10,
+        width: 3,
+        height: 20,
+        backgroundColor: ink.accent,
+        borderRadius: 2,
+        boxShadow: ink.chosenGlow,
+      }}
+    />
+  );
+}
+
+/** An icon on a tile, which takes no more room in its row than the icon alone. */
+function TileIcon(p: { name: SymbolName; chosen?: boolean; disabled?: boolean }) {
+  return (
+    <View
+      style={[center, {
+        width: 27,
+        height: 27,
+        marginHorizontal: -4,
+        borderRadius: 8,
+        backgroundImage: p.chosen ? ink.tileChosen : ink.tile,
+        opacity: p.disabled ? 0.45 : 1,
+      }]}
+    >
+      <Icon name={p.name} size={15} color={p.chosen ? ink.accent : ink.secondary} />
+    </View>
+  );
+}
+
+/** How many there are. Nothing to count stays quiet. */
+function Count(p: { value: number }) {
+  return (
+    <View
+      style={{
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+        borderRadius: radius.round,
+        backgroundColor: p.value ? ink.ghost : ink.clear,
+      }}
+    >
+      <Text style={[type.time, { fontSize: 11, color: p.value ? ink.secondary : ink.muted }]}>
+        {p.value.toLocaleString()}
+      </Text>
+    </View>
+  );
+}
+
+function Chevron(p: { shut: boolean }) {
+  return (
+    <View
+      style={{
+        transform: [{ rotate: p.shut ? "0deg" : "90deg" }],
+        transitionProperty: "transform",
+        transitionDuration: reduceMotion() ? 0 : 140,
+      }}
+    >
+      <Icon name="right" size={14} color={ink.muted} />
+    </View>
+  );
+}
+
 /** A group's heading that opens its page, with a chevron beside it that folds the group. */
 function PageHeading(p: {
   group: SideGroup;
@@ -99,12 +169,12 @@ function PageHeading(p: {
   press: () => void;
 }) {
   const heading = () => p.group.heading!;
-  const color = () => (p.selected ? ink.accent : ink.secondary);
+  const color = () => (p.selected ? ink.text : ink.secondary);
   return (
     <View
       style={[row, {
         borderRadius: radius.button,
-        backgroundColor: p.selected ? ink.selected : ink.clear,
+        backgroundImage: p.selected ? ink.chosen : undefined,
       }]}
     >
       <Tap
@@ -122,21 +192,8 @@ function PageHeading(p: {
           borderRadius: radius.button,
         }]}
       >
-        {p.selected
-          ? (
-            <View
-              style={{
-                position: "absolute",
-                left: 0,
-                width: 3,
-                height: 22,
-                backgroundColor: ink.accent,
-                borderRadius: 2,
-              }}
-            />
-          )
-          : null}
-        <Icon name={p.group.icon!} color={color()} />
+        {p.selected ? <ChosenBar /> : null}
+        <TileIcon name={p.group.icon!} chosen={p.selected} />
         <Text style={[type.label, { flex: 1, color: color() }]}>{heading()}</Text>
       </Tap>
       <Tap
@@ -149,9 +206,7 @@ function PageHeading(p: {
           borderRadius: radius.button,
         }]}
       >
-        <View style={{ transform: [{ rotate: shut(p.group) ? "0deg" : "90deg" }] }}>
-          <Icon name="right" size={14} color={ink.muted} />
-        </View>
+        <Chevron shut={shut(p.group)} />
       </Tap>
     </View>
   );
@@ -242,19 +297,11 @@ export function Sidebar(p: {
                                 },
                               ]}
                             >
-                              <Icon name={group().icon!} color={ink.secondary} />
+                              <TileIcon name={group().icon!} />
                               <Text style={[type.label, { flex: 1, color: ink.secondary }]}>
                                 {group().heading}
                               </Text>
-                              <View
-                                style={{
-                                  transform: [{
-                                    rotate: shut(group()) ? "0deg" : "90deg",
-                                  }],
-                                }}
-                              >
-                                <Icon name="right" size={14} color={ink.muted} />
-                              </View>
+                              <Chevron shut={shut(group())} />
                             </Tap>
                           )
                           : group().heading
@@ -265,16 +312,18 @@ export function Sidebar(p: {
                                 paddingVertical: pointed ? 7 : 9,
                               }]}
                             >
-                              <Text style={[type.eyebrow, { flex: 1, color: ink.muted }]}>
+                              <Text style={[type.eyebrow, { color: ink.muted }]}>
                                 {group().heading?.toUpperCase()}
                               </Text>
-                              {group().count != null
-                                ? (
-                                  <Text style={[type.time, { color: ink.muted }]}>
-                                    {group().count?.toLocaleString()}
-                                  </Text>
-                                )
-                                : null}
+                              <View
+                                style={{
+                                  flex: 1,
+                                  height: 1,
+                                  marginHorizontal: 10,
+                                  backgroundImage: ink.ruleFade,
+                                }}
+                              />
+                              {group().count != null ? <Count value={group().count!} /> : null}
                             </View>
                           )
                           : null}
@@ -310,6 +359,22 @@ export function Sidebar(p: {
                                   backgroundColor: over() ? ink.selected : ink.clear,
                                 }}
                               >
+                                {/* The links of a group hang on a line below its icon. */}
+                                {group().icon
+                                  ? (
+                                    <View
+                                      style={{
+                                        position: "absolute",
+                                        left: 21,
+                                        top: -1,
+                                        bottom: -1,
+                                        width: 1,
+                                        backgroundColor: ink.rule,
+                                      }}
+                                    />
+                                  )
+                                  : null}
+                                {selected() ? <ChosenBar left={group().icon ? 20 : 0} /> : null}
                                 <Tap
                                   id={link().id ?? "side-" + link().name}
                                   label={link().name}
@@ -321,29 +386,16 @@ export function Sidebar(p: {
                                     row,
                                     {
                                       gap: slim() ? 8 : 12,
-                                      paddingLeft: group().icon ? (slim() ? 32 : 43) : 12,
+                                      marginLeft: group().icon ? (slim() ? 25 : 30) : 0,
+                                      paddingLeft: group().icon ? (slim() ? 7 : 13) : 12,
                                       paddingRight: 12,
                                       minHeight: group().icon ? linkHeight() : rowHeight(),
                                       paddingVertical: pointed ? 5 : 6,
                                       borderRadius: radius.button,
-                                      backgroundColor: selected() ? ink.selected : ink.clear,
+                                      backgroundImage: selected() ? ink.chosen : undefined,
                                     },
                                   ]}
                                 >
-                                  {selected()
-                                    ? (
-                                      <View
-                                        style={{
-                                          position: "absolute",
-                                          left: 0,
-                                          width: 3,
-                                          height: 22,
-                                          backgroundColor: ink.accent,
-                                          borderRadius: 2,
-                                        }}
-                                      />
-                                    )
-                                    : null}
                                   {liquid()
                                     ? (
                                       <View
@@ -388,13 +440,10 @@ export function Sidebar(p: {
                                     )
                                     : link().icon
                                     ? (
-                                      <Icon
+                                      <TileIcon
                                         name={link().icon!}
-                                        color={selected()
-                                          ? ink.accent
-                                          : link().disabled
-                                          ? ink.muted
-                                          : ink.secondary}
+                                        chosen={selected()}
+                                        disabled={link().disabled}
                                       />
                                     )
                                     : <View style={{ width: 19 }} />}
@@ -404,7 +453,7 @@ export function Sidebar(p: {
                                         type.label,
                                         {
                                           color: selected()
-                                            ? ink.accent
+                                            ? ink.text
                                             : link().disabled
                                             ? ink.muted
                                             : ink.secondary,
@@ -424,13 +473,7 @@ export function Sidebar(p: {
                                       )
                                       : null}
                                   </View>
-                                  {link().count != null
-                                    ? (
-                                      <Text style={type.time}>
-                                        {link().count?.toLocaleString()}
-                                      </Text>
-                                    )
-                                    : null}
+                                  {link().count != null ? <Count value={link().count!} /> : null}
                                 </Tap>
                               </View>
                             );

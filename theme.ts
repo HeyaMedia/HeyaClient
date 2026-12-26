@@ -304,6 +304,20 @@ const palette = computed(() => {
     /** In place of artwork: a trace of the accent color from two corners. */
     glow:
       `linear-gradient(135deg, ${tint.primary}2b 0%, ${page}00 42%, ${page}00 64%, ${tint.primary}1c 100%)`,
+    /** Behind the chosen link of the side menu: the accent color, strongest at its bar. */
+    chosen:
+      `linear-gradient(to right, ${tint.accent}3d 0%, ${tint.accent}1a 55%, ${tint.accent}08 100%)`,
+    /** Around the bar of the chosen link. */
+    chosenGlow: `0 0 10px ${tint.accent}99`,
+    /** The tile behind an icon of the side menu, plain and chosen. */
+    tile: paper
+      ? "linear-gradient(145deg, #00000012, #00000008)"
+      : "linear-gradient(145deg, #ffffff1f, #ffffff0a)",
+    tileChosen: `linear-gradient(145deg, ${tint.accent}52, ${tint.accent}1f)`,
+    /** A line that runs out to the right. */
+    ruleFade: paper
+      ? "linear-gradient(to right, #00000026, #00000000)"
+      : "linear-gradient(to right, #ffffff26, #ffffff00)",
     rule: paper ? "#0000001a" : "#ffffff15",
     hover: paper ? "#0000000f" : "#ffffff16",
     ghost: paper ? "#0000000d" : "#ffffff14",
