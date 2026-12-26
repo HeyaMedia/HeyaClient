@@ -30,6 +30,7 @@ import {
   PathFields,
   pathProblem,
   readLabel,
+  readNote,
   readPath,
   shareNote,
   storageLabel,
@@ -721,7 +722,12 @@ export function SettingsTab(p: {
       p.say.say("Library settings saved.");
       p.refresh();
     } catch (e) {
-      error.set(describe(e));
+      // Servers before 0.1.8 refuse every network folder, also one with a path on the server.
+      error.set(
+        failure(e).code === "network_watch_unsupported" && saved.paths.some(onServer)
+          ? "This server cannot watch a folder that also has a network address. It needs version 0.1.8."
+          : describe(e),
+      );
     } finally {
       busy.set(false);
     }
@@ -986,11 +992,7 @@ export function SettingsTab(p: {
                 <View style={{ flex: 1, minWidth: 200, gap: 5 }}>
                   <Text style={type.mono}>{readLabel(path())}</Text>
                   <Text style={type.meta}>
-                    {path().storage === "local"
-                      ? "Folder on the server"
-                      : path().has_credentials
-                      ? "Stored SMB sign-in"
-                      : "SMB guest"}
+                    {readNote(path())}
                   </Text>
                   {shareNote(path())
                     ? (

@@ -224,7 +224,7 @@ test("SMB sign-in belongs to an individual folder and can be kept, replaced, or 
   expect(shown(app, "clears this folder's stored sign-in")).toBe(true);
   await press(app, "library-path-save");
   await app.waitFor("id:library-path-save", { state: "gone" });
-  await app.waitUntil(() => shown(app, "SMB guest"));
+  await app.waitUntil(() => shown(app, "Read over SMB as a guest"));
   expect(storedPath()?.has_credentials).toBe(false);
   const target = { ...showsShare, path: "TV Shows" };
   expect(sent(app, "PATCH", route)).toEqual([
@@ -306,6 +306,23 @@ test("a folder on the server leads, its share follows, and it can be watched", a
   await press(app, "library-path-save");
   await app.waitUntil(() => sent(app, "PATCH", paths).length === 1);
   expect(sent(app, "PATCH", paths)[0]).toMatchObject({ storage: "smb", local_path: "/srv/tv" });
+});
+
+test("a folder that is read on the server says so, and an older server that cannot watch it", async () => {
+  const { app, state, shows, smb } = await libraries();
+  shows.paths = [smb];
+  Object.assign(smb, { local_path: "/srv/shows", local: { in_use: true } });
+  state.refusesWatch = true;
+  await press(app, "open-library-" + shows.id);
+  await press(app, "library-tab-settings");
+  await app.waitUntil(() => shown(app, "Read directly on the server"));
+  expect(shown(app, "Also reachable as smb://nas.local/media/TV Shows (stored sign-in)")).toBe(
+    true,
+  );
+  expect(shown(app, "Read over SMB")).toBe(false);
+  await press(app, "library-watch");
+  await press(app, "library-save");
+  await app.waitUntil(() => shown(app, "It needs version 0.1.8."));
 });
 
 test("a folder on the server that cannot be used says why, and that the share is read", async () => {

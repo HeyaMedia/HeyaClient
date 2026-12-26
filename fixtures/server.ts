@@ -1166,6 +1166,8 @@ export function serverState() {
     /** Files that a scan did not find, for the first library. */
     held: [] as Schema["HeldFile"][],
     /** The status and code that a confirmation answers instead. */
+    /** As a server before 0.1.8, which watches no folder with a network address. */
+    refusesWatch: false,
     heldRefusal: undefined as [number, string] | undefined,
     load: loadSamples(),
     storage: storageReport(),
@@ -1535,6 +1537,7 @@ function write(s: ServerState, r: Request, route: string): Response | undefined 
       (scheduled != null && typeof scheduled !== "boolean") ||
       (enrich != null && typeof enrich !== "boolean")
     ) return problem(400, "invalid_input");
+    if (body.watch === true && s.refusesWatch) return problem(409, "network_watch_unsupported");
     current.name = name;
     for (const scan of s.scans) if (scan.library_id === id) scan.library = name;
     if (typeof scheduled === "boolean") current.scheduled = scheduled;

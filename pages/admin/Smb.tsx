@@ -35,10 +35,22 @@ export function pathLabel(path: LibraryPath) {
 export const readLabel = (path: LibraryPath) =>
   path.storage === "smb" && path.local_path ? path.local_path : pathLabel(path);
 
+/** How Heya reads a folder. Servers before 0.1.8 do not say whether they use the local path. */
+export function readNote(path: LibraryPath) {
+  if (path.storage === "local") return "Folder on the server";
+  if (path.local_path && path.local?.in_use !== false) {
+    return path.local?.in_use ? "Read directly on the server" : "Folder on the server";
+  }
+  return path.has_credentials ? "Read over SMB with a stored sign-in" : "Read over SMB as a guest";
+}
+
 /** The share of a folder that is also on the server, and why Heya reads that share, when it does. */
 export function shareNote(path: LibraryPath) {
   if (path.storage === "local" || !path.local_path) return "";
-  if (path.local?.in_use !== false) return "Also reachable as " + pathLabel(path);
+  if (path.local?.in_use !== false) {
+    return "Also reachable as " + pathLabel(path) +
+      (path.has_credentials ? " (stored sign-in)" : " (guest)");
+  }
   const why = path.local.reason?.trim().replace(/\.?$/, ".");
   return "Heya can't use this path. " + (why ? why + " " : "") + "It reads " + pathLabel(path) +
     " until then.";
