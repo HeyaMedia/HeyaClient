@@ -23,6 +23,7 @@ import {
 import { textScale } from "../preferences";
 import { compact, sidebarHidden, tvLayout } from "../theme";
 import { enterPage } from "./focus";
+import { lookForUpdate, updates } from "./updates";
 
 // The application menu: macOS's menu bar, and the bar Windows and Linux show
 // in the window. It carries the desktop app's shortcuts, so the keymap binds
@@ -44,6 +45,11 @@ const goTo = (name: Screen, area = "") => onPage(() => enterPage(() => openSecti
 // Search focuses its own field.
 export const openSearch = onPage(() => openSection("Search"));
 export const openSettings = goTo("Settings");
+/** Shows the version in Settings, and looks for a newer one. */
+export const checkForUpdates = onPage(() => {
+  enterPage(() => openSection("Settings", "This device"));
+  if (updates()) void lookForUpdate();
+});
 export const openShortcuts = goTo("Settings", "Keyboard");
 
 export function nudgeVolume(by: number) {
@@ -88,12 +94,14 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
     disabled,
     onSelect: action,
   });
+  const newer = item("Check for updates…", undefined, checkForUpdates, false);
   const settings = item("Settings…", "mod+,", openSettings, false);
   return [
     mac && {
       label: "Heya",
       submenu: [
         { role: "about" },
+        newer,
         separator,
         settings,
         separator,
@@ -189,6 +197,7 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
       submenu: [
         item("Keyboard shortcuts", "shift+/", openShortcuts, false),
         !mac && separator,
+        !mac && newer,
         !mac && item("About Heya", undefined, goTo("Settings", "About"), false),
       ],
     },

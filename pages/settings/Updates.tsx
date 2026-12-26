@@ -1,5 +1,5 @@
 // Settings > This device: the version of the app, and newer ones.
-import { appInfo, openUrl, Text, View } from "nsh";
+import { appInfo, openUrl, platform, Text, View } from "nsh";
 import { Button } from "../../components/Controls";
 import { autoUpdates } from "../../preferences";
 import {
@@ -72,7 +72,7 @@ function Action() {
           <Button
             small
             id="update-check"
-            label="Check now"
+            label="Check for updates"
             disabled={step() === "checking" || step() === "loading"}
             press={() => void lookForUpdate()}
           />
@@ -124,7 +124,15 @@ export function VersionRows() {
             />
           </>
         )
-        : null}
+        : platform.os === "web"
+        ? null
+        : (
+          <Row
+            id="update"
+            name="New versions"
+            description="This is a development run. Only the installed app gets new versions."
+          />
+        )}
     </>
   );
 }
