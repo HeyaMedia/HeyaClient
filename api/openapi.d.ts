@@ -1258,7 +1258,7 @@ export interface paths {
         get?: never;
         /**
          * Report what this session's player does
-         * @description Send a report when playback changes and every 15 seconds. The server forgets a player after 45 seconds without one, or when the session's WebSocket closes. A player that starts pauses the others.
+         * @description Send a report when playback changes, and every 15 seconds while it runs or while no WebSocket is open. The server forgets a player after 45 seconds without one, or when the session's WebSocket closes. A silent player stays as long as its WebSocket is open. A player that starts pauses the others.
          */
         put: operations["reportPlayer"];
         post?: never;
@@ -1316,8 +1316,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Open the read-only authenticated WebSocket event stream
-         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, profile, players, command, room, room_member, room_items, room_message, room_message_removed, room_invitation, room_invitation_gone, room_ended, playback_ended or admin-only activity). Refresh authorized resources on connect and resync.
+         * Open the authenticated WebSocket event stream
+         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, profile, players, command, room, room_member, room_items, room_message, room_message_removed, room_invitation, room_invitation_gone, room_ended, playback_ended, state, told, or admin-only activity and changed). A client can send look and tell. Refresh authorized resources on connect and resync.
          */
         get: operations["liveEvents"];
         put?: never;
@@ -7007,6 +7007,8 @@ export interface components {
             more?: components["schemas"]["Destination"] | null;
             shelf: string;
             title: string;
+            /** @description The title for other languages. Null when it has no value inside. */
+            title_say?: components["schemas"]["Say"] | null;
             /** Format: int64 */
             total: number;
         };
@@ -7209,6 +7211,8 @@ export interface components {
             more?: components["schemas"]["DetailDestination"] | null;
             shelf?: string | null;
             title: string;
+            /** @description The title for other languages. Null when it has no value inside. */
+            title_say?: components["schemas"]["Say"] | null;
             /** Format: int64 */
             total: number;
         };
@@ -8171,6 +8175,8 @@ export interface components {
             pending: boolean;
             shelf?: string | null;
             title: string;
+            /** @description The title for other languages. Null when it has no value inside. */
+            title_say?: components["schemas"]["Say"] | null;
             /** Format: int64 */
             total: number;
         };
@@ -10049,6 +10055,8 @@ export interface components {
             pending: boolean;
             shelf: string;
             title: string;
+            /** @description The title for other languages. Null when it has no value inside. */
+            title_say?: components["schemas"]["Say"] | null;
             /** Format: int64 */
             total: number;
         };
@@ -13371,6 +13379,18 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        /**
+         * @description A sentence as a code and what stands inside it. It is null for a sentence
+         *     without a value, and for one that was saved before its values were.
+         */
+        Say: {
+            code: string;
+            /** @description By name, such as `artist` or `genre`. */
+            values: {
+                [key: string]: components["schemas"]["SayValue"];
+            };
+        };
+        SayValue: number | string;
         Scan: {
             /** Format: int64 */
             added: number;
