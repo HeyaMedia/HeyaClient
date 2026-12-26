@@ -1,6 +1,6 @@
 // Administration › Metadata: the OpenSubtitles account, whether it answers, and how much each person may get.
 import { computed, signal, Text, untracked, View } from "nsh";
-import { later, plural, said, t } from "../../i18n";
+import { later, plural, said, t, tx } from "../../i18n";
 import * as admin from "../../api/admin";
 import { describe, failure } from "../../api/client";
 import { live } from "../../api/live";
@@ -151,7 +151,9 @@ export function SubtitleAccount() {
               >
                 <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
                   <Badge
-                    label={now().configured ? t("Set up") : t("No account")}
+                    label={now().configured
+                      ? tx("a badge: the account is entered", "Set up")
+                      : t("No account")}
                     tone={now().configured ? "good" : "quiet"}
                   />
                   {now().configured

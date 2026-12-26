@@ -1472,7 +1472,7 @@ function sendQueue(
   tell = true,
 ): Promise<EditFailure | null> {
   const words = (e: unknown) => {
-    if (failure(e).code === "unsupported_queue_item") return t("Play podcast episodes in Listen.");
+    if (failure(e).code === "unsupported_queue_item") return t("Open Podcasts to play episodes.");
     return unconfirmed(e) ||
       (e instanceof ProfileConflict ? t("The queue changed on another device.") : describe(e));
   };
