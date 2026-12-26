@@ -618,6 +618,8 @@ function CollectionRow(p: { item: ReturnType<typeof withCover> }) {
         ...rounding.button,
         borderBottomWidth: 1,
         borderColor: ink.rule,
+        // Native Shell draws specks where a border of one side meets an eased corner.
+        borderCurve: "circular",
       }]}
     >
       <View style={{ width: 38, height: 56 }}>

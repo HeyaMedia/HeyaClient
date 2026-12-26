@@ -593,6 +593,8 @@ function Line(p: { item: Item; title?: ScreenTitle; number: number }) {
         borderBottomWidth: 1,
         borderColor: ink.rule,
         opacity: missing() ? 0.6 : 1,
+        // Native Shell draws specks where a border of one side meets an eased corner.
+        borderCurve: "circular",
       }]}
     >
       <Text style={[text.mono, { width: 26, textAlign: "right" }]}>{p.number}</Text>

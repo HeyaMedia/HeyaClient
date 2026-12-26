@@ -329,11 +329,12 @@ export function Keys(p: { combo: string }) {
                         paddingHorizontal: 7,
                         paddingVertical: 4,
                         borderRadius: 6,
-                        borderCurve: curve(),
                         backgroundColor: ink.raised,
                         borderWidth: 1,
                         borderBottomWidth: 2,
                         borderColor: ink.rule,
+                        // Native Shell draws specks where a border of one side meets an eased corner.
+                        borderCurve: "circular",
                       },
                     ]}
                   >

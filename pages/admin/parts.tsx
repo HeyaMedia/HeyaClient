@@ -101,6 +101,8 @@ export function Notice(p: { text: string; tone?: Tone; id?: string; action?: JSX
           borderLeftWidth: 3,
           borderColor: tone().color,
           flexWrap: "wrap",
+          // Native Shell draws specks where a border of one side meets an eased corner.
+          borderCurve: "circular",
         },
       ]}
     >
