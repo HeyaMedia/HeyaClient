@@ -1338,7 +1338,7 @@ export interface paths {
         };
         /**
          * Open the authenticated WebSocket event stream
-         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, profile, players, command, room, room_member, room_items, room_message, room_message_removed, room_invitation, room_invitation_gone, room_ended, playback_ended, state, told, or admin-only activity and changed). A client can send look and tell. Refresh authorized resources on connect and resync.
+         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, profile, players, command, room, room_member, room_items, room_message, room_message_removed, room_invitation, room_invitation_gone, room_ended, playback_ended, state, told, changed, marks, or admin-only activity). A client can send look and tell. Refresh authorized resources on connect and resync, except those whose part of the marks is the same as before.
          */
         get: operations["liveEvents"];
         put?: never;
