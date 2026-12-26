@@ -14077,11 +14077,7 @@ export interface components {
         SkipMarkers: {
             /** @description The movie, TV and anime libraries. */
             libraries: components["schemas"]["Coverage"][];
-            /**
-             * @description Ask TheIntroDB and AniSkip for the times when a movie or episode plays,
-             *     and before a library makes markers itself. They see the titles, in time
-             *     those of the whole library, and this server's address. On for a new server.
-             */
+            /** @description Whether online services are asked. */
             online_markers: boolean;
         };
         Skipped: {
