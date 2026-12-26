@@ -157,9 +157,8 @@ function Previews(p: { say: Say; state: Live<State> }) {
                   )
                   : (
                     <Badge
-                      label={!l.eligible
-                        ? t("No video")
-                        : l.failed
+                      label={!l.eligible ? t("No video") : l.failed
+                        // Translators: the previews of all files that can be read are ready.
                         ? t("All that work")
                         : t("Complete")}
                       tone={l.eligible ? "good" : "quiet"}

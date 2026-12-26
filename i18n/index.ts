@@ -151,11 +151,14 @@ export function parts<const S extends string, Element>(
 export const later = <const S extends string>(text: S, hint?: string): S =>
   (hint ? text + " @ " + hint : text) as S;
 
+/** A text that `later` marked, in English and without its hint: for test IDs and comparisons. */
+export const plain = (text: string) => text.split(" @ ")[0]!;
+
 /** A text that `later` marked, in the chosen language. Nothing stays nothing. */
 export function said(text: string, values?: Values): string;
 export function said(text: string | undefined, values?: Values): string | undefined;
 export function said(text: string | undefined, values?: Values) {
-  return text && fill(find(text, text.split(" @ ")[0]!), values);
+  return text && fill(find(text, plain(text)), values);
 }
 
 /** A country in the chosen language, by its code such as "DE". `name` is its English name. */

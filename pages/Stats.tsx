@@ -48,7 +48,7 @@ const moods: Record<string, string> = {
   mood_sad: later("Melancholy"),
   mood_aggressive: later("Aggressive"),
   mood_relaxed: later("Relaxed"),
-  mood_party: later("Party"),
+  mood_party: later("Party", "a mood of music"),
   mood_electronic: later("Electronic"),
   mood_acoustic: later("Acoustic"),
   danceability: later("Danceable"),

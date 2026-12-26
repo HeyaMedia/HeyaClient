@@ -1,10 +1,10 @@
 // Texts that the server, or native code, writes in English and that never change. Pages show them with
 // `fromServer`. A text that somebody typed stays as it is, unless it reads the same.
-import { inside, later, said, t } from ".";
+import { inside, later, plain, said, t } from ".";
 import { month } from "./dates";
 import type { Schema } from "../api/client";
 
-const fixed = new Set<string>([
+const texts = [
   // Titles of rows and of the sections of a page.
   later("Continue"),
   later("Continue watching"),
@@ -82,7 +82,7 @@ const fixed = new Set<string>([
   later("Directing"),
   later("Writing"),
   later("Production"),
-  later("Sound"),
+  later("Sound", "work on a film"),
   later("Camera"),
   later("Editing"),
   later("Art"),
@@ -105,7 +105,7 @@ const fixed = new Set<string>([
   later("Happy"),
   later("Melancholy"),
   later("Aggressive"),
-  later("Party"),
+  later("Party", "a mood of music"),
   later("Acoustic"),
   later("Electronic"),
   later("Instrumental"),
@@ -178,7 +178,7 @@ const fixed = new Set<string>([
   later("Welsh"),
   // Music and lyrics.
   later("Album"),
-  later("Single"),
+  later("Single", "an album with one or a few songs"),
   later("Lyrics file"),
   later("In the song"),
   later("Own lyrics"),
@@ -289,7 +289,9 @@ const fixed = new Set<string>([
   later("The selected track is unavailable."),
   later("The selected subtitles could not load."),
   later("System default"),
-]);
+];
+/** By what the server sends, which has no hint. */
+const fixed = new Map<string, string>(texts.map((key) => [plain(key), key]));
 
 /** Sentences of the server with a value inside, for the places that get no separate value. */
 const sentences = [
@@ -334,7 +336,8 @@ const readersOf = () =>
 /** A fixed text of the server in the chosen language. Any other text comes back unchanged. */
 export function fromServer<T extends string | null | undefined>(text: T): T | string {
   if (!text) return text;
-  if (fixed.has(text)) return said(text);
+  const key = fixed.get(text);
+  if (key) return said(key);
   if (!/[ ]/.test(text)) return text;
   for (const { text: own, names, reads } of readersOf()) {
     const found = reads.exec(text);

@@ -11,7 +11,7 @@ import {
   type ViewRef,
   type ViewStyle,
 } from "nsh";
-import { capitals, said, t } from "../../i18n";
+import { capitals, plain, said, t } from "../../i18n";
 import { Radio, RadioGroup } from "nsh/base";
 import {
   center,
@@ -184,7 +184,7 @@ export function Segments(
         {(opt) => (
           <Segment
             label={p.name + ": " + said(opt())}
-            id={p.id + "-" + opt()}
+            id={p.id + "-" + plain(opt())}
             on={opt() === p.value}
             choose={() => p.choose(opt())}
             group={() => group}

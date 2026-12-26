@@ -109,7 +109,7 @@ import { DiscordGroup } from "./DiscordSettings";
 import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
 import { bytes } from "../admin/format";
 import { isAvailable } from "nsh/desktop";
-import { capitals, later, plural, said, t } from "../../i18n";
+import { capitals, later, plural, said, t, tx } from "../../i18n";
 import { fromServer } from "../../i18n/server";
 import { chooseLanguage, chosenLanguage, offersLanguages } from "../../i18n/choice";
 import { type Language, languages } from "../../i18n/rules";
@@ -1131,7 +1131,7 @@ const shortcuts = (): { title: string; rows: [string, string][] }[] => [
     ],
   },
   {
-    title: t("Reader"),
+    title: tx("the pages that show books and comics", "Reader"),
     rows: [
       ["← / →", t("Turn the page the way the arrow points")],
       ["Space / Page Down", t("Next page")],

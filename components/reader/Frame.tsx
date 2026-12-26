@@ -1,5 +1,5 @@
 import { type JSX, keymap, Text, untracked, View } from "nsh";
-import { capitals, inside, said, t } from "../../i18n";
+import { capitals, inside, plain, said, t } from "../../i18n";
 import { closeReader, current, selectView } from "../../store";
 import type { Book } from "../../model";
 import { center, compact, curve, fill, ink, radius, rounding, row, type } from "../../theme";
@@ -308,7 +308,7 @@ export function Segments(p: {
       <Each of={p.items}>
         {(item) => (
           <Tap
-            id={p.id + "-" + item().toLowerCase().replace(/ /g, "-")}
+            id={p.id + "-" + plain(item()).toLowerCase().replace(/ /g, "-")}
             label={said(item())}
             selected={item() === p.active}
             press={() => p.choose(item())}

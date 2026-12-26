@@ -14,7 +14,7 @@ import {
   windowSize,
 } from "nsh";
 import { Input, Popover } from "nsh/base";
-import { plural, t } from "../i18n";
+import { plural, t, tx } from "../i18n";
 import { otherPlayers } from "../api/players";
 import { ArtView, Button, Circle, iconTip, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
@@ -193,7 +193,7 @@ function Start() {
   };
   return (
     <View style={{ padding: 16, gap: 14 }}>
-      <Head text={t("Party")} />
+      <Head text={tx("people who watch or listen together", "Party")} />
       <Each of={invitations()} key={(to) => to.room_id}>{(to) => <Invited to={to()} />}</Each>
       {asked() ? null : (
         <Text style={type.body}>
@@ -623,7 +623,7 @@ function Together(p: { place?: () => number }) {
       <View style={{ padding: 16, gap: 14 }}>
         <View style={[row, { gap: 6 }]}>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Head text={t("Party")} />
+            <Head text={tx("people who watch or listen together", "Party")} />
             <Text role="header" style={[type.title, { fontSize: 18, numberOfLines: 1 }]}>
               {room()?.name}
             </Text>
@@ -787,7 +787,13 @@ function Trigger(p: { place?: () => number; opened?: (open: boolean) => void }) 
       inParty() ? plural(count(), "{n} person", "{n} people") : "",
       asked() ? t("you are invited") : "",
     ].filter(Boolean).join(", ");
-  const tip = iconTip(() => (inParty() ? t("Party") : asked() ? t("You are invited") : t("Party")));
+  const tip = iconTip(
+    () => (inParty()
+      ? tx("people who watch or listen together", "Party")
+      : asked()
+      ? t("You are invited")
+      : tx("people who watch or listen together", "Party")),
+  );
   const target = focusTarget();
   let trigger: ViewRef | undefined;
   const film = !!p.place;

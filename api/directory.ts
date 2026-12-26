@@ -46,7 +46,7 @@ export const podcastCategories: { id: PodcastCategory; label: string }[] = [
   { id: "news", label: later("News") },
   { id: "true_crime", label: later("True crime") },
   { id: "comedy", label: later("Comedy") },
-  { id: "history", label: later("History") },
+  { id: "history", label: later("History", "a subject of podcasts") },
   { id: "society", label: later("Society") },
   { id: "science", label: later("Science") },
   { id: "technology", label: later("Technology") },

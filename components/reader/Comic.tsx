@@ -33,6 +33,8 @@ import { direction, fit, spread } from "./settings";
  * Groups pages into what shows at once: each page alone, or pairs after the
  * cover, with a wide page (already a spread) alone.
  */
+const single = later("Single", "one page at a time");
+
 export function spreads(pages: { width: number; height: number }[], double: boolean): number[][] {
   if (!double) return pages.map((_, i) => [i]);
   const wide = (i: number) => pages[i].width > pages[i].height;
@@ -145,8 +147,8 @@ export function ComicReader(
     <Segments
       id="spread"
       label={t("Pages at once")}
-      items={[later("Single"), later("Double")]}
-      active={spread() === "double" ? "Double" : "Single"}
+      items={[single, later("Double")]}
+      active={spread() === "double" ? "Double" : single}
       choose={(s) => spread.set(s === "Double" ? "double" : "single")}
     />
   );

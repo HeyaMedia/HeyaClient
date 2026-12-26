@@ -24,7 +24,7 @@ const problems: Record<string, string> = {
 const starts: Record<string, string> = {
   home: later("Home folder"),
   filesystem: later("Whole disk"),
-  volume: later("Volume"),
+  volume: later("Volume", "a disk or a share"),
   library: later("Holds a library"),
   allowed: later("Approved folder"),
 };

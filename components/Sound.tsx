@@ -50,7 +50,7 @@ import { correctionResponse, toneResponse } from "./response";
 
 const bassLevels: [string, number][] = [
   [later("Off"), 0],
-  [later("Light"), 0.33],
+  [later("Light", "a little, not strong"), 0.33],
   [later("Medium"), 0.66],
   [later("Strong"), 1],
 ];
