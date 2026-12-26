@@ -1,17 +1,29 @@
-import { cleanup, computed, List, type ListRef, signal, Storage, Text, untracked, View } from "nsh";
+// Every artist or album of the library, of one genre, or of a shelf on Home.
+import { batch, computed, List, type ListRef, signal, Text, untracked, View } from "nsh";
 import { type PageModel } from "../../api/catalog";
 import { pageSize, useBrowseWindow } from "../../api/browseWindow";
-import { foldLetters, type Letter } from "../../api/libraryQuery";
+import {
+  defaultQuery,
+  foldLetters,
+  type Letter,
+  type SortField,
+  sortLabels,
+  toParams,
+} from "../../api/libraryQuery";
+import { loadFacets } from "../../api/facets";
+import { DisplayTools, LibraryToolbar } from "../../components/LibraryToolbar";
 import { BrowseLoadState } from "../../components/BrowseLoadState";
 import { PageEnd } from "../../components/BrowseControls";
 import { LetterRail, railWidth } from "../../components/LetterRail";
 import { TileSkeleton, useSlot } from "../../components/LibraryViews";
 import { useEndKeys } from "../../components/listKeys";
 import type { Album, Artist } from "../../model";
-import { current, type Entry } from "../../store";
-import { compact, gap, inset, mainWidth, row, tileWidth, type } from "../../theme";
+import { current } from "../../store";
+import { compact, gap, inset, mainWidth, row, type } from "../../theme";
 import { AlbumCard, ArtistTile } from "./Cards";
 import { SearchSort } from "../SearchResults";
+import { coverGrid, isFiltered, musicOptions, sortedBy, useMusicLibrary } from "./library";
+import { musicRowHeight } from "./Row";
 
 export type MusicShelfGroup = "music" | "albums";
 export type ShelfItem = { artist: Artist; album?: Album };
@@ -26,12 +38,6 @@ export function musicShelf(
     : model.titlesOn(shelf).flatMap((t) => t.kind === "artist" ? [{ artist: t }] : []);
 }
 
-const albumOptions = [
-  { id: "added", label: "Recently added" },
-  { id: "year", label: "Year" },
-  { id: "artist", label: "Artist" },
-  { id: "title", label: "Title (A–Z)" },
-];
 const shelfOptions = [
   { id: "latest_releases", label: "Latest releases" },
   { id: "recently_played", label: "Recently played" },
@@ -43,68 +49,55 @@ const shelfOptions = [
   { id: "more_in_genre", label: "More in this genre" },
   { id: "more_from_label", label: "More from this label" },
 ];
-const defaultSort = "added";
-const sortKey = "heya.music.albumSort";
-let rememberedSort: string | undefined;
-let savedSort: Promise<string> | undefined;
-const entrySorts = new WeakMap<Entry, string>();
-
-function useAlbumSort(page: Entry, initial?: string) {
-  const picked = signal(entrySorts.get(page) ?? initial ?? rememberedSort);
-  if (!untracked(picked)) {
-    let alive = true;
-    cleanup(() => (alive = false));
-    savedSort ??= Storage.getItem(sortKey).catch(() => null).then((value) => {
-      rememberedSort ??= albumOptions.find((option) => option.id === value)?.id ?? defaultSort;
-      return rememberedSort;
-    });
-    void savedSort.then((value) => {
-      if (alive && !untracked(picked)) picked.set(rememberedSort ?? value);
-    });
-  }
-  return {
-    picked,
-    choose(id: string) {
-      if (id === untracked(picked)) return false;
-      picked.set(id);
-      entrySorts.set(page, id);
-      if (albumOptions.some((option) => option.id === id)) {
-        rememberedSort = id;
-        void Storage.setItem(sortKey, id).catch(() => {});
-      }
-      return true;
-    },
-  };
-}
-
 export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   const page = untracked(current);
   const isAlbums = p.group === "albums";
-  const initial = page.browse?.sort ?? (p.genre && isAlbums ? "year" : undefined);
-  const albumSort = isAlbums ? useAlbumSort(page, initial ?? undefined) : undefined;
-  const sort = () => isAlbums ? albumSort?.picked() : initial ?? "title";
+  const toTop = () => {
+    page.offsets.shelf = 0;
+    picked.set(undefined);
+    list?.scrollToOffset({ offset: 0, animated: false });
+  };
+  const settings = useMusicLibrary(p.group, p.genre, toTop);
+  // See all of a shelf on Home shows that shelf in its own order, until another is chosen.
+  const known = shelfOptions.find((option) => option.id === page.browse?.sort);
+  const shelf = signal(known && { ...known, label: page.browse?.sort_label ?? known.label });
   const state = useBrowseWindow<ShelfItem>({
     query: () => {
-      const selected = sort();
-      if (!selected) return undefined;
-      return {
+      const base = {
         view: "library",
         group: p.group,
         library_id: page.browse?.library_id,
         genre: p.genre,
-        sort: selected,
-        order: !isAlbums && page.library && selected !== "plays"
-          ? (page.library.descending ? "desc" : "asc")
-          : undefined,
         limit: pageSize,
-      };
+      } as const;
+      const order = shelf();
+      if (order) return { ...base, sort: order.id };
+      const query = settings.query();
+      return query && { ...base, ...toParams(query) };
     },
     pick: (model) => musicShelf(model, p.group),
     place: page,
   });
+  const query = () => settings.query() ?? defaultQuery();
+  const options = musicOptions(() => state.first()?.options, p.group, p.genre);
+  const shelfSorts = computed(() => [
+    ...(shelf() ? [shelf()!] : []),
+    ...(isAlbums ? (["added", "year", "artist", "title"] as const) : (["title", "added"] as const))
+      .map((id) => ({ id, label: sortLabels[id] })),
+  ]);
+  const choose = (id: string) => {
+    if (id === untracked(shelf)?.id) return;
+    // Back returns to the order chosen here.
+    if (page.browse) page.browse = { ...page.browse, sort: undefined, sort_label: undefined };
+    toTop();
+    batch(() => {
+      shelf.set(undefined);
+      settings.setQuery(sortedBy(id as SortField));
+    });
+  };
   const ready = computed(() => !!state.first());
   const letters = computed((): readonly Letter[] =>
-    sort() !== "title" ? [] : foldLetters(state.first()?.letters ?? [])
+    shelf() || query().sort !== "title" ? [] : foldLetters(state.first()?.letters ?? [])
   );
   const shown = signal(0);
   // A jumped-to letter stays lit while its first item is on screen; a row
@@ -115,9 +108,9 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   );
   const rail = computed(() => letters().length > 0);
   const available = () => mainWidth() - inset() * 2 - (rail() ? railWidth : 0);
-  const columns = () => compact() ? 2 : Math.max(2, Math.round(available() / 190));
-  const tile = () => Math.floor(tileWidth(available(), columns()));
-  const height = () => tile() + (isAlbums ? 22 : 0);
+  const lines = computed(() => settings.look().mode !== "posters");
+  const grid = computed(() => coverGrid(available(), settings.look().size));
+  const height = () => (lines() ? musicRowHeight : grid().height);
   const total = () => state.first()?.total;
   const none = computed(() => total() === 0);
   const label = isAlbums ? "Albums" : "Artists";
@@ -136,9 +129,6 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
     list?.scrollToIndex({ index, animated: false, viewOffset: 20 });
   });
 
-  const known = shelfOptions.find((option) => option.id === initial);
-  const extra = known && { ...known, label: page.browse?.sort_label ?? known.label };
-  const sortOptions = extra ? [...albumOptions, extra] : albumOptions;
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View
@@ -160,21 +150,37 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
             )
             : null}
         </View>
-        {albumSort && albumSort.picked()
+        {shelf()
           ? (
-            <SearchSort
-              options={sortOptions}
-              selected={albumSort.picked()!}
-              choose={(id) => {
-                if (!albumSort.choose(id)) return;
-                page.offsets.shelf = 0;
-                page.focus = undefined;
-                list?.scrollToOffset({ offset: 0, animated: false });
-              }}
-            />
+            <View style={[row, { gap: 5 }]}>
+              <SearchSort options={shelfSorts()} selected={shelf()!.id} choose={choose} />
+              <DisplayTools
+                look={settings.look}
+                setLook={settings.setLook}
+                narrow={compact()}
+                simple
+                music
+              />
+            </View>
           )
           : null}
       </View>
+      {shelf() ? null : (
+        <View style={{ paddingHorizontal: inset(), paddingBottom: 6 }}>
+          <LibraryToolbar
+            music
+            simple
+            query={query}
+            setQuery={settings.setQuery}
+            look={settings.look}
+            setLook={settings.setLook}
+            options={options}
+            total={() => undefined}
+            facets={(field, q, offset) =>
+              loadFacets(p.group, page.browse?.library_id ?? undefined, field, q, offset)}
+          />
+        </View>
+      )}
       {ready()
         ? (
           <View
@@ -183,7 +189,9 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
             {none()
               ? (
                 <Text style={[type.body, { padding: inset() }]}>
-                  No {label.toLowerCase()} to show.
+                  {!shelf() && isFiltered(settings.query())
+                    ? "No " + label.toLowerCase() + " match this filter."
+                    : "No " + label.toLowerCase() + " to show."}
                 </Text>
               )
               : (
@@ -192,15 +200,15 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
                   ref={(ref) => (list = ref)}
                   each={state.rows()}
                   keyExtractor={(_, index) => String(index)}
-                  numColumns={columns()}
+                  numColumns={lines() ? 1 : grid().columns}
                   estimatedItemSize={height()}
                   style={{ flex: 1, minHeight: 0 }}
                   contentStyle={{
                     paddingHorizontal: inset(),
                     paddingTop: 10,
                     paddingBottom: 46,
-                    columnGap: gap(),
-                    rowGap: 26,
+                    columnGap: lines() ? 0 : gap(),
+                    rowGap: lines() ? 0 : 26,
                   }}
                   contentOffset={{ y: page.offsets.shelf ?? 0 }}
                   onScroll={(e) => {
@@ -224,8 +232,8 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
                         {!slot.loaded()
                           ? (
                             <TileSkeleton
-                              width={tile()}
-                              height={tile()}
+                              width={lines() ? 44 : grid().tile}
+                              height={lines() ? 44 : grid().tile}
                               testID={"music-slot-" + index()}
                             />
                           )
@@ -235,9 +243,16 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
                               artist={slot.item().artist}
                               album={slot.item().album!}
                               credits
+                              line={lines()}
                             />
                           )
-                          : <ArtistTile artist={slot.item().artist} />}
+                          : (
+                            <ArtistTile
+                              artist={slot.item().artist}
+                              played={!shelf() && query().sort === "plays"}
+                              line={lines()}
+                            />
+                          )}
                       </View>
                     );
                   }}
@@ -251,8 +266,8 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
           <BrowseLoadState
             state={state}
             kind="grid"
-            columns={columns()}
-            tileWidth={tile()}
+            columns={grid().columns}
+            tileWidth={grid().tile}
             square
           />
         )}

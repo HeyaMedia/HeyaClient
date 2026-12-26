@@ -55,9 +55,10 @@ export function ProfileProblem(p: { problem: string; retry: () => void }) {
   );
 }
 
-export type SongListKind = "all" | "loved" | "genre";
+type SongListKind = "loved";
 
-const songOrders: Record<TrackSortKey, TrackSort["order"]> = {
+/** Where each heading starts. */
+export const songOrders: Record<TrackSortKey, TrackSort["order"]> = {
   title: "asc",
   artist: "asc",
   album: "asc",
@@ -66,18 +67,18 @@ const songOrders: Record<TrackSortKey, TrackSort["order"]> = {
   added: "desc",
 };
 
-const songSortKey = (key: unknown): key is TrackSortKey =>
+export const isSongOrder = (key: unknown): key is TrackSortKey =>
   typeof key === "string" && Object.hasOwn(songOrders, key);
 
 const songSorts = new Map<SongListKind, TrackSort>();
 
-export function useSongSort(
+function useSongSort(
   kind: SongListKind,
   reset: () => void,
   initial?: string | null,
 ): TrackSortControls {
   const key = "heya.music.songSort." + kind;
-  const fallback: TrackSort = songSortKey(initial)
+  const fallback: TrackSort = isSongOrder(initial)
     ? { key: initial, order: songOrders[initial] }
     : { key: "title", order: "asc" };
   const picked = signal<TrackSort | undefined>(songSorts.get(kind));
@@ -89,7 +90,7 @@ export function useSongSort(
     void Storage.getItem(key).catch(() => null).then((value) => {
       if (!alive || untracked(picked)) return;
       const [sort, order] = value?.split(":") ?? [];
-      if (songSortKey(sort) && (order === "asc" || order === "desc")) {
+      if (isSongOrder(sort) && (order === "asc" || order === "desc")) {
         songSorts.set(kind, { key: sort, order });
       }
       picked.set(songSorts.get(kind) ?? fallback);

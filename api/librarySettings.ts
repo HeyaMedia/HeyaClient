@@ -56,10 +56,18 @@ const reseed = (q: LibraryQuery, last?: LibraryQuery) =>
   q.sort === "random" && (q.seed == null || last?.sort !== "random")
     ? { ...q, seed: Math.floor(Math.random() * 2 ** 31) }
     : q;
-export function useLibrarySettings(page: Entry, library: string) {
+/** `first` is how a page starts on a device that keeps nothing for it yet. */
+export function useLibrarySettings(
+  page: Entry,
+  library: string,
+  first: { query: LibraryQuery; look: LibraryLook } = {
+    query: defaultQuery(),
+    look: defaultLook(),
+  },
+) {
   const known = remembered.get(library);
-  const query = signal(page.library ?? (known ? reseed(known.query ?? defaultQuery()) : undefined));
-  const look = signal(page.look ?? known?.look ?? defaultLook());
+  const query = signal(page.library ?? (known ? reseed(known.query ?? first.query) : undefined));
+  const look = signal(page.look ?? known?.look ?? first.look);
   page.library = untracked(query);
   if (!page.library) {
     let alive = true;
@@ -70,7 +78,7 @@ export function useLibrarySettings(page: Entry, library: string) {
         const stored = readSettings(raw);
         if (!remembered.has(library)) remembered.set(library, stored);
         if (!alive || untracked(query)) return;
-        const q = reseed(stored.query ?? defaultQuery());
+        const q = reseed(stored.query ?? first.query);
         page.library = q;
         batch(() => {
           query.set(q);

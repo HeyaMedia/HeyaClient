@@ -61,9 +61,11 @@ test("a song list turns its order around and keeps it, apart from the other list
   await app.waitUntil(() => chosen("title"));
   expect(app.accessibility("id:track-sort-duration")?.label).toBe("Sort by length");
   await app.press("id:track-sort-duration");
-  await app.waitUntil(() => app.storage()["heya.music.songSort.all"] === "duration:asc");
+  const kept = () =>
+    Object.entries(app.storage()).find(([key]) => key.includes("music:songs"))?.[1];
+  await app.waitUntil(() => !!kept()?.includes('"sort":"duration","descending":false'));
   await app.keyboard.press("enter");
-  await app.waitUntil(() => app.storage()["heya.music.songSort.all"] === "duration:desc");
+  await app.waitUntil(() => !!kept()?.includes('"sort":"duration","descending":true'));
   expect(chosen("duration")).toBe(true);
   // The server sorts, so the list asks for its order.
   await app.waitUntil(() =>

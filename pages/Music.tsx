@@ -800,19 +800,7 @@ export function Music() {
         ? (genreGroup === "music" || genreGroup === "albums"
           ? <MusicShelf genre={genre} group={genreGroup} />
           : genreGroup === "songs"
-          ? (
-            <LibrarySongs
-              title={genre + " songs"}
-              query={{
-                view: "library",
-                group: "songs",
-                library_id: page.browse?.library_id,
-                genre,
-                limit: 60,
-              }}
-              sortKind="genre"
-            />
-          )
+          ? <LibrarySongs title={genre + " songs"} genre={genre} />
           : <Genre genre={genre} />)
         : active === "Library"
         ? <LibraryHub model={dashboard.model()} />
@@ -849,30 +837,16 @@ export function Music() {
         ? <SmartPlaylists />
         : active === "Songs" || list()
         ? (
-          active === "Songs"
-            ? (
-              <LibrarySongs
-                title="All songs"
-                query={{
-                  view: "library",
-                  group: "songs",
-                  library_id: page.browse?.library_id,
-                  sort: page.browse?.sort,
-                  limit: 60,
-                }}
-                sortKind="all"
-              />
-            )
-            : (
-              <ServerTracks
-                title={own()?.name ?? active}
-                query={{ view: own()?.rules ? "smart" : "playlist", list: list(), limit: 60 }}
-                size={own()?.count ?? loved().length}
-                list={own}
-                loved={active === "Loved songs"}
-                sortKind={active === "Loved songs" ? "loved" : undefined}
-              />
-            )
+          active === "Songs" ? <LibrarySongs title="All songs" /> : (
+            <ServerTracks
+              title={own()?.name ?? active}
+              query={{ view: own()?.rules ? "smart" : "playlist", list: list(), limit: 60 }}
+              size={own()?.count ?? loved().length}
+              list={own}
+              loved={active === "Loved songs"}
+              sortKind={active === "Loved songs" ? "loved" : undefined}
+            />
+          )
         )
         : active === "Artists" || active === "Albums"
         ? <MusicShelf group={active === "Artists" ? "music" : "albums"} />

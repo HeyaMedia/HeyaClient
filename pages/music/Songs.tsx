@@ -3,50 +3,78 @@
 import { computed, List, type ListRef, signal, Text, untracked, View } from "nsh";
 import { useBrowseWindow } from "../../api/browseWindow";
 import { type BrowseQuery, shuffledSongs, songPage, songQueue } from "../../api/catalog";
-import { foldLetters, type Letter } from "../../api/libraryQuery";
+import { loadFacets } from "../../api/facets";
+import { defaultQuery, foldLetters, type Letter, toParams } from "../../api/libraryQuery";
 import { PageEnd, PageStatus } from "../../components/BrowseControls";
 import { Block } from "../../components/BrowseLoadState";
 import { ColumnsButton } from "../../components/Columns";
 import { Button } from "../../components/Controls";
-import { LetterRail } from "../../components/LetterRail";
-import { useSlot } from "../../components/LibraryViews";
+import { LetterRail, railWidth } from "../../components/LetterRail";
+import { LibraryToolbar } from "../../components/LibraryToolbar";
+import { TileSkeleton, useSlot } from "../../components/LibraryViews";
 import { busy, playFrom } from "../../components/PlayFrom";
-import { TrackRow } from "../../components/Tracks";
+import { TrackRow, type TrackSortControls } from "../../components/Tracks";
 import { TrackSelectionBar, useTrackSelection } from "../../components/TrackSelection";
 import { useEndKeys } from "../../components/listKeys";
 import type { Playable } from "../../library";
 import { current, queueSourceForPage, start } from "../../store";
-import { inset, row, type } from "../../theme";
+import { gap, inset, mainWidth, row, type } from "../../theme";
+import { coverGrid, isFiltered, musicOptions, useMusicLibrary } from "./library";
 import { PlaylistHeader } from "./PlaylistEdit";
-import { type SongListKind, useSongSort } from "./ServerTracks";
+import { isSongOrder, songOrders } from "./ServerTracks";
+import { SongCard } from "./SongCard";
 
 const rowHeight = 61;
 
-export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: SongListKind }) {
+/** `genre` is the genre whose page this is. */
+export function LibrarySongs(p: { title: string; genre?: string }) {
   const page = untracked(current);
   let list: ListRef | undefined;
-  const sort = useSongSort(p.sortKind, () => {
+  const settings = useMusicLibrary("songs", p.genre, () => {
     page.offsets.songs = 0;
     picked.set(undefined);
     list?.scrollToOffset({ offset: 0, animated: false });
-  }, p.query.sort);
-  const query = (): BrowseQuery => {
-    const chosen = sort.picked();
-    return chosen ? { ...p.query, sort: chosen.key, order: chosen.order } : p.query;
+  });
+  const chosen = () => settings.query() ?? defaultQuery();
+  const query = (): BrowseQuery => ({
+    view: "library",
+    group: "songs",
+    library_id: page.browse?.library_id,
+    genre: p.genre,
+    limit: 60,
+    ...toParams(chosen()),
+  });
+  // The headings of the table and the menu above it choose the same order.
+  const sort: TrackSortControls = {
+    picked: () => {
+      const { sort, descending } = chosen();
+      return settings.query() && isSongOrder(sort)
+        ? { key: sort, order: descending ? "desc" : "asc" }
+        : undefined;
+    },
+    choose: (key) => {
+      const now = untracked(chosen);
+      const descending = key === now.sort ? !now.descending : songOrders[key] === "desc";
+      settings.setQuery({ ...now, sort: key, descending });
+    },
   };
   const state = useBrowseWindow<Playable>({
-    query: () => sort.picked() ? query() : undefined,
+    query: () => settings.query() ? query() : undefined,
     pick: songPage,
     place: page,
   });
   const total = computed(() => state.first()?.total);
-  const letters = computed((): readonly Letter[] => {
-    const chosen = sort.picked();
-    return chosen?.key === "title" && chosen.order === "asc"
-      ? foldLetters(state.first()?.letters ?? [])
-      : [];
-  });
+  const letters = computed((): readonly Letter[] =>
+    chosen().sort === "title" ? foldLetters(state.first()?.letters ?? []) : []
+  );
+  const options = musicOptions(() => state.first()?.options, "songs", p.genre);
+  const mode = computed(() => settings.look().mode);
+  const covers = computed(() => mode() === "posters");
   const rail = computed(() => letters().length > 1);
+  const grid = computed(() =>
+    coverGrid(mainWidth() - inset() * 2 - (rail() ? railWidth : 0), settings.look().size)
+  );
+  const height = () => (covers() ? grid().height : rowHeight);
   const shown = signal(0);
   // A letter that was jumped to stays lit while its first song is on screen.
   const picked = signal<Letter | undefined>();
@@ -87,6 +115,19 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
       void playFrom("songs", () => songQueue({ ...untracked(query), offset: index }), source());
     }
   };
+  // Shuffle by itself leaves out songs the listener dislikes, but knows no filter.
+  const shuffled = () => {
+    const now = untracked(query);
+    return isFiltered(untracked(chosen))
+      ? songQueue({
+        ...now,
+        sort: "random",
+        order: "asc",
+        seed: Math.floor(Math.random() * 2 ** 31),
+        limit: 100,
+      })
+      : shuffledSongs({ view: "library", library_id: now.library_id, genre: p.genre });
+  };
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View
@@ -118,28 +159,41 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
                 icon="shuffle"
                 label="Shuffle"
                 disabled={!!busy()}
-                press={() => void playFrom("shuffle", () => shuffledSongs(p.query), source())}
+                press={() => void playFrom("shuffle", shuffled, source())}
               />
             </View>
           )
           : null}
+      </View>
+      <View style={{ paddingHorizontal: inset(), paddingBottom: 6 }}>
+        <LibraryToolbar
+          music
+          query={chosen}
+          setQuery={settings.setQuery}
+          look={settings.look}
+          setLook={settings.setLook}
+          options={options}
+          total={() => undefined}
+          facets={(field, q, offset) =>
+            loadFacets("songs", page.browse?.library_id ?? undefined, field, q, offset)}
+        />
       </View>
       {/* The headings stay mounted while a new order loads, so they keep the focus. */}
       <View
         style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}
       >
         <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-          {state.ready()
+          {state.ready() && !covers()
             ? (
               <TrackSelectionBar
                 selection={selection}
                 inset={inset()}
                 empty={!state.filled()}
-                extra={<ColumnsButton />}
+                extra={mode() === "details" ? <ColumnsButton /> : undefined}
               />
             )
             : null}
-          <PlaylistHeader own={false} sort={sort} />
+          {mode() === "details" ? <PlaylistHeader own={false} sort={sort} /> : null}
           {!state.ready() ? <PageStatus state={state} /> : state.filled()
             ? (
               <List
@@ -147,7 +201,8 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
                 ref={(node) => (list = node)}
                 each={state.rows()}
                 keyExtractor={(_, index) => String(index)}
-                estimatedItemSize={rowHeight}
+                numColumns={covers() ? grid().columns : 1}
+                estimatedItemSize={height()}
                 style={{ flex: 1, minHeight: 0 }}
                 contentOffset={{ y: page.offsets.songs ?? 0 }}
                 onScroll={(e) => {
@@ -163,10 +218,31 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
                   state.show(top, Math.max(...indices));
                 }}
                 onLoadMore={state.loadMore}
-                contentStyle={{ paddingHorizontal: inset(), paddingBottom: 46 }}
+                contentStyle={{
+                  paddingHorizontal: inset(),
+                  paddingTop: covers() ? 10 : 0,
+                  paddingBottom: 46,
+                  columnGap: covers() ? gap() : 0,
+                  rowGap: covers() ? 26 : 0,
+                }}
               >
                 {(item, index) => {
                   const slot = useSlot(item);
+                  if (untracked(covers)) {
+                    return (
+                      <View style={{ height: height() }}>
+                        {slot.loaded()
+                          ? <SongCard song={slot.item()} play={() => play(index())} />
+                          : (
+                            <TileSkeleton
+                              width={grid().tile}
+                              height={grid().tile}
+                              testID={"song-slot-" + index()}
+                            />
+                          )}
+                      </View>
+                    );
+                  }
                   return (
                     <View style={{ minHeight: rowHeight, justifyContent: "center" }}>
                       {slot.loaded()
@@ -175,7 +251,7 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
                             number={index() + 1}
                             item={slot.item()}
                             showArt
-                            columns
+                            columns={mode() === "details"}
                             selection={selection}
                             press={() => play(index())}
                           />
@@ -199,7 +275,9 @@ export function LibrarySongs(p: { title: string; query: BrowseQuery; sortKind: S
             )
             : (
               <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 16 }]}>
-                No songs here yet.
+                {isFiltered(settings.query())
+                  ? "No songs match this filter."
+                  : "No songs here yet."}
               </Text>
             )}
         </View>

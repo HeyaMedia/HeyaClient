@@ -1,16 +1,113 @@
-import { test } from "nsh/test";
-import { openMusic } from "../../testing/music";
+import { expect, test } from "nsh/test";
+import { lanterns, openMusic } from "../../testing/music";
 
 const window = { file: "../../App.tsx", width: 1440, height: 900 };
+
+type App = Awaited<ReturnType<typeof openMusic>>;
+
+/** The last page of a group that the app asked for. */
+const asked = (app: App, group: string) =>
+  app.requests().map((r) => new URL(r.url)).filter((url) =>
+    url.pathname === "/v1/browse" && url.searchParams.get("view") === "library" &&
+    url.searchParams.get("group") === group
+  ).at(-1)?.searchParams;
+
+/** Two artists, with an album and a song of each from another decade and genre. */
+function records() {
+  const catalog = lanterns();
+  const library_id = catalog.items[0].library_id;
+  const base = { library_id, children: 0, playable: true };
+  catalog.items.push(
+    { ...base, id: "jz", kind: "artist", title: "Zoot", genres: ["Jazz"], children: 1 },
+    {
+      ...base,
+      id: "jz-al",
+      kind: "album",
+      title: "Blue hour",
+      parent_id: "jz",
+      genres: ["Jazz"],
+      year: 1959,
+      children: 1,
+    },
+    {
+      ...base,
+      id: "jz-t",
+      kind: "track",
+      title: "Late set",
+      parent_id: "jz-al",
+      genres: ["Jazz"],
+      year: 1959,
+    },
+  );
+  return catalog;
+}
+
+async function pickGenre(app: App) {
+  await app.press("id:library-filter");
+  await app.waitFor("id:library-field-genre");
+  await app.press("id:library-field-genre");
+  await app.waitFor("id:facet-Jazz");
+  await app.press("id:facet-Jazz");
+}
 
 test("Music keeps the order of the albums across navigation", async () => {
   const app = await openMusic(window);
   await app.press("id:tab-Music");
   await app.press("id:side-Albums");
-  await app.press("id:sort");
-  await app.press("id:sort-artist");
-  await app.waitFor("Sort by Artist");
+  await app.waitFor("id:library-sort");
+  await app.press("id:library-sort");
+  await app.press("id:library-sort-artist");
+  await app.waitFor("Sort: Artist, A to Z");
   await app.press("id:side-Artists");
   await app.press("id:side-Albums");
-  await app.waitFor("Sort by Artist");
+  await app.waitFor("Sort: Artist, A to Z");
 }, 60000);
+
+for (
+  const [page, group, one, other] of [
+    ["Artists", "music", "id:artist-jz", "id:artist-a1"],
+    ["Albums", "albums", "id:album-jz-al", "id:album-al1"],
+    ["Songs", "songs", "text:Late set", "id:track-sort-title"],
+  ]
+) {
+  test(page + " have the filters and looks of a film library", async () => {
+    const app = await openMusic(window, records());
+    await app.press("id:tab-Music");
+    await app.press("id:side-" + page);
+    await app.waitFor(one);
+    expect(app.shows(other)).toBe(true);
+    await pickGenre(app);
+    await app.waitUntil(() => asked(app, group)?.get("genre") === "Jazz");
+    await app.waitFor(one);
+    if (group !== "songs") await app.waitUntil(() => !app.shows(other));
+    // The other pages keep filters of their own.
+    await app.press("id:side-" + (page === "Albums" ? "Artists" : "Albums"));
+    await app.waitUntil(() => {
+      const next = asked(app, page === "Albums" ? "music" : "albums");
+      return !!next && !next.has("genre");
+    });
+    await app.press("id:side-" + page);
+    await app.waitFor("id:library-filter-clear");
+    await app.press("id:library-filter-clear");
+    // The whole list may come from the pages kept on the device.
+    await app.waitUntil(() => !app.shows("id:library-filter-clear"));
+    await app.waitFor(other);
+
+    // As lines and as covers.
+    const view = async (mode: string) => {
+      await app.press("id:library-view");
+      await app.press("id:library-view-" + mode);
+    };
+    const tile = group === "songs" ? "id:song-jz/jz-al/jz-t" : one;
+    await view("list");
+    await app.waitUntil(() => !app.shows("id:library-size"));
+    await app.waitFor(one);
+    if (group === "songs") expect(app.shows("id:track-sort-title")).toBe(false);
+    else expect(app.layout(one)!.height).toBeLessThan(62);
+    await view("posters");
+    await app.waitFor("id:library-size");
+    await app.waitFor(tile);
+    const cover = app.layout(tile)!;
+    expect(Math.abs(cover.width - cover.height)).toBeLessThan(2);
+  }, 60000);
+}

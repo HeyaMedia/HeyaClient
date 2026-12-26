@@ -598,6 +598,13 @@ function sortValue(
   switch (sort) {
     case "title":
       return titleKey(i.title);
+    case "artist":
+    case "album": {
+      const above = (item?: ServerItem) => c.items.find((other) => other.id === item?.parent_id);
+      const album = i.kind === "track" ? above(i) : i;
+      const named = sort === "album" ? album : above(album);
+      return named && titleKey(named.title);
+    }
     case "year":
       return i.year ?? undefined;
     case "release":
@@ -636,6 +643,8 @@ function sortValue(
 }
 const sorts: SortField[] = [
   "title",
+  "artist",
+  "album",
   "year",
   "release",
   "rating",
@@ -692,9 +701,10 @@ function optionsOf(c: Catalog, rows: CatalogItem[]): LibraryOptions {
     filters: counts.filter((f) => f.count > 0),
     fields: fields.filter((f) => rows.some((i) => valuesOf(i, f).length)),
     filterFields: [],
-    // Plays sort, but the profile keeps no play counts to offer it.
+    // Plays sort, but the profile keeps no play counts to offer it. Artist and album
+    // sort albums and songs, though the server does not name them.
     sorts: sorts.filter((s) =>
-      s !== "plays" &&
+      !["plays", "artist", "album"].includes(s) &&
       (["title", "added", "random"].includes(s) || rows.some((i) => sortValue(c, i, s, 0) != null))
     ),
     types: Object.entries(rowTypes)
@@ -967,7 +977,7 @@ function results(c: Catalog, page: Page, view: string, q: URLSearchParams) {
   const direction = q.get("order") ??
     (order[sort] || !sorts.includes(field_ as SortField)
       ? null
-      : ["title", "content_rating"].includes(field_)
+      : ["title", "artist", "album", "content_rating"].includes(field_)
       ? "asc"
       : "desc");
   if (direction && !sorts.includes(field_ as SortField)) return false;
@@ -978,6 +988,9 @@ function results(c: Catalog, page: Page, view: string, q: URLSearchParams) {
     : [...rows].sort((a, b) => exact(a) - exact(b) || order[sort](a, b));
   page.shelves.results = rows.slice(offset, offset + limit).map((i) => i.id);
   if (rows.length > offset + limit) page.next_offset = offset + limit;
+  if (view === "library" && offset === 0 && q.get("group") === "songs") {
+    page.options = optionsOf(c, scope.filter((i) => i.kind === "track"));
+  }
   if ((view === "library" || view === "saved") && offset === 0 && !kinds.includes("track")) {
     const shelf = scope.filter((i) => group.includes(i.kind));
     if (view === "library") {

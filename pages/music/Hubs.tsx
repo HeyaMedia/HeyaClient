@@ -1,12 +1,9 @@
 // The two library pages behind the sidebar's headings, laid out as Hibiki lays
 // them out: a card for each page underneath, then a rail with a taste of it.
-import { TrackDetails } from "../../components/TrackDetails";
-import { SongEntries } from "../../components/Tracks";
-import { computed, type JSX, signal, Text, untracked, View } from "nsh";
+import { computed, type JSX, Text, untracked, View } from "nsh";
 import { type BrowseList, useBrowseList } from "../../api/browseList";
 import { type BrowseQuery, type PageModel, songPage } from "../../api/catalog";
 import { Button, Tap } from "../../components/Controls";
-import { Actions, Card } from "../../components/Cards";
 import { SeeAll } from "../../components/BrowseControls";
 import { Icon, type SymbolName } from "../../components/Icon";
 import { Page, Rail } from "../../components/Layout";
@@ -34,6 +31,7 @@ import {
   type,
 } from "../../theme";
 import { AlbumCard, ArtistTile } from "./Cards";
+import { SongCard } from "./SongCard";
 import { PlaylistCard, shelfPlaylists } from "./shelf";
 import { newPlaylist, sections, useLovedAlbums, useLovedArtists } from "../Music";
 import { FactStrip } from "./PlaylistHero";
@@ -234,36 +232,11 @@ function HubRail<T>(p: {
   );
 }
 
-/** A song as a square card. Pressing it plays the rail from there. */
-function SongCard(p: { song: Playable; all: () => readonly Playable[]; name: string }) {
-  const play = () => {
-    const all = p.all().slice();
-    start(all, Math.max(0, all.findIndex((song) => song.id === p.song.id)), true, {
-      source: queueSourceForPage(p.name),
-    });
-  };
-  const details = signal(false);
-  return (
-    <View>
-      <Actions
-        trigger={
-          <Card
-            id={"song-" + p.song.id}
-            shape="square"
-            label={"Play " + p.song.title}
-            title={p.song.title}
-            subtitle={p.song.subtitle}
-            src={p.song.image}
-            press={play}
-          />
-        }
-      >
-        <SongEntries item={p.song} press={play} details={() => details.set(true)} />
-      </Actions>
-      {details() ? <TrackDetails item={p.song} close={() => details.set(false)} /> : null}
-    </View>
-  );
-}
+/** Plays the rail from one of its songs. */
+const playRail = (songs: readonly Playable[], id: string, name: string) =>
+  start(songs.slice(), Math.max(0, songs.findIndex((song) => song.id === id)), true, {
+    source: queueSourceForPage(name),
+  });
 
 // Each rail keeps its rows with the history entry, so Back returns to them.
 const places = new WeakMap<Entry, Map<string, object>>();
@@ -344,7 +317,12 @@ export function LibraryHub(p: { model?: PageModel }) {
         open={() => open("Songs")}
         list={tracks}
         keyOf={(song) => song.id}
-        cell={(song) => <SongCard song={song} all={tracks.rows} name="Recently added songs" />}
+        cell={(song) => (
+          <SongCard
+            song={song}
+            play={() => playRail(tracks.rows(), song.id, "Recently added songs")}
+          />
+        )}
       />
       <View style={{ paddingHorizontal: inset(), paddingTop: 26 }}>
         <GenreLinks mono />
@@ -425,7 +403,12 @@ export function YourLibraryHub() {
         open={() => open("Loved songs")}
         list={tracks}
         keyOf={(song) => song.id}
-        cell={(song) => <SongCard song={song} all={tracks.rows} name="Loved songs" />}
+        cell={(song) => (
+          <SongCard
+            song={song}
+            play={() => playRail(tracks.rows(), song.id, "Loved songs")}
+          />
+        )}
       />
       <HubRail
         id="your-albums"

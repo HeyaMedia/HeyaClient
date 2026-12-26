@@ -55,7 +55,10 @@ interface ToolbarProps {
   shuffle?: () => void;
   playNext?: () => void;
   addToQueue?: () => void;
+  /** Music plays and has covers, where a film is watched and has a poster. */
   music?: boolean;
+  /** Without a table of details. */
+  simple?: boolean;
 }
 
 const modes: { id: ViewMode; label: string; icon: SymbolName }[] = [
@@ -63,6 +66,12 @@ const modes: { id: ViewMode; label: string; icon: SymbolName }[] = [
   { id: "list", label: "List", icon: "libraryList" },
   { id: "details", label: "Details", icon: "libraryDetails" },
 ];
+const musicFilters: Partial<Record<QuickFilter, string>> = {
+  unwatched: "Unplayed",
+  in_progress: "Started",
+  watched: "Played",
+};
+const musicSorts: Partial<Record<SortField, string>> = { viewed: "Last Played" };
 const smallFacetLimit = 25;
 
 function ToolbarMenu(p: {
@@ -363,7 +372,9 @@ function FacetPicker(p: {
 }
 
 function sortDirection(q: LibraryQuery) {
-  if (q.sort === "title" || q.sort === "content_rating") return q.descending ? "Z to A" : "A to Z";
+  if (["title", "artist", "album", "content_rating"].includes(q.sort)) {
+    return q.descending ? "Z to A" : "A to Z";
+  }
   return q.descending ? "descending" : "ascending";
 }
 
@@ -377,8 +388,10 @@ function changeSort(query: LibraryQuery, sort: SortField): LibraryQuery {
   };
 }
 
-function PosterSize(p: { size: number; narrow: boolean; change: (size: number) => void }) {
-  const name = () => "Poster size: " + Math.round(p.size * 100) + "%";
+function PosterSize(
+  p: { size: number; narrow: boolean; music?: boolean; change: (size: number) => void },
+) {
+  const name = () => (p.music ? "Cover size: " : "Poster size: ") + Math.round(p.size * 100) + "%";
   const choices = [{ size: 0, label: "Smaller" }, { size: 1, label: "Larger" }] as const;
   return p.narrow
     ? (
@@ -393,7 +406,7 @@ function PosterSize(p: { size: number; narrow: boolean; change: (size: number) =
             return (
               <Tap
                 id={"library-size-" + choice().label.toLowerCase()}
-                label={choice().label + " posters"}
+                label={choice().label + (p.music ? " covers" : " posters")}
                 selected={picked()}
                 press={() => p.change(choice().size)}
                 style={[center, {
@@ -448,8 +461,12 @@ export function DisplayTools(p: {
   narrow: boolean;
   /** Without a table of details. */
   simple?: boolean;
+  music?: boolean;
 }) {
-  const offered = () => p.simple ? modes.filter(({ id }) => id !== "details") : modes;
+  const offered = () =>
+    modes.filter(({ id }) => !p.simple || id !== "details").map((mode) =>
+      p.music && mode.id === "posters" ? { ...mode, label: "Covers" } : mode
+    );
   const mode = () => offered().find(({ id }) => p.look().mode === id) ?? modes[1];
   return (
     <View style={[row, { gap: p.narrow ? 2 : 5, flexShrink: 0 }]}>
@@ -458,6 +475,7 @@ export function DisplayTools(p: {
           <PosterSize
             size={p.look().size}
             narrow={p.narrow}
+            music={p.music}
             change={(size) => p.setLook({ ...p.look(), size })}
           />
         )
@@ -488,6 +506,8 @@ export function LibraryToolbar(p: ToolbarProps) {
   const dialog = signal<{ start?: Parameters<Parameters<typeof FilterChips>[0]["open"]>[0] }>();
   const combined = () => !!p.filterValues && !!p.options()?.filterFields.length;
   let filterNode: ViewRef | undefined;
+  const quickLabel = (id: QuickFilter) => (p.music && musicFilters[id]) || filterLabels[id];
+  const sortLabel = (id: SortField) => (p.music && musicSorts[id]) || sortLabels[id];
   const selectQuick = (quick: QuickFilter) => p.setQuery({ ...p.query(), quick, field: undefined });
   const selectFacet = (field: FacetField, value: FacetValue) =>
     p.setQuery({
@@ -510,12 +530,12 @@ export function LibraryToolbar(p: ToolbarProps) {
     const { field, quick } = p.query();
     return field
       ? (field.field === "keyword" ? "Keyword" : fieldLabels[field.field]) + ": " + field.label
-      : filterLabels[quick];
+      : quickLabel(quick);
   };
   const active = () => !!p.query().field || p.query().quick !== "all";
   const typeOption = () =>
     p.options()?.types.find(({ id }) => id === p.query().type) ?? p.options()?.types[0];
-  const sortName = () => sortLabels[p.query().sort];
+  const sortName = () => sortLabel(p.query().sort);
   const count = () => p.total();
   const quickFilters = computed(() =>
     (p.options()?.filters ?? []).filter(({ id }) => id !== "all")
@@ -560,7 +580,7 @@ export function LibraryToolbar(p: ToolbarProps) {
                   {(filter) => (
                     <Choice
                       id={"library-quick-" + filter().id}
-                      label={filterLabels[filter().id]}
+                      label={quickLabel(filter().id)}
                       note={String(filter().count)}
                       checked={!p.query().field && p.query().quick === filter().id}
                       run={() => selectQuick(filter().id)}
@@ -654,7 +674,7 @@ export function LibraryToolbar(p: ToolbarProps) {
                   {(sort) => (
                     <Choice
                       id={"library-sort-" + sort()}
-                      label={sortLabels[sort()]}
+                      label={sortLabel(sort())}
                       note={p.query().sort === sort()
                         ? (p.query().descending ? "↓" : "↑")
                         : undefined}
@@ -757,7 +777,13 @@ export function LibraryToolbar(p: ToolbarProps) {
               </ToolbarMenu>
             )
             : null}
-          <DisplayTools look={p.look} setLook={p.setLook} narrow={narrow()} />
+          <DisplayTools
+            look={p.look}
+            setLook={p.setLook}
+            narrow={narrow()}
+            simple={p.simple}
+            music={p.music}
+          />
         </View>
         {picker()
           ? (

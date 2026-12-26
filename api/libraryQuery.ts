@@ -61,6 +61,8 @@ export interface FilterSet {
 
 export type SortField =
   | "title"
+  | "artist"
+  | "album"
   | "year"
   | "release"
   | "rating"
@@ -153,7 +155,7 @@ export const defaultQuery = (): LibraryQuery => ({
 export const defaultLook = (): LibraryLook => ({ mode: "posters", size: 0.5 });
 /** The direction a sort starts in: names and titles A to Z, numbers and dates highest or latest first. */
 export const startsDescending = (sort: SortField) =>
-  !(sort === "title" || sort === "content_rating");
+  !["title", "artist", "album", "content_rating"].includes(sort);
 
 /** How many fields a filter set limits. */
 export const countFilters = (set: FilterSet | undefined) =>
@@ -275,6 +277,8 @@ export const filterFieldLabels: Record<FilterField, string> = {
 
 export const sortLabels: Record<SortField, string> = {
   title: "Title",
+  artist: "Artist",
+  album: "Album",
   year: "Year",
   release: "Release Date",
   critic_rating: "Critic Rating",
