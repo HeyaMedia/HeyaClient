@@ -131,13 +131,13 @@ const known: Work[] = [
   },
   {
     id: "video_preparation",
-    name: "Video previews",
-    about: "Makes the pictures above the seek bar.",
+    name: "Trickplay",
+    about: "Makes the small pictures you see while you drag along the timeline.",
     icon: "movie",
     tint: "previews",
     queue: "video_preparation",
     kinds: ["video_trickplay", "video_keyframes"],
-    more: { label: "Preview settings", page: "Streaming" },
+    more: { label: "Trickplay settings", page: "Streaming" },
   },
   {
     id: "markers",

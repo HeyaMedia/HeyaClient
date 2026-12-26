@@ -115,6 +115,7 @@ const pages: Record<string, Entry[]> = {
     ["Playback sessions", "streams stop message"],
     ["Hardware conversion", "transcode gpu encoder ffmpeg"],
     ["Converted video", "cache transcode space"],
+    ["Trickplay", "timeline previews seek bar pictures thumbnails"],
     ["Look up intros and credits online", "markers skip buttons introdb aniskip"],
   ],
   Storage: [["Free space", "disk full"], ["Library sizes"], ["Server data", "database cache"]],

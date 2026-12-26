@@ -602,6 +602,8 @@ test("conversions, converted video and previews change from Streaming", async ()
   expect(shown(app, "Delete 3.1 GB of converted video")).toBe(true);
   await press(app, "confirm-action");
   await app.waitUntil(() => shown(app, "Freed 3 GB") || shown(app, "Freed 3.1 GB"));
+  expect(shown(app, "400 beside your files · 12 made by Heya · 570 missing")).toBe(true);
+  expect(shown(app, "2,210 of 2,210 ready · 0 missing")).toBe(true);
   await press(app, "preview-generation-all");
   await app.waitUntil(() => sent(app, "PUT", "/v1/admin/previews").length === 1);
   expect(sent(app, "PUT", "/v1/admin/previews")[0]).toEqual({ generation: "all" });

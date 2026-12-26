@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The small pictures you see while you drag along the timeline are called **Trickplay** everywhere. Streaming says how many lie beside your files, how many Heya made and how many are missing, with server 0.1.8.
 - The two settings for skip buttons say what they do. **Find intros by comparing episodes** belongs to a library. **Look up intros and credits online** is one switch for the server, and Heya asks there first. Each leads to the other.
 - The matching page of a library shows its items before it has counted them, with server 0.1.8.
 - A long list of movies, shows or music shows its titles at once. Its count and letters follow a moment later, with server 0.1.8.

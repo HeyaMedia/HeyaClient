@@ -1,5 +1,5 @@
 // Administration › Streaming: how many conversions run at once and on which
-// hardware, the disk space for converted video, timeline previews and markers.
+// hardware, the disk space for converted video, Trickplay and markers.
 import { signal, Text, untracked, View } from "nsh";
 import { row, type } from "../../theme";
 import { openSection } from "../../store";
@@ -152,7 +152,7 @@ export function VideoCache(p: { say: Say }) {
             confirm.ask({
               title: "Clear converted video",
               text: "Delete " + bytes(state.data()?.size_bytes) +
-                " of converted video and preview pictures? Heya makes them again when someone plays the title. Your media files stay as they are.",
+                " of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.",
               action: "Clear converted video",
               run: () =>
                 change.run("clear", async () => {
@@ -202,19 +202,33 @@ export function VideoCache(p: { say: Say }) {
   );
 }
 
+type LibraryPreviews = Awaited<ReturnType<typeof admin.previews>>["libraries"][number] & {
+  // Servers before 0.1.8 name only how many are ready.
+  beside?: number;
+  made?: number;
+  missing?: number;
+};
+/** The videos without pictures that Heya can still make. */
+const missingOf = (l: LibraryPreviews) =>
+  l.missing ?? Math.max(0, l.eligible - l.ready - l.failed - l.uncounted);
+const facts = (l: LibraryPreviews) =>
+  l.beside == null
+    ? [count(l.ready) + " of " + count(l.eligible) + " ready"]
+    : [count(l.beside) + " beside your files", count(l.made ?? 0) + " made by Heya"];
+
 export function Previews(p: { say: Say }) {
   const state = live(admin.previews, () => 60_000);
   const change = changes(p.say, () => state.refresh());
   return (
-    <Part id="previews" title="Timeline previews">
-      <Pending live={state} id="previews" what="timeline previews" />
+    <Part id="previews" title="Trickplay">
+      <Pending live={state} id="previews" what="Trickplay" />
       <Freshness live={state} id="previews" />
       <If when={state.data()}>
         {(s) => (
           <View style={{ gap: 14 }}>
             <Choices
               id="preview-generation"
-              label="Make pictures for network folders"
+              label="Make missing pictures"
               items={[
                 { id: "on_demand", label: "When someone plays a title" },
                 { id: "all", label: "Ahead of time" },
@@ -224,34 +238,34 @@ export function Previews(p: { say: Say }) {
                 void change.run("generation", async () => {
                   await admin.setPreviews(id === "all" ? "all" : "on_demand");
                   return id === "all"
-                    ? "Heya prepares network folders in the background too."
-                    : "Heya prepares titles in network folders when someone plays them.";
+                    ? "Heya makes the missing pictures in the background."
+                    : "Heya makes the missing pictures of a title when someone plays it.";
                 })}
             />
             <Text style={[type.meta, { lineHeight: 19 }]}>
-              The small pictures you see while dragging along the timeline. Heya always prepares
-              local folders in the background. Reading a whole network folder ahead of time can take
-              hours. The pictures share the space for converted video.
+              The small pictures you see while you drag along the timeline. Heya uses the ones that
+              lie beside your files. Making the rest ahead of time reads every video that has none,
+              which can take hours.
             </Text>
             <Table
               id="preview-table"
               rows={s().libraries}
               keyOf={(l) => l.library_id}
               empty="No movie or TV library is registered."
-              actionsWidth={130}
+              actionsWidth={190}
               columns={[
                 { label: "Library", flex: 1.2, text: (l) => l.name },
                 { label: "Kind", flex: 0.7, text: (l) => named(l.kind) },
                 {
-                  label: "Ready",
-                  flex: 1.8,
+                  label: "Pictures",
+                  flex: 2.6,
                   cell: (l) => (
                     <View style={{ gap: 6, width: "100%" }}>
                       <Text style={[type.time, { fontSize: 13 }]}>
-                        {count(l.ready) + " of " + count(l.eligible)}
+                        {[...facts(l), count(missingOf(l)) + " missing"].join(" · ")}
                       </Text>
                       <Meter
-                        label={l.name + " timeline previews"}
+                        label={l.name + " Trickplay"}
                         fraction={l.eligible ? l.ready / l.eligible : 0}
                       />
                       {l.dropped || l.failed || l.uncounted
@@ -272,21 +286,20 @@ export function Previews(p: { say: Say }) {
                 },
               ]}
               actions={(l) =>
-                l.ready + l.failed < l.eligible
+                missingOf(l)
                   ? (
                     <Button
                       small
                       id={"previews-" + l.library_id}
                       icon="play"
-                      label={change.busy() === l.library_id ? "Queuing…" : "Make rest"}
+                      label={change.busy() === l.library_id ? "Queuing…" : "Make the missing ones"}
                       disabled={!!change.busy()}
                       press={() =>
                         void change.run(l.library_id, async () => {
                           const r = await admin.queuePreviews(l.library_id);
                           return r.queued
-                            ? "Queued previews for " + plural(r.queued, "file") + " of " + l.name +
-                              "."
-                            : "The previews of " + l.name + " are queued already.";
+                            ? "Queued " + plural(r.queued, "video") + " of " + l.name + "."
+                            : "The missing ones of " + l.name + " are queued already.";
                         })}
                     />
                   )

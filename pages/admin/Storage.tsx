@@ -21,7 +21,7 @@ const folders: Record<string, [string, string]> = {
   models: ["Analysis models", "Models for music analysis."],
   metadata: ["Metadata", "Details of matched titles."],
   backups: ["Backups", "Database backups. Heya does not remove them."],
-  "previews-v1": ["Timeline previews", "Pictures shown while seeking."],
+  "previews-v1": ["Trickplay", "Small pictures shown while you drag along the timeline."],
   "accelerator-v1": ["Conversion timings", "Measured hardware paths."],
   subtitles: ["Subtitles", "Downloaded and extracted subtitles."],
   markers: ["Skip markers", "Audio fingerprints of intros and credits."],

@@ -823,7 +823,7 @@ export function SettingsTab(p: {
                     <Switch
                       id="library-save-pictures"
                       name="Save pictures beside the media"
-                      description="Puts posters, covers and seek bar pictures into the folders of your media. Heya needs permission to write there."
+                      description="Puts posters, covers and Trickplay pictures into the folders of your media. Heya needs permission to write there."
                       on={pictures()}
                       change={(value) => pictures.set(value)}
                     />
