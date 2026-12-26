@@ -138,7 +138,7 @@ test("what was played in Plex is looked at, chosen, imported and taken back", as
   await says("Nothing in Plex changes.");
   expect(s.asked.some((a) => a.method === "POST")).toBe(false);
   await app.press("id:plex-plays-look");
-  await says("200 of 920 titles");
+  await says("200 titles read");
   make("ready", { kinds: s.kinds });
   await says("18 titles marked as played  ·  2 places to resume from");
   await says("1 newer in Heya and kept");

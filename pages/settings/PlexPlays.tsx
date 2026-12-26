@@ -15,7 +15,7 @@ import {
   stopPlays,
   undoPlays,
 } from "../../api/plexPlays";
-import { Button, Progress, Tap } from "../../components/Controls";
+import { Button, Tap } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { Sheet } from "../../components/Sheet";
 import { notify } from "../../components/Toast";
@@ -71,6 +71,7 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
   const state = computed(() => now()?.state);
   const ready = computed(() => state() === "ready");
   const reading = computed(() => state() === "waiting" || state() === "reading");
+  const counted = computed(() => state() === "reading" && !!now()?.done);
   const kinds = computed(() => now()?.kinds ?? []);
   const chosen = computed(() => kinds().filter((k) => !without().has(k.kind)));
   const wanted = computed(() => brings(chosen()));
@@ -258,20 +259,17 @@ function PlaysDialog(p: { now: PlayImport | null; close: () => void }) {
                 />
               )
               : null}
+            {state() === "done"
+              ? <Button id="plex-plays-done" primary label="Done" press={leave} />
+              : null}
           </>
         }
       >
         <Text testID="plex-plays-says" style={type.body}>{heading()}</Text>
         {error() ? <Notice id="plex-plays-error" tone="poor" text={error()} /> : null}
-        {state() === "reading" && now()!.total
-          ? (
-            <View style={{ gap: 6 }}>
-              <Progress fraction={Math.min(1, now()!.done / now()!.total!)} />
-              <Text style={type.meta}>
-                {count(now()!.done) + " of " + plural(now()!.total!, "title")}
-              </Text>
-            </View>
-          )
+        {counted()
+          // The server counts each library when its turn comes, so the total still grows.
+          ? <Text style={type.meta}>{plural(now()!.done, "title") + " read"}</Text>
           : null}
         <View style={{ gap: 10 }}>
           <Each of={ready() || state() === "done" ? kinds() : []} key={(k) => k.kind}>

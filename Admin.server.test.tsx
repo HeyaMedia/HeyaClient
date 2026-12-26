@@ -388,6 +388,7 @@ isolatedServerTest(
     await waitFor(app, "choose-error");
     expect(shown(app, "This choice is out of date (HTTP 409)")).toBe(true);
     await app.waitUntil(() => shown(app, "Blade Runner (updated)"));
+    await app.waitUntil(() => app.enabled("id:choose-0"));
     await press(app, "choose-0");
     await waitFor(app, "metadata-outcome");
     expect((await api<Lookup>(app, admin + "metadata/" + item)).state).toBe("queued");

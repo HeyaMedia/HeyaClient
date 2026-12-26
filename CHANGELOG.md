@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- A settings page that opens while the Heya window is covered no longer stays on "Loading".
+- The Plex import counts the titles it has read without a total that keeps growing, and ends with a Done button.
+
 ## 0.1.0 (2026-12-26)
 
 The first public version of the new Heya client.

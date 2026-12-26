@@ -119,8 +119,9 @@ export function live<T>(
   }
   async function tick() {
     if (!valid()) return;
-    // A minimized window or a background app shows nothing: skip this turn.
-    if (untracked(lifecycle) === "background") return schedule();
+    // A minimized window or a background app shows nothing: skip this turn. The
+    // first answer still comes, or a page without an interval would stay empty.
+    if (!untracked(loading) && untracked(lifecycle) === "background") return schedule();
     busy = true;
     const mine = ++serial;
     const asked = Date.now();
