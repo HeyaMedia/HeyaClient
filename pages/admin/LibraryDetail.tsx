@@ -18,12 +18,13 @@ import type { ReviewRow } from "../../api/libraryReview";
 import { HeldFiles } from "./HeldFiles";
 import { ShortSongs } from "./ShortSongs";
 import {
-  localPathNote,
+  onServer,
   pathDraft,
   PathFields,
   pathProblem,
   readLabel,
   readPath,
+  shareNote,
   storageLabel,
 } from "./Smb";
 import { count, duration, named, plural, problem, scanState, stage, stamp, when } from "./format";
@@ -89,11 +90,11 @@ const watchReasons: Record<string, string> = {
 };
 /** What folder watching does right now, or why it does not work. */
 function watchNote(l: AdminLibrary): string {
-  if (l.paths.every((path) => path.storage === "smb")) {
-    return "Network shares cannot report changes. Use scheduled scans for this library.";
+  if (!l.paths.some(onServer)) {
+    return "A network share does not report changes. Use scheduled scans, or enter the folder's path on the server under Folders.";
   }
   const { state, reason } = l.watch_status;
-  if (state === "failed") return watchReasons[reason ?? "watch_failed"];
+  if (state === "failed") return watchReasons[reason ?? ""] ?? watchReasons.watch_failed;
   if (state === "watching") return "Watching. New and changed files appear within a minute.";
   return "Scan soon after files change in a local folder.";
 }
@@ -405,7 +406,7 @@ function OverviewTab(p: {
           {(path) => (
             <View style={{ gap: 2 }}>
               <Text style={type.mono}>{readLabel(path())}</Text>
-              {path().local?.in_use ? <Text style={type.meta}>{localPathNote(path())}</Text> : null}
+              {shareNote(path()) ? <Text style={type.meta}>{shareNote(path())}</Text> : null}
             </View>
           )}
         </Each>
@@ -559,8 +560,8 @@ function PathEditor(
           {current
             ? (
               <Text style={type.meta}>
-                A folder with indexed files can keep its location and change its SMB sign-in and
-                local path.
+                A folder with indexed files keeps its location. You can still change its network
+                sign-in, and the path on the server of a network share.
               </Text>
             )
             : null}
@@ -756,7 +757,7 @@ export function SettingsTab(p: {
                   ? "Heya starts to watch when you save."
                   : "Heya stops watching when you save."}
                 on={watch()}
-                disabled={!watch() && l().paths.every((path) => path.storage === "smb")}
+                disabled={!watch() && !l().paths.some(onServer)}
                 change={(value) => watch.set(value)}
               />
             </>
@@ -950,12 +951,12 @@ export function SettingsTab(p: {
                   <Text style={type.mono}>{readLabel(path())}</Text>
                   <Text style={type.meta}>
                     {path().storage === "local"
-                      ? "Local folder"
+                      ? "Folder on the server"
                       : path().has_credentials
                       ? "Stored SMB sign-in"
                       : "SMB guest"}
                   </Text>
-                  {path().local_path
+                  {shareNote(path())
                     ? (
                       <Text
                         style={[
@@ -963,7 +964,7 @@ export function SettingsTab(p: {
                           path().local?.in_use === false ? { color: ink.fair } : undefined,
                         ]}
                       >
-                        {localPathNote(path())}
+                        {shareNote(path())}
                       </Text>
                     )
                     : null}

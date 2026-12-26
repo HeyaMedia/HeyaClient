@@ -40,7 +40,7 @@ const adminLibraries = "/v1/admin/libraries";
 const showsShare = { storage: "smb", host: "nas.local", port: 445, share: "media" } as const;
 
 async function enterShare(app: App, field: string, folder: string) {
-  await press(app, field + "-storage-smb");
+  await press(app, field + "-network");
   await app.type("id:" + field + "-host", showsShare.host);
   await app.type("id:" + field + "-share", showsShare.share);
   if (field === "new-library") await app.scroll("id:" + field + "-share", 600);
@@ -239,7 +239,6 @@ test("library registration accepts local and SMB folders and reports SMB failure
   await press(app, "add-library");
   await app.type("id:new-library-name", "Concerts");
   await press(app, "new-library-kind-music");
-  await press(app, "new-library-storage-local");
   await app.clear("id:new-library-folder");
   await app.type("id:new-library-folder", "/srv/media/Concerts");
   await press(app, "new-library-add-folder");
@@ -288,18 +287,36 @@ test("library registration accepts local and SMB folders and reports SMB failure
   expect(state.libraries.some((library) => library.name === "Lost")).toBe(false);
 });
 
-test("a share that the server reads from its own disk leads with that path", async () => {
+test("a folder on the server leads, its share follows, and it can be watched", async () => {
+  const { app, shows, smb } = await libraries();
+  const paths = adminLibraries + "/" + shows.id + "/paths/" + smb.id;
+  shows.paths = [smb];
+  Object.assign(smb, { local_path: "/srv/shows", local: null });
+  await press(app, "open-library-" + shows.id);
+  await app.waitUntil(() => shown(app, "/srv/shows"));
+  expect(shown(app, "Also reachable as smb://nas.local/media/TV Shows")).toBe(true);
+  expect(app.accessibility("id:detail-storage-" + shows.id)?.name).toBe("Local");
+  await press(app, "library-tab-settings");
+  expect(app.accessibility("id:library-watch")?.disabled).toBeFalsy();
+  await press(app, "edit-path-" + smb.id);
+  expect(app.value("id:library-path-folder")).toBe("/srv/shows");
+  expect(app.value("id:library-path-share-folder")).toBe("TV Shows");
+  await app.clear("id:library-path-folder");
+  await app.type("id:library-path-folder", "/srv/tv");
+  await press(app, "library-path-save");
+  await app.waitUntil(() => sent(app, "PATCH", paths).length === 1);
+  expect(sent(app, "PATCH", paths)[0]).toMatchObject({ storage: "smb", local_path: "/srv/tv" });
+});
+
+test("a folder on the server that cannot be used says why, and that the share is read", async () => {
   const { app, shows, smb } = await libraries();
   Object.assign(smb, {
     local_path: "/srv/shows",
-    local: { in_use: true, checked_at: "2026-12-26T12:00:00Z", files: 12 },
+    local: { in_use: false, checked_at: "2026-12-26T12:00:00Z", reason: "The files differ" },
   });
   await press(app, "open-library-" + shows.id);
-  await app.waitUntil(() => shown(app, "/srv/shows"));
-  expect(shown(app, "smb://nas.local/media/TV Shows")).toBe(true);
-  await press(app, "library-tab-settings");
-  await press(app, "remove-path-" + smb.id);
-  expect(shown(app, "Remove /srv/shows from this library.")).toBe(true);
+  await app.waitUntil(() => shown(app, "Heya can't use this path. The files differ."));
+  expect(shown(app, "It reads smb://nas.local/media/TV Shows until then.")).toBe(true);
 });
 
 test("empty SMB folders can move or be removed, and an indexed folder keeps its location", async () => {

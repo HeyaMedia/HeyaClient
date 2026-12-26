@@ -254,7 +254,6 @@ isolatedServerTest(
     await press(app, "add-library");
     await app.type("id:new-library-name", "Recent Films");
     await press(app, "new-library-kind-movies");
-    await press(app, "new-library-storage-local");
     await app.clear("id:new-library-folder");
     const path = serverFixture("root");
     await app.type("id:new-library-folder", path);
@@ -282,7 +281,6 @@ isolatedServerTest(
     expect(shown(app, "Allowed local folders")).toBe(false);
     await press(app, "add-library");
     await waitFor(app, "new-library-folder");
-    expect(app.accessibility("id:new-library-storage-local")?.selected).toBe(true);
     await app.type("id:new-library-name", "Unrestricted Films");
     const path = serverFixture("root");
     await app.type("id:new-library-folder", path);
@@ -687,7 +685,6 @@ isolatedServerTest(
     await press(app, "open-library-" + lib.id);
     await press(app, "library-tab-settings");
     await press(app, "library-add-path");
-    await press(app, "library-path-storage-local");
     await app.clear("id:library-path-folder");
     await app.type("id:library-path-folder", empty);
     await press(app, "library-path-save");
@@ -950,7 +947,7 @@ const offlineShare = {
 } as const;
 
 async function enterOfflineShare(app: App, field: string) {
-  await press(app, field + "-storage-smb");
+  await press(app, field + "-network");
   await app.type("id:" + field + "-host", offlineShare.host);
   await app.clear("id:" + field + "-port");
   await app.type("id:" + field + "-port", String(offlineShare.port));
@@ -973,18 +970,18 @@ isolatedServerTest(
     await app.type("id:library-path-username", "heya");
     await app.type("id:library-path-password", "share secret");
     // The same folder may lie on the server too, but only as a whole path.
-    await app.type("id:library-path-local", "films");
+    await app.type("id:library-path-folder", "films");
     await press(app, "library-path-save");
-    await app.waitUntil(() => shown(app, "Enter the local path as an absolute path."));
+    await app.waitUntil(() => shown(app, "Enter the folder on the server as an absolute path."));
     expect(calls(app, "POST", path).length).toBe(0);
-    await app.clear("id:library-path-local");
-    await app.type("id:library-path-local", "/srv/films");
+    await app.clear("id:library-path-folder");
+    await app.type("id:library-path-folder", "/srv/films");
     await press(app, "library-path-save");
     await app.waitUntil(() =>
-      shown(app, "The local path must be inside one of the server's approved folders.")
+      shown(app, "The folder on the server must be inside one of the server's approved folders.")
     );
     expect(JSON.parse(calls(app, "POST", path)[0].body ?? "null").local_path).toBe("/srv/films");
-    await app.clear("id:library-path-local");
+    await app.clear("id:library-path-folder");
     await press(app, "library-path-save");
     await app.waitUntil(
       () => shown(app, "Heya could not reach the SMB server. Check the host and port."),

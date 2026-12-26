@@ -354,7 +354,7 @@ export function LibrariesPanel() {
         {libraries.data() && !list().length
           ? (
             <Text style={type.body}>
-              Add a library with a local folder or SMB share to start indexing media.
+              Add a library with a folder on the server or an SMB share to start indexing media.
             </Text>
           )
           : null}
