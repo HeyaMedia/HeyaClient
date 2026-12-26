@@ -11,6 +11,7 @@ import {
   type ViewRef,
   type ViewStyle,
 } from "nsh";
+import { capitals, said, t } from "../../i18n";
 import { Radio, RadioGroup } from "nsh/base";
 import { center, compact, ink, radius, ring, row, type } from "../../theme";
 import { Icon } from "../../components/Icon";
@@ -37,7 +38,7 @@ export function Group(
         ? (
           <View style={[row, { gap: 10, paddingHorizontal: 2, flexWrap: "wrap" }]}>
             <Text role="header" style={heading()}>
-              {p.title.toUpperCase()}
+              {capitals(p.title)}
             </Text>
             {p.note
               ? <Text style={[type.mono, { color: ink.accent, letterSpacing: 0.4 }]}>{p.note}</Text>
@@ -135,7 +136,8 @@ export function Setting(
 }
 
 /**
- * Options shown side by side, one selected. Tab stops once per group, and the
+ * Options shown side by side, one selected. They are keys: `later` marks them and they show in the
+ * chosen language. Tab stops once per group, and the
  * arrow keys choose inside it. Test IDs are `<id>-<option>`.
  */
 export function Segments(
@@ -161,7 +163,7 @@ export function Segments(
       <Each of={p.options}>
         {(opt) => (
           <Segment
-            label={p.name + ": " + opt()}
+            label={p.name + ": " + said(opt())}
             id={p.id + "-" + opt()}
             on={opt() === p.value}
             choose={() => p.choose(opt())}
@@ -182,7 +184,7 @@ export function Segments(
                 color: opt() === p.value ? ink.accent : ink.secondary,
               }]}
             >
-              {opt()}
+              {said(opt())}
             </Text>
           </Segment>
         )}
@@ -308,7 +310,7 @@ export function Keys(p: { combo: string }) {
       <Each of={p.combo.split(" / ")}>
         {(alt, i) => (
           <View style={[row, { gap: 6 }]}>
-            {i() ? <Text style={[type.meta, { fontSize: 12 }]}>or</Text> : null}
+            {i() ? <Text style={[type.meta, { fontSize: 12 }]}>{t("or")}</Text> : null}
             <View style={[row, { gap: 4 }]}>
               <Each of={caps(alt())}>
                 {(key) => (

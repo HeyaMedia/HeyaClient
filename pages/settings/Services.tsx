@@ -1,6 +1,7 @@
 // Settings › Import and export: the services outside Heya that an account connects.
 // Each service has a card with its own connection, state and results. Plex comes first.
 import { computed, openUrl, signal, Text, untracked, View } from "nsh";
+import { later, plural, said, sentences, t } from "../../i18n";
 import { failure, type Schema } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import { rights } from "../../api/rights";
@@ -20,7 +21,7 @@ import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
 import { row, type } from "../../theme";
-import { count, plural, when } from "../admin/format";
+import { when } from "../admin/format";
 import { confirmation, Field, Notice, Panel, Pending } from "../admin/parts";
 import { LastFmKeys } from "../admin/Scrobbling";
 import { Group, Row, SwitchChoice } from "./controls";
@@ -34,10 +35,12 @@ const names: Record<Service, string> = { listenbrainz: "ListenBrainz", lastfm: "
 function connectionText(c: Connection, service: Service) {
   return [
     c.refused
-      ? names[service] + " no longer accepts the connection"
-      : "Connected as " + c.user_name,
-    c.last_sent_at ? "Last song sent " + when(c.last_sent_at) : "No songs sent yet",
-    c.waiting ? count(c.waiting) + (c.waiting === 1 ? " song waits" : " songs wait") : "",
+      ? t("{names} no longer accepts the connection", { names: names[service] })
+      : t("Connected as {user}", { user: c.user_name }),
+    c.last_sent_at
+      ? t("Last song sent {lastSentAt}", { lastSentAt: when(c.last_sent_at) })
+      : t("No songs sent yet"),
+    c.waiting ? plural(c.waiting, "{n} song waits", "{n} songs wait") : "",
   ].filter(Boolean).join("  ·  ");
 }
 
@@ -48,7 +51,7 @@ function Connect(p: { close: () => void; done: (now: Schema["Scrobbling"]) => vo
   async function save() {
     if (untracked(busy)) return;
     const value = untracked(token).trim();
-    if (!value) return error.set("Paste your user token first.");
+    if (!value) return error.set(t("Paste your user token first."));
     busy.set(true);
     error.set("");
     try {
@@ -63,18 +66,20 @@ function Connect(p: { close: () => void; done: (now: Schema["Scrobbling"]) => vo
   return (
     <Modal
       form
-      label="Connect ListenBrainz"
-      title="Connect ListenBrainz"
+      label={t("Connect ListenBrainz")}
+      title={t("Connect ListenBrainz")}
       closeId="close-listenbrainz"
       close={p.close}
     >
       <View style={{ gap: 16 }}>
         <Text style={type.body}>
-          Your user token is on your ListenBrainz settings page. The server stores it encrypted.
+          {t(
+            "Your user token is on your ListenBrainz settings page. The server stores it encrypted.",
+          )}
         </Text>
         <Field
           id="listenbrainz-token"
-          label="User token"
+          label={t("User token")}
           masked
           autoComplete="off"
           value={token()}
@@ -82,21 +87,21 @@ function Connect(p: { close: () => void; done: (now: Schema["Scrobbling"]) => vo
           submit={() => void save()}
         />
         <Text style={type.meta}>
-          From now on the server sends each song you finish: its title, artist, album, length, the
-          time and its MusicBrainz numbers. You can import your listening history afterwards. Your
-          ListenBrainz profile may be public.
+          {t(
+            "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.",
+          )}
         </Text>
         {error() ? <Notice id="listenbrainz-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
           <Button
             quiet
-            label="Open ListenBrainz"
+            label={t("Open ListenBrainz")}
             press={() => void openUrl("https://listenbrainz.org/settings/")}
           />
           <Button
             id="listenbrainz-save"
             primary
-            label={busy() ? "Connecting…" : "Connect"}
+            label={busy() ? t("Connecting…") : t("Connect")}
             disabled={busy()}
             press={() => void save()}
           />
@@ -121,7 +126,9 @@ function ConnectLastFm(p: { close: () => void; done: (now: Schema["Scrobbling"])
       const problem = failure(e);
       error.set(
         problem.code === "token_refused"
-          ? "Last.fm has not allowed this server yet. Allow it on the page that opened, then try again."
+          ? t(
+            "Last.fm has not allowed this server yet. Allow it on the page that opened, then try again.",
+          )
           : problem.message,
       );
     } finally {
@@ -140,16 +147,26 @@ function ConnectLastFm(p: { close: () => void; done: (now: Schema["Scrobbling"])
       p.close();
     });
   return (
-    <Modal label="Connect Last.fm" title="Connect Last.fm" closeId="close-lastfm" close={p.close}>
+    <Modal
+      label={t("Connect Last.fm")}
+      title={t("Connect Last.fm")}
+      closeId="close-lastfm"
+      close={p.close}
+    >
       <View style={{ gap: 16 }}>
         <Text style={type.body}>
           {asked()
-            ? "Allow Heya on the Last.fm page that opened in your browser. Then come back and finish."
-            : "Last.fm opens in your browser and asks whether this server may add to your profile."}
+            ? t(
+              "Allow Heya on the Last.fm page that opened in your browser. Then come back and finish.",
+            )
+            : t(
+              "Last.fm opens in your browser and asks whether this server may add to your profile.",
+            )}
         </Text>
         <Text style={type.meta}>
-          From now on the server sends each song you finish. You can import your listening history
-          afterwards. Your Last.fm profile may be public.
+          {t(
+            "From now on the server sends each song you finish. You can import your listening history afterwards. Your Last.fm profile may be public.",
+          )}
         </Text>
         {error() ? <Notice id="lastfm-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
@@ -157,7 +174,7 @@ function ConnectLastFm(p: { close: () => void; done: (now: Schema["Scrobbling"])
             ? (
               <Button
                 quiet
-                label="Open the page again"
+                label={t("Open the page again")}
                 disabled={busy()}
                 press={() => void ask()}
               />
@@ -166,10 +183,9 @@ function ConnectLastFm(p: { close: () => void; done: (now: Schema["Scrobbling"])
           <Button
             id="lastfm-continue"
             primary
-            label={busy() ? "One moment…" : asked() ? "I allowed it" : "Open Last.fm"}
+            label={busy() ? t("One moment…") : asked() ? t("I allowed it") : t("Open Last.fm")}
             disabled={busy()}
-            press={() =>
-              void (untracked(asked) ? finish() : ask())}
+            press={() => void (untracked(asked) ? finish() : ask())}
           />
         </View>
       </View>
@@ -178,11 +194,11 @@ function ConnectLastFm(p: { close: () => void; done: (now: Schema["Scrobbling"])
 }
 
 const importErrors: Record<string, string> = {
-  token_refused: "The service refused the connection.",
-  not_connected: "The service is not connected.",
-  account_disabled: "This account was turned off while the import ran.",
-  interrupted: "The import was interrupted several times and stopped. Start it again.",
-  service_unavailable: "The service did not answer. Try again later.",
+  token_refused: later("The service refused the connection."),
+  not_connected: later("The service is not connected."),
+  account_disabled: later("This account was turned off while the import ran."),
+  interrupted: later("The import was interrupted several times and stopped. Start it again."),
+  service_unavailable: later("The service did not answer. Try again later."),
 };
 
 function ImportHistory(p: { service: Service }) {
@@ -198,35 +214,48 @@ function ImportHistory(p: { service: Service }) {
     const lost = state.error();
     if (!job) {
       return lost
-        ? "Could not read the import. " + lost.message
-        : "Adds what you played elsewhere, for the songs in your libraries.";
+        ? t("Could not read the import. {message}", { message: lost.message })
+        : t("Adds what you played elsewhere, for the songs in your libraries.");
     }
     const number = (n: number) => n.toLocaleString("en");
     if (job.state === "running") {
       return [
         job.read
-          ? "Read " + number(job.read) + (job.total ? " of " + number(job.total) : "")
-          : "Starting…",
-        job.read ? "added " + plural(job.added, "play") : "",
-        job.unmatched ? number(job.unmatched) + " not in your libraries" : "",
-        lost ? "The server does not answer." : "",
+          ? (job.total
+            ? t("Read {read} of {total}", { read: number(job.read), total: number(job.total) })
+            : t("Read {read}", { read: number(job.read) }))
+          : t("Starting…"),
+        job.read ? plural(job.added, "added {n} play", "added {n} plays") : "",
+        job.unmatched
+          ? t("{unmatched} not in your libraries", { unmatched: number(job.unmatched) })
+          : "",
+        lost ? t("The server does not answer.") : "",
       ].filter(Boolean).join(" · ");
     }
     if (job.state === "failed") {
-      return (importErrors[job.error ?? ""] ?? "The import stopped. Try again.") +
-        (job.added ? " Added " + plural(job.added, "play") + " before that." : "");
+      return (said(importErrors[job.error ?? ""]) ?? t("The import stopped. Try again.")) +
+        (job.added
+          ? (" " + plural(job.added, "Added {n} play before that.", "Added {n} plays before that."))
+          : "");
     }
     const here = job.already_here, other = job.unmatched;
     return [
-      "Added " + plural(job.added, "play"),
-      here ? number(here) + (here === 1 ? " was" : " were") + " here already" : "",
+      plural(job.added, "Added {n} play", "Added {n} plays"),
+      here ? plural(here, "{n} was here already", "{n} were here already") : "",
       other
-        ? number(other) + (other === 1 ? " is of a song" : " are of songs") +
-          " that you don't have here"
+        ? plural(
+          other,
+          "{n} is of a song that you don't have here",
+          "{n} are of songs that you don't have here",
+        )
         : "",
-      job.repeated ? plural(job.repeated, "double report") + " left out" : "",
+      job.repeated
+        ? plural(job.repeated, "{n} double report left out", "{n} double reports left out")
+        : "",
       job.unreadable
-        ? number(job.unreadable) + " without a title, an artist or a readable time"
+        ? t("{unreadable} without a title, an artist or a readable time", {
+          unreadable: number(job.unreadable),
+        })
         : "",
     ].filter(Boolean).join(" · ");
   };
@@ -243,11 +272,15 @@ function ImportHistory(p: { service: Service }) {
     }
   }
   return (
-    <Row id={service + "-import"} name="Import listening history" description={text()}>
+    <Row id={service + "-import"} name={t("Import listening history")} description={text()}>
       <Button
         small
         id={service + "-import-start"}
-        label={running() ? "Importing…" : now()?.state === "done" ? "Import again" : "Import"}
+        label={running()
+          ? t("Importing…")
+          : now()?.state === "done"
+          ? t("Import again")
+          : t("Import")}
         disabled={running() || starting()}
         press={() => void start()}
       />
@@ -270,11 +303,22 @@ function EarlierLoves(p: { service: Service }) {
       result.set(
         [
           waiting
-            ? plural(waiting, "song") + (waiting === 1 ? " is" : " are") + " on the way to " + name
+            ? plural(
+              waiting,
+              "{waiting} is on the way to {name}",
+              "{waiting} are on the way to {name}",
+              { waiting: plural(waiting, "{n} song", "{n} songs"), name },
+            )
             : sent.skipped
-            ? "Nothing to send"
-            : "You have no loved songs yet",
-          sent.skipped ? plural(sent.skipped, "song") + " can't be identified there" : "",
+            ? t("Nothing to send")
+            : t("You have no loved songs yet"),
+          sent.skipped
+            ? plural(
+              sent.skipped,
+              "{n} song can't be identified there",
+              "{n} songs can't be identified there",
+            )
+            : "",
         ].filter(Boolean).join(" · "),
       );
     } catch (e) {
@@ -286,15 +330,17 @@ function EarlierLoves(p: { service: Service }) {
   return (
     <Row
       id={service + "-loved"}
-      name="Send all loved songs"
+      name={t("Send all loved songs")}
       description={result() ||
-        "Loves them on " + name + " too." +
-          (service === "listenbrainz" ? " New plays wait until they are sent." : "")}
+        sentences(
+          t("Loves them on {name} too.", { name }),
+          service === "listenbrainz" ? t("New plays wait until they are sent.") : "",
+        )}
     >
       <Button
         small
         id={service + "-loved-send"}
-        label={sending() ? "Sending…" : "Send"}
+        label={sending() ? t("Sending…") : t("Send")}
         disabled={sending()}
         press={() => void start()}
       />
@@ -324,15 +370,16 @@ function ServiceCard(p: {
   const offered = computed(() => p.ready || connected());
   const disconnect = () =>
     p.ask.ask({
-      title: "Disconnect " + name,
-      text: "Stop sending songs to " + name +
-        " and forget the connection? Songs that still wait are not sent. What " + name +
-        " already has stays there.",
-      action: "Disconnect",
+      title: t("Disconnect {name}", { name }),
+      text: t(
+        "Stop sending songs to {name} and forget the connection? Songs that still wait are not sent. What {name} already has stays there.",
+        { name },
+      ),
+      action: t("Disconnect"),
       run: async () => {
         await disconnectService(service);
         await p.state.refresh();
-        notify(name + " is disconnected.", { tone: "good" });
+        notify(t("{name} is disconnected.", { name }), { tone: "good" });
       },
     });
   const loves = async (on: boolean) => {
@@ -349,10 +396,10 @@ function ServiceCard(p: {
         ? (
           <Row
             id={service}
-            name="Scrobbling"
+            name={t("Scrobbling")}
             description={connection()
               ? connectionText(connection()!, service)
-              : "Adds the songs you finish to your " + name + " profile."}
+              : t("Adds the songs you finish to your {name} profile.", { name })}
           >
             {connected()
               ? (
@@ -362,7 +409,7 @@ function ServiceCard(p: {
                       <Button
                         small
                         id={service + "-again"}
-                        label="Connect again"
+                        label={t("Connect again")}
                         press={p.connect}
                       />
                     )
@@ -370,24 +417,24 @@ function ServiceCard(p: {
                   <Button
                     small
                     id={service + "-disconnect"}
-                    label="Disconnect"
+                    label={t("Disconnect")}
                     press={disconnect}
                   />
                 </View>
               )
-              : <Button small id={service + "-connect"} label="Connect" press={p.connect} />}
+              : <Button small id={service + "-connect"} label={t("Connect")} press={p.connect} />}
           </Row>
         )
         : (
           <Row
             id={service}
-            name="Scrobbling"
+            name={t("Scrobbling")}
             description={p.setUp
-              ? name + " needs a free API key before anyone here can connect."
-              : "An administrator sets this up first."}
+              ? t("{name} needs a free API key before anyone here can connect.", { name })
+              : t("An administrator sets this up first.")}
           >
             {p.setUp
-              ? <Button small id={service + "-set-up"} label="Set up" press={p.setUp} />
+              ? <Button small id={service + "-set-up"} label={t("Set up")} press={p.setUp} />
               : null}
           </Row>
         )}
@@ -395,8 +442,10 @@ function ServiceCard(p: {
         ? (
           <SwitchChoice
             id={service + "-loves"}
-            name="Send newly loved songs"
-            description={"Loving a song here loves it on " + name + " too. Applies from now on."}
+            name={t("Send newly loved songs")}
+            description={t("Loving a song here loves it on {name} too. Applies from now on.", {
+              name,
+            })}
             checked={!!connection()?.loves}
             change={(on) => void loves(on)}
           />
@@ -415,14 +464,14 @@ export function ServicesPanel() {
   const close = () => connecting.set("");
   const done = (service: Service) => (now: Schema["Scrobbling"]) => {
     state.set(now);
-    notify(names[service] + " is connected.", { tone: "good" });
+    notify(t("{names} is connected.", { names: names[service] }), { tone: "good" });
   };
   const loaded = computed(() => !!state.data());
   return (
     <Panel>
       <View style={{ maxWidth: 760, width: "100%", gap: 24 }}>
         <PlexPanel />
-        <Pending live={state} id="scrobbling" what="outside services" />
+        <Pending live={state} id="scrobbling" what={t("outside services")} />
         {loaded()
           ? (
             <View style={{ gap: 24 }}>
@@ -442,7 +491,7 @@ export function ServicesPanel() {
                 ask={ask}
               />
               <Text style={[type.meta, { lineHeight: 19, paddingHorizontal: 2 }]}>
-                Only you can see or change your connections.
+                {t("Only you can see or change your connections.")}
               </Text>
             </View>
           )

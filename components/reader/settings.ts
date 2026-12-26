@@ -1,4 +1,5 @@
 import { signal } from "nsh";
+import { later } from "../../i18n";
 import type { PaperName } from "../../theme";
 
 // The reader's display choices. They apply to every book and last for the session.
@@ -11,9 +12,9 @@ export const textSizes = { min: 14, max: 30 };
 /** The EPUB line height as a multiple of the text size. */
 export const leading = signal(1.6);
 export const leadings = [
-  { label: "Tight", value: 1.4 },
-  { label: "Normal", value: 1.6 },
-  { label: "Loose", value: 1.9 },
+  { label: later("Tight"), value: 1.4 },
+  { label: later("Normal"), value: 1.6 },
+  { label: later("Loose"), value: 1.9 },
 ];
 /** EPUB chapters turn a screen at a time, or scroll freely. */
 export const flow = signal<"paged" | "scroll">("paged");

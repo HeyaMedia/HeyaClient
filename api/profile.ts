@@ -1,9 +1,10 @@
 import { computed, signal, untracked } from "nsh";
+import { later } from "../i18n";
 import { ApiError, describe, failure, onLibraryChange, request, sessionVersion } from "./client";
 import type { Schema } from "./client";
 import { type AccentName, isAccent } from "../theme";
 
-export const subtitleStyles = ["None", "Outline", "Box"] as const;
+export const subtitleStyles = [later("None"), later("Outline"), later("Box")] as const;
 export type SubtitleStyle = typeof subtitleStyles[number];
 export const isSubtitleStyle = (v: unknown): v is SubtitleStyle => oneOf(v, ...subtitleStyles);
 

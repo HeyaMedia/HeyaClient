@@ -1,5 +1,6 @@
 // The titles that another service names: which were found here, and a choice for the others.
 import { cleanup, signal, Text, untracked, View } from "nsh";
+import { later, said, t } from "../../i18n";
 import {
   type ImportRow,
   type ImportTitle,
@@ -27,7 +28,7 @@ const length = (ms?: number | null) =>
     ? minutes(Math.round(ms / 60000))
     : Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
 const facts = (
-  t: {
+  item: {
     artist: string;
     album: string;
     duration_ms?: number | null;
@@ -36,24 +37,26 @@ const facts = (
   },
 ) =>
   [
-    t.artist,
-    t.album,
-    t.episode_number != null ? "Episode " + t.episode_number : "",
-    t.year ? String(t.year) : "",
-    length(t.duration_ms),
+    item.artist,
+    item.album,
+    item.episode_number != null
+      ? t("Episode {episodeNumber}", { episodeNumber: item.episode_number })
+      : "",
+    item.year ? String(item.year) : "",
+    length(item.duration_ms),
   ].filter(Boolean)
     .join("  ·  ");
 const proofs: Record<string, string> = {
-  path: "Same file",
-  id: "Same ID",
-  text: "Same title, artist and length",
-  hand: "Your choice",
+  path: later("Same file"),
+  id: later("Same ID"),
+  text: later("Same title, artist and length"),
+  hand: later("Your choice"),
 };
 const empty: Record<RowFilter, string> = {
-  found: "Nothing was found here.",
-  unsure: "Nothing needs a choice.",
-  missing: "Nothing is missing.",
-  left_out: "Nothing is left out.",
+  found: later("Nothing was found here."),
+  unsure: later("Nothing needs a choice."),
+  missing: later("Nothing is missing."),
+  left_out: later("Nothing is left out."),
 };
 
 function Title(p: { title: string; about: string }) {
@@ -136,7 +139,7 @@ export function ImportRows(p: {
       small
       quiet
       id={"import-back-" + r.position}
-      label="Undo choice"
+      label={t("Undo choice")}
       about={r.title}
       disabled={deciding() >= 0}
       press={() => void choose(r.position, { choice: "automatic" })}
@@ -148,7 +151,7 @@ export function ImportRows(p: {
       <Button
         small
         id={"import-choose-" + r().position + "-" + c().id}
-        label="Choose"
+        label={t("Choose")}
         about={c().title + ", " + facts(c())}
         disabled={deciding() >= 0}
         press={() =>
@@ -160,12 +163,12 @@ export function ImportRows(p: {
     <View testID="import-rows" style={{ gap: 12 }}>
       <Choices
         id="import-filter"
-        name={p.name ?? "Songs to show"}
+        name={p.name ?? t("Songs to show")}
         items={[
-          tab("found", "Found"),
-          tab("unsure", "Unsure"),
-          tab("missing", "Missing"),
-          tab("left_out", "Left out"),
+          tab("found", t("Found")),
+          tab("unsure", t("Unsure")),
+          tab("missing", t("Missing")),
+          tab("left_out", t("Left out")),
         ]}
         value={filter()}
         choose={show}
@@ -176,7 +179,7 @@ export function ImportRows(p: {
             id="import-rows-error"
             tone="poor"
             text={error()}
-            action={<Button small label="Retry" press={() => void read(true)} />}
+            action={<Button small label={t("Retry")} press={() => void read(true)} />}
           />
         )
         : null}
@@ -193,12 +196,12 @@ export function ImportRows(p: {
                   ? (
                     <Text style={type.meta}>
                       {r().proof === "text" && r().kind !== "track"
-                        ? "Same title"
-                        : proofs[r().proof ?? ""] ?? "Found"}
+                        ? t("Same title")
+                        : said(proofs[r().proof ?? ""]) ?? t("Found")}
                     </Text>
                   )
                   : r().state === "missing"
-                  ? <Text style={type.meta}>Not in your libraries</Text>
+                  ? <Text style={type.meta}>{t("Not in your libraries")}</Text>
                   : null}
                 {r().state === "unsure"
                   ? (
@@ -206,7 +209,7 @@ export function ImportRows(p: {
                       small
                       quiet
                       id={"import-leave-" + r().position}
-                      label="Leave out"
+                      label={t("Leave out")}
                       about={r().title}
                       disabled={deciding() >= 0}
                       press={() => void choose(r().position, { choice: "left_out" })}
@@ -236,10 +239,10 @@ export function ImportRows(p: {
         : (
           <Text style={type.meta}>
             {reading()
-              ? "Loading…"
+              ? t("Loading…")
               : p.counts[filter()]
-              ? "Your account sees the number only, not the names."
-              : empty[filter()]}
+              ? t("Your account sees the number only, not the names.")
+              : said(empty[filter()])}
           </Text>
         )}
     </View>

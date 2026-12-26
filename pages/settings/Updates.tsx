@@ -1,5 +1,6 @@
 // Settings > This device: the version of the app, and newer ones.
 import { appInfo, openUrl, platform, Text, View } from "nsh";
+import { t } from "../../i18n";
 import { Button } from "../../components/Controls";
 import { autoUpdates } from "../../preferences";
 import {
@@ -18,24 +19,27 @@ import { ink, row, type } from "../../theme";
 import { divided, Row, Setting, Value } from "./controls";
 
 function state() {
-  const version = update()?.version;
+  const version = update()?.version ?? "";
   switch (updateStep()) {
     case "checking":
-      return "Looking for a new version…";
+      return t("Looking for a new version…");
     case "current":
-      return "This is the newest version.";
+      return t("This is the newest version.");
     case "found":
       return update()!.canInstall
-        ? `Version ${version} is available.`
-        : `Version ${version} is available. Install it the way you installed Heya.`;
+        ? t("Version {version} is available.", { version })
+        : t("Version {version} is available. Install it the way you installed Heya.", { version });
     case "loading":
-      return `Loading version ${version}: ${Math.round(updateLoaded() * 100)}%`;
+      return t("Loading version {version}: {loaded}%", {
+        version,
+        loaded: Math.round(updateLoaded() * 100),
+      });
     case "ready":
-      return `Version ${version} is ready. It opens with the next start of Heya.`;
+      return t("Version {version} is ready. It opens with the next start of Heya.", { version });
     case "failed":
       return updateProblem();
     default:
-      return "New versions come from Heya's releases on GitHub.";
+      return t("New versions come from Heya's releases on GitHub.");
   }
 }
 
@@ -52,19 +56,27 @@ function Action() {
             primary
             id="update-restart"
             icon="restart"
-            label="Restart now"
+            label={t("Restart now")}
             press={() => void restartToUpdate()}
           />
         )
         : loads()
-        ? <Button small primary id="update-load" label="Load it" press={() => void loadUpdate()} />
+        ? (
+          <Button
+            small
+            primary
+            id="update-load"
+            label={t("Load it")}
+            press={() => void loadUpdate()}
+          />
+        )
         : elsewhere()
         ? (
           <Button
             small
             primary
             id="update-page"
-            label="Open the download page"
+            label={t("Open the download page")}
             press={() => void openUrl(releasePage(update()!.version))}
           />
         )
@@ -72,7 +84,7 @@ function Action() {
           <Button
             small
             id="update-check"
-            label="Check for updates"
+            label={t("Check for updates")}
             disabled={step() === "checking" || step() === "loading"}
             press={() => void lookForUpdate()}
           />
@@ -84,7 +96,9 @@ function Action() {
 function News() {
   return (
     <View style={[divided, { paddingHorizontal: 18, paddingVertical: 14, gap: 8 }]}>
-      <Text style={[type.title, { fontSize: 15 }]}>{"New in " + update()!.version}</Text>
+      <Text style={[type.title, { fontSize: 15 }]}>
+        {t("New in {version}", { version: update()!.version })}
+      </Text>
       <Each of={changes(update()!.notes)} key={(line) => line.text}>
         {(line) =>
           line().heading
@@ -106,20 +120,22 @@ export function VersionRows() {
   const info = appInfo();
   return (
     <>
-      <Row name="Version">
+      <Row name={t("Version")}>
         <Value text={(info.name ?? "Heya") + " " + (info.version ?? "")} />
       </Row>
       {updates()
         ? (
           <>
-            <Row id="update" name="Updates" description={state()}>
+            <Row id="update" name={t("Updates")} description={state()}>
               <Action />
             </Row>
             {update() && changes(update()!.notes).length ? <News /> : null}
             <Setting
               id="auto-updates"
-              name="Update automatically"
-              description="Looks for a new version every few hours. Where Heya can replace itself, it also loads the version, which opens with the next start."
+              name={t("Update automatically")}
+              description={t(
+                "Looks for a new version every few hours. Where Heya can replace itself, it also loads the version, which opens with the next start.",
+              )}
               state={autoUpdates}
             />
           </>
@@ -129,8 +145,8 @@ export function VersionRows() {
         : (
           <Row
             id="update"
-            name="Updates"
-            description="This is a development run. Only the installed app gets new versions."
+            name={t("Updates")}
+            description={t("This is a development run. Only the installed app gets new versions.")}
           />
         )}
     </>

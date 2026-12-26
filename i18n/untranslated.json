@@ -81,7 +81,6 @@
     "components/PlexWriting.tsx",
     "components/RuleEditor.tsx",
     "components/ShowNotices.tsx",
-    "components/Sidebar.tsx",
     "components/SongFiles.tsx",
     "components/SongTools.tsx",
     "components/Sound.tsx",
@@ -99,7 +98,6 @@
     "components/reader/Frame.tsx",
     "components/reader/Pdf.tsx",
     "components/reader/file.ts",
-    "components/reader/settings.ts",
     "pages/Artist.tsx",
     "pages/ArtistExtras.tsx",
     "pages/Audiobook.tsx",
@@ -115,7 +113,6 @@
     "pages/Music.tsx",
     "pages/Opening.tsx",
     "pages/Person.tsx",
-    "pages/Preferences.tsx",
     "pages/Radio.tsx",
     "pages/Reader.tsx",
     "pages/Roulette.tsx",
@@ -163,17 +160,9 @@
     "pages/radio/Names.tsx",
     "pages/search/Start.tsx",
     "pages/search/recent.ts",
-    "pages/settings/DiscordSettings.tsx",
-    "pages/settings/ImportRows.tsx",
-    "pages/settings/Panels.tsx",
     "pages/settings/Plex.tsx",
     "pages/settings/PlexPlays.tsx",
     "pages/settings/PlexSignIn.tsx",
-    "pages/settings/Services.tsx",
-    "pages/settings/Updates.tsx",
-    "pages/settings/controls.tsx",
-    "pages/settings/find.ts",
-    "pages/settings/path.ts",
     "pages/videoDetailPlayback.ts",
     "party/Connect.tsx",
     "party/FilmChat.tsx",
@@ -222,11 +211,78 @@
     "theme.ts"
   ],
   "accepted": {
+    "pages/Preferences.tsx": [
+      "Accounts",
+      "Activity",
+      "Administration",
+      "Appearance",
+      "Conversions",
+      "Dashboard",
+      "Database",
+      "Diagnostics",
+      "HEYA",
+      "Hardware",
+      "Import and export",
+      "Libraries",
+      "Logs",
+      "Metadata",
+      "Metadata editor",
+      "Music analysis",
+      "Network",
+      "Profile",
+      "Server",
+      "Settings",
+      "Skip intro/credits",
+      "Storage",
+      "Support report",
+      "System",
+      "This device",
+      "Traffic"
+    ],
     "pages/admin/MatchEvidence.tsx": [
       "ISRC"
     ],
     "pages/admin/Processes.tsx": [
       "HTTP"
+    ],
+    "pages/settings/Panels.tsx": [
+      "Alt ← / Alt →",
+      "Any",
+      "Ctrl",
+      "Ctrl B",
+      "Dark",
+      "Esc",
+      "Fit height",
+      "Fit width",
+      "Home / End",
+      "Native Shell 0.10.1",
+      "No limit",
+      "Normal",
+      "Pages",
+      "Sans",
+      "Scroll",
+      "Serif",
+      "Shift ",
+      "Shift Space / Page Up",
+      "Space",
+      "Space / K",
+      "Space / Page Down",
+      "System",
+      "linear-gradient(to right, "
+    ],
+    "pages/settings/controls.tsx": [
+      "Page Down",
+      "Page Up"
+    ],
+    "pages/settings/find.ts": [
+      "Import and export",
+      "Music analysis",
+      "Skip intro/credits",
+      "Support report",
+      "This device"
+    ],
+    "pages/settings/path.ts": [
+      "Dashboard"
     ]
   }
 }

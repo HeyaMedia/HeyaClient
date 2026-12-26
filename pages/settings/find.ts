@@ -1,156 +1,284 @@
 // Finds a setting by its name or by another word for it. Each line names a page
 // of Settings and what is on it, so add a line's entry with the setting itself.
 import type { SideGroup, SideLink } from "../../components/Sidebar";
+import { later, said } from "../../i18n";
 import { inBrowser } from "../../player/audio";
 
 /** What a page holds: the name on the page, and other words people look for. */
 type Entry = [name: string, words?: string];
 
 const pages: Record<string, Entry[]> = {
-  Profile: [["Lists"], ["My list"], ["Invitations", "party parties together friends"]],
-  History: [["History", "watched listened recent"]],
-  Statistics: [["Statistics", "charts numbers year"]],
+  Profile: [[later("Lists")], [later("My list")], [
+    later("Invitations"),
+    later("party parties together friends", "other words people search for"),
+  ]],
+  History: [[later("History"), later("watched listened recent", "other words people search for")]],
+  Statistics: [[
+    later("Statistics"),
+    later("charts numbers year", "other words people search for"),
+  ]],
   Server: [
-    ["Change password", "sign in security"],
-    ["Signed-in devices", "sessions sign out log out"],
-    ["Music apps", "subsonic password phone app"],
-    ["API tokens", "keys apps access"],
+    [later("Change password"), later("sign in security", "other words people search for")],
+    [
+      later("Signed-in devices"),
+      later("sessions sign out log out", "other words people search for"),
+    ],
+    [later("Music apps"), later("subsonic password phone app", "other words people search for")],
+    [later("API tokens"), later("keys apps access", "other words people search for")],
   ],
   "Import and export": [
-    ["Import and export", "outside services connect keys sign in"],
-    ["Plex", "server sign in login connection"],
-    ["Import watch state", "plex watched history plays scrobbles resume progress"],
-    ["Import playlists", "plex music"],
-    ["Import listening history", "listenbrainz last.fm scrobbles earlier plays"],
-    ["ListenBrainz", "listening services history elsewhere scrobble earlier plays loved songs"],
-    ["Last.fm", "api key listening services history elsewhere scrobble earlier plays loved songs"],
+    [
+      later("Import and export"),
+      later("outside services connect keys sign in", "other words people search for"),
+    ],
+    [later("Plex"), later("server sign in login connection", "other words people search for")],
+    [
+      later("Import watch state"),
+      later(
+        "plex watched history plays scrobbles resume progress",
+        "other words people search for",
+      ),
+    ],
+    [later("Import playlists"), later("plex music", "other words people search for")],
+    [
+      later("Import listening history"),
+      later("listenbrainz last.fm scrobbles earlier plays", "other words people search for"),
+    ],
+    [
+      later("ListenBrainz"),
+      later(
+        "listening services history elsewhere scrobble earlier plays loved songs",
+        "other words people search for",
+      ),
+    ],
+    [
+      later("Last.fm"),
+      later(
+        "api key listening services history elsewhere scrobble earlier plays loved songs",
+        "other words people search for",
+      ),
+    ],
   ],
   Appearance: [
-    ["Accent color", "colour theme"],
-    ["Color theme", "dark light black midnight dim background surface"],
-    ["Corners", "round"],
-    ["Transparency", "glass blur reduce solid see-through accessibility"],
-    ["Reduce motion", "animation accessibility"],
-    ["Background picture", "ambient artwork"],
-    ["Background blur", "backdrop picture sharp"],
-    ["Background strength", "backdrop picture visible"],
-    ["Compact grid", "posters size"],
-    ["TV layout", "television remote couch"],
-    ["Text size", "font accessibility zoom"],
+    [later("Accent color"), later("colour theme", "other words people search for")],
+    [
+      later("Color theme"),
+      later("dark light black midnight dim background surface", "other words people search for"),
+    ],
+    [later("Corners"), later("round", "other words people search for")],
+    [
+      later("Transparency"),
+      later("glass blur reduce solid see-through accessibility", "other words people search for"),
+    ],
+    [later("Reduce motion"), later("animation accessibility", "other words people search for")],
+    [later("Background picture"), later("ambient artwork", "other words people search for")],
+    [later("Background blur"), later("backdrop picture sharp", "other words people search for")],
+    [
+      later("Background strength"),
+      later("backdrop picture visible", "other words people search for"),
+    ],
+    [later("Compact grid"), later("posters size", "other words people search for")],
+    [later("TV layout"), later("television remote couch", "other words people search for")],
+    [later("Text size"), later("font accessibility zoom", "other words people search for")],
   ],
   Home: [
-    ["Large banner", "hero"],
-    ["Banner height", "hero"],
-    ["Play trailers", "video sound"],
-    ["Rows of Home", "order hide"],
+    [later("Large banner"), later("hero", "other words people search for")],
+    [later("Banner height"), later("hero", "other words people search for")],
+    [later("Play trailers"), later("video sound", "other words people search for")],
+    [later("Rows of Home"), later("order hide", "other words people search for")],
   ],
   Playback: [
-    ["Languages by library", "audio subtitles dub"],
-    ["Hide subtitles for audio in the same language", "captions"],
-    ["Preferred subtitle type", "captions forced sdh"],
-    ["Subtitle size", "captions"],
-    ["Subtitle style", "captions"],
-    ["Play the next episode", "autoplay"],
-    ["Skip intros and recaps", "credits"],
-    ["Skip previews of the next episode"],
-    ["Preferred edition", "director's cut"],
-    ["Crossfade", "gapless music"],
-    ["Equalizer", "eq sound bass treble"],
-    ["Volume leveling", "even loudness normalization replaygain target level"],
-    ["Headphones", "autoeq correction model sound"],
-    ["Crossfeed", "headphone sound"],
-    ...(inBrowser ? [] : [["Bass boost", "sound"] as Entry]),
-    ["Play radio streams", "stations"],
+    [later("Languages by library"), later("audio subtitles dub", "other words people search for")],
+    [
+      later("Hide subtitles for audio in the same language"),
+      later("captions", "other words people search for"),
+    ],
+    [
+      later("Preferred subtitle type"),
+      later("captions forced sdh", "other words people search for"),
+    ],
+    [later("Subtitle size"), later("captions", "other words people search for")],
+    [later("Subtitle style"), later("captions", "other words people search for")],
+    [later("Play the next episode"), later("autoplay", "other words people search for")],
+    [later("Skip intros and recaps"), later("credits", "other words people search for")],
+    [later("Skip previews of the next episode")],
+    [later("Preferred edition"), later("director's cut", "other words people search for")],
+    [later("Crossfade"), later("gapless music", "other words people search for")],
+    [later("Equalizer"), later("eq sound bass treble", "other words people search for")],
+    [
+      later("Volume leveling"),
+      later("even loudness normalization replaygain target level", "other words people search for"),
+    ],
+    [later("Headphones"), later("autoeq correction model sound", "other words people search for")],
+    [later("Crossfeed"), later("headphone sound", "other words people search for")],
+    ...(inBrowser
+      ? []
+      : [[later("Bass boost"), later("sound", "other words people search for")] as Entry]),
+    [later("Play radio streams"), later("stations", "other words people search for")],
   ],
   Reading: [
-    ["Page color", "colour dark sepia books"],
-    ["Book layout", "scroll pages"],
-    ["Typeface", "font"],
-    ["Line spacing"],
-    ["Page fit", "comics"],
+    [later("Page color"), later("colour dark sepia books", "other words people search for")],
+    [later("Book layout"), later("scroll pages", "other words people search for")],
+    [later("Typeface"), later("font", "other words people search for")],
+    [later("Line spacing")],
+    [later("Page fit"), later("comics", "other words people search for")],
   ],
-  Keyboard: [["Keyboard shortcuts", "keys hotkeys"]],
+  Keyboard: [[later("Keyboard shortcuts"), later("keys hotkeys", "other words people search for")]],
   "This device": [
-    ["Automatic video quality", "bitrate resolution"],
-    ["Music quality", "bitrate lossless"],
-    ["New song", "notifications"],
-    ["Show in Discord", "rich presence status private mode share"],
-    ["Space for music", "cache offline storage"],
-    ["Songs to load ahead", "cache offline preload buffer"],
-    ["Updates", "new version upgrade automatically check release"],
-    ["Reset settings", "defaults"],
+    [
+      later("Automatic video quality"),
+      later("bitrate resolution", "other words people search for"),
+    ],
+    [later("Music quality"), later("bitrate lossless", "other words people search for")],
+    [later("New song"), later("notifications", "other words people search for")],
+    [
+      later("Show in Discord"),
+      later("rich presence status private mode share", "other words people search for"),
+    ],
+    [later("Space for music"), later("cache offline storage", "other words people search for")],
+    [
+      later("Songs to load ahead"),
+      later("cache offline preload buffer", "other words people search for"),
+    ],
+    [
+      later("Updates"),
+      later("new version upgrade automatically check release", "other words people search for"),
+    ],
+    [later("Reset settings"), later("defaults", "other words people search for")],
   ],
-  About: [["About Heya", "tmdb credits licenses"]],
-  Dashboard: [["Playing now", "streams who stop message sessions"], ["Background work", "jobs"]],
+  About: [[later("About Heya"), later("tmdb credits licenses", "other words people search for")]],
+  Dashboard: [[
+    later("Playing now"),
+    later("streams who stop message sessions", "other words people search for"),
+  ], [later("Background work"), later("jobs", "other words people search for")]],
   Activity: [
-    ["Pause or resume work", "jobs queues stop"],
-    ["Jobs at once", "workers parallel"],
-    ["Schedules", "cron times nightly tasks"],
-    ["Failed jobs", "errors retry"],
+    [later("Pause or resume work"), later("jobs queues stop", "other words people search for")],
+    [later("Jobs at once"), later("workers parallel", "other words people search for")],
+    [later("Schedules"), later("cron times nightly tasks", "other words people search for")],
+    [later("Failed jobs"), later("errors retry", "other words people search for")],
   ],
   Libraries: [
-    ["Add library", "new folder smb nas share"],
-    ["Library folders", "path smb nas share"],
-    ["Watch folders", "automatic changes"],
-    ["Scheduled scans"],
-    ["Use NFO files and local pictures", "metadata"],
-    ["Create collections automatically"],
-    ["Find intros by comparing episodes", "markers skip credits"],
-    ["Remove library", "delete"],
+    [later("Add library"), later("new folder smb nas share", "other words people search for")],
+    [later("Library folders"), later("path smb nas share", "other words people search for")],
+    [later("Watch folders"), later("automatic changes", "other words people search for")],
+    [later("Scheduled scans")],
+    [later("Use NFO files and local pictures"), later("metadata", "other words people search for")],
+    [later("Create collections automatically")],
+    [
+      later("Find intros by comparing episodes"),
+      later("markers skip credits", "other words people search for"),
+    ],
+    [later("Remove library"), later("delete", "other words people search for")],
   ],
   Metadata: [
-    ["Metadata lookups", "match wrong title"],
-    ["All matches", "wrong title fix"],
-    ["Unmatched files", "unrecognized place by hand identify"],
-    ["Age ratings", "country fsk pg parental"],
-    ["Subtitle account", "opensubtitles"],
+    [later("Metadata lookups"), later("match wrong title", "other words people search for")],
+    [later("All matches"), later("wrong title fix", "other words people search for")],
+    [
+      later("Unmatched files"),
+      later("unrecognized place by hand identify", "other words people search for"),
+    ],
+    [later("Age ratings"), later("country fsk pg parental", "other words people search for")],
+    [later("Subtitle account"), later("opensubtitles", "other words people search for")],
   ],
-  "Music analysis": [["Music analysis models", "sonic mixes similar songs"]],
+  "Music analysis": [[
+    later("Music analysis models"),
+    later("sonic mixes similar songs", "other words people search for"),
+  ]],
   Accounts: [
-    ["Create account", "user new"],
-    ["Library access", "user permissions rights"],
-    ["Age limit", "user children kids rating parental"],
-    ["Streaming limits", "user quality bitrate devices"],
-    ["Administrator", "user role rights"],
-    ["Signed-in devices", "sessions sign out revoke"],
+    [later("Create account"), later("user new", "other words people search for")],
+    [later("Library access"), later("user permissions rights", "other words people search for")],
+    [
+      later("Age limit"),
+      later("user children kids rating parental", "other words people search for"),
+    ],
+    [
+      later("Streaming limits"),
+      later("user quality bitrate devices", "other words people search for"),
+    ],
+    [later("Administrator"), later("user role rights", "other words people search for")],
+    [
+      later("Signed-in devices"),
+      later("sessions sign out revoke", "other words people search for"),
+    ],
   ],
   Conversions: [
-    ["Conversions at once", "transcode streams ffmpeg"],
-    ["Converted video", "cache transcode space"],
+    [
+      later("Conversions at once"),
+      later("transcode streams ffmpeg", "other words people search for"),
+    ],
+    [later("Converted video"), later("cache transcode space", "other words people search for")],
   ],
-  Hardware: [["Hardware conversion", "transcode gpu graphics card encoder ffmpeg processor"]],
+  Hardware: [[
+    later("Hardware conversion"),
+    later("transcode gpu graphics card encoder ffmpeg processor", "other words people search for"),
+  ]],
   Trickplay: [
-    ["Trickplay", "timeline previews seek bar pictures thumbnails"],
-    ["Make missing pictures", "ahead of time"],
+    [
+      later("Trickplay"),
+      later("timeline previews seek bar pictures thumbnails", "other words people search for"),
+    ],
+    [later("Make missing pictures"), later("ahead of time", "other words people search for")],
   ],
   "Skip intro/credits": [
-    ["Skip intro/credits", "markers buttons recap"],
-    ["Look up intros and credits online", "markers skip buttons introdb aniskip"],
+    [later("Skip intro/credits"), later("markers buttons recap", "other words people search for")],
+    [
+      later("Look up intros and credits online"),
+      later("markers skip buttons introdb aniskip", "other words people search for"),
+    ],
   ],
-  Storage: [["Free space", "disk full"], ["Library sizes"], ["Server data", "database cache"]],
-  System: [["Server version", "update"], ["Processes", "cpu ram"], ["Restart server", "reboot"]],
+  Storage: [[later("Free space"), later("disk full", "other words people search for")], [
+    later("Library sizes"),
+  ], [later("Server data"), later("database cache", "other words people search for")]],
+  System: [[later("Server version"), later("update", "other words people search for")], [
+    later("Processes"),
+    later("cpu ram", "other words people search for"),
+  ], [later("Restart server"), later("reboot", "other words people search for")]],
   Database: [
-    ["Database queries", "sql slow postgres"],
-    ["Database upkeep", "tidy vacuum postgres"],
-    ["Database indexes", "rebuild postgres"],
+    [later("Database queries"), later("sql slow postgres", "other words people search for")],
+    [later("Database upkeep"), later("tidy vacuum postgres", "other words people search for")],
+    [later("Database indexes"), later("rebuild postgres", "other words people search for")],
   ],
-  "Support report": [["Support file", "copy help report"]],
+  "Support report": [[
+    later("Support file"),
+    later("copy help report", "other words people search for"),
+  ]],
   Network: [
-    ["Let devices find this server", "home network discovery bonjour"],
-    ["Let Jellyfin apps use this server", "other apps compatible"],
-    ["Let Subsonic apps use this server", "other music apps compatible"],
+    [
+      later("Let devices find this server"),
+      later("home network discovery bonjour", "other words people search for"),
+    ],
+    [
+      later("Let Jellyfin apps use this server"),
+      later("other apps compatible", "other words people search for"),
+    ],
+    [
+      later("Let Subsonic apps use this server"),
+      later("other music apps compatible", "other words people search for"),
+    ],
   ],
   Traffic: [
-    ["Slow answers", "speed latency"],
-    ["Server errors"],
-    ["Requests by address", "ip failed sign-ins security"],
+    [later("Slow answers"), later("speed latency", "other words people search for")],
+    [later("Server errors")],
+    [
+      later("Requests by address"),
+      later("ip failed sign-ins security", "other words people search for"),
+    ],
   ],
-  Logs: [["Server logs", "messages errors warnings"]],
+  Logs: [[
+    later("Server logs"),
+    later("messages errors warnings", "other words people search for"),
+  ]],
   Diagnostics: [
-    ["Health", "status problems"],
-    ["Processor and memory", "cpu ram load history chart graph"],
-    ["Jobs per hour", "history chart finished failed"],
-    ["Slowest requests", "speed"],
+    [later("Health"), later("status problems", "other words people search for")],
+    [
+      later("Processor and memory"),
+      later("cpu ram load history chart graph", "other words people search for"),
+    ],
+    [
+      later("Jobs per hour"),
+      later("history chart finished failed", "other words people search for"),
+    ],
+    [later("Slowest requests"), later("speed", "other words people search for")],
   ],
 };
 
@@ -172,9 +300,12 @@ export function findSettings(query: string, groups: readonly SideGroup[]): SideL
       const also = pages[area]?.find(([name]) => name === page.name)?.[1];
       if (also) own[0][1] = also;
       return [...own, ...rest].flatMap(([name, other]) => {
-        const text = (name + " " + page.name + " " + (other ?? "")).toLowerCase();
+        // Both the shown words and the English ones find it.
+        const shown = said(name);
+        const text = [shown, name, said(page.name), page.name, said(other), other]
+          .filter(Boolean).join(" ").toLowerCase();
         if (!words.every((word) => text.includes(word))) return [];
-        const title = name.toLowerCase();
+        const title = shown.toLowerCase();
         return [{
           rank: title.startsWith(words[0])
             ? 0
@@ -183,10 +314,11 @@ export function findSettings(query: string, groups: readonly SideGroup[]): SideL
             : 2,
           link: {
             name,
+            label: shown,
             key: area,
             id: "find-" + area + "-" + name,
             icon: page.icon,
-            note: name === page.name ? group.heading : page.name,
+            note: said(name === page.name ? group.heading : page.name),
             again: true,
           },
         }];

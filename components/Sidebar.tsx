@@ -1,4 +1,5 @@
 import { cleanup, computed, type JSX, platform, signal, Storage, Text, untracked, View } from "nsh";
+import { capitals, number, t } from "../i18n";
 import { FrameTint } from "./FrameTint";
 import { WidthHandle } from "./WidthHandle";
 import type { Art } from "../model";
@@ -25,7 +26,10 @@ import { FilterBar, Page } from "./Layout";
 import { enterPage, pageArea } from "../shell/focus";
 
 export interface SideLink {
+  /** Stays the same in every language, for test IDs and as the key when there is none. */
   name: string;
+  /** What stands on the screen; the name when absent. */
+  label?: string;
   /** What `active` matches and `onSelect` receives, such as a library's UUID; the name when absent. */
   key?: string;
   icon?: SymbolName;
@@ -47,7 +51,10 @@ export interface SideLink {
   disabled?: boolean;
 }
 export interface SideGroup {
+  /** Stays the same in every language, for test IDs and as the page's name. */
   heading?: string;
+  /** What stands on the screen; the heading when absent. */
+  label?: string;
   /** Shown beside a plain heading, such as the number of playlists. */
   count?: number;
   /** Show the heading as an expandable parent row with this icon. */
@@ -96,6 +103,9 @@ const fold = (group: SideGroup) => {
   closed.set(all);
   void Storage.setItem(closedKey, JSON.stringify(all)).catch(() => {});
 };
+
+const titleOf = (group: SideGroup) => group.label ?? group.heading ?? "";
+const labelOf = (link: SideLink) => link.label ?? link.name;
 
 /** The mark at the left of the chosen link. */
 function ChosenBar(p: { left?: number }) {
@@ -146,7 +156,7 @@ function Count(p: { value: number }) {
       }}
     >
       <Text style={[type.time, { fontSize: 11, color: p.value ? ink.secondary : ink.muted }]}>
-        {p.value.toLocaleString()}
+        {number(p.value)}
       </Text>
     </View>
   );
@@ -184,7 +194,7 @@ function PageHeading(p: {
     >
       <Tap
         id={"side-" + heading()}
-        label={heading()}
+        label={titleOf(p.group)}
         selected={p.selected}
         start={p.selected}
         press={p.press}
@@ -199,11 +209,13 @@ function PageHeading(p: {
       >
         {p.selected ? <ChosenBar /> : null}
         <TileIcon name={p.group.icon!} chosen={p.selected} />
-        <Text style={[type.label, { flex: 1, color: color() }]}>{heading()}</Text>
+        <Text style={[type.label, { flex: 1, color: color() }]}>{titleOf(p.group)}</Text>
       </Tap>
       <Tap
         id={"group-" + heading()}
-        label={(shut(p.group) ? "Show " : "Hide ") + heading() + " links"}
+        label={shut(p.group)
+          ? t("Show {name} links", { name: titleOf(p.group) })
+          : t("Hide {name} links", { name: titleOf(p.group) })}
         press={() => fold(p.group)}
         style={[center, {
           width: tv() ? 56 : 38,
@@ -229,7 +241,9 @@ export function Sidebar(p: {
 }) {
   useBackdrop(() => p.art);
   const links = (): SideLink[] =>
-    p.groups.flatMap((g) => g.page && g.heading ? [{ name: g.heading }, ...g.links] : g.links)
+    p.groups.flatMap((g) =>
+      g.page && g.heading ? [{ name: g.heading, label: g.label }, ...g.links] : g.links
+    )
       .filter((link) => !link.again);
   // A link opens a new page with a new sidebar. The chosen link there takes
   // the focus, so Tab and Shift+Tab continue along the list.
@@ -252,7 +266,7 @@ export function Sidebar(p: {
         ? (
           <View style={{ height: 52 }}>
             <FilterBar
-              items={links().map((l) => l.name)}
+              items={links().map(labelOf)}
               keys={links().map((l) => l.key ?? l.name)}
               active={p.active}
               choose={(key) => select(key, links().find((l) => (l.key ?? l.name) === key)?.id)}
@@ -290,7 +304,7 @@ export function Sidebar(p: {
                           ? (
                             <Tap
                               id={"group-" + group().heading}
-                              label={group().heading!}
+                              label={titleOf(group())}
                               selected={!shut(group())}
                               press={() => fold(group())}
                               style={[
@@ -305,7 +319,7 @@ export function Sidebar(p: {
                             >
                               <TileIcon name={group().icon!} />
                               <Text style={[type.label, { flex: 1, color: ink.secondary }]}>
-                                {group().heading}
+                                {titleOf(group())}
                               </Text>
                               <Chevron shut={shut(group())} />
                             </Tap>
@@ -319,7 +333,7 @@ export function Sidebar(p: {
                               }]}
                             >
                               <Text style={[type.eyebrow, { color: ink.muted }]}>
-                                {group().heading?.toUpperCase()}
+                                {capitals(titleOf(group()))}
                               </Text>
                               <View
                                 style={{
@@ -383,7 +397,7 @@ export function Sidebar(p: {
                                 {selected() ? <ChosenBar left={group().icon ? 20 : 0} /> : null}
                                 <Tap
                                   id={link().id ?? "side-" + link().name}
-                                  label={link().name}
+                                  label={labelOf(link())}
                                   selected={selected()}
                                   start={selected()}
                                   disabled={link().disabled}
@@ -467,7 +481,7 @@ export function Sidebar(p: {
                                         },
                                       ]}
                                     >
-                                      {link().name}
+                                      {labelOf(link())}
                                     </Text>
                                     {link().note
                                       ? (

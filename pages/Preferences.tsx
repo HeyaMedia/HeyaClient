@@ -2,6 +2,7 @@
 // connected Heya server. The sidebar's links are pages of one route; each
 // page mounts on its own, so polling stops when another page shows.
 import { createAnimatedValue, signal, Text, untracked, View } from "nsh";
+import { later, said, t } from "../i18n";
 import { Input } from "nsh/base";
 import { current, openSection } from "../store";
 import { center, compact, ink, inset, radius, row, type } from "../theme";
@@ -54,6 +55,7 @@ import { settingsPath } from "./settings/path";
 
 export { Setting } from "./settings/controls";
 
+// Names of pages are keys. `later` marks them for translation, and `said` shows them.
 const administration = [
   "Dashboard",
   "Activity",
@@ -77,115 +79,126 @@ const administration = [
 ];
 const groups: SideGroup[] = [
   {
-    heading: "Account",
+    heading: later("Account"),
     links: [
-      { name: "Profile", icon: "user" },
-      { name: "History", icon: "restart" },
-      { name: "Server", icon: "server" },
-      { name: "Import and export", icon: "globe" },
+      { name: later("Profile"), icon: "user" },
+      { name: later("History"), icon: "restart" },
+      { name: later("Server"), icon: "server" },
+      { name: later("Import and export"), icon: "globe" },
     ],
   },
   {
-    heading: "This app",
+    heading: later("This app"),
     links: [
-      { name: "Appearance", icon: "grid" },
-      { name: "Playback", icon: "play" },
-      { name: "This device", icon: "settings" },
+      { name: later("Appearance"), icon: "grid" },
+      { name: later("Playback"), icon: "play" },
+      { name: later("This device"), icon: "settings" },
     ],
   },
   {
-    heading: "Administration",
+    heading: later("Administration"),
     links: [
-      { name: "Dashboard", icon: "gauge", tint: "matching" },
-      { name: "Activity", icon: "queue", tint: "scans" },
-      { name: "Libraries", icon: "folder", tint: "books" },
-      { name: "Metadata", icon: "globe", tint: "previews" },
-      { name: "Music analysis", icon: "equalizer", tint: "analysis" },
-      { name: "Users", key: "Accounts", id: "side-Accounts", icon: "users", tint: "artwork" },
+      { name: later("Dashboard"), icon: "gauge", tint: "matching" },
+      { name: later("Activity"), icon: "queue", tint: "scans" },
+      { name: later("Libraries"), icon: "folder", tint: "books" },
+      { name: later("Metadata"), icon: "globe", tint: "previews" },
+      { name: later("Music analysis"), icon: "equalizer", tint: "analysis" },
+      {
+        name: later("Users"),
+        key: "Accounts",
+        id: "side-Accounts",
+        icon: "users",
+        tint: "artwork",
+      },
     ],
   },
   {
-    heading: "Server",
+    heading: later("Server"),
     links: [
-      { name: "Conversions", icon: "broadcast", tint: "streams" },
-      { name: "Hardware", icon: "devices", tint: "artwork" },
-      { name: "Trickplay", icon: "movie", tint: "previews" },
-      { name: "Skip intro/credits", icon: "next", tint: "scans" },
-      { name: "Network", icon: "globe", tint: "network" },
-      { name: "Diagnostics", icon: "activity", tint: "markers" },
+      { name: later("Conversions"), icon: "broadcast", tint: "streams" },
+      { name: later("Hardware"), icon: "devices", tint: "artwork" },
+      { name: later("Trickplay"), icon: "movie", tint: "previews" },
+      { name: later("Skip intro/credits"), icon: "next", tint: "scans" },
+      { name: later("Network"), icon: "globe", tint: "network" },
+      { name: later("Diagnostics"), icon: "activity", tint: "markers" },
     ],
   },
 ];
 const forAdministrators = ["Administration", "Server"];
 /** Pages that share one link stand side by side as tabs. The first has the link's name. */
 const together: SideLink[][] = [
-  [{ name: "History", icon: "restart" }, { name: "Statistics", icon: "activity" }],
-  [{ name: "Metadata", icon: "globe" }, { name: "Metadata editor", icon: "edit" }],
-  [{ name: "Appearance", icon: "grid" }, { name: "Home", icon: "home" }],
-  [{ name: "Playback", icon: "play" }, { name: "Reading", icon: "book" }],
+  [{ name: later("History"), icon: "restart" }, { name: later("Statistics"), icon: "activity" }],
+  [{ name: later("Metadata"), icon: "globe" }, { name: later("Metadata editor"), icon: "edit" }],
+  [{ name: later("Appearance"), icon: "grid" }, { name: later("Home"), icon: "home" }],
+  [{ name: later("Playback"), icon: "play" }, { name: later("Reading"), icon: "book" }],
   [
-    { name: "This device", icon: "settings" },
-    { name: "Keyboard", icon: "keyboard" },
-    { name: "About", icon: "info" },
+    { name: later("This device"), icon: "settings" },
+    { name: later("Keyboard"), icon: "keyboard" },
+    { name: later("About"), icon: "info" },
   ],
   [
-    { name: "Diagnostics", icon: "activity" },
-    { name: "System", icon: "gauge" },
-    { name: "Storage", icon: "server" },
-    { name: "Database", icon: "grid" },
-    { name: "Traffic", icon: "globe" },
-    { name: "Logs", icon: "libraryList" },
-    { name: "Support report", icon: "info" },
+    { name: later("Diagnostics"), icon: "activity" },
+    { name: later("System"), icon: "gauge" },
+    { name: later("Storage"), icon: "server" },
+    { name: later("Database"), icon: "grid" },
+    { name: later("Traffic"), icon: "globe" },
+    { name: later("Logs"), icon: "libraryList" },
+    { name: later("Support report"), icon: "info" },
   ],
 ];
 /** The first tab of a link, when it names something else than the page itself. */
-const tabNames: Record<string, string> = { Diagnostics: "Overview" };
+const tabNames: Record<string, string> = { Diagnostics: later("Overview") };
+/** What stands on the screen for the page of an area. */
+const titleOf = (area: string) => said(titles[area] ?? area);
 const areaOf = (x: SideLink) => x.key ?? x.name;
 const tabsOf = (area: string) =>
   together.find((pages) => pages.some((x) => areaOf(x) === area)) ?? [];
 /** Pages that were split or renamed, for a place that this device remembers. */
 const moved: Record<string, string> = { Streaming: "Conversions" };
 /** The areas that have another name on the screen. */
-const titles: Record<string, string> = { Accounts: "Users" };
+const titles: Record<string, string> = { Accounts: later("Users") };
 const descriptions: Record<string, string> = {
-  Server: "The Heya server this app connects to.",
-  "Import and export":
+  Server: later("The Heya server this app connects to."),
+  "Import and export": later(
     "Connect Heya with other services: bring in what you played there, and send what you play here.",
-  History: "Everything you watched and listened to, newest first.",
-  Statistics: "What you played, when, and what you come back to.",
-  Appearance: "How the app looks on this device.",
-  "This device": "Quality and stored music on this device, and what the app can play here.",
-  About: "Heya and where its data comes from.",
-  Home: "The rows of Home and their order.",
-  Playback: "Video, music and radio playback.",
-  Reading: "How books open in the reader.",
-  Keyboard: "Keyboard shortcuts. They work while no text field has the focus.",
-  Dashboard: "Who is playing, what the server is doing and what needs you.",
-  Activity: "Everything the server does in the background, when it runs and what failed.",
-  Libraries: "What the server holds, where it is and how its scans go.",
-  Metadata: "Metadata lookups that need a choice or a retry.",
-  "Metadata editor": "Every title of a library, with its details, pictures and files.",
-  Accounts: "Who can sign in, what they can open and on which devices they are.",
-  "Music analysis": "How Heya listens to your music for mixes, similar songs and search.",
-  Conversions: "Video that the server changes while it plays, for players that need it.",
-  Hardware: "The graphics cards and the processor that convert video, and how fast they are.",
-  Trickplay: "The small pictures you see while you drag along the timeline.",
-  "Skip intro/credits": "Where the times behind the skip buttons come from.",
-  Storage: "Free space, library sizes and the server's own data.",
-  Network: "How devices and other apps reach this server.",
-  Traffic: "How fast the server answers, who is connected and which sign-ins failed.",
-  System: "The computer that Heya runs on, and what each part of the server uses.",
-  Database: "How large the database is, what is slow in it, and its upkeep.",
-  "Support report": "What to send along when you report a fault.",
-  Logs: "What the server reports while it runs.",
-  Diagnostics: "How the server is doing, at a glance. The tabs have the details.",
+  ),
+  History: later("Everything you watched and listened to, newest first."),
+  Statistics: later("What you played, when, and what you come back to."),
+  Appearance: later("How the app looks on this device."),
+  "This device": later("Quality and stored music on this device, and what the app can play here."),
+  About: later("Heya and where its data comes from."),
+  Home: later("The rows of Home and their order."),
+  Playback: later("Video, music and radio playback."),
+  Reading: later("How books open in the reader."),
+  Keyboard: later("Keyboard shortcuts. They work while no text field has the focus."),
+  Dashboard: later("Who is playing, what the server is doing and what needs you."),
+  Activity: later("Everything the server does in the background, when it runs and what failed."),
+  Libraries: later("What the server holds, where it is and how its scans go."),
+  Metadata: later("Metadata lookups that need a choice or a retry."),
+  "Metadata editor": later("Every title of a library, with its details, pictures and files."),
+  Accounts: later("Who can sign in, what they can open and on which devices they are."),
+  "Music analysis": later("How Heya listens to your music for mixes, similar songs and search."),
+  Conversions: later("Video that the server changes while it plays, for players that need it."),
+  Hardware: later(
+    "The graphics cards and the processor that convert video, and how fast they are.",
+  ),
+  Trickplay: later("The small pictures you see while you drag along the timeline."),
+  "Skip intro/credits": later("Where the times behind the skip buttons come from."),
+  Storage: later("Free space, library sizes and the server's own data."),
+  Network: later("How devices and other apps reach this server."),
+  Traffic: later("How fast the server answers, who is connected and which sign-ins failed."),
+  System: later("The computer that Heya runs on, and what each part of the server uses."),
+  Database: later("How large the database is, what is slow in it, and its upkeep."),
+  "Support report": later("What to send along when you report a fault."),
+  Logs: later("What the server reports while it runs."),
+  Diagnostics: later("How the server is doing, at a glance. The tabs have the details."),
 };
 
 /** The pages behind one link of the side list. Each is a link, because it opens another page. */
 function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) => void }) {
   return (
     <View
-      accessibilityLabel={p.pages[0].name + " pages"}
+      accessibilityLabel={t("{name} pages", { name: said(p.pages[0].name) })}
       style={[row, {
         marginTop: 8,
         alignSelf: "flex-start",
@@ -201,7 +214,7 @@ function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) =
         {(x) => (
           <Tap
             id={"area-" + areaOf(x())}
-            label={tabNames[areaOf(x())] ?? x().name}
+            label={said(tabNames[areaOf(x())] ?? x().name)}
             selected={areaOf(x()) === p.active}
             press={() => areaOf(x()) !== p.active && p.open(areaOf(x()))}
             hover={{ backgroundColor: areaOf(x()) === p.active ? ink.selected : ink.hover }}
@@ -218,7 +231,7 @@ function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) =
                 color: areaOf(x()) === p.active ? ink.accent : ink.secondary,
               }]}
             >
-              {tabNames[areaOf(x())] ?? x().name}
+              {said(tabNames[areaOf(x())] ?? x().name)}
             </Text>
           </Tap>
         )}
@@ -232,13 +245,14 @@ function About() {
     <View style={{ paddingHorizontal: inset() }}>
       <View style={{ gap: 12, maxWidth: 720 }}>
         <Text style={type.body}>
-          Heya plays your media library. Movie, series, and artist details come from the Heya
-          metadata service.
+          {t(
+            "Heya plays your media library. Movie, series, and artist details come from the Heya metadata service.",
+          )}
         </Text>
         <Text style={[type.meta, { lineHeight: 19 }]}>
-          This product uses the TMDB API but is not endorsed or certified by TMDB. Broadcast
-          schedules come from TVmaze (CC BY-SA). Music data comes from MusicBrainz. Ratings come
-          from IMDb, Rotten Tomatoes, and Metacritic through OMDb.
+          {t(
+            "This product uses the TMDB API but is not endorsed or certified by TMDB. Broadcast schedules come from TVmaze (CC BY-SA). Music data comes from MusicBrainz. Ratings come from IMDb, Rotten Tomatoes, and Metacritic through OMDb.",
+          )}
         </Text>
       </View>
     </View>
@@ -294,18 +308,20 @@ function Administration(p: { area: string }) {
         )
         : (
           <Blocked
-            title={link() === "expired" ? "Sign in again" : "Connect to a server"}
+            title={link() === "expired" ? t("Sign in again") : t("Connect to a server")}
             text={link() === "expired"
-              ? "The server rejected the session (HTTP 401). Sign in again to manage it."
+              ? t("The server rejected the session (HTTP 401). Sign in again to manage it.")
               : server()
-              ? "Sign in to " + server() + " to manage it."
-              : "Administration manages a Heya server. Add the server's address and sign in first."}
+              ? t("Sign in to {server} to manage it.", { server: server() })
+              : t(
+                "Administration manages a Heya server. Add the server's address and sign in first.",
+              )}
             action={
               <Button
                 primary
                 id="open-server"
                 icon="server"
-                label="Open server settings"
+                label={t("Open server settings")}
                 press={() => openSection("Settings", "Server")}
               />
             }
@@ -335,8 +351,8 @@ function SettingsSearch() {
       <Icon name="search" size={16} color={ink.muted} />
       <Input
         testID="settings-search"
-        accessibilityLabel="Search settings"
-        placeholder="Search settings"
+        accessibilityLabel={t("Search settings")}
+        placeholder={t("Search settings")}
         value={sought()}
         onChange={(e) => sought.set(e.value)}
         autoCapitalize="none"
@@ -364,7 +380,7 @@ function Index(p: { groups: SideGroup[] }) {
         <Text style={[type.mono, { color: ink.accent }]}>
           {server() ? "HEYA  ·  " + server().replace(/^https?:\/\//, "").toUpperCase() : "HEYA"}
         </Text>
-        <Text style={[type.display, { fontSize: 34 }]}>Settings</Text>
+        <Text style={[type.display, { fontSize: 34 }]}>{t("Settings")}</Text>
         <View style={{ marginTop: 8 }}>
           <SettingsSearch />
         </View>
@@ -372,12 +388,12 @@ function Index(p: { groups: SideGroup[] }) {
       <View style={{ paddingHorizontal: inset(), gap: 26 }}>
         <Each of={p.groups} key={(g) => g.heading ?? ""}>
           {(g) => (
-            <Group title={g().heading}>
+            <Group title={g().label ?? g().heading}>
               <Each of={g().links} key={(l) => l.id ?? l.name}>
                 {(l) => (
                   <Tap
                     id={l().note ? l().id! : "settings-" + (l().key ?? l().name)}
-                    label={l().name}
+                    label={l().label ?? l().name}
                     press={() => enterPage(() => open(l().key ?? l().name))}
                     style={[row, {
                       gap: 14,
@@ -398,7 +414,7 @@ function Index(p: { groups: SideGroup[] }) {
                       <Icon name={l().icon ?? "settings"} size={17} color={ink.accent} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                      <Text style={[type.label, { fontSize: 15 }]}>{l().name}</Text>
+                      <Text style={[type.label, { fontSize: 15 }]}>{l().label ?? l().name}</Text>
                       {l().note
                         ? <Text style={[type.meta, { fontSize: 12 }]}>{l().note}</Text>
                         : null}
@@ -425,16 +441,19 @@ function open(name: string) {
 // links stay until then, so an administrator never sees them appear late.
 const plain = () => rights()?.admin === false;
 
+/** The names stay keys; the labels are what shows. */
+const labeled = (links: SideLink[]) => links.map((x) => ({ ...x, label: said(x.name) }));
 /** The links that this account has. */
 const ownGroups = (): SideGroup[] =>
-  plain() ? groups.filter((group) => !forAdministrators.includes(group.heading ?? "")) : groups;
+  groups.filter((group) => !plain() || !forAdministrators.includes(group.heading ?? ""))
+    .map((group) => ({ ...group, label: said(group.heading), links: labeled(group.links) }));
 /** The same with every page of a link that opens several. */
 const everyPage = (): SideGroup[] =>
   ownGroups().map((group) => ({
     ...group,
     links: group.links.flatMap((link) => {
       const tabs = tabsOf(link.name);
-      return tabs.length ? tabs : [link];
+      return tabs.length ? labeled(tabs) : [link];
     }),
   }));
 /** The pages of the account and of this app. */
@@ -455,14 +474,12 @@ export function Preferences(p: { profile: boolean }) {
   const bar = collapseBar({
     y,
     at: 170,
-    children: (
-      <PathBar parts={[...path, { id: "settings-here", label: titles[active] ?? active }]} />
-    ),
+    children: <PathBar parts={[...path, { id: "settings-here", label: titleOf(active) }]} />,
   });
   const listed = (): SideGroup[] => {
     if (!sought().trim()) return ownGroups();
     const links = settingsFor(sought());
-    return [{ heading: links.length ? "Found" : "Nothing found", links }];
+    return [{ heading: links.length ? t("Found") : t("Nothing found"), links }];
   };
   const body = () =>
     page.adminLibrary && signedIn() ? <LibrariesPanel /> : (
@@ -492,12 +509,12 @@ export function Preferences(p: { profile: boolean }) {
                 : null}
             </View>
             <Text style={[type.display, compact() && { fontSize: 34 }]}>
-              {titles[active] ?? active}
+              {titleOf(active)}
             </Text>
             {descriptions[active]
               ? (
                 <Text style={[type.meta, { fontSize: 14, lineHeight: 20 }]}>
-                  {descriptions[active]}
+                  {said(descriptions[active])}
                 </Text>
               )
               : null}

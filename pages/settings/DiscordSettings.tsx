@@ -1,6 +1,7 @@
 // Settings > This device: what Discord may show.
 import { Discord } from "heya-native";
 import { openUrl, signal, Text, View } from "nsh";
+import { t } from "../../i18n";
 import { maySharePlaying } from "../../api/rights";
 import { Button } from "../../components/Controls";
 import {
@@ -16,11 +17,11 @@ import { row, type } from "../../theme";
 import { Field } from "../admin/parts";
 import { divided, Group, Row, SwitchChoice } from "./controls";
 
-const kinds: [DiscordKind, string][] = [
-  ["music", "Music"],
-  ["video", "Movies and episodes"],
-  ["spoken", "Podcasts and audiobooks"],
-  ["radio", "Radio"],
+const kinds = (): [DiscordKind, string][] => [
+  ["music", t("Music")],
+  ["video", t("Movies and episodes")],
+  ["spoken", t("Podcasts and audiobooks")],
+  ["radio", t("Radio")],
 ];
 
 function Application() {
@@ -30,11 +31,13 @@ function Application() {
     <View style={[divided, { paddingHorizontal: 18, paddingVertical: 16, gap: 12 }]}>
       <Field
         id="discord-app"
-        label="Application ID"
+        label={t("Application ID")}
         autoComplete="off"
         value={draft()}
-        hint="Discord shows what you play under the name of an application. Create one named Heya on Discord's developer page and copy its Application ID."
-        error={wrong() ? "An application ID has 17 to 20 digits." : undefined}
+        hint={t(
+          "Discord shows what you play under the name of an application. Create one named Heya on Discord's developer page and copy its Application ID.",
+        )}
+        error={wrong() ? t("An application ID has 17 to 20 digits.") : undefined}
         change={(text) => {
           draft.set(text);
           const app = text.trim();
@@ -44,10 +47,10 @@ function Application() {
       <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
         <Button
           small
-          label="Open Discord's developer page"
+          label={t("Open Discord's developer page")}
           press={() => void openUrl("https://discord.com/developers/applications")}
         />
-        {discord().app ? null : <Text style={type.meta}>Nothing shows without it.</Text>}
+        {discord().app ? null : <Text style={type.meta}>{t("Nothing shows without it.")}</Text>}
       </View>
     </View>
   );
@@ -61,8 +64,10 @@ export function DiscordGroup() {
         ? (
           <SwitchChoice
             id="discord"
-            name="Show in Discord"
-            description="People on Discord see what you play, while the Discord app runs on this computer. They see titles and times, not your server."
+            name={t("Show in Discord")}
+            description={t(
+              "People on Discord see what you play, while the Discord app runs on this computer. They see titles and times, not your server.",
+            )}
             checked={discordOn()}
             change={turnDiscord}
           />
@@ -70,8 +75,8 @@ export function DiscordGroup() {
         : (
           <Row
             id="discord-refused"
-            name="Show in Discord"
-            description="An administrator has to allow this for your account."
+            name={t("Show in Discord")}
+            description={t("An administrator has to allow this for your account.")}
           />
         )}
       {discordOn()
@@ -80,12 +85,14 @@ export function DiscordGroup() {
             {builtInApp ? null : <Application />}
             <SwitchChoice
               id="discord-private"
-              name="Private mode"
-              description="Shows nothing until you turn it off again. The command palette has it too."
+              name={t("Private mode")}
+              description={t(
+                "Shows nothing until you turn it off again. The command palette has it too.",
+              )}
               checked={discord().hidden}
               change={(hidden) => setDiscord({ hidden })}
             />
-            <Each of={kinds}>
+            <Each of={kinds()}>
               {(kind) => (
                 <SwitchChoice
                   id={"discord-" + kind()[0]}
