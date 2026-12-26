@@ -61,10 +61,9 @@ Skriv som till en person du känner. Använd du och din när det behövs, och b�
 | Filter | Filter (sak), filtrera (göra) |
 | Sort | Sortera |
 | Rating | Betyg |
-| Loved | Favorit (hjärtmarkering), hjärtmarkerad i regler för smarta spellistor |
-| Loved songs | Favoritlåtar |
-| Favorite (smart playlist rule) | Favorit |
-| Thumbs up | Tummen upp |
+| Love / Loved | Gilla (hjärtknappen), hjärtmarkerad (status och regel) |
+| Loved songs | Gillade låtar |
+| Favorite (smart playlist rule) / Thumbs up | Tummen upp |
 | Collection | Samling |
 | Match | Matchning (sak), matcha (göra) |
 | Metadata | Metadata |
@@ -89,6 +88,8 @@ Skriv som till en person du känner. Använd du och din när det behövs, och b�
 | Downloads | Nedladdningar |
 | Progress | Förlopp |
 | Equalizer | Equalizer |
+| Visualizer | Ljudvisualisering |
+| Preset | Förinställning |
 | Theme | Tema |
 | Discover | Upptäck |
 | Cover | Omslag |
