@@ -3500,6 +3500,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/network/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show the addresses of this server */
+        get: operations["adminServerAddresses"];
+        /**
+         * Set the addresses that the server cannot find itself
+         * @description Send the list whole. An address has a scheme, a host and a port, and no path. With `invalid_address`, `value` holds the entry that is wrong. `changed_meanwhile` means that `revision` is not the latest one.
+         */
+        put: operations["adminSetServerAddresses"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/load": {
         parameters: {
             query?: never;
@@ -5130,6 +5151,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/server/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the addresses of this server
+         * @description The best address for where the caller is comes first. Keep the list with `server_id` and `key`. Before you use another address of it, ask `POST /v1/server/proof` there and check the signature. Move by yourself only to an `https` address.
+         */
+        get: operations["serverAddresses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/server/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prove that this server is the one a client knows
+         * @description Send a new random `challenge` and the address that you call, as it stands in the list. The signature is Ed25519 over the lines `heya-server-proof-v1`, `server_id`, `challenge` and `url`, joined by one line feed each, without one at the end. `not_here` means that the address is not one of this server, or is for home and the request does not come from home. Do not follow a redirect. Needs no sign-in.
+         */
+        post: operations["serverProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/audio": {
         parameters: {
             query?: never;
@@ -5799,6 +5860,23 @@ export interface components {
             closed_for: number;
             room: components["schemas"]["Room"];
         };
+        Address: {
+            place: components["schemas"]["Place"];
+            /** @description Scheme, host and port, such as `https://heya.example.com`. */
+            url: string;
+        };
+        Addresses: {
+            addresses: components["schemas"]["Address"][];
+            /** @description The Ed25519 public key as Base64. */
+            key: string;
+            /** @description Stays the same for the data directory of the server. */
+            server_id: string;
+            /**
+             * Format: uint8
+             * @description The version of the signed text.
+             */
+            version: number;
+        };
         AdminDatabase: {
             /**
              * Format: double
@@ -6148,6 +6226,8 @@ export interface components {
             /** Format: date-time */
             started_at: string;
             summary?: string | null;
+            /** @description The numbers in `summary`. Null when it is a code or missing. */
+            summary_counts: components["schemas"]["SummaryCounts"];
             /**
              * @description The scan has not finished and no live process holds it: it goes on by
              *     itself.
@@ -6635,6 +6715,8 @@ export interface components {
             title: string;
             /** @description Why it is or is not a sure match, one fact per entry. */
             why: string[];
+            /** @description The entries of `why`, for other languages. */
+            why_say: components["schemas"]["CandidateFact"][];
             /**
              * Format: int32
              * @description Release year. Artists have none.
@@ -6659,6 +6741,18 @@ export interface components {
             media?: string | null;
             songs: components["schemas"]["CandidateSong"][];
             title: string;
+        };
+        /**
+         * @description One fact about a candidate, and whether it speaks for the match. Null when it
+         *     says nothing either way.
+         */
+        CandidateFact: {
+            agrees?: boolean | null;
+            code: string;
+            /** @description By name, such as `artist` or `genre`. */
+            values: {
+                [key: string]: components["schemas"]["SayValue"];
+            };
         };
         CandidateSong: {
             /** Format: uint32 */
@@ -6731,6 +6825,11 @@ export interface components {
              */
             chapter_id?: string | null;
             finished: boolean;
+        };
+        Challenge: {
+            /** @description 32 random bytes as 64 lower-case hex digits. */
+            challenge: string;
+            url: string;
         };
         Change: {
             /** @default [] */
@@ -6905,6 +7004,10 @@ export interface components {
             play_id?: string | null;
             /** @description The season's own poster, as a sized preview of this server. */
             poster?: string | null;
+            /** Format: int32 */
+            season_number?: number | null;
+            /** @description The two parts of a season's `title`: the show and the number. */
+            show_title?: string | null;
             title: string;
             /**
              * Format: uuid
@@ -7531,6 +7634,28 @@ export interface components {
             q?: string | null;
             /** @description A genre of the list, such as "Jazz". */
             tag?: string | null;
+        };
+        /** @description What a disagreement says, for a client that writes the sentence itself. */
+        Disagreement: {
+            /** @description The numbers of the episodes that the file is on. */
+            episodes: number[];
+            /** @description `both`, `video_title` or `id`. */
+            evidence: string;
+            /**
+             * @description What the ID says next to a title in the video: `current` for the episode
+             *     that the file is on, `unconfirmed`, or `unread`. Null when the ID itself
+             *     is the evidence.
+             */
+            id_says?: string | null;
+            /**
+             * @description The episodes that the evidence names. Empty when it does not point to
+             *     one place.
+             */
+            named: components["schemas"]["NamedEpisode"][];
+            /** Format: int32 */
+            season: number;
+            /** @description The title inside the video, when it decided. */
+            video_title?: string | null;
         };
         Discovery: {
             languages: components["schemas"]["PlaybackLanguage"][];
@@ -8877,6 +9002,8 @@ export interface components {
             /** @description The full path. */
             path: string;
             problem?: string | null;
+            /** @description The code of `problem`, one of the reasons of a match review. */
+            problem_code?: string | null;
             /** Format: int64 */
             size_bytes: number;
             /** @description `ok`, `missing` or `error`. */
@@ -9011,6 +9138,12 @@ export interface components {
             queue: string;
             /** @description What the last failed attempt of a media job reported. */
             reason?: string | null;
+            /**
+             * @description The code of `reason` where it is one of the server's own. Null for what
+             *     a media tool wrote.
+             * @enum {string|null}
+             */
+            reason_code?: "file_changed" | "timed_out" | "no_video" | "not_playable" | "audio_unreadable" | "audio_too_short" | null;
             /** Format: date-time */
             scheduled_at: string;
             /** @enum {string} */
@@ -9319,6 +9452,8 @@ export interface components {
             in_use: boolean;
             /** @description Why it is not the same folder. */
             reason?: string | null;
+            /** @description What `reason` says, for other languages. */
+            reason_say?: components["schemas"]["Say"] | null;
         };
         LibraryPreviews: {
             /**
@@ -9957,6 +10092,8 @@ export interface components {
             show?: string | null;
         };
         LyricsCredit: {
+            /** @description The text for other languages, when it names a person. */
+            say?: components["schemas"]["Say"] | null;
             text: string;
             url: string;
         };
@@ -10214,6 +10351,8 @@ export interface components {
             approximate: boolean;
             ids: string[];
             reason: string;
+            /** @description The parts of the reason, in its order, for other languages. */
+            reason_say: components["schemas"]["Say"][];
         };
         /** @description Matching titles with the metadata service. It has no queue of its own. */
         Matching: {
@@ -10447,6 +10586,7 @@ export interface components {
             covers: components["schemas"]["MixCover"][];
             /** @description Why the mix is there. */
             description: string;
+            description_say?: components["schemas"]["Say"] | null;
             /** @description A new set of the account is being drawn. Read the list again shortly. */
             drawing: boolean;
             /**
@@ -10465,11 +10605,17 @@ export interface components {
              */
             songs?: number | null;
             title: string;
+            /**
+             * @description The title and the description for other languages. Null when there is no
+             *     value inside, and for a mix that was made before they were kept.
+             */
+            title_say?: components["schemas"]["Say"] | null;
         };
         MixPage: {
             artist?: components["schemas"]["MixArtist"] | null;
             /** @description Why the mix is there. */
             description: string;
+            description_say?: components["schemas"]["Say"] | null;
             /** Format: int64 */
             duration_ms: number;
             id: string;
@@ -10493,6 +10639,11 @@ export interface components {
                 [key: string]: string[];
             };
             title: string;
+            /**
+             * @description The title and the description for other languages. Null when there is no
+             *     value inside, and for a mix that was made before they were kept.
+             */
+            title_say?: components["schemas"]["Say"] | null;
             /**
              * Format: uint
              * @description Songs on the page.
@@ -10846,6 +10997,13 @@ export interface components {
         Named: {
             name: string;
         };
+        NamedEpisode: {
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            season: number;
+            title: string;
+        };
         Network: {
             /** @description The networks that an administrator named. Empty means `home_usual`. */
             home: string[];
@@ -11026,6 +11184,8 @@ export interface components {
             proposed: components["schemas"]["Episode"][];
             /** @description Why it disagrees. */
             reason?: string | null;
+            /** @description What `reason` says, for other languages. */
+            reason_say?: components["schemas"]["Disagreement"] | null;
             /** @description The title inside the video. */
             video_title?: string | null;
         };
@@ -11039,6 +11199,7 @@ export interface components {
             pending: boolean;
             poster?: string | null;
             reason?: string | null;
+            reason_say?: components["schemas"]["SeasonReason"] | null;
             /** Format: uuid */
             season_id: string;
             /** Format: int32 */
@@ -11293,6 +11454,7 @@ export interface components {
              */
             w?: number | null;
         };
+        Place: "home" | "outside";
         Placed: {
             /** Format: uuid */
             file_id: string;
@@ -11821,6 +11983,11 @@ export interface components {
         };
         PlaybackSummary: {
             audio?: string | null;
+            /**
+             * Format: uint64
+             * @description How many channels the sound has.
+             */
+            channels?: number | null;
             hdr?: string | null;
             video?: string | null;
         };
@@ -12439,7 +12606,7 @@ export interface components {
             code: string;
             /** @description With `folder_in_use`: the library that has the folder. */
             library?: string | null;
-            /** @description With `invalid_network`: the entry that is wrong. */
+            /** @description With `invalid_network` and `invalid_address`: the entry that is wrong. */
             value?: string | null;
         };
         Process: {
@@ -12522,6 +12689,13 @@ export interface components {
              * @default
              */
             unit?: string;
+        };
+        Proof: {
+            server_id: string;
+            /** @description The Ed25519 signature as Base64. */
+            signature: string;
+            /** Format: uint8 */
+            version: number;
         };
         ProviderTiming: {
             /**
@@ -13233,6 +13407,11 @@ export interface components {
             path?: string | null;
             proposed?: string | null;
             reason: string;
+            /**
+             * @description The sentences of `reason_text`, in its order, for other languages. Empty
+             *     where `reason` alone tells the text.
+             */
+            reason_say: components["schemas"]["Say"][];
             /** @description Why the item waits, in plain words to show to a person. */
             reason_text: string;
             /**
@@ -13280,6 +13459,8 @@ export interface components {
             manager_id?: string | null;
             members: components["schemas"]["RoomMember"][];
             name: string;
+            /** @description The name for other languages. */
+            name_say?: components["schemas"]["Say"] | null;
             /**
              * Format: int64
              * @description Grows with every change of state or queue.
@@ -13335,6 +13516,8 @@ export interface components {
         RoomInvitation: {
             by?: components["schemas"]["RoomPerson"] | null;
             name: string;
+            /** @description The name for other languages. */
+            name_say?: components["schemas"]["Say"] | null;
             /** @description Who is in the room. */
             people: components["schemas"]["RoomPerson"][];
             /** Format: uuid */
@@ -13643,6 +13826,32 @@ export interface components {
             /** Format: date-time */
             started_at: string;
         };
+        ScanCounts: {
+            /**
+             * Format: int64
+             * @description Folders with media on the storage and none in the library.
+             */
+            absent_folders: number;
+            /** Format: int64 */
+            awaiting: number;
+            /** Format: int64 */
+            files: number;
+            /**
+             * Format: int64
+             * @description Top folders that could not be settled and stayed as they were.
+             */
+            folders_left: number;
+            /**
+             * Format: int64
+             * @description Files that were not found and were not marked missing.
+             */
+            missing_held: number;
+            /**
+             * Format: int64
+             * @description Folders and files that could not be read.
+             */
+            unread: number;
+        };
         ScanFilter: {
             active?: boolean | null;
             /** Format: uuid */
@@ -13862,6 +14071,7 @@ export interface components {
             id_files: number;
             poster?: string | null;
             reason: string;
+            reason_say?: components["schemas"]["SeasonReason"] | null;
             /** Format: uuid */
             season_id: string;
             /** Format: int32 */
@@ -13886,6 +14096,15 @@ export interface components {
         SeasonPath: {
             /** Format: uuid */
             season_id: string;
+        };
+        /** @description What `reason` says about a season, for other languages. */
+        SeasonReason: {
+            /** Format: uint */
+            disagreeing: number;
+            /** @description The first file that disagrees. It is the whole reason when it is alone. */
+            example: components["schemas"]["Disagreement"];
+            /** Format: int64 */
+            files: number;
         };
         /** @enum {string} */
         Section: "preferences" | "saved" | "loved" | "loved_albums" | "loved_artists" | "reactions" | "playlists" | "lists" | "book_bookmarks" | "audio_bookmarks" | "subscriptions" | "queue";
@@ -13949,6 +14168,21 @@ export interface components {
         SeriesPath: {
             /** Format: uuid */
             series_id: string;
+        };
+        ServerAddresses: {
+            /**
+             * @description The server runs in a container and cannot see an address that others
+             *     reach. Somebody has to add one.
+             */
+            container: boolean;
+            /** @description The addresses that the server finds itself. Empty in a container. */
+            found: components["schemas"]["Address"][];
+            own: components["schemas"]["Address"][];
+            /**
+             * Format: uint64
+             * @description Send it back with a change.
+             */
+            revision: number;
         };
         ServerHistory: {
             /** @description Oldest first, at most 124. */
@@ -14191,6 +14425,12 @@ export interface components {
         };
         SetSeriesEpisodeOrder: {
             order: components["schemas"]["SeriesOrderChoice"];
+        };
+        SetServerAddresses: {
+            /** @description At most 32. */
+            own: components["schemas"]["Address"][];
+            /** Format: uint64 */
+            revision: number;
         };
         SetVideoCache: {
             /**
@@ -14893,6 +15133,8 @@ export interface components {
              */
             step_seconds: number;
         };
+        /** @description The numbers of a saved line, if it has some. */
+        SummaryCounts: components["schemas"]["ScanCounts"] | null;
         SupportReport: {
             architecture: string;
             database?: components["schemas"]["DatabaseReport"] | null;
@@ -32295,6 +32537,129 @@ export interface operations {
             };
         };
     };
+    adminServerAddresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerAddresses"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetServerAddresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetServerAddresses"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerAddresses"];
+                };
+            };
+            /** @description Problem codes include invalid_input, invalid_address, too_many. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include changed_meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminLoad: {
         parameters: {
             query?: never;
@@ -38720,6 +39085,105 @@ export interface operations {
                 };
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serverAddresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Addresses"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    serverProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Challenge"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proof"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

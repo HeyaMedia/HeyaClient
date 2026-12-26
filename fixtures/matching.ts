@@ -22,6 +22,7 @@ function candidate(n: number, part: number, extra: Partial<Candidate>): Candidat
     title: name(n),
     sure: false,
     why: ["The title is the same."],
+    why_say: [],
     details_pending: false,
     ...extra,
   };
@@ -79,6 +80,7 @@ function waiting(n: number, kind: "artist" | "album" | "track"): Row {
     duplicates: [],
     enabled: true,
     evidence: title,
+    reason_say: [],
     has_lookup: true,
     parsed: {} as Row["parsed"],
     reason: "needs_selection",

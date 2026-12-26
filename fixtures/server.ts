@@ -690,6 +690,7 @@ export function serverState() {
       changed_count: 0,
       missing_count: 0,
       failed_count: 0,
+      summary_counts: null,
     },
     {
       id: fixtureId(77),
@@ -703,6 +704,7 @@ export function serverState() {
       changed_count: 1,
       missing_count: 3,
       failed_count: 2,
+      summary_counts: null,
       summary: "1284 files observed, 0 awaiting processing",
     },
     {
@@ -717,6 +719,7 @@ export function serverState() {
       changed_count: 0,
       missing_count: 0,
       failed_count: 0,
+      summary_counts: null,
       summary: "root_offline",
     },
     {
@@ -731,6 +734,7 @@ export function serverState() {
       changed_count: 2,
       missing_count: 0,
       failed_count: 0,
+      summary_counts: null,
       summary: "2410 files observed, 0 awaiting processing",
     },
     {
@@ -745,6 +749,7 @@ export function serverState() {
       changed_count: 2,
       missing_count: 0,
       failed_count: 0,
+      summary_counts: null,
       summary: "9021 files observed, 0 awaiting processing",
     },
   ];
