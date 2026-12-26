@@ -713,6 +713,33 @@ export function Panel(p: { children: JSX.Element; gap?: number; wide?: boolean }
 }
 
 /** A mono heading with a rule, for a section inside a panel. */
+/** What a page of settings is about, in a few plain sentences at its top. */
+export function Explain(p: { id: string; text: string[] }) {
+  return (
+    <View
+      testID={p.id}
+      style={[row, {
+        gap: 13,
+        alignItems: "flex-start",
+        padding: 16,
+        borderRadius: radius.button,
+        backgroundColor: ink.surface,
+      }]}
+    >
+      <Icon name="info" size={18} color={ink.accent} />
+      <View style={{ flex: 1, minWidth: 0, gap: 7 }}>
+        <Each of={p.text} key={(line) => line}>
+          {(line) => (
+            <Text style={[type.meta, { fontSize: 14, lineHeight: 21, color: ink.secondary }]}>
+              {line()}
+            </Text>
+          )}
+        </Each>
+      </View>
+    </View>
+  );
+}
+
 export function Part(
   p: { title: string; note?: string; extra?: JSX.Element; children: JSX.Element; id?: string },
 ) {

@@ -3,7 +3,7 @@ import { signal, View } from "nsh";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import { Group, SwitchChoice } from "../settings/controls";
-import { changes } from "./Engine";
+import { changes } from "./changes";
 import { Notice, outcome, Pending } from "./parts";
 
 export function Discovery() {

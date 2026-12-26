@@ -78,7 +78,7 @@ const pages: Record<string, Entry[]> = {
     ["Reset settings", "defaults"],
   ],
   About: [["About Heya", "tmdb credits licenses"]],
-  Dashboard: [["Playing now", "streams who"], ["Background work", "jobs"]],
+  Dashboard: [["Playing now", "streams who stop message sessions"], ["Background work", "jobs"]],
   Activity: [
     ["Pause or resume work", "jobs queues stop"],
     ["Jobs at once", "workers parallel"],
@@ -111,11 +111,17 @@ const pages: Record<string, Entry[]> = {
     ["Administrator", "user role rights"],
     ["Signed-in devices", "sessions sign out revoke"],
   ],
-  Streaming: [
-    ["Playback sessions", "streams stop message"],
-    ["Hardware conversion", "transcode gpu encoder ffmpeg"],
+  Conversions: [
+    ["Conversions at once", "transcode streams ffmpeg"],
     ["Converted video", "cache transcode space"],
+  ],
+  Hardware: [["Hardware conversion", "transcode gpu graphics card encoder ffmpeg processor"]],
+  Trickplay: [
     ["Trickplay", "timeline previews seek bar pictures thumbnails"],
+    ["Make missing pictures", "ahead of time"],
+  ],
+  "Skip intro/credits": [
+    ["Skip intro/credits", "markers buttons recap"],
     ["Look up intros and credits online", "markers skip buttons introdb aniskip"],
   ],
   Storage: [["Free space", "disk full"], ["Library sizes"], ["Server data", "database cache"]],
@@ -125,10 +131,12 @@ const pages: Record<string, Entry[]> = {
     ["Server version", "update"],
     ["Restart server", "reboot"],
   ],
-  Traffic: [
+  Network: [
     ["Let devices find this server", "home network discovery bonjour"],
     ["Let Jellyfin apps use this server", "other apps compatible"],
     ["Let Subsonic apps use this server", "other music apps compatible"],
+  ],
+  Traffic: [
     ["Slow answers", "speed latency"],
     ["Server errors"],
     ["Requests by address", "ip failed sign-ins security"],

@@ -1,46 +1,62 @@
-// Administration › Streaming: active playback sessions with their plans and
-// transfer figures, a confirmed stop, the conversion settings (Engine.tsx),
-// and the serving process's FFmpeg devices and measured conversion paths.
+// Administration › Hardware: what converts video, the devices the server found,
+// and the conversion paths it has measured.
 import { computed, Text, View } from "nsh";
 import { ink, radius, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
 import * as admin from "../../api/admin";
 import { type Live, live } from "../../api/live";
-import type { Playback } from "../../api/admin";
 import type { Diagnostics } from "../../api/types";
-import { Conversions, Previews, SkipMarkers, VideoCache } from "./Engine";
-import { Playing } from "./Playing";
-import { Badge, Freshness, outcome, Panel, Part, Pending, Table } from "./parts";
+import { changes, type Say } from "./changes";
+import { Badge, Choices, Explain, Freshness, outcome, Panel, Part, Pending, Table } from "./parts";
 import { count, engine } from "./format";
 
-function Sessions(p: { say: ReturnType<typeof outcome>; sessions: Live<Playback[]> }) {
-  const sessions = p.sessions;
+type State = Awaited<ReturnType<typeof admin.conversions>>;
+const engineLabel = (s: State) => {
+  if (s.engine === "auto") return "Automatic";
+  const device = s.engines.find((e) => e.id === s.engine);
+  return device ? engine(device.engine) : "Processor only";
+};
+
+function RunOn(p: { say: Say; state: Live<State> }) {
+  const { state } = p;
+  const change = changes(p.say, () => state.refresh());
   return (
-    <Part
-      id="playback-sessions"
-      title="Playback sessions"
-      note={sessions.data() ? count(sessions.data()!.length) : undefined}
-      extra={
-        <Button
-          small
-          id="playback-refresh"
-          icon="restart"
-          label="Refresh"
-          press={() => void sessions.refresh()}
-        />
-      }
-    >
-      <Pending live={sessions} id="playback" what="playback sessions" />
-      <Freshness live={sessions} id="playback" />
-      {sessions.data() && !sessions.data()!.length
-        ? (
-          <Text style={type.meta}>
-            Nothing plays through the server right now. Streams appear here as they start.
-          </Text>
-        )
-        : null}
-      <Playing sessions={sessions} say={p.say} />
+    <Part id="hardware-engine" title="Convert with">
+      <Pending live={state} id="hardware-engine" what="conversion settings" />
+      <Freshness live={state} id="hardware-engine" />
+      <If when={state.data()}>
+        {(s) => (
+          <View style={{ gap: 8 }}>
+            <Choices
+              id="video-engine"
+              label="Run on"
+              items={[
+                { id: "auto", label: "Automatic" },
+                ...s().engines.map((e) => ({
+                  id: e.id,
+                  label: engine(e.engine) + (e.name ? " · " + e.name : ""),
+                })),
+                { id: "software", label: "Processor only" },
+              ]}
+              value={s().engine}
+              choose={(id) =>
+                void change.run("engine", async () => {
+                  await admin.setConversions({ engine: id });
+                  return id === "auto"
+                    ? "Heya uses the path that asks the least of the processor."
+                    : id === "software"
+                    ? "New conversions use the processor only."
+                    : "New conversions try this hardware first.";
+                })}
+            />
+            <Text style={[type.meta, { lineHeight: 19 }]}>
+              Video that the chosen hardware cannot convert falls back to the processor. Streams
+              that already play keep their path.
+            </Text>
+          </View>
+        )}
+      </If>
     </Part>
   );
 }
@@ -66,12 +82,10 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
         ] as const,
     )
   );
-  const active = () => Object.entries(hardware.data()?.active ?? {}).filter(([, n]) => n > 0);
   return (
     <Part
       id="hardware"
-      title="Hardware"
-      note="SERVING PROCESS"
+      title="Devices"
       extra={
         <Button
           small
@@ -87,25 +101,6 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
       {hardware.data()
         ? (
           <View style={{ gap: 18 }}>
-            <Text style={[type.meta, { lineHeight: 19 }]}>
-              On the first conversion of each kind, Heya measures the path with the least work for
-              the processor first, and uses the first one that keeps up with playback. It measures
-              the others only when that one fails or is busy. A failed path waits three minutes
-              before another try.
-            </Text>
-            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-              <Badge
-                id="hardware-cooling"
-                label={count(hardware.data()!.cooling_down) + " paths cooling down"}
-                tone={hardware.data()!.cooling_down ? "fair" : "quiet"}
-              />
-              <Badge
-                label={active().length
-                  ? active().map(([k, n]) => k + " " + count(n)).join(" · ")
-                  : "No conversions running"}
-                tone={active().length ? "accent" : "quiet"}
-              />
-            </View>
             <Table
               id="device-table"
               rows={hardware.data()!.devices}
@@ -130,7 +125,13 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
                 },
               ]}
             />
-            <Text style={[type.mono, { fontSize: 10.5 }]}>MEASURED PATHS</Text>
+            <View style={{ gap: 5 }}>
+              <Text style={[type.mono, { fontSize: 10.5 }]}>MEASURED PATHS</Text>
+              <Text style={type.meta}>
+                One box for each kind of conversion. The time is for the same short piece of video,
+                so less is better.
+              </Text>
+            </View>
             {workloads().length
               ? (
                 <View style={{ gap: 10 }}>
@@ -208,37 +209,43 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
   );
 }
 
-export function StreamingPanel() {
+export function HardwarePanel() {
   const say = outcome();
-  const sessions = live(admin.playback, () => 5000);
-  const hardware = live(admin.hardware, () => 10000);
-  const totals = () => {
-    const list = sessions.data() ?? [];
-    const transcoding = list.filter((s) => s.plan.action === "transcode").length;
-    const cooling = hardware.data()?.cooling_down ?? 0;
-    return [
-      { label: "Active streams", value: count(list.length) },
-      {
-        label: "Transcoding",
-        value: count(transcoding),
-        color: transcoding ? ink.fair : undefined,
-      },
-      { label: "Hardware devices", value: count(hardware.data()?.devices.length ?? 0) },
-      { label: "Cooling down", value: count(cooling), color: cooling ? ink.fair : undefined },
-    ];
-  };
+  const state = live(admin.conversions, () => 10_000);
+  const hardware = live(admin.hardware, () => 10_000);
+  const running = () =>
+    Object.entries(hardware.data()?.active ?? {}).filter(([, n]) => n > 0)
+      .map(([name, n]) => engine(name) + " " + count(n)).join(" · ");
+  const cooling = () => hardware.data()?.cooling_down ?? 0;
   return (
     <View style={{ gap: 26 }}>
       <View style={{ marginTop: -8 }}>
-        <Ledger cells={totals()} />
+        <Ledger
+          cells={[
+            { label: "Convert with", value: state.data() ? engineLabel(state.data()!) : "—" },
+            {
+              label: "Devices",
+              value: hardware.data() ? count(hardware.data()!.devices.length) : "—",
+            },
+            { label: "Busy now", value: hardware.data() ? running() || "Nothing" : "—" },
+            {
+              label: "Waiting after a fault",
+              value: hardware.data() ? count(cooling()) : "—",
+              color: cooling() ? ink.fair : undefined,
+            },
+          ]}
+        />
       </View>
       <Panel wide>
-        {say.view("streaming-outcome")}
-        <Sessions say={say} sessions={sessions} />
-        <Conversions say={say} />
-        <VideoCache say={say} />
-        <Previews say={say} />
-        <SkipMarkers say={say} />
+        <Explain
+          id="hardware-about"
+          text={[
+            "A graphics card converts video with far less work for the processor. Heya finds the devices by itself.",
+            "On the first conversion of each kind it measures the path with the least work for the processor, and uses the first one that keeps up with playback. It measures the others only when that one fails or is busy. A path that failed waits three minutes before another try.",
+          ]}
+        />
+        {say.view("hardware-outcome")}
+        <RunOn say={say} state={state} />
         <Hardware hardware={hardware} />
       </Panel>
     </View>

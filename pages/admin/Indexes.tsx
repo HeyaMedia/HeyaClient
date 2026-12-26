@@ -5,7 +5,7 @@ import { row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
-import { changes } from "./Engine";
+import { changes } from "./changes";
 import { Badge, Freshness, outcome, Part, Pending, Table } from "./parts";
 import { bytes, when, working } from "./format";
 

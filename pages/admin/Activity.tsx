@@ -137,7 +137,7 @@ const known: Work[] = [
     tint: "previews",
     queue: "video_preparation",
     kinds: ["video_trickplay", "video_keyframes"],
-    more: { label: "Trickplay settings", page: "Streaming" },
+    more: { label: "Trickplay settings", page: "Trickplay" },
   },
   {
     id: "markers",
@@ -147,7 +147,7 @@ const known: Work[] = [
     tint: "markers",
     queue: "markers",
     kinds: ["detect_markers"],
-    more: { label: "Online lookup settings", page: "Streaming" },
+    more: { label: "Skip settings", page: "Skip intro/credits" },
   },
   {
     id: "beside",

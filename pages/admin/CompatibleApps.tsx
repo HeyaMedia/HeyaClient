@@ -6,7 +6,7 @@ import { live } from "../../api/live";
 import { refreshRights } from "../../api/rights";
 import { ink, type } from "../../theme";
 import { Group, Row, SwitchChoice, Value } from "../settings/controls";
-import { changes } from "./Engine";
+import { changes } from "./changes";
 import { plural } from "./format";
 import { outcome } from "./parts";
 

@@ -19,12 +19,16 @@ import { MetadataEditorPanel } from "./admin/MetadataEditor";
 import { MetadataPanel } from "./admin/Metadata";
 import { AccountsPanel } from "./admin/Accounts";
 import { SonicPanel } from "./admin/Sonic";
-import { StreamingPanel } from "./admin/Streaming";
+import { TrickplayPanel } from "./admin/Trickplay";
+import { SkipMarkersPanel } from "./admin/SkipMarkers";
+import { HardwarePanel } from "./admin/Hardware";
+import { ConversionsPanel } from "./admin/Conversions";
 import { DiagnosticsPanel } from "./admin/Diagnostics";
 import { SystemPanel } from "./admin/System";
 import { LogsPanel } from "./admin/Logs";
 import { StoragePanel } from "./admin/Storage";
 import { TrafficPanel } from "./admin/Traffic";
+import { NetworkPanel } from "./admin/Network";
 import { Blocked } from "./admin/parts";
 import {
   AppearanceSettings,
@@ -55,9 +59,13 @@ const administration = [
   "Metadata",
   "Metadata editor",
   "Music analysis",
-  "Streaming",
+  "Trickplay",
+  "Skip intro/credits",
+  "Hardware",
+  "Conversions",
   "Accounts",
   "Storage",
+  "Network",
   "Traffic",
   "System",
   "Logs",
@@ -95,11 +103,11 @@ const groups: SideGroup[] = [
   {
     heading: "Server",
     links: [
-      { name: "System", icon: "gauge", tint: "processor" },
-      { name: "Streaming", icon: "broadcast", tint: "streams" },
-      { name: "Storage", icon: "server", tint: "reading" },
-      { name: "Network", key: "Traffic", id: "side-Traffic", icon: "globe", tint: "network" },
-      { name: "Logs", icon: "libraryList", tint: "files" },
+      { name: "Conversions", icon: "broadcast", tint: "streams" },
+      { name: "Hardware", icon: "devices", tint: "artwork" },
+      { name: "Trickplay", icon: "movie", tint: "previews" },
+      { name: "Skip intro/credits", icon: "next", tint: "scans" },
+      { name: "Network", icon: "globe", tint: "network" },
       { name: "Diagnostics", icon: "activity", tint: "markers" },
     ],
   },
@@ -116,10 +124,21 @@ const together: SideLink[][] = [
     { name: "Keyboard", icon: "keyboard" },
     { name: "About", icon: "info" },
   ],
+  [
+    { name: "Diagnostics", icon: "activity" },
+    { name: "System", icon: "gauge" },
+    { name: "Storage", icon: "server" },
+    { name: "Traffic", icon: "globe" },
+    { name: "Logs", icon: "libraryList" },
+  ],
 ];
-const tabsOf = (area: string) => together.find((pages) => pages.some((x) => x.name === area)) ?? [];
+const areaOf = (x: SideLink) => x.key ?? x.name;
+const tabsOf = (area: string) =>
+  together.find((pages) => pages.some((x) => areaOf(x) === area)) ?? [];
+/** Pages that were split or renamed, for a place that this device remembers. */
+const moved: Record<string, string> = { Streaming: "Conversions" };
 /** The areas that have another name on the screen. */
-const titles: Record<string, string> = { Accounts: "Users", Traffic: "Network" };
+const titles: Record<string, string> = { Accounts: "Users" };
 const descriptions: Record<string, string> = {
   Server: "The Heya server this app connects to.",
   "Import and export":
@@ -140,8 +159,12 @@ const descriptions: Record<string, string> = {
   "Metadata editor": "Every title of a library, with its details, pictures and files.",
   Accounts: "Who can sign in, what they can open and on which devices they are.",
   "Music analysis": "How Heya listens to your music for mixes, similar songs and search.",
-  Streaming: "Who is playing, and how the server converts video.",
+  Conversions: "Video that the server changes while it plays, for players that need it.",
+  Hardware: "The graphics cards and the processor that convert video, and how fast they are.",
+  Trickplay: "The small pictures you see while you drag along the timeline.",
+  "Skip intro/credits": "Where the times behind the skip buttons come from.",
   Storage: "Free space, library sizes and the server's own data.",
+  Network: "How devices and other apps reach this server.",
   Traffic: "How fast the server answers, who is connected and which sign-ins failed.",
   System: "The computer that Heya runs on, how busy it is and how full its disks are.",
   Logs: "What the server reports while it runs.",
@@ -167,22 +190,22 @@ function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) =
       <Each of={p.pages} key={(x) => x.name}>
         {(x) => (
           <Tap
-            id={"area-" + x().name}
+            id={"area-" + areaOf(x())}
             label={x().name}
-            selected={x().name === p.active}
-            press={() => x().name !== p.active && p.open(x().name)}
-            hover={{ backgroundColor: x().name === p.active ? ink.selected : ink.hover }}
+            selected={areaOf(x()) === p.active}
+            press={() => areaOf(x()) !== p.active && p.open(areaOf(x()))}
+            hover={{ backgroundColor: areaOf(x()) === p.active ? ink.selected : ink.hover }}
             style={[row, {
               height: 36,
               paddingHorizontal: 13,
               borderRadius: radius.button,
-              backgroundColor: x().name === p.active ? ink.selected : ink.clear,
+              backgroundColor: areaOf(x()) === p.active ? ink.selected : ink.clear,
             }]}
           >
             <Text
               style={[type.label, {
                 fontSize: 13,
-                color: x().name === p.active ? ink.accent : ink.secondary,
+                color: areaOf(x()) === p.active ? ink.accent : ink.secondary,
               }]}
             >
               {x().name}
@@ -228,10 +251,18 @@ function Administration(p: { area: string }) {
       ? <MetadataEditorPanel />
       : p.area === "Music analysis"
       ? <SonicPanel />
-      : p.area === "Streaming"
-      ? <StreamingPanel />
+      : p.area === "Trickplay"
+      ? <TrickplayPanel />
+      : p.area === "Skip intro/credits"
+      ? <SkipMarkersPanel />
+      : p.area === "Hardware"
+      ? <HardwarePanel />
+      : p.area === "Conversions"
+      ? <ConversionsPanel />
       : p.area === "Storage"
       ? <StoragePanel />
+      : p.area === "Network"
+      ? <NetworkPanel />
       : p.area === "Traffic"
       ? <TrafficPanel />
       : p.area === "System"
@@ -401,7 +432,7 @@ export const settingsFor = (query: string): SideLink[] => findSettings(query, ev
 
 export function Preferences(p: { profile: boolean }) {
   const page = untracked(current);
-  const active = p.profile ? "Profile" : page.area || "Appearance";
+  const active = p.profile ? "Profile" : moved[page.area] ?? (page.area || "Appearance");
   const admin = administration.includes(active);
   const tabs = tabsOf(active);
   const path = settingsPath(active, admin, tabs[0]?.name);

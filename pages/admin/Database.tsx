@@ -6,7 +6,7 @@ import { Button } from "../../components/Controls";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import { Split } from "./charts";
-import { changes } from "./Engine";
+import { changes } from "./changes";
 import { Card, Figure, Freshness, outcome, Part, Pending, Table } from "./parts";
 import { bytes, count, named, when, working } from "./format";
 

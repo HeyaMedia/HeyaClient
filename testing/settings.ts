@@ -9,6 +9,10 @@ const parents: Record<string, string> = {
   Reading: "Playback",
   Keyboard: "This device",
   About: "This device",
+  System: "Diagnostics",
+  Storage: "Diagnostics",
+  Traffic: "Diagnostics",
+  Logs: "Diagnostics",
 };
 
 /** Settings must be open. */

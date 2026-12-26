@@ -1,4 +1,4 @@
-// Administration › Network: how fast the server answers, which requests are
+// Administration › Diagnostics › Traffic: how fast the server answers, which requests are
 // slow or fail, who is connected, and the sign-ins it refused.
 import { computed, signal, Text, View } from "nsh";
 import * as admin from "../../api/admin";
@@ -7,8 +7,6 @@ import type { Schema } from "../../api/client";
 import { Button } from "../../components/Controls";
 import { ink, row, type } from "../../theme";
 import { Trend } from "./charts";
-import { Discovery } from "./Discovery";
-import { CompatibleApps } from "./CompatibleApps";
 import { ago, bytes, count, elapsed, plural, stamp } from "./format";
 import {
   Card,
@@ -284,8 +282,6 @@ export function TrafficPanel() {
           </View>
         )}
       </If>
-      <Discovery />
-      <CompatibleApps />
     </Panel>
   );
 }

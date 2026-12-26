@@ -619,7 +619,7 @@ function IntroSettings(p: { on: boolean; change: (on: boolean) => void }) {
           quiet
           id="library-online-markers"
           label="Online lookup settings"
-          press={() => openSection("Settings", "Streaming")}
+          press={() => openSection("Settings", "Skip intro/credits")}
         />
       </View>
     </>

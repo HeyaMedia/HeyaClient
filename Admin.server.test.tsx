@@ -569,7 +569,7 @@ isolatedServerTest(
     );
     expect(stream.status).toBe(201);
     const id = stream.data.id;
-    const app = await adminApp("Streaming");
+    const app = await adminApp("Dashboard");
     await press(app, "stop-playback-" + id);
     expect(shown(app, "Admin Film")).toBe(true);
     expect(calls(app, "DELETE", admin + "playback/" + id).length).toBe(0);

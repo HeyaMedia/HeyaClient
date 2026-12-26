@@ -1850,8 +1850,11 @@ function upkeep(
       body: { marked: all.length - 1, found: 1 } satisfies Schema["HeldFilesConfirmed"],
     };
   }
-  const library = /^(\w+) admin\/libraries\/([^/]+)\/(missing|unread|previews)$/.exec(route);
+  const library = /^(\w+) admin\/libraries\/([^/]+)\/(missing|unread|previews|markers)$/.exec(
+    route,
+  );
   if (!library) return;
+  if (library[3] === "markers") return { status: 202, body: { job_id: 902 } };
   if (library[3] === "previews") return { status: 202, body: { queued: 574, already_queued: 0 } };
   if (library[3] === "unread") {
     const paths = library[2] === films

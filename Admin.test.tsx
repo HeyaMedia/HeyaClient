@@ -583,16 +583,11 @@ test("traffic orders requests by speed and failures and lists refused sign-ins",
   }
 });
 
-test("conversions, converted video and previews change from Streaming", async () => {
-  const { app } = await admin("Streaming");
+test("Conversions and Hardware say what runs, and change how much and with what", async () => {
+  const { app } = await admin("Conversions");
+  await app.waitFor("id:conversions-about");
   await press(app, "video-jobs-3");
   await app.waitFor("text:Up to 3 conversions can run at once.");
-  await press(app, "video-engine-software");
-  await app.waitFor("text:New conversions use the processor only.");
-  expect(sent(app, "PATCH", "/v1/admin/conversions")).toEqual([
-    { video_jobs: 3 },
-    { engine: "software" },
-  ]);
   await press(app, "video-cache-limit-25000000000");
   await app.waitFor("text:Converted video now takes up to 25 GB.");
   await press(app, "video-cache-limit-");
@@ -602,14 +597,49 @@ test("conversions, converted video and previews change from Streaming", async ()
   expect(shown(app, "Delete 3.1 GB of converted video")).toBe(true);
   await press(app, "confirm-action");
   await app.waitUntil(() => shown(app, "Freed 3 GB") || shown(app, "Freed 3.1 GB"));
-  expect(shown(app, "400 beside your files · 12 made by Heya · 570 missing")).toBe(true);
+  await press(app, "side-Hardware");
+  await press(app, "video-engine-software");
+  await app.waitFor("text:New conversions use the processor only.");
+  await app.waitUntil(() => shown(app, "All on the graphics card"));
+  expect(sent(app, "PATCH", "/v1/admin/conversions")).toEqual([
+    { video_jobs: 3 },
+    { engine: "software" },
+  ]);
+});
+
+test("Trickplay counts where the pictures come from and makes the missing ones", async () => {
+  const { app } = await admin("Trickplay");
+  await app.waitUntil(() => shown(app, "400 beside your files · 12 made by Heya · 570 missing"));
   expect(shown(app, "2,210 of 2,210 ready · 0 missing")).toBe(true);
   await press(app, "preview-generation-all");
   await app.waitUntil(() => sent(app, "PUT", "/v1/admin/previews").length === 1);
   expect(sent(app, "PUT", "/v1/admin/previews")[0]).toEqual({ generation: "all" });
+});
+
+test("Skip intro/credits names its sources, switches the online one and starts a library", async () => {
+  const { app, state } = await admin("Skip intro/credits");
   await press(app, "online-markers");
   await app.waitFor("text:Heya looks up the times online first.");
   expect(sent(app, "PUT", "/v1/admin/markers")).toEqual([{ online_markers: true }]);
+  const films = state.libraries.find((library) => library.kind === "movies")!;
+  await press(app, "skip-find-" + films.id);
+  await app.waitFor("text:" + films.name + " is queued. Follow it in Activity.");
+});
+
+test("System, Storage, Traffic and Logs are tabs of Diagnostics", async () => {
+  const { app } = await admin("Diagnostics");
+  expect(app.shows("id:side-Logs")).toBe(false);
+  await press(app, "area-Traffic");
+  await app.waitFor("id:traffic-hour");
+  expect(app.accessibility("id:area-Traffic")?.selected).toBe(true);
+  expect(app.accessibility("id:side-Diagnostics")?.selected).toBe(true);
+  await press(app, "area-Logs");
+  await app.waitFor("id:log-140");
+  await press(app, "area-Storage");
+  await app.waitUntil(() => app.accessibility("id:area-Storage")?.selected === true);
+  await press(app, "side-Network");
+  await press(app, "network-traffic");
+  await app.waitFor("id:traffic-hour");
 });
 
 test("the two sources of the skip buttons name each other", async () => {
@@ -624,9 +654,7 @@ test("the two sources of the skip buttons name each other", async () => {
   expect(app.accessibility("id:online-markers")?.checked).toBe("false");
   await press(app, "online-markers");
   await app.waitFor("text:Heya looks up the times online first.");
-  await press(app, "markers-libraries");
-  await press(app, "open-library-" + shows.id);
-  await press(app, "library-tab-settings");
+  await press(app, "skip-settings-" + shows.id);
   await app.waitUntil(() => shown(app, "Asks online first"));
 });
 
@@ -977,7 +1005,7 @@ test("an account gets all libraries at once, and the only administrator keeps th
 });
 
 test("Network lets new devices find the server on the home network", async () => {
-  const { app } = await admin("Traffic");
+  const { app } = await admin("Network");
   await app.waitFor("id:discovery");
   await press(app, "discovery");
   await app.waitFor("text:New devices on your home network can now find this server.");
@@ -1014,7 +1042,7 @@ test("a library stops reading local files and making collections", async () => {
 });
 
 test("Network offers Jellyfin apps only once nothing is missing for them", async () => {
-  const { app, state } = await admin("Traffic");
+  const { app, state } = await admin("Network");
   await app.waitFor("id:jellyfin-missing");
   expect(shown(app, "Not available yet")).toBe(true);
   expect(shown(app, "The age limits of accounts do not reach these apps.")).toBe(true);
@@ -1022,7 +1050,7 @@ test("Network offers Jellyfin apps only once nothing is missing for them", async
   expect(shown(app, "Nobody has tried a real app with this server.")).toBe(true);
   state.jellyfin.missing = [];
   await app.press("id:side-Accounts");
-  await app.press("id:side-Traffic");
+  await openArea(app, "Network");
   await press(app, "jellyfin");
   await app.waitFor("text:Apps made for Jellyfin can now sign in.");
   expect(sent(app, "PUT", "/v1/admin/apps/jellyfin")).toEqual([{ enabled: true }]);
@@ -1034,7 +1062,7 @@ test("people add a music app, see its password once and remove it", async () => 
   expect(app.shows("text:MUSIC APPS")).toBe(false);
   // Nobody reloads anything: turning the switch on is enough.
   state.subsonic = { enabled: false, missing: [], sign_ins: 0 };
-  await app.press("id:side-Traffic");
+  await openArea(app, "Network");
   await press(app, "subsonic");
   await app.waitFor("text:Apps made for Subsonic can now sign in.");
   await app.press("id:side-Server");
@@ -1242,7 +1270,7 @@ test("each kind of work gets its own hours", async () => {
 });
 
 test("a stream can be paused and gets a message", async () => {
-  const { app, state } = await admin("Streaming");
+  const { app, state } = await admin("Dashboard");
   const [viewer, owner] = state.playback;
   await press(app, "pause-playback-" + viewer.id);
   await app.waitFor("text:Resume");
@@ -1266,13 +1294,12 @@ test("a stream can be paused and gets a message", async () => {
   ]);
 });
 
-test("Streaming says why a path is used, and names a song played from the device", async () => {
+test("the Dashboard names a song played from the device", async () => {
   const state = serverState();
   Object.assign(state.playback[1], { entity_kind: "track", delivered_bytes: 0 });
-  const { app } = await admin("Streaming", state);
+  const { app } = await admin("Dashboard", state);
   await app.waitUntil(() => shown(app, "Plays from this device"));
   expect(shown(app, "0 B sent")).toBe(false);
-  await app.waitUntil(() => shown(app, "All on the graphics card"));
 });
 
 test("ListenBrainz connects with a good token and disconnects", async () => {
