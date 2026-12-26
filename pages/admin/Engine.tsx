@@ -330,7 +330,7 @@ export function SkipMarkers(p: { say: Say }) {
             <Switch
               id="online-markers"
               name="Look up intros and credits online"
-              description="Asks TheIntroDB, SkipMeDB and AniSkip when somebody plays a title, and when a library finds intros. They see the titles and this server's address, but no account."
+              description="Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. They see the titles and this server's address, but no account."
               on={s().online_markers}
               change={(on) =>
                 void change.run("markers", async () => {
