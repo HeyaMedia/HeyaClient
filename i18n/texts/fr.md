@@ -56,8 +56,9 @@ On tutoie dans les messages, les conseils et l’aide. On écrit comme on parle,
 | Filter | Filtrer (action), filtre (nom) |
 | Sort | Trier (action), tri (nom) |
 | Rating | Note |
-| Loved | Favori |
-| Thumbs up | J’aime |
+| Loved (heart) | Favori |
+| Favorite / Thumbs up (thumb) | J’aime |
+| Thumbs down | Je n’aime pas |
 | Collection | Collection |
 | Match | Correspondance (nom), associer (action) |
 | Metadata | Métadonnées |
@@ -89,6 +90,7 @@ On tutoie dans les messages, les conseils et l’aide. On écrit comme on parle,
 | Release | Parution |
 | Release group | Groupe de parutions |
 | Contributor | Contributeur |
-| Favorites | Favoris |
+| Favorites (radio, heart) | Favoris |
+| Scrobbling | Suivi des écoutes |
 | History | Historique |
 | Playback speed | Vitesse de lecture |
