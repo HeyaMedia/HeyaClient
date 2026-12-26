@@ -1,4 +1,4 @@
-import { weekdays } from "../library";
+import { greet } from "./music/greetings";
 import { cleanup, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
 import { useBrowsePart, useBrowseRecords } from "../api/browseList";
 import { hydrate, type PageModel, total } from "../api/catalog";
@@ -624,9 +624,7 @@ function MusicHome(p: { model?: PageModel }) {
   const summary = () => totals(p.model);
   if (!untracked(lovedSection.ready)) void lovedSection.load();
   loadAutoLists();
-  const now = new Date();
-  const day = weekdays[now.getDay()];
-  const period = now.getHours() < 12 ? "morning" : now.getHours() < 18 ? "afternoon" : "evening";
+  const greeting = greet();
   const none = computed(() => !summary().artists && !summary().songs);
   const mixed = computed(() => !none() && !!(mixCount() || summary().songs));
   const shuffles = computed(() => !!(view()?.shuffle));
@@ -648,12 +646,10 @@ function MusicHome(p: { model?: PageModel }) {
       >
         <View style={{ gap: 8 }}>
           <Text style={[type.mono, { color: ink.accent }]}>
-            MUSIC · {day.toUpperCase()} {period.toUpperCase()}
+            MUSIC · {greeting.when.toUpperCase()}
           </Text>
-          <Text style={compact() ? type.page : type.display}>Good {period}</Text>
-          <Text style={type.body}>
-            A familiar favorite, a new release, or something made for you.
-          </Text>
+          <Text style={compact() ? type.page : type.display}>{greeting.title}</Text>
+          <Text style={type.body}>{greeting.text}</Text>
         </View>
         <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
           <Button
