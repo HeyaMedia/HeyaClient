@@ -6,7 +6,7 @@ Tutea a quien usa Heya. En los botones, usa verbos breves y directos como «Guar
 | --- | --- |
 | Library | Biblioteca |
 | Queue | Cola (cola de reproducción cuando haga falta aclararlo) |
-| Watch state | Estado de visionado |
+| Watch state | Progreso (marcas de visto y punto de reproducción) |
 | Watched | Visto |
 | Unwatched | Sin ver |
 | Continue (mixed-media shelf) | Continuar |
@@ -47,7 +47,7 @@ Tutea a quien usa Heya. En los botones, usa verbos breves y directos como «Guar
 | Transcode | Transcodificación |
 | Remux | Cambio de contenedor |
 | Direct play | Reproducción directa |
-| Stream | Transmisión (transmitir como verbo) |
+| Stream | Transmisión (emisión en radio) |
 | Server | Servidor |
 | Client | Cliente |
 | Account | Cuenta |
@@ -65,7 +65,8 @@ Tutea a quien usa Heya. En los botones, usa verbos breves y directos como «Guar
 | Loved | Me encanta (Me encantan para la lista de canciones, favoritos para álbumes y artistas) |
 | Thumbs up | Me gusta |
 | Collection | Colección |
-| Match | Coincidencia (buscar coincidencias para la acción) |
+| Match (metadata) | Coincidencia (buscar coincidencias para la acción) |
+| Match (smart list rules) | Cumplir |
 | Metadata | Metadatos |
 | Artwork | Imágenes |
 | Poster | Cartel |
@@ -77,6 +78,7 @@ Tutea a quien usa Heya. En los botones, usa verbos breves y directos como «Guar
 | Task | Tarea |
 | Run now | Ejecutar ya |
 | Schedule | Programación (programar como verbo) |
+| Network (TV channel) | Cadena |
 | Cache | Caché |
 | Trickplay | Trickplay |
 | Party (watching or listening together) | Sesión en grupo (Grupo si el contexto es claro) |
