@@ -188,6 +188,7 @@ function SeasonFiles(p: {
               const on = () => ticked(f());
               return (
                 <Tap
+                  depth="raised"
                   id={"numbering-file-" + f().file_id}
                   label={f().file_name}
                   selected={on()}

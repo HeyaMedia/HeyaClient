@@ -27,7 +27,7 @@ export function MusicRow(p: {
         style={[row, { flex: 1, gap: 14, paddingHorizontal: 12, ...rounding.button }]}
       >
         <View style={{ width: 44, height: 44 }}>
-          <ArtView src={p.art} radius={6} fallbackIcon={p.icon} />
+          <ArtView src={p.art} radius={6} fallbackIcon={p.icon} stands />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text style={[type.title, { numberOfLines: 1 }]}>{p.title}</Text>

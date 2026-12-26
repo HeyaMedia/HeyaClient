@@ -278,7 +278,7 @@ export function PlaylistArt(p: {
       }}
     >
       {p.picture
-        ? <ArtView src={p.picture} radius={radius.card} />
+        ? <ArtView src={p.picture} radius={radius.card} stands />
         : <LiquidArt id={p.id} covers={p.covers} collage={p.collage} mark={p.mark} />}
     </View>
   );

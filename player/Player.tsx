@@ -228,6 +228,7 @@ function NowPlaying() {
         <ArtView
           src={p().image || undefined}
           radius={7}
+          stands
           fallbackIcon={p().station ? "radio" : p().podcast ? "podcast" : "music"}
         />
       </Tap>
@@ -990,7 +991,7 @@ export function NowPlayingView() {
                       <Icon name="music" size={76} color={ink.accent} />
                     </View>
                   )
-                  : <ArtView src={p().image} radius={radius.card} />}
+                  : <ArtView src={p().image} radius={radius.card} stands />}
               </View>
             )}
           <View style={{ gap: 6, alignItems: compact() ? "center" : "flex-start" }}>

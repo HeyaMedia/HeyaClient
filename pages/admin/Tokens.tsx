@@ -9,7 +9,7 @@ import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { copyText, notify } from "../../components/Toast";
 import { longDate } from "../../library";
-import { ink, rounding, row, type } from "../../theme";
+import { ink, rounding, row, slab, type } from "../../theme";
 import { Group, Row, Segments } from "../settings/controls";
 import { when } from "./format";
 import { confirmation, Field, Notice, Pending } from "./parts";
@@ -70,6 +70,7 @@ function Create(p: { close: (made?: ApiToken) => void }) {
                   padding: 14,
                   ...rounding.button,
                   backgroundColor: ink.surface,
+                  ...slab(),
                   borderWidth: 1,
                   borderColor: ink.rule,
                 }}

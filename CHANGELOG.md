@@ -6,6 +6,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - What you can press looks like it. Buttons stand a little above the page, rise under the pointer and sink when you press them, and the main button of a page glows softly. Fields and switches lie in the page, and menus and windows float above it.
+- Posters and covers cast a shadow and rise under the pointer. The song that plays stands out in the queue.
+- The buttons of a movie, show, album, artist, book or playlist take their color from its poster or cover.
+- Home asks the server once for what you can continue, not twice, so it shows sooner.
 
 ## 0.1.5 (2026-12-26)
 

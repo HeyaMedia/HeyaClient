@@ -27,6 +27,7 @@ import {
   ring,
   rounding,
   row,
+  slab,
   type,
 } from "../../theme";
 
@@ -50,6 +51,7 @@ function StationCard(p: { station: ReturnType<typeof stations>[number] }) {
   const starting = () => working(key());
   return (
     <Tap
+      depth="raised"
       id={key()}
       label={starting()
         ? t("Starting {title}", { title: p.station.title })
@@ -302,6 +304,7 @@ export function BuildMix() {
           padding: 4,
           ...rounding.card,
           backgroundColor: ink.surface,
+          ...slab(),
         }]}
       >
         <Each of={seedKinds()} key={(kind) => kind.id}>
@@ -383,6 +386,7 @@ export function BuildMix() {
       <Each of={choices()} key={(choice) => choice.seed.kind + "/" + choice.id}>
         {(choice) => (
           <Tap
+            depth="raised"
             id={"mix-seed-" + choice().seed.kind + "-" + choice().id}
             label={[
               journey()

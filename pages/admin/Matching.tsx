@@ -300,6 +300,7 @@ function AssignFiles(p: {
               <Each of={found() ?? []} key={(h) => h.provider_id}>
                 {(h, i) => (
                   <Tap
+                    depth="raised"
                     id={"assign-hit-" + i()}
                     label={t("Use {title}", { title: h().title })}
                     disabled={!!busy()}

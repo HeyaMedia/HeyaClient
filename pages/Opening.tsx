@@ -78,7 +78,7 @@ function OpeningAlbum(p: { artist: Artist; album: Album }) {
           }]}
         >
           <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
-            <ArtView src={p.album.cover} radius={radius.card} fallback={p.album.title} />
+            <ArtView src={p.album.cover} radius={radius.card} fallback={p.album.title} stands />
           </View>
           <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
             <Text style={[type.mono, { color: ink.accent }]}>
@@ -119,7 +119,7 @@ function OpeningArtist(p: { artist: Artist }) {
             {p.artist.portrait && !compact()
               ? (
                 <View style={{ width: 168, aspectRatio: 1 }}>
-                  <ArtView src={p.artist.portrait} radius={radius.card} />
+                  <ArtView src={p.artist.portrait} radius={radius.card} stands />
                 </View>
               )
               : null}

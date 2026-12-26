@@ -17,7 +17,17 @@ import type { Playable } from "../../library";
 import type { Art } from "../../model";
 import { PlaylistName } from "../../components/SongTools";
 import { current, openSection, type QueueSource, start } from "../../store";
-import { compact, fill, ink, inset, mixPalettes, radius, rounding, type } from "../../theme";
+import {
+  compact,
+  fill,
+  ink,
+  inset,
+  mixPalettes,
+  radius,
+  reduceMotion,
+  rounding,
+  type,
+} from "../../theme";
 import { PlaylistHero, usePlaylistBackdrop } from "./PlaylistHero";
 import { PlayMark } from "./PlayMark";
 
@@ -164,6 +174,9 @@ export function MixCard(p: { mix: MixEntry; look: MixLook }) {
     overflow: "hidden" as const,
     ...rounding.card,
     backgroundImage: ink.artFallback,
+    boxShadow: over() ? ink.coverRisen : ink.coverShadow,
+    transitionProperty: "box-shadow",
+    transitionDuration: reduceMotion() ? 0 : 140,
   });
   const play = () => {
     const { mix } = p;
@@ -289,6 +302,7 @@ export function MixPage(p: {
               title={p.mix.title}
               eyebrow={capitals(t("Mix")) + "  ·  " + capitals(p.mix.eyebrow)}
               about={p.mix.about}
+              tone={[p.mix.picture, ...p.mix.covers.slice(0, 2)]}
               art={
                 <View
                   testID="mix-art"

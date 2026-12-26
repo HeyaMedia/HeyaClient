@@ -3,7 +3,7 @@
 // shows; a failed refresh keeps the last data with its time.
 import { computed, Text, untracked, View } from "nsh";
 import { capitals, later, plural, said, t } from "../../i18n";
-import { ink, rounding, row, tint, type } from "../../theme";
+import { ink, rounding, row, slab, tint, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { notify } from "../../components/Toast";
@@ -156,6 +156,7 @@ function Attention(p: { needs: () => Need[] }) {
       style={{
         ...rounding.card,
         backgroundColor: ink.surface,
+        ...slab(),
         borderWidth: 1,
         borderColor: ink.rule,
         overflow: "hidden",

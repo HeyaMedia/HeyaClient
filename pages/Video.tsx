@@ -47,6 +47,8 @@ import {
   roomWidth,
   rounding,
   row,
+  slab,
+  spill,
   tileWidth,
   type,
   width,
@@ -153,6 +155,7 @@ function RatingCards(p: { ratings: Rating[]; accent: string }) {
                   width: single ? "100%" : ("48.2%" as const),
                   maxWidth: single ? 260 : undefined,
                   backgroundColor: ink.surface,
+                  ...slab(),
                   ...rounding.card,
                   borderWidth: 1,
                   borderColor: ink.rule,
@@ -500,6 +503,7 @@ function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: 
   const open = () => !!unfolded().clips;
   const toggle = (
     <Tap
+      depth="raised"
       id="fold-clips"
       label={open() ? t("Show less of {title}", { title }) : t("Show all of {title}", { title })}
       selected={open()}
@@ -546,10 +550,11 @@ function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: 
                 {...scrollGuard()}
                 horizontal
                 scrollbar={false}
+                style={spill.row}
                 contentStyle={{
                   flexDirection: "row",
                   gap: open() ? 16 : 10,
-                  paddingVertical: 2,
+                  ...spill.content,
                   alignItems: "flex-start",
                 }}
               >
@@ -949,6 +954,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
             <Each of={listsContaining(title.id)} key={(l) => l.id}>
               {(l) => (
                 <Tap
+                  depth="raised"
                   id={"title-list-" + l().id}
                   label={t("Open list {name}", { name: l().name })}
                   press={() => openSection("My list", l().id)}

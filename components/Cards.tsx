@@ -12,6 +12,7 @@ import {
   type ViewRef,
   type ViewStyle,
 } from "nsh";
+import { toneScope } from "./ArtTone";
 import { ContextMenu, Input, Menu, Submenu } from "nsh/base";
 import { capitals, plural, sentences, t } from "../i18n";
 import { fromServer } from "../i18n/server";
@@ -99,12 +100,13 @@ import { Modal, modalScope } from "./Modal";
 import { notify } from "./Toast";
 import { collectTracks } from "./MusicTracks";
 
-// Every card lifts a little and fades under the pointer. With reduced
-// motion it only fades.
+// Every card rises a little under the pointer. With reduced motion it only fades.
 export const lift = (): ViewStyle =>
-  reduceMotion() ? { opacity: 0.86 } : { opacity: 0.86, transform: "translateY(-3px)" };
+  reduceMotion() ? { opacity: 0.86 } : { transform: "translateY(-3px)" };
+/** The same for a card that is one box: its shadow grows as well. */
+export const liftBox = (): ViewStyle => ({ ...lift(), boxShadow: ink.coverRisen });
 export const motion: ViewStyle = {
-  transitionProperty: "opacity, transform",
+  transitionProperty: "opacity, transform, box-shadow",
   transitionDuration: 140,
 };
 
@@ -571,6 +573,7 @@ export function MoreActions(
   // The title stands beside the button already.
   const tip = iconTip(() => t("More actions"));
   const focus = menuRing();
+  const tone = toneScope();
   return (
     <Menu
       accessibilityLabel={p.label}
@@ -594,7 +597,7 @@ export function MoreActions(
             height: 44,
             borderRadius: radius.round,
             backgroundColor: p.filled ? ink.glass : ink.clear,
-            ...(p.filled ? raised() : {}),
+            ...(p.filled ? raised("raised", tone()) : {}),
           }, focus.style()]}
           hoverStyle={{ backgroundColor: ink.hover }}
         >
@@ -950,6 +953,9 @@ export function Card(p: {
           borderRadius: round() ? 500 : radius.art,
           borderCurve: curve(),
           overflow: "hidden",
+          boxShadow: over() ? ink.coverRisen : ink.coverShadow,
+          transitionProperty: "box-shadow",
+          transitionDuration: reduceMotion() ? 0 : 140,
         }}
       >
         {p.art
@@ -987,6 +993,8 @@ export function Card(p: {
                 fill,
                 {
                   backgroundImage: jacket() ? undefined : ink.caption,
+                  ...rounding.art,
+                  boxShadow: ink.coverEdge,
                   justifyContent: "space-between",
                   padding: 11,
                 },
@@ -1568,6 +1576,9 @@ function ContinueTile(p: {
             ...rounding.art,
             overflow: "hidden",
             backgroundColor: ink.surface,
+            boxShadow: pointer() ? ink.coverRisen : ink.coverShadow,
+            transitionProperty: "box-shadow",
+            transitionDuration: reduceMotion() ? 0 : 140,
           }}
         >
           {p.jacket

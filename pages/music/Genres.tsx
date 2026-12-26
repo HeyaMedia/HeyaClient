@@ -27,6 +27,7 @@ function GenreChip(p: { genre: MusicGenre; large?: boolean }) {
     (genre.count === 1 ? "" : "s");
   return (
     <Tap
+      depth="raised"
       id={"music-genre-" + genre.id}
       label={genre.label + ", " + amount}
       press={() => openSection("Music", genreArea(genre.id))}

@@ -425,6 +425,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
     <Frame active="Artists" art={backdrop()}>
       <CollapsingPage
         at={360}
+        tone={[artist().portrait, artist().backdrop]}
         art={backdrop}
         position="50% 30%"
         bar={
@@ -715,6 +716,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
     <Frame active="Albums" art={album().cover}>
       <CollapsingPage
         at={300}
+        tone={[album().cover]}
         // The artist's photo stays behind the album, as Hibiki shows it.
         art={() => artist().backdrop}
         glow={() => album().cover}

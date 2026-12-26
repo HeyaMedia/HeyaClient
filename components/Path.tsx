@@ -197,7 +197,7 @@ export function PathBar(p: {
               aspectRatio: shape === "poster" ? 2 / 3 : shape === "wide" ? 16 / 9 : 1,
             }}
           >
-            <ArtView src={p.art} radius={shape === "round" ? 18 : 5} />
+            <ArtView src={p.art} radius={shape === "round" ? 18 : 5} stands />
           </View>
         )
         : null}

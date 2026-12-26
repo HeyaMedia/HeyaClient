@@ -37,6 +37,7 @@ const about = (s: FoundServer) =>
 function Server(p: { server: FoundServer; disabled: boolean; press: () => void }) {
   return (
     <Tap
+      depth="raised"
       id={"plex-found-" + p.server.machine_id}
       label={p.server.name}
       about={about(p.server)}

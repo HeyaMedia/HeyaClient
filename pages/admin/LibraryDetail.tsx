@@ -1,6 +1,6 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { later, plural, said, sentences, t } from "../../i18n";
-import { compact, ink, raised, rounding, row, type } from "../../theme";
+import { compact, ink, raised, rounding, row, slab, type } from "../../theme";
 import { Page } from "../../components/Layout";
 import { Path } from "../../components/Path";
 import { settingsPath } from "../settings/path";
@@ -1091,6 +1091,7 @@ export function SettingsTab(p: {
                   padding: 12,
                   ...rounding.button,
                   backgroundColor: ink.surface,
+                  ...slab(),
                 }]}
               >
                 <View style={{ flex: 1, minWidth: 200, gap: 5 }}>

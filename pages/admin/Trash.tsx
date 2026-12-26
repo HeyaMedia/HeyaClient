@@ -8,7 +8,7 @@ import * as trash from "../../api/trash";
 import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { bytes } from "../../library";
-import { ink, rounding, row, type } from "../../theme";
+import { ink, rounding, row, slab, type } from "../../theme";
 import { count, named, when } from "./format";
 import { facts } from "./matchParts";
 import { deletedOf, DeleteTrash } from "./DeleteTrash";
@@ -313,6 +313,7 @@ export function TrashPanel(p: { changed: () => void }) {
                     padding: 14,
                     ...rounding.button,
                     backgroundColor: ink.surface,
+                    ...slab(),
                   }}
                 >
                   <View style={{ flex: narrow() ? undefined : 1, minWidth: 0, gap: 4 }}>

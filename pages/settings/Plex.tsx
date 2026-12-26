@@ -29,7 +29,7 @@ import { Sheet } from "../../components/Sheet";
 import { notify } from "../../components/Toast";
 import { openSection } from "../../store";
 import { playlistSection, songPlaylists } from "../../api/playlists";
-import { ink, rounding, row, type } from "../../theme";
+import { ink, rounding, row, slab, type } from "../../theme";
 import { count, when } from "../admin/format";
 import { Choices, confirmation, Notice, Pending, TickBox } from "../admin/parts";
 import { PlexServers } from "../admin/PlexServers";
@@ -454,6 +454,7 @@ function ImportPlaylists(p: { run: Run | null; close: () => void }) {
                 padding: 18,
                 ...rounding.card,
                 backgroundColor: ink.surface,
+                ...slab(),
               }]}
             >
               <View style={{ flex: 1, minWidth: 260, gap: 4 }}>

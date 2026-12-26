@@ -306,6 +306,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
     >
       <CollapsingPage
         at={300}
+        tone={[book.cover]}
         bar={
           <>
             <PathBar

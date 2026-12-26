@@ -1,6 +1,7 @@
 // The head of a playlist page, laid out as Hibiki lays it out: artwork over a
 // backdrop, the actions, a strip of facts and a search field.
 import { createAnimatedValue, type JSX, Text, View } from "nsh";
+import { ArtTone } from "../../components/ArtTone";
 import { Input } from "nsh/base";
 import { t } from "../../i18n";
 import { useBackdrop } from "../../components/Backdrop";
@@ -71,6 +72,8 @@ export function PlaylistHero(p: {
   about?: string;
   tags?: string[];
   art: JSX.Element;
+  /** The buttons take their color from these pictures. */
+  tone?: readonly (Art | null | undefined)[];
   actions: JSX.Element;
   facts: { label: string; value: string }[];
   query: string;
@@ -113,13 +116,19 @@ export function PlaylistHero(p: {
                 </Text>
               )
               : null}
-            {compact() ? null : <Buttons>{p.actions}</Buttons>}
+            {compact() ? null : (
+              <Buttons>
+                <ArtTone from={p.tone ?? []}>{p.actions}</ArtTone>
+              </Buttons>
+            )}
           </View>
         </View>
         {compact()
           ? (
             <View style={{ paddingHorizontal: inset() }}>
-              <Buttons>{p.actions}</Buttons>
+              <Buttons>
+                <ArtTone from={p.tone ?? []}>{p.actions}</ArtTone>
+              </Buttons>
             </View>
           )
           : null}

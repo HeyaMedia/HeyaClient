@@ -2,7 +2,7 @@
 import { Text, View } from "nsh";
 import { plural, t } from "../../i18n";
 import type * as matching from "../../api/matching";
-import { curve, ink, radius, type } from "../../theme";
+import { curve, ink, radius, slab, type } from "../../theme";
 import { count } from "./format";
 import { narrow } from "./parts";
 
@@ -16,6 +16,7 @@ export const card = {
   borderWidth: 1,
   borderColor: ink.rule,
   backgroundColor: ink.surface,
+  ...slab(),
   overflow: "hidden" as const,
 };
 export const facts = (list: (string | number | null | undefined | false)[]) =>

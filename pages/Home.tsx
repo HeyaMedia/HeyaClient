@@ -1,4 +1,5 @@
 import { rowsInTurn } from "../components/rowsInTurn";
+import { ArtTone } from "../components/ArtTone";
 import { computed, signal, untracked, View, windowSize } from "nsh";
 import { t } from "../i18n";
 import { resumeWidth, SectionRail } from "./Sections";
@@ -103,25 +104,29 @@ function Banner(p: {
   if (first.title) {
     const slide = () => p.slide as Slide & { title: ScreenTitle; episode?: Episode };
     return (
-      <Hero
-        item={slide().title}
-        episode={slide().episode}
-        label={homeBanner() === "tonight" ? t("Tonight") : undefined}
-        index={p.index}
-        count={p.count}
-        select={p.select}
-      />
+      <ArtTone from={[slide().title.poster, slide().title.backdrop]}>
+        <Hero
+          item={slide().title}
+          episode={slide().episode}
+          label={homeBanner() === "tonight" ? t("Tonight") : undefined}
+          index={p.index}
+          count={p.count}
+          select={p.select}
+        />
+      </ArtTone>
     );
   }
   const slide = () => p.slide as Slide & { artist: Artist; album: Album };
   return (
-    <AlbumHero
-      artist={slide().artist}
-      album={slide().album}
-      index={p.index}
-      count={p.count}
-      select={p.select}
-    />
+    <ArtTone from={[slide().album.cover]}>
+      <AlbumHero
+        artist={slide().artist}
+        album={slide().album}
+        index={p.index}
+        count={p.count}
+        select={p.select}
+      />
+    </ArtTone>
   );
 }
 

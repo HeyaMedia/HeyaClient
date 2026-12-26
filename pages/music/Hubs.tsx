@@ -68,6 +68,7 @@ const icons: Record<string, SymbolName> = {
 function HubCard(p: { link: SideLink; width: number; press: () => void }) {
   return (
     <Tap
+      depth="raised"
       id={"hub-" + p.link.name}
       label={p.link.label ?? p.link.name}
       press={p.press}

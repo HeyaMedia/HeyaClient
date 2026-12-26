@@ -36,6 +36,7 @@ import {
   compact,
   ink,
   radius,
+  raised,
   reduceMotion,
   rounding,
   row,
@@ -197,10 +198,11 @@ function QueueLine(
         gap: 10,
         paddingRight: 4,
         ...rounding.button,
+        ...(p.current ? { paddingLeft: 7, backgroundColor: ink.selected, ...raised() } : {}),
       }]}
     >
       <View style={{ width: 40, height: 40, opacity: p.played ? 0.5 : 1 }}>
-        <ArtView src={p.item.image} radius={radius.art} />
+        <ArtView src={p.item.image} radius={radius.art} stands />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text

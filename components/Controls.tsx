@@ -11,6 +11,7 @@ import {
   type ViewRef,
   type ViewStyle,
 } from "nsh";
+import { toneScope } from "./ArtTone";
 import { Tooltip } from "nsh/base";
 import { useArt } from "../api/artwork";
 import {
@@ -63,6 +64,7 @@ export function Tap(
   // The TV layout's arrow keys move the focus between controls.
   const target = focusTarget(() => !p.disabled, () => !!p.start);
   const tip = iconTip(() => p.label);
+  const tone = toneScope();
   return (
     <View
       role="button"
@@ -92,11 +94,14 @@ export function Tap(
       }}
       style={[
         { cursor: "pointer" },
-        p.depth && !p.disabled ? raised(p.depth) : null,
+        p.depth && !p.disabled ? raised(p.depth, tone()) : null,
         p.style,
         p.disabled && { opacity: 0.31, cursor: "default" },
       ]}
-      hoverStyle={[p.hover ?? { backgroundColor: ink.hover }, p.depth ? risen(p.depth) : null]}
+      hoverStyle={[
+        p.hover ?? { backgroundColor: ink.hover },
+        p.depth ? risen(p.depth, tone()) : null,
+      ]}
       focusVisibleStyle={ring()}
       activeStyle={p.depth ? pressed() : { opacity: 0.72 }}
       tooltip={p.tip ? tip.tooltip() : undefined}
@@ -188,6 +193,7 @@ export function Button(
   },
 ) {
   const scope = modalScope();
+  const tone = toneScope();
   return (
     <Tap
       id={p.id}
@@ -208,9 +214,9 @@ export function Button(
           minHeight: p.small ? 39 : 46,
           ...rounding.button,
           backgroundColor: p.primary
-            ? ink.accent
+            ? tone().accent
             : p.selected
-            ? ink.selected
+            ? tone().selected
             : p.quiet
             ? ink.clear
             : ink.glass,
@@ -222,7 +228,13 @@ export function Button(
           <Icon
             name={p.icon}
             size={p.small ? 16 : 19}
-            color={p.primary ? ink.onPrimary : p.selected ? ink.accent : ink.text}
+            color={p.primary
+              ? tone().onPrimary
+              : p.selected
+              ? tone().accent
+              : p.quiet
+              ? tone().quiet
+              : ink.text}
           />
         )
         : null}
@@ -231,7 +243,13 @@ export function Button(
           type.label,
           {
             fontSize: p.small ? 13 : 15,
-            color: p.primary ? ink.onPrimary : p.selected ? ink.accent : ink.text,
+            color: p.primary
+              ? tone().onPrimary
+              : p.selected
+              ? tone().accent
+              : p.quiet
+              ? tone().quiet
+              : ink.text,
           },
         ]}
       >
@@ -245,7 +263,7 @@ export function Button(
               {
                 fontSize: 10.5,
                 letterSpacing: 1,
-                color: p.primary ? ink.onPrimary : ink.muted,
+                color: p.primary ? tone().onPrimary : ink.muted,
                 opacity: 0.8,
               },
             ]}
@@ -266,6 +284,7 @@ export function Circle(
     node?: (node: ViewRef) => void;
   },
 ) {
+  const tone = toneScope();
   return (
     <Tap
       id={p.id}
@@ -282,14 +301,14 @@ export function Circle(
           width: tv() ? 56 : 44,
           height: tv() ? 56 : 44,
           borderRadius: radius.round,
-          backgroundColor: p.selected ? ink.selected : p.filled ? ink.glass : ink.clear,
+          backgroundColor: p.selected ? tone().selected : p.filled ? ink.glass : ink.clear,
         },
       ]}
     >
       <Icon
         name={p.icon}
         size={p.size ?? 21}
-        color={p.color ?? (p.selected ? ink.accent : ink.text)}
+        color={p.color ?? (p.selected ? tone().accent : ink.text)}
       />
     </Tap>
   );
@@ -304,6 +323,8 @@ export function ArtView(p: {
   /** What shows until the picture is here, in place of the small `fallback`. */
   empty?: () => JSX.Element;
   transparent?: boolean;
+  /** Stands above the page with a shadow. For a picture that no card holds. */
+  stands?: boolean;
 }) {
   const missed = signal<Art | undefined>();
   const src = useArt(() => p.src, (path) => missed.set(path));
@@ -320,6 +341,7 @@ export function ArtView(p: {
           borderRadius: p.radius ?? 0,
           borderCurve: curve(),
           backgroundColor: p.transparent ? ink.clear : ink.surface,
+          boxShadow: p.stands ? ink.coverShadow : undefined,
         },
       ]}
     >

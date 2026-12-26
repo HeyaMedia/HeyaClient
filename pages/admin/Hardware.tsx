@@ -2,7 +2,7 @@
 // and the conversion paths it has measured.
 import { computed, Text, View } from "nsh";
 import { capitals, later, said, t } from "../../i18n";
-import { ink, rounding, row, type } from "../../theme";
+import { ink, rounding, row, slab, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
 import * as admin from "../../api/admin";
@@ -152,6 +152,7 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
                           padding: 12,
                           ...rounding.button,
                           backgroundColor: ink.surface,
+                          ...slab(),
                         }}
                       >
                         <Text

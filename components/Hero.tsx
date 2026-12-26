@@ -12,6 +12,7 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { ArtTone } from "./ArtTone";
 import { capitals, plural, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { useArt } from "../api/artwork";
@@ -121,6 +122,8 @@ export function CollapsingPage(p: {
   glow?: () => Art | undefined;
   /** What stays in view where the window crops the picture. */
   position?: string;
+  /** The buttons take their color from these pictures. */
+  tone?: readonly (Art | null | undefined)[];
   children: JSX.Element;
 }) {
   const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
@@ -131,11 +134,15 @@ export function CollapsingPage(p: {
     position: p.position,
   }));
   if (art) useBackdrop(() => art() ?? glow?.(), { art, y, position, end: () => at, shaded: true });
-  const bar = collapseBar({ y, at: p.at, children: p.bar });
+  const bar = collapseBar({
+    y,
+    at: p.at,
+    children: <ArtTone from={p.tone ?? []}>{p.bar}</ArtTone>,
+  });
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <Page flush scrollValue={y} onOffset={bar.onOffset}>
-        {p.children}
+        <ArtTone from={p.tone ?? []}>{p.children}</ArtTone>
       </Page>
       {bar.view}
     </View>
@@ -164,7 +171,11 @@ export function Cinema(
   const end = () => heroHeight(p.featured);
   useBackdrop(() => p.art ?? (p.item ? landscape(p.item) : p.glow));
   const backdrop = useArt(() => p.art ?? p.item?.backdrop);
-  const bar = p.bar ? collapseBar({ y, at: 380, children: p.bar }) : undefined;
+  // Home shows many titles, and its banner colors its own buttons.
+  const tone = () => p.featured ? [] : [p.item?.poster, p.art, p.item?.backdrop, p.glow];
+  const bar = p.bar
+    ? collapseBar({ y, at: 380, children: <ArtTone from={tone()}>{p.bar}</ArtTone> })
+    : undefined;
   return (
     <View style={{ flex: 1 }}>
       <View
@@ -194,7 +205,7 @@ export function Cinema(
           p.onOffset?.(offset);
         }}
       >
-        {p.children}
+        <ArtTone from={tone()}>{p.children}</ArtTone>
       </Page>
       {bar?.view}
     </View>
@@ -364,7 +375,7 @@ export function Hero(p: {
               marginBottom: compact() ? 24 : 0,
             }}
           >
-            <ArtView src={item().poster} radius={radius.card} />
+            <ArtView src={item().poster} radius={radius.card} stands />
           </View>
         )
         : null}
@@ -375,7 +386,7 @@ export function Hero(p: {
               style={{ width: Math.min(featured ? 200 : 220, width() * 0.15), aspectRatio: 2 / 3 }}
             >
               {featured
-                ? <ArtView src={item().poster} radius={radius.card} />
+                ? <ArtView src={item().poster} radius={radius.card} stands />
                 : <Enlarge src={item().poster} name={item().title} radius={radius.card} />}
             </View>
           )

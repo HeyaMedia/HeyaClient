@@ -25,6 +25,8 @@ import {
   reduceMotion,
   rounding,
   row,
+  slab,
+  spill,
   type,
   width,
 } from "../theme";
@@ -398,6 +400,7 @@ export function Rail<T>(p: {
                     flexShrink: 0,
                     ...rounding.card,
                     backgroundColor: ink.surface,
+                    ...slab(),
                   }}
                 />
               )}
@@ -421,12 +424,14 @@ export function Rail<T>(p: {
               page.offsets[p.id] = e.offset.x;
             }}
             scrollEventThrottle={48}
+            style={spill.row}
             contentStyle={{
               flexDirection: "row",
               gap: gap(),
               paddingLeft: pad() + from() * step(),
               paddingRight: pad() + (count() - to() - (last() ? 1 : 0)) * step(),
-              paddingVertical: 6,
+              paddingTop: spill.content.paddingTop + 6,
+              paddingBottom: spill.content.paddingBottom + 6,
               alignItems: "flex-start",
             }}
           >

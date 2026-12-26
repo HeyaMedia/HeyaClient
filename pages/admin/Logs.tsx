@@ -3,7 +3,7 @@
 import { computed, signal, Text, untracked, View } from "nsh";
 import { number, plural, t } from "../../i18n";
 import { clockTime } from "../../i18n/dates";
-import { curve, ink, rounding, row, type } from "../../theme";
+import { curve, ink, rounding, row, slab, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { copyText, notify } from "../../components/Toast";
 import * as admin from "../../api/admin";
@@ -423,6 +423,7 @@ export function LogsPanel() {
               paddingVertical: 8,
               ...rounding.card,
               backgroundColor: ink.surface,
+              ...slab(),
               borderWidth: 1,
               borderColor: ink.rule,
               overflow: "hidden",

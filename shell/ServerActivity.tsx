@@ -15,7 +15,7 @@ import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { ago, count, named, span } from "../pages/admin/format";
 import { openSection } from "../store";
-import { center, ink, pane, popupGlass, radius, rounding, row, type, width } from "../theme";
+import { center, ink, pane, popupGlass, radius, rounding, row, slab, type, width } from "../theme";
 import { enterPage, focusTarget } from "./focus";
 
 // A running job reads as "FOREIGN TV · PROCESSING". Summaries say "Foreign TV processing".
@@ -264,6 +264,7 @@ function Pill(p: { text: string }) {
         paddingVertical: 5,
         borderRadius: radius.round,
         backgroundColor: ink.surface,
+        ...slab(),
       }}
     >
       <Text style={[type.meta, { fontSize: 12, color: ink.secondary, numberOfLines: 1 }]}>
@@ -282,6 +283,7 @@ function CaughtUp() {
           height: 40,
           borderRadius: radius.round,
           backgroundColor: ink.surface,
+          ...slab(),
         }]}
       >
         <Icon name="check" size={18} color={ink.good} />
@@ -326,6 +328,7 @@ function Failure(p: { entry: AdminActivity }) {
       {retryable()
         ? (
           <Tap
+            depth="raised"
             id={`server-activity-retry-${p.entry.id}`}
             label={t("Retry {entry}", { entry: shortName(p.entry) })}
             press={() => void retry()}

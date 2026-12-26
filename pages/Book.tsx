@@ -1,4 +1,5 @@
 import { computed, createAnimatedValue, Text, untracked, View } from "nsh";
+import { ArtTone } from "../components/ArtTone";
 import { capitals, plural, t } from "../i18n";
 import { rowTitle } from "../i18n/server";
 import type { Book } from "../model";
@@ -97,97 +98,99 @@ export function BookPage(p: { book: Book }) {
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <Page scrollValue={y} onOffset={bar.onOffset}>
-        <View style={{ gap: 30 }}>
-          <View
-            style={{
-              flexDirection: compact() ? "column" : "row",
-              gap: compact() ? 24 : 40,
-              alignItems: "center",
-              paddingVertical: 16,
-            }}
-          >
-            <View style={{ width: compact() ? 177 : 246, aspectRatio: 2 / 3 }}>
-              <BookCover
-                cover={book.cover}
-                title={book.title}
-                author={book.author}
-                radius={radius.card}
-              />
-            </View>
+        <ArtTone from={[book.cover]}>
+          <View style={{ gap: 30 }}>
             <View
               style={{
-                flexShrink: 1,
-                minWidth: 0,
-                width: compact() ? "100%" : undefined,
-                gap: 14,
-                maxWidth: 650,
-                alignItems: "flex-start",
+                flexDirection: compact() ? "column" : "row",
+                gap: compact() ? 24 : 40,
+                alignItems: "center",
+                paddingVertical: 16,
               }}
             >
-              <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-                <Path parts={[sectionPart("Books")]} accent={ink.accent} />
-                {book.genres[0]
+              <View style={{ width: compact() ? 177 : 246, aspectRatio: 2 / 3 }}>
+                <BookCover
+                  cover={book.cover}
+                  title={book.title}
+                  author={book.author}
+                  radius={radius.card}
+                />
+              </View>
+              <View
+                style={{
+                  flexShrink: 1,
+                  minWidth: 0,
+                  width: compact() ? "100%" : undefined,
+                  gap: 14,
+                  maxWidth: 650,
+                  alignItems: "flex-start",
+                }}
+              >
+                <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+                  <Path parts={[sectionPart("Books")]} accent={ink.accent} />
+                  {book.genres[0]
+                    ? (
+                      <Text style={[type.mono, { fontSize: 10 }]}>
+                        {book.genres[0].toUpperCase()}
+                      </Text>
+                    )
+                    : null}
+                </View>
+                <Text style={headline(book.title, type.page)}>{book.title}</Text>
+                {facts ? <Text style={[type.title, within]}>{facts}</Text> : null}
+                {book.summary ? <Text style={type.body}>{book.summary}</Text> : null}
+                {detail.problem()
                   ? (
-                    <Text style={[type.mono, { fontSize: 10 }]}>
-                      {book.genres[0].toUpperCase()}
+                    <Notice
+                      text={detail.problem()}
+                      action={<Retry small label={t("Retry")} press={detail.retry} />}
+                    />
+                  )
+                  : detail.loading()
+                  ? <Text style={type.meta}>{t("Loading book…")}</Text>
+                  : !readable() && !book.excerpt
+                  ? (
+                    <Text style={type.meta}>
+                      {t("No readable file is available for this book yet.")}
                     </Text>
                   )
                   : null}
-              </View>
-              <Text style={headline(book.title, type.page)}>{book.title}</Text>
-              {facts ? <Text style={[type.title, within]}>{facts}</Text> : null}
-              {book.summary ? <Text style={type.body}>{book.summary}</Text> : null}
-              {detail.problem()
-                ? (
-                  <Notice
-                    text={detail.problem()}
-                    action={<Retry small label={t("Retry")} press={detail.retry} />}
-                  />
-                )
-                : detail.loading()
-                ? <Text style={type.meta}>{t("Loading book…")}</Text>
-                : !readable() && !book.excerpt
-                ? (
-                  <Text style={type.meta}>
-                    {t("No readable file is available for this book yet.")}
-                  </Text>
-                )
-                : null}
-              <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-                {readable() || book.excerpt
-                  ? (
-                    <Button
-                      id="read"
-                      label={readLabel()}
-                      detail={capitals(place().label)}
-                      icon="book"
-                      primary
-                      press={() => readBook(selected())}
-                    />
-                  )
-                  : null}
-                <ListButton titleId={book.id} titleName={book.title} />
+                <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+                  {readable() || book.excerpt
+                    ? (
+                      <Button
+                        id="read"
+                        label={readLabel()}
+                        detail={capitals(place().label)}
+                        icon="book"
+                        primary
+                        press={() => readBook(selected())}
+                      />
+                    )
+                    : null}
+                  <ListButton titleId={book.id} titleName={book.title} />
+                </View>
               </View>
             </View>
+            <View style={{ marginHorizontal: -inset(), marginTop: -14 }}>
+              <Ledger cells={cells()} />
+            </View>
+            <Each of={view()?.sections ?? []} key={(s) => s.shelf}>
+              {(s) => (
+                <Rail
+                  id={s().shelf}
+                  title={rowTitle(s())}
+                  note={s().total.toLocaleString()}
+                  more={() => openLibrary(s().more)}
+                  items={detail.model()?.titlesOn(s().shelf) ?? []}
+                  keyOf={(item) => item.id}
+                  itemWidth={cardWidth(mainWidth())}
+                  cell={(item) => <TitleCard item={item} prefix="more" />}
+                />
+              )}
+            </Each>
           </View>
-          <View style={{ marginHorizontal: -inset(), marginTop: -14 }}>
-            <Ledger cells={cells()} />
-          </View>
-          <Each of={view()?.sections ?? []} key={(s) => s.shelf}>
-            {(s) => (
-              <Rail
-                id={s().shelf}
-                title={rowTitle(s())}
-                note={s().total.toLocaleString()}
-                more={() => openLibrary(s().more)}
-                items={detail.model()?.titlesOn(s().shelf) ?? []}
-                keyOf={(item) => item.id}
-                itemWidth={cardWidth(mainWidth())}
-                cell={(item) => <TitleCard item={item} prefix="more" />}
-              />
-            )}
-          </Each>
-        </View>
+        </ArtTone>
       </Page>
       {bar.view}
     </View>

@@ -171,6 +171,7 @@ function ShowLayout(p: {
   return (
     <CollapsingPage
       at={300}
+      tone={[p.info().cover]}
       bar={
         <>
           <PathBar

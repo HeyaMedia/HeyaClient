@@ -1,7 +1,7 @@
 // One line on what a kind of background work does now, for the page of its settings.
 import { Text, View } from "nsh";
 import { plural, sentences, t } from "../../i18n";
-import { ink, rounding, row, type } from "../../theme";
+import { ink, rounding, row, slab, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { openSection } from "../../store";
 import * as admin from "../../api/admin";
@@ -45,6 +45,7 @@ export function WorkNow(p: { queue: string }) {
             padding: 12,
             ...rounding.button,
             backgroundColor: ink.surface,
+            ...slab(),
           }]}
         >
           <View>

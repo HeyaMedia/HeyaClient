@@ -299,6 +299,7 @@ export function ServerTracks(p: {
           <PlaylistHero
             title={p.title}
             about={own()?.description}
+            tone={[own()?.cover, ...covers().slice(0, 2)]}
             tags={own()?.tags}
             eyebrow={p.loved
               ? capitals(t("Loved songs"))

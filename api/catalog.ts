@@ -714,6 +714,8 @@ function partOf(page: BrowsePage | undefined, part: string): BrowsePage | undefi
 /** The rows of Home show already, and its banner is still on the way. */
 export const bannerComes = signal(false);
 const partsAtOnce = 5;
+/** The row "Continue watching". */
+const continued = "watching";
 /** Reads the parts of an outline. `shown` gets the page as it grows. */
 async function homeParts(
   outline: BrowsePage,
@@ -725,17 +727,27 @@ async function homeParts(
   let banner = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const rows = (outline.home?.sections ?? []).slice(0, rowsWanted).map((row) => row.id);
-  const parts = ["banner", ...rows, "shell"];
+  // The usual banner shows what to continue, so its answer holds that row as well.
+  const parts = ["banner", ...rows.filter((id) => id !== continued), "shell"];
   const next = async () => {
     for (let part = parts.shift(); part && current(); part = parts.shift()) {
+      let holdsRow = false;
       try {
         const answer = (await homePart(part)).page;
         if (answer) page = withPart(page, part, answer);
+        if (part === "banner" && answer?.home?.sections.some((row) => row.id === continued)) {
+          page = withPart(page, continued, answer);
+          holdsRow = true;
+        }
       } catch (e) {
         const kept = partOf(before, part);
         page = kept ? withPart(page, part, kept) : withProblem(page, part, describe(e));
       }
-      if (part === "banner") banner = false;
+      if (part === "banner") {
+        banner = false;
+        // Another banner, or one that failed, leaves the row to a request of its own.
+        if (!holdsRow && rows.includes(continued)) parts.unshift(continued);
+      }
       // Parts that arrive together show together.
       timer ??= setTimeout(() => {
         timer = undefined;

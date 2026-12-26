@@ -3,7 +3,7 @@
 import { bitrate } from "../../library";
 import { signal, Text, untracked, View } from "nsh";
 import { plural, sentences, t } from "../../i18n";
-import { ink, radius, rounding, row, type } from "../../theme";
+import { ink, radius, rounding, row, slab, type } from "../../theme";
 import { ArtView, Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { describe } from "../../api/client";
@@ -79,6 +79,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
         alignItems: "stretch",
         ...rounding.card,
         backgroundColor: ink.surface,
+        ...slab(),
         borderWidth: 1,
         borderColor: ink.rule,
       }]}

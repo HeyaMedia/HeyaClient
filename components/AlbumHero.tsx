@@ -56,7 +56,7 @@ export function AlbumHero(p: {
         }}
       >
         <View style={{ width: side(), height: side() }}>
-          <ArtView src={p.album.cover} radius={radius.card} fallbackIcon="music" />
+          <ArtView src={p.album.cover} radius={radius.card} fallbackIcon="music" stands />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 14, alignItems: "flex-start" }}>
           <Text style={[type.mono, { color: ink.accent }]}>

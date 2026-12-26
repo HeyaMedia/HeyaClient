@@ -502,7 +502,7 @@ export function TrackRow(p: {
               <View style={[center, { width: 44, height: 44 }]}>
                 {compact() && selecting() ? check() : (
                   <View style={{ width: 44, height: 44 }}>
-                    <ArtView src={p.item.image} radius={6} />
+                    <ArtView src={p.item.image} radius={6} stands />
                   </View>
                 )}
               </View>

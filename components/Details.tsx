@@ -14,6 +14,7 @@ import {
   reduceMotion,
   rounding,
   row,
+  spill,
   type,
 } from "../theme";
 import { ArtView, Tap } from "./Controls";
@@ -132,6 +133,7 @@ export function Fold<T>(p: {
   }
   const toggle = (
     <Tap
+      depth="raised"
       id={"fold-" + p.kind}
       label={open()
         ? t("Show less of {title}", { title: p.title })
@@ -191,7 +193,8 @@ export function Fold<T>(p: {
               onScroll={(e) => x.set(e.offset.x)}
               onScrollEnd={(e) => x.set(e.offset.x)}
               scrollEventThrottle={48}
-              contentStyle={{ flexDirection: "row", gap: 10, paddingVertical: 2 }}
+              style={spill.row}
+              contentStyle={{ flexDirection: "row", gap: 10, ...spill.content }}
             >
               <Each of={p.items} key={p.keyOf}>
                 {(entry) => <View style={{ width: p.slimWidth }}>{p.slim(entry())}</View>}
@@ -230,7 +233,7 @@ export function SlimItem(p: {
         }]}
       >
         {p.art
-          ? <ArtView src={p.art} position="50% 20%" />
+          ? <ArtView src={p.art} position="50% 20%" stands />
           : (
             <View style={[fill, center, { backgroundColor: ink.raised }]}>
               <Text style={[type.meta, { fontSize: 11, color: ink.muted }]}>
@@ -285,6 +288,7 @@ export function LinkChips(p: { items: string[]; tone?: string; open: (item: stri
       <Each of={p.items}>
         {(item) => (
           <Tap
+            depth="raised"
             label={t("Browse {item}", { item: item() })}
             press={() => p.open(item())}
             hover={{ backgroundColor: ink.raised }}
@@ -366,7 +370,13 @@ export function ClipCard(p: { clip: Clip }) {
       style={{ gap: 9, ...rounding.art }}
     >
       <View
-        style={{ width: "100%", aspectRatio: 16 / 9, ...rounding.art, overflow: "hidden" }}
+        style={{
+          width: "100%",
+          aspectRatio: 16 / 9,
+          ...rounding.art,
+          overflow: "hidden",
+          boxShadow: ink.coverShadow,
+        }}
       >
         <ArtView src={p.clip.thumb} fallback={p.clip.kind} />
         <View
@@ -426,7 +436,7 @@ export function Elsewhere(p: { item: Suggestion }) {
       <View
         style={{ width: "100%", aspectRatio: 2 / 3, ...rounding.art, overflow: "hidden" }}
       >
-        <ArtView src={p.item.poster} radius={radius.art} fallback={p.item.title} />
+        <ArtView src={p.item.poster} radius={radius.art} fallback={p.item.title} stands />
         <View
           style={[fill, {
             backgroundImage: ink.bottom,
@@ -471,6 +481,7 @@ export function Elsewhere(p: { item: Suggestion }) {
 export function LinkChip(p: { name: string; url: string }) {
   return (
     <Tap
+      depth="raised"
       id={"link-" + p.name}
       label={t("Open {name}", { name: p.name })}
       press={() => void openUrl(p.url)}
@@ -497,6 +508,7 @@ export function PersonChip(
 ) {
   return (
     <Tap
+      depth="raised"
       id={"person-" + p.id}
       label={p.name + ", " + p.note}
       press={p.press}

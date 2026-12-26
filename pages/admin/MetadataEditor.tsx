@@ -9,7 +9,7 @@ import type * as review from "../../api/libraryReview";
 import { live } from "../../api/live";
 import { Button } from "../../components/Controls";
 import { Retry } from "../../components/Retry";
-import { compact, ink, inset, rounding, row, type } from "../../theme";
+import { compact, ink, inset, rounding, row, slab, type } from "../../theme";
 import { useDrafts } from "./editor/drafts";
 import { Panel, sideBySide, useChoice } from "./editor/Editor";
 import { wanted } from "./editor/open";
@@ -225,6 +225,7 @@ function Workspace(p: {
           borderWidth: 1,
           borderColor: ink.rule,
           backgroundColor: ink.surface,
+          ...slab(),
           overflow: "hidden",
         }}
       >

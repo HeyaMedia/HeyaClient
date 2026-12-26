@@ -7,7 +7,7 @@ import type { Live } from "../../api/live";
 import { live, onNews } from "../../api/live";
 import type { SupportReport } from "../../api/types";
 import { Icon } from "../../components/Icon";
-import { curve, ink, rounding, row, type } from "../../theme";
+import { curve, ink, rounding, row, slab, type } from "../../theme";
 import { Ranking } from "./charts";
 import type { Schema } from "../../api/client";
 import { count, elapsed, engine, when } from "./format";
@@ -228,6 +228,7 @@ export function Health(p: { report: Live<SupportReport>; list: Check[] }) {
                 padding: 14,
                 ...rounding.card,
                 backgroundColor: ink.surface,
+                ...slab(),
                 borderWidth: 1,
                 borderColor: tones[c().tone!].wash,
               }}
@@ -257,6 +258,7 @@ export function Health(p: { report: Live<SupportReport>; list: Check[] }) {
                 borderRadius: 17,
                 borderCurve: curve(),
                 backgroundColor: ink.surface,
+                ...slab(),
               }]}
             >
               <Icon name="check" size={14} color={ink.good} />

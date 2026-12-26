@@ -13,7 +13,7 @@ import type { SymbolName } from "../components/Icon";
 import { FilterBar, Page } from "../components/Layout";
 import type { Art } from "../model";
 import { openAlbum, openAudiobook, openSection, openTitle, start } from "../store";
-import { compact, curve, ink, inset, mainWidth, radius, rounding, row, type } from "../theme";
+import { compact, curve, ink, inset, mainWidth, radius, rounding, row, slab, type } from "../theme";
 import { Split } from "./admin/charts";
 import { count } from "./admin/format";
 import { hoursOf } from "../library";
@@ -133,6 +133,7 @@ function Panel(
         borderWidth: 1,
         borderColor: ink.rule,
         backgroundColor: ink.surface,
+        ...slab(),
       }}
     >
       <View style={[row, { gap: 10 }]}>

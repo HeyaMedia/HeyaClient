@@ -12,7 +12,7 @@ import {
   type SoundList,
   soundList,
 } from "../../api/smart";
-import { lift, motion } from "../../components/Cards";
+import { liftBox, motion } from "../../components/Cards";
 import { Tap } from "../../components/Controls";
 import { Heading, Page } from "../../components/Layout";
 import { LiquidArt } from "../../components/PlaylistArt";
@@ -40,9 +40,10 @@ function SoundCard(p: { list: SoundList; count: number }) {
       id={p.list.id.replace("/", "-")}
       label={p.list.name + ", " + songs(p.count)}
       press={() => openSection("Music", autoArea(p.list))}
-      hover={lift()}
+      hover={liftBox()}
       style={[motion, {
         width: cardWidth(),
+        boxShadow: ink.coverShadow,
         aspectRatio: 1.5,
         overflow: "hidden",
         ...rounding.card,

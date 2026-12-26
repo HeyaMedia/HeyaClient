@@ -186,25 +186,37 @@ const glare = (hue: number) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
   return 0.3 * r + 0.59 * g + 0.11 * b;
 };
-/** The colors of an accent, on dark and on light surfaces. */
-export function accentColors(name: AccentName) {
+/** How much color there is in `#rrggbb`, from 0 (grey) to 1. */
+const vividness = (color: string) => {
+  const parts = channels(color);
+  const high = Math.max(...parts);
+  return high ? 1 - Math.min(...parts) / high : 0;
+};
+/** The first of the main colors of a picture that is a color, and no grey or near black. */
+export const vividOf = (colors: readonly string[]) =>
+  colors.find((color) => vividness(color) >= 0.22 && Math.max(...channels(color)) >= 48);
+/**
+ * The colors of an accent, on dark and on light surfaces. Only the hue counts, so that text
+ * stays readable. `strength` below 1 makes them paler.
+ */
+export function accentColors(name: AccentName, strength = 1) {
   if (!name.startsWith("#")) {
     return { dark: accentPresets[name as AccentPreset], paper: lightAccents[name as AccentPreset] };
   }
   const hue = hueOf(name);
   const bright = glare(hue);
-  const primary = hex(hue, 0.82, 0.74 - bright * 0.12);
+  const primary = hex(hue, 0.82 * strength, 0.74 - bright * 0.12);
   return {
     dark: {
-      accent: hex(hue, 0.9, 0.84 - bright * 0.08),
+      accent: hex(hue, 0.9 * strength, 0.84 - bright * 0.08),
       primary,
       onPrimary: hex(hue, 0.5, 0.11),
       selected: primary + "22",
       avatar: hex(hue, 0.9, 0.86) + ", " + primary,
     },
     paper: {
-      accent: hex(hue, 0.65, 0.44 - bright * 0.24),
-      primary: hex(hue, 0.65, 0.49 - bright * 0.26),
+      accent: hex(hue, 0.65 * strength, 0.44 - bright * 0.24),
+      primary: hex(hue, 0.65 * strength, 0.49 - bright * 0.26),
     },
   };
 }
@@ -348,8 +360,24 @@ const palette = computed(() => {
     pressedShadow: paper
       ? "inset 0 1px 3px #1c1a3333, 0 0 0 0.5px #1c1a331f, 0 0 0 #1c1a3300"
       : "inset 0 1px 3px #0000008c, 0 0 0 #00000000, 0 0 0 #00000000",
-    primaryShadow: `inset 0 1px 0 #ffffff70, 0 1px 2px #00000059, 0 4px 14px ${tint.primary}4d`,
-    primaryRisen: `inset 0 1px 0 #ffffff80, 0 2px 4px #00000059, 0 7px 22px ${tint.primary}73`,
+    /** Panels lie on the page as thin slabs. They are no buttons, so they hardly rise. */
+    slabShadow: paper
+      ? "inset 0 1px 0 #ffffffcc, 0 1px 2px #1c1a3314, 0 4px 14px #1c1a330d"
+      : "inset 0 1px 0 #ffffff0d, 0 1px 2px #0000004d, 0 6px 18px #0000002e",
+    /** Covers and posters, and the same under the pointer. */
+    coverShadow: paper
+      ? "0 1px 2px #1c1a3333, 0 4px 12px #1c1a3329"
+      : "0 1px 3px #00000066, 0 5px 14px #0000004d",
+    coverRisen: paper
+      ? "0 3px 6px #1c1a3333, 0 14px 28px #1c1a3340"
+      : "0 3px 8px #00000080, 0 16px 32px #00000099",
+    /** The light at the edge of a picture. */
+    coverEdge: "inset 0 1px 0 #ffffff2e, inset 0 0 0 0.5px #ffffff1a",
+    /** The tiles behind the icons of the side menu. */
+    tileShadow: paper
+      ? "inset 0 1px 0 #ffffffb3, 0 1px 2px #1c1a3326"
+      : "inset 0 1px 0 #ffffff1f, 0 1px 2px #00000066",
+    tileGlow: `inset 0 1px 0 #ffffff40, 0 1px 3px #00000066, 0 2px 10px ${tint.primary}4d`,
     /** Fields and grooves lie a little below the page. */
     sunkenShadow: paper
       ? "inset 0 1px 2px #1c1a3326, inset 0 0 0 0.5px #1c1a3314"
@@ -606,16 +634,43 @@ export const rounding = live(() => {
 });
 /** How high something stands: a button, or the one main button of a page. */
 export type Depth = "raised" | "primary";
+/** The colors of buttons: those of the theme, or those of a picture whose color is given. */
+export function buttonTone(color?: string) {
+  const paper = light();
+  const colors = color
+    ? accentColors(color as AccentName, Math.min(1, Math.max(0.5, vividness(color) / 0.65)))
+    : undefined;
+  const own = paper ? colors?.paper : colors?.dark;
+  const accent = own?.accent ?? ink.accent;
+  const glow = own?.primary ?? ink.primary;
+  return {
+    /** The main button, and the text of a quiet or chosen one. */
+    accent,
+    onPrimary: paper || !colors ? ink.onPrimary : colors.dark.onPrimary,
+    selected: own ? own.primary + (paper ? "1f" : "22") : ink.selected,
+    /** The text of a button without a surface. */
+    quiet: own ? accent : ink.text,
+    /** The light on a second button, with a breath of the color. */
+    sheen: own
+      ? `linear-gradient(to bottom, ${own.primary}${paper ? "2b" : "47"}, ${own.primary}${
+        paper ? "17" : "24"
+      })`
+      : ink.sheen,
+    shadow: `inset 0 1px 0 #ffffff70, 0 1px 2px #00000059, 0 4px 14px ${glow}4d`,
+    risen: `inset 0 1px 0 #ffffff80, 0 2px 4px #00000059, 0 7px 22px ${glow}73`,
+  };
+}
+export type ButtonTone = ReturnType<typeof buttonTone>;
 /** For what can be pressed, and only for that: height says "press me". */
-export const raised = (kind: Depth = "raised"): ViewStyle => ({
-  backgroundImage: kind === "primary" ? ink.sheenPrimary : ink.sheen,
-  boxShadow: kind === "primary" ? ink.primaryShadow : ink.raisedShadow,
+export const raised = (kind: Depth = "raised", tone: ButtonTone = buttonTone()): ViewStyle => ({
+  backgroundImage: kind === "primary" ? ink.sheenPrimary : tone.sheen,
+  boxShadow: kind === "primary" ? tone.shadow : ink.raisedShadow,
   transitionProperty: "transform, box-shadow, background-color",
   transitionDuration: reduceMotion() ? 0 : 110,
 });
 /** Under the pointer. */
-export const risen = (kind: Depth = "raised"): ViewStyle => ({
-  boxShadow: kind === "primary" ? ink.primaryRisen : ink.risenShadow,
+export const risen = (kind: Depth = "raised", tone: ButtonTone = buttonTone()): ViewStyle => ({
+  boxShadow: kind === "primary" ? tone.risen : ink.risenShadow,
   ...(reduceMotion() ? {} : { transform: "translateY(-1px)" }),
 });
 /** While it is pressed. */
@@ -624,6 +679,16 @@ export const pressed = (): ViewStyle => ({
   opacity: 0.9,
   ...(reduceMotion() ? {} : { transform: "translateY(1px)" }),
 });
+/**
+ * A row that scrolls sideways cuts off what stands out of it. This gives it room for the shadows
+ * of its cards, and takes the same room back from the space around it.
+ */
+export const spill = {
+  row: { marginTop: -14, marginBottom: -42 },
+  content: { paddingTop: 14, paddingBottom: 42 },
+} satisfies Record<string, ViewStyle>;
+/** For panels, which lie on the page. */
+export const slab = (): ViewStyle => ({ boxShadow: ink.slabShadow });
 /** For fields and grooves, which lie a little below the page. */
 export const sunken = (): ViewStyle => ({ boxShadow: ink.sunkenShadow });
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center" };

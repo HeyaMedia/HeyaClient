@@ -322,6 +322,7 @@ function Topics(p: {
           <Each of={p.items} key={(item) => item.id}>
             {(item) => (
               <Tap
+                depth="raised"
                 id={"find-" + item().id}
                 label={item().label}
                 press={() => p.open(item().id)}

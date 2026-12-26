@@ -3,7 +3,7 @@ import { t } from "../i18n";
 import mark from "../assets/mark.svg";
 import { Page } from "../components/Layout";
 import { firstAccount, SignInForm } from "./admin/Server";
-import { ink, inset, rounding, type, width } from "../theme";
+import { ink, inset, rounding, slab, type, width } from "../theme";
 
 export function Connect() {
   const narrow = () => width() < 980;
@@ -39,6 +39,7 @@ export function Connect() {
             padding: width() < 500 ? 16 : 28,
             gap: 20,
             backgroundColor: ink.surface,
+            ...slab(),
             ...rounding.card,
           }}
         >

@@ -87,6 +87,7 @@ function Candidate(p: {
   const wide = () => square(p.item.kind);
   return (
     <Tap
+      depth="raised"
       id={p.id}
       label={p.item.year
         ? t("Choose {title}, {year}", { title: p.item.title, year: p.item.year })

@@ -368,7 +368,7 @@ export function RemoteBar() {
       <View style={[row, { gap: compact() ? 8 : 18 }]}>
         <View style={[row, { flex: 1, minWidth: 0, gap: 12 }]}>
           <View style={{ width: compact() ? 40 : 52, height: compact() ? 40 : 52 }}>
-            <ArtView src={item()?.image} radius={7} />
+            <ArtView src={item()?.image} radius={7} stands />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
             <Text style={[type.title, { numberOfLines: 1 }]}>{item()?.title ?? t("Playing")}</Text>

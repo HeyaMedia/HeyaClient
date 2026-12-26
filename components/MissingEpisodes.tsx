@@ -4,7 +4,7 @@ import { plural, t } from "../i18n";
 import { request, type Schema } from "../api/client";
 import { live } from "../api/live";
 import { longDate, ranges } from "../library";
-import { compact, ink, rounding, row, type } from "../theme";
+import { compact, ink, rounding, row, slab, type } from "../theme";
 import { Tap } from "./Controls";
 import { Section } from "./Details";
 
@@ -98,6 +98,7 @@ export function MissingEpisodes(p: { series: string }) {
                       paddingVertical: 10,
                       ...rounding.card,
                       backgroundColor: ink.surface,
+                      ...slab(),
                     }}
                   >
                     <Text style={[type.label, { numberOfLines: 1, color: ink.secondary }]}>

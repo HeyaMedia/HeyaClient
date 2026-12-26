@@ -35,6 +35,7 @@ import {
   raised,
   rounding,
   row,
+  slab,
   type,
 } from "../theme";
 import { AlbumCard } from "./music/Cards";
@@ -242,6 +243,7 @@ export function TopResult(p: { hit: SearchHit }) {
         ...rounding.card,
         overflow: "hidden",
         backgroundColor: ink.surface,
+        ...slab(),
       }}
     >
       {color()
@@ -552,6 +554,7 @@ export function SearchResult(p: { hit: SearchHit }) {
 export function Hit(p: { id: string; title: string; note: string; art?: Art; press: () => void }) {
   return (
     <Tap
+      depth="raised"
       id={p.id}
       label={p.title + ", " + p.note}
       press={p.press}

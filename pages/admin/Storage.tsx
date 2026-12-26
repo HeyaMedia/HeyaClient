@@ -2,7 +2,7 @@
 // and what the server keeps for itself.
 import { Text, View } from "nsh";
 import { t } from "../../i18n";
-import { ink, rounding, row, type } from "../../theme";
+import { ink, rounding, row, slab, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
 import { Icon } from "../../components/Icon";
@@ -63,6 +63,7 @@ export function DiskCard(p: { disk: StorageReport["disks"][number] }) {
         padding: 18,
         ...rounding.card,
         backgroundColor: ink.surface,
+        ...slab(),
         borderWidth: 1,
         borderColor: lowDisk(p.disk) ? ink.poorWash : ink.rule,
       }}

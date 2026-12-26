@@ -5,7 +5,7 @@
 import { Canvas, computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { capitals, inside, number, t, tx } from "../../i18n";
 import { clockTime, dayAndTime, shortMonth } from "../../i18n/dates";
-import { curve, fill, ink, ring, rounding, row, type } from "../../theme";
+import { curve, fill, ink, ring, rounding, row, slab, type } from "../../theme";
 import { Icon, type SymbolName } from "../../components/Icon";
 
 export interface Point {
@@ -318,6 +318,7 @@ export function Trend(p: {
         padding: 16,
         ...rounding.card,
         backgroundColor: ink.surface,
+        ...slab(),
         borderWidth: 1,
         borderColor: ink.rule,
       }}

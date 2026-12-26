@@ -10,7 +10,7 @@ import {
   addToQueue,
   ArtistActions,
   Divider,
-  lift,
+  liftBox,
   motion,
   onPage,
   PlaylistActions,
@@ -87,9 +87,10 @@ export function AlbumCard(
         id={"album-" + p.album.id}
         label={p.album.title + ", " + p.artist.title}
         press={() => openAlbum(p.artist, p.album)}
-        hover={lift()}
+        hover={liftBox()}
         style={[motion, {
           width: "100%",
+          boxShadow: ink.coverShadow,
           aspectRatio: 1,
           ...rounding.art,
           overflow: "hidden",
@@ -255,11 +256,12 @@ export function ArtistTile(
         press={() => openTitle(p.artist)}
         style={[motion, {
           width: "100%",
+          boxShadow: ink.coverShadow,
           aspectRatio: 1,
           overflow: "hidden",
           ...rounding.art,
         }]}
-        hover={lift()}
+        hover={liftBox()}
       >
         <ArtView src={p.artist.portrait} fallbackIcon="user" />
         <View

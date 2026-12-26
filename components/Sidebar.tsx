@@ -139,6 +139,7 @@ function TileIcon(p: { name: SymbolName; chosen?: boolean; disabled?: boolean })
         borderRadius: 8,
         borderCurve: curve(),
         backgroundImage: p.chosen ? ink.tileChosen : ink.tile,
+        boxShadow: p.chosen ? ink.tileGlow : ink.tileShadow,
         opacity: p.disabled ? 0.45 : 1,
       }]}
     >
@@ -442,7 +443,7 @@ export function Sidebar(p: {
                                     : link().cover
                                     ? (
                                       <View style={{ height: 34, width: 34 }}>
-                                        <ArtView src={link().cover} radius={6} />
+                                        <ArtView src={link().cover} radius={6} stands />
                                       </View>
                                     )
                                     : group().icon

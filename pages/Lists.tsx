@@ -892,6 +892,7 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
         <Each of={cards.lists()} key={(l) => l.id}>
           {(l) => (
             <Tap
+              depth="raised"
               id={"list-chip-" + l().id}
               label={plural(l().count, "{name}, {n} title", "{name}, {n} titles", {
                 name: l().name,

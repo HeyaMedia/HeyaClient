@@ -5,7 +5,7 @@
 import { Nearby, type NearbyServer } from "heya-native";
 import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
 import { plural, sentences, t } from "../../i18n";
-import { center, curve, ink, rounding, row, type } from "../../theme";
+import { center, curve, ink, rounding, row, slab, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import {
   type ApiError,
@@ -788,6 +788,7 @@ function SignedIn() {
             padding: 18,
             ...rounding.card,
             backgroundColor: ink.surface,
+            ...slab(),
             borderWidth: 1,
             borderColor: ink.rule,
             flexWrap: "wrap",

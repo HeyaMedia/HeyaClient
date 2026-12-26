@@ -266,6 +266,7 @@ export function EpisodeRows(p: {
               aspectRatio: 16 / 9,
               ...rounding.art,
               overflow: "hidden",
+              boxShadow: ink.coverShadow,
             }}
           >
             <ArtView src={ep().still ?? landscape(p.series)} radius={radius.art} />

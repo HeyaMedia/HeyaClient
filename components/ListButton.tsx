@@ -1,5 +1,6 @@
 // The one list button of a page: My list and every named list in one menu.
 import { cleanup, computed, signal, Text, untracked } from "nsh";
+import { toneScope } from "./ArtTone";
 import { plural, t } from "../i18n";
 
 import { ensureLists, namedLists, toggleListItem } from "../api/lists";
@@ -26,6 +27,7 @@ export function ListButton(p: {
     ...namedLists().filter((l) => l.items.includes(p.titleId)).map((l) => l.name),
   ]);
   const listed = () => holding().length > 0;
+  const tone = toneScope();
   const items = computed<MenuChoice[]>(() => [
     { id: "saved", label: t("My list"), checked: saved().includes(p.titleId) },
     // The rules of a smart list decide what it holds.
@@ -62,14 +64,14 @@ export function ListButton(p: {
           minHeight: p.small ? 39 : 46,
           paddingHorizontal: p.small ? 11 : 18,
           ...rounding.button,
-          backgroundColor: listed() ? ink.selected : ink.glass,
-          ...raised(),
+          backgroundColor: listed() ? tone().selected : ink.glass,
+          ...raised("raised", tone()),
         }]}
       >
         <Icon
           name={listed() ? "queue" : "plus"}
           size={19}
-          color={listed() ? ink.accent : ink.text}
+          color={listed() ? tone().accent : ink.text}
         />
         {p.small || compact() ? null : (
           <Text
@@ -77,7 +79,7 @@ export function ListButton(p: {
               fontSize: 15,
               maxWidth: 200,
               numberOfLines: 1,
-              color: listed() ? ink.accent : ink.text,
+              color: listed() ? tone().accent : ink.text,
             }]}
           >
             {holding().length > 1

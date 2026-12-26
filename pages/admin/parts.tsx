@@ -1,6 +1,7 @@
 // Shared pieces of the server settings panels: status badges, notices, form
 // fields, switches, confirmation, and dense tables that stack in narrow windows.
 import { type JSX, List, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { toneScope } from "../../components/ArtTone";
 import { Input, RadioGroup } from "nsh/base";
 import {
   center,
@@ -13,6 +14,7 @@ import {
   ring,
   rounding,
   row,
+  slab,
   sunken,
   type,
 } from "../../theme";
@@ -757,6 +759,7 @@ export function Explain(p: { id: string; text: string[] }) {
         padding: 16,
         ...rounding.button,
         backgroundColor: ink.surface,
+        ...slab(),
       }]}
     >
       <Icon name="info" size={18} color={ink.accent} />
@@ -893,6 +896,7 @@ export function Card(
         gap: 12,
         ...rounding.card,
         backgroundColor: ink.surface,
+        ...slab(),
         borderWidth: 1,
         borderColor: p.tone && p.tone !== "quiet" ? tones[p.tone].wash : ink.rule,
       }}
@@ -966,6 +970,7 @@ export function Pick(
 ) {
   const page = untracked(current);
   const chosen = () => p.items.find((i) => i.id === p.value)?.label ?? (p.value || p.label);
+  const tone = toneScope();
   return (
     <MenuButton
       testID={p.id}
@@ -983,7 +988,7 @@ export function Pick(
         paddingHorizontal: 12,
         ...rounding.button,
         backgroundColor: ink.glass,
-        ...raised(),
+        ...raised("raised", tone()),
       }]}
       hoverStyle={{ backgroundColor: ink.raised }}
     >

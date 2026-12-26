@@ -164,6 +164,7 @@ function Face(p: { like: Like; source: boolean }) {
                 aspectRatio: 1,
                 borderRadius: 500,
                 overflow: "hidden",
+                boxShadow: ink.coverShadow,
               }]}
             >
               {artist.portrait

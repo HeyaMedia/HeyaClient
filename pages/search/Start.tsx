@@ -117,6 +117,7 @@ export function SearchStart(p: { search: (term: string) => void }) {
               <Each of={words()} key={(r) => r.term}>
                 {(r, i) => (
                   <Tap
+                    depth="raised"
                     id={"recent-search-" + i()}
                     label={t("Search {term}", { term: r().term })}
                     press={() => p.search(r().term)}
@@ -191,6 +192,7 @@ function RecentCard(p: { recent: Recent }) {
       style={{ width: compact() ? "100%" : 262 }}
     >
       <Tap
+        depth="raised"
         id={"recent-" + hit().id}
         label={hit().title + ", " + hit().note}
         press={() =>

@@ -11,7 +11,7 @@ import { Icon, KindIcon, type SymbolName } from "../../components/Icon";
 import { KindArt } from "../../components/KindArt";
 import { Modal } from "../../components/Modal";
 import type { Art } from "../../model";
-import { center, curve, fill, ink, rounding, row, tint, type } from "../../theme";
+import { center, curve, fill, ink, rounding, row, slab, tint, type } from "../../theme";
 import { Split } from "./charts";
 import { bytes, count, named, type Tone, when } from "./format";
 import { SettingsTab } from "./LibraryDetail";
@@ -122,6 +122,7 @@ export function LibraryTotals(p: {
         padding: 18,
         ...rounding.card,
         backgroundColor: ink.surface,
+        ...slab(),
         borderWidth: 1,
         borderColor: ink.rule,
       }}
@@ -209,6 +210,7 @@ export function LibraryCard(p: {
         width: p.width ?? "100%",
         ...rounding.card,
         backgroundColor: ink.surface,
+        ...slab(),
         borderWidth: 1,
         borderColor: ink.rule,
         overflow: "hidden",

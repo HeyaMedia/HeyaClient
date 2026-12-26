@@ -23,6 +23,7 @@ import {
   ring,
   rounding,
   row,
+  slab,
   sunken,
   type,
 } from "../../theme";
@@ -62,6 +63,7 @@ export function Group(
         style={{
           ...rounding.card,
           backgroundColor: ink.surface,
+          ...slab(),
           borderWidth: 1,
           borderColor: ink.rule,
           overflow: "hidden",

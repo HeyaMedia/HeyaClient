@@ -43,6 +43,7 @@ import {
   radius,
   rounding,
   row,
+  slab,
   type,
   within,
 } from "../theme";
@@ -528,6 +529,7 @@ function Browse() {
                 <Each of={values(f().of)}>
                   {(v) => (
                     <Tap
+                      depth="raised"
                       id={"facet-" + v()}
                       label={plural(
                         counted(f().of, v()),
@@ -672,6 +674,7 @@ function NowPlayingCard(p: { station: Station }) {
           padding: compact() ? 14 : 18,
           ...rounding.card,
           backgroundColor: ink.surface,
+          ...slab(),
           borderWidth: 1,
           borderColor: ink.rule,
           maxWidth: 760,
@@ -679,7 +682,7 @@ function NowPlayingCard(p: { station: Station }) {
       ]}
     >
       <View style={{ width: compact() ? 72 : 104, aspectRatio: 1 }}>
-        <ArtView src={s.cover} radius={radius.art} fallbackIcon="radio" />
+        <ArtView src={s.cover} radius={radius.art} fallbackIcon="radio" stands />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
         <View style={[row, { gap: 10 }]}>
@@ -830,7 +833,7 @@ export function StationPage(p: { station: Station }) {
           ]}
         >
           <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
-            <ArtView src={s.cover} radius={radius.card} fallbackIcon="radio" />
+            <ArtView src={s.cover} radius={radius.card} fallbackIcon="radio" stands />
           </View>
           <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
             <Path parts={path().slice(0, -1)} accent={ink.accent} />
