@@ -1,14 +1,13 @@
-// Administration › System: the computer that the server runs on, how busy it is
-// and how full its disks are.
+// Administration › Diagnostics › System: the computer that the server runs on,
+// and what each of its processes uses.
 import { Text, View } from "nsh";
 import * as admin from "../../api/admin";
 import { live } from "../../api/live";
 import { row, type } from "../../theme";
 import { bytes, count, engine, plural, span } from "./format";
-import { LoadHistory } from "./History";
 import { ServerFacts } from "./Overview";
-import { Card, Figure, Freshness, Pairs, Panel, Part, Pending } from "./parts";
-import { DiskCard } from "./Storage";
+import { Card, Figure, Freshness, Pairs, Panel, Pending } from "./parts";
+import { Processes } from "./Processes";
 
 const names: Record<string, string> = {
   aarch64: "ARM, 64-bit",
@@ -20,7 +19,6 @@ export function SystemPanel() {
   const overview = live(admin.overview, () => 30_000);
   const report = live(admin.diagnostics);
   const system = live(admin.system, () => 60_000);
-  const storage = live(admin.storage, () => 60_000);
   const s = system.data;
   const lasted = (seconds?: number | null) => seconds == null ? "—" : span(seconds);
   const engines = () => (report.data()?.video_candidates ?? []).filter((e) => e !== "software");
@@ -71,23 +69,7 @@ export function SystemPanel() {
           </Text>
         </Card>
       </View>
-      <LoadHistory />
-      <Part
-        id="system-disks"
-        title="Disks"
-        note={storage.data() ? count(storage.data()!.disks.length) : ""}
-      >
-        <Pending live={storage} id="system-disks" what="the disks" />
-        <Freshness live={storage} id="system-disks" />
-        <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
-          <Each of={storage.data()?.disks ?? []} key={(d) => d.mount}>
-            {(d) => <DiskCard disk={d()} />}
-          </Each>
-        </View>
-        {storage.data() && !storage.data()!.disks.length
-          ? <Text style={type.meta}>The server could not read its disks.</Text>
-          : null}
-      </Part>
+      <Processes />
       <If when={overview.data()}>{(o) => <ServerFacts o={o} />}</If>
     </Panel>
   );

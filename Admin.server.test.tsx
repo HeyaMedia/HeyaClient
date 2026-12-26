@@ -621,9 +621,9 @@ isolatedServerTest(
     const data = await api<{ instance_id: string }[]>(app, admin + "resources");
     expect(new Set(data.map((row) => row.instance_id)).size).toBeGreaterThan(1);
     const instance = data[0].instance_id;
-    await press(app, "side-Diagnostics");
+    await openArea(app, "System");
     await waitFor(app, "resource-table-" + instance);
-    await press(app, "diagnostics-tab-report");
+    await openArea(app, "Support report");
     await waitFor(app, "report-ffmpeg");
     const report = await api<SupportReport>(app, admin + "diagnostics");
     await press(app, "report-copy");

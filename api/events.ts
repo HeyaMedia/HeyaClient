@@ -58,6 +58,8 @@ export interface AdminActivity
   /** What `done` and `total` count, such as files or folders. */
   unit?: string | null;
   waiting_for?: string | null;
+  /** When a job that waits for a time goes on. */
+  resumes_at?: string | null;
   error_code?: string | null;
 }
 
@@ -254,7 +256,7 @@ const folderLabel = (value: unknown) =>
   typeof value === "string" && value.length <= 200 && !/[/\\\p{Cc}\p{Bidi_Control}]/u.test(value);
 function activityEntry(row: unknown): row is AdminActivity {
   if (!record(row)) return false;
-  const { counts, phase, current, detail, unit, waiting_for, error_code } = row;
+  const { counts, phase, current, detail, unit, waiting_for, resumes_at, error_code } = row;
   return typeof row.id === "string" && typeof row.kind === "string" &&
     oneOf(activityCategories, row.category) && oneOf(activityStates, row.state) &&
     nullableId(row.library_id) && nullableText(row.started_at) && nullableText(row.finished_at) &&
@@ -264,6 +266,7 @@ function activityEntry(row: unknown): row is AdminActivity {
     folderLabel(current) && folderLabel(detail) &&
     (unit == null || token(unit)) &&
     (waiting_for == null || uuid(waiting_for)) &&
+    (resumes_at == null || typeof resumes_at === "string") &&
     (error_code == null ||
       typeof error_code === "string" && /^[a-z][a-z0-9_]{0,47}$/.test(error_code));
 }

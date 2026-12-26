@@ -350,6 +350,15 @@ export function timeOfDay(text: string) {
   if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return;
   return two(Number(m[1])) + ":" + m[2];
 }
+/** When waiting work goes on: "until 14:30", "until tomorrow" or "until Dec 29, 02:00". */
+export function until(at: number, now = Date.now()) {
+  const day = (ms: number) => new Date(ms).toDateString();
+  if (day(at) === day(now)) return "until " + clock(at).slice(0, 5);
+  const next = new Date(now);
+  next.setDate(next.getDate() + 1);
+  return "until " +
+    (day(at) === next.toDateString() ? "tomorrow" : when(new Date(at).toISOString()));
+}
 /** The server's time of day, only when its clock differs from this device's. */
 export function serverClock(at?: { now: string; utc_offset_minutes: number }) {
   if (!at || at.utc_offset_minutes === zone()) return;

@@ -13,6 +13,8 @@ const parents: Record<string, string> = {
   Storage: "Diagnostics",
   Traffic: "Diagnostics",
   Logs: "Diagnostics",
+  Database: "Diagnostics",
+  "Support report": "Diagnostics",
 };
 
 /** Settings must be open. */

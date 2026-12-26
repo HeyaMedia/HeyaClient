@@ -125,12 +125,13 @@ const pages: Record<string, Entry[]> = {
     ["Look up intros and credits online", "markers skip buttons introdb aniskip"],
   ],
   Storage: [["Free space", "disk full"], ["Library sizes"], ["Server data", "database cache"]],
-  System: [
-    ["Processor and memory", "cpu ram load history chart"],
-    ["Jobs per hour", "history chart finished failed"],
-    ["Server version", "update"],
-    ["Restart server", "reboot"],
+  System: [["Server version", "update"], ["Processes", "cpu ram"], ["Restart server", "reboot"]],
+  Database: [
+    ["Database queries", "sql slow postgres"],
+    ["Database upkeep", "tidy vacuum postgres"],
+    ["Database indexes", "rebuild postgres"],
   ],
+  "Support report": [["Support file", "copy help report"]],
   Network: [
     ["Let devices find this server", "home network discovery bonjour"],
     ["Let Jellyfin apps use this server", "other apps compatible"],
@@ -144,10 +145,9 @@ const pages: Record<string, Entry[]> = {
   Logs: [["Server logs", "messages errors warnings"]],
   Diagnostics: [
     ["Health", "status problems"],
+    ["Processor and memory", "cpu ram load history chart graph"],
+    ["Jobs per hour", "history chart finished failed"],
     ["Slowest requests", "speed"],
-    ["Database queries", "sql slow postgres"],
-    ["Database indexes", "rebuild postgres"],
-    ["Support report", "copy help"],
   ],
 };
 

@@ -618,6 +618,7 @@ test("Trickplay counts where the pictures come from and makes the missing ones",
 
 test("Skip intro/credits names its sources, switches the online one and starts a library", async () => {
   const { app, state } = await admin("Skip intro/credits");
+  await app.waitUntil(() => shown(app, "210 chapters · 31 found here · 45 from services"));
   await press(app, "online-markers");
   await app.waitFor("text:Heya looks up the times online first.");
   expect(sent(app, "PUT", "/v1/admin/markers")).toEqual([{ online_markers: true }]);
@@ -709,7 +710,7 @@ test("a schedule takes a local time and models and the database have their upkee
   await press(app, "models-download");
   await app.waitUntil(() => shown(app, "is queued. Follow it in Activity."));
   await app.press("id:side-Diagnostics");
-  await press(app, "diagnostics-tab-database");
+  await press(app, "area-Database");
   await press(app, "database-tidy");
   await app.waitFor("text:Tidying…");
 });
@@ -1041,16 +1042,8 @@ test("a library stops reading local files and making collections", async () => {
   ]);
 });
 
-test("Network offers Jellyfin apps only once nothing is missing for them", async () => {
-  const { app, state } = await admin("Network");
-  await app.waitFor("id:jellyfin-missing");
-  expect(shown(app, "Not available yet")).toBe(true);
-  expect(shown(app, "The age limits of accounts do not reach these apps.")).toBe(true);
-  expect(app.shows("id:jellyfin")).toBe(false);
-  expect(shown(app, "Nobody has tried a real app with this server.")).toBe(true);
-  state.jellyfin.missing = [];
-  await app.press("id:side-Accounts");
-  await openArea(app, "Network");
+test("Network lets Jellyfin apps in with one switch", async () => {
+  const { app } = await admin("Network");
   await press(app, "jellyfin");
   await app.waitFor("text:Apps made for Jellyfin can now sign in.");
   expect(sent(app, "PUT", "/v1/admin/apps/jellyfin")).toEqual([{ enabled: true }]);
@@ -1061,7 +1054,7 @@ test("people add a music app, see its password once and remove it", async () => 
   await app.waitFor("text:SIGNED-IN DEVICES");
   expect(app.shows("text:MUSIC APPS")).toBe(false);
   // Nobody reloads anything: turning the switch on is enough.
-  state.subsonic = { enabled: false, missing: [], sign_ins: 0 };
+  state.subsonic = { enabled: false, sign_ins: 0 };
   await openArea(app, "Network");
   await press(app, "subsonic");
   await app.waitFor("text:Apps made for Subsonic can now sign in.");
@@ -1098,24 +1091,12 @@ test("a movie library offers to find credits", async () => {
   expect(shown(app, "Find credits")).toBe(true);
 });
 
-test("Diagnostics says what works, ranks slow requests and queries, and lists each process", async () => {
+test("Diagnostics shows health, load, disks and faults at a glance, and leads to the details", async () => {
   const { app } = await admin("Diagnostics");
   await app.waitFor("id:health-database");
   expect(app.accessibility("id:health-database")?.name).toContain("Database: Good");
   expect(app.accessibility("id:health-errors")?.name).toContain("Look at this");
   await app.waitFor("id:slow-request-bars");
-  await app.waitFor("id:query-bars");
-  await press(app, "query-details");
-  expect(app.shows("id:query-table")).toBe(true);
-  expect(app.shows("id:query-bars")).toBe(false);
-  await app.waitUntil(() => shown(app, "171%"));
-});
-
-test("System shows the computer, its load and its disks, and restarts the server", async () => {
-  const { app } = await admin("System");
-  await app.waitFor("id:system-computer");
-  await app.waitUntil(() => shown(app, "64 GB"));
-  await app.waitFor("text:8, 16 threads");
   await app.waitFor("id:history-cpu");
   await app.waitFor("id:history-jobs");
   await press(app, "history-range-week");
@@ -1124,13 +1105,28 @@ test("System shows the computer, its load and its disks, and restarts the server
     app.requests().some((r) => r.url.endsWith("/v1/admin/history/jobs?range=week"))
   );
   await app.waitUntil(() => shown(app, "/srv/media"));
+  await app.waitFor("id:glance-log-columns");
+  await press(app, "glance-Storage");
+  await app.waitUntil(() => app.accessibility("id:area-Storage")?.selected === true);
+  await press(app, "area-Database");
+  await app.waitFor("id:query-bars");
+  await press(app, "query-details");
+  expect(app.shows("id:query-table")).toBe(true);
+  expect(app.shows("id:query-bars")).toBe(false);
+});
+
+test("System shows the computer and each process, and restarts the server", async () => {
+  const { app } = await admin("System");
+  await app.waitFor("id:system-computer");
+  await app.waitUntil(() => shown(app, "64 GB"));
+  await app.waitFor("text:8, 16 threads");
+  await app.waitUntil(() => shown(app, "171%"));
   await press(app, "restart-server");
   expect(shown(app, "Restart the server?")).toBe(true);
 });
 
 test("an index is rebuilt and the query statistics are reset from Diagnostics", async () => {
-  const { app } = await admin("Diagnostics");
-  await press(app, "diagnostics-tab-indexes");
+  const { app } = await admin("Database");
   await app.waitFor("text:Needs a rebuild");
   await press(app, "reindex-library_files_pkey");
   await app.waitFor("text:Rebuilding…");

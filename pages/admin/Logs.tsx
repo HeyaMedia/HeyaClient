@@ -161,7 +161,7 @@ function Entry(p: { lines: LogLine[]; line: LogLine; open: boolean; toggle: () =
 }
 
 /** One value per bucket, also for the quiet ones that the server leaves out. */
-function logColumns(summary: admin.LogSummary, debug: boolean): Column[] {
+export function logColumns(summary: admin.LogSummary, debug: boolean): Column[] {
   const step = summary.step_seconds * 1000;
   const found = new Map(summary.buckets.map((b) => [stamp(b.at) ?? 0, b]));
   const first = Math.min(...found.keys());

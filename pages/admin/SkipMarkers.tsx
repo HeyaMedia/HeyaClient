@@ -6,11 +6,26 @@ import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
 import { openAdminLibrary } from "../../store";
 import * as admin from "../../api/admin";
+import type { Schema } from "../../api/client";
 import { live } from "../../api/live";
 import { changes } from "./changes";
 import { WorkNow } from "./WorkNow";
-import { Badge, Explain, Freshness, outcome, Panel, Part, Pending, Switch, Table } from "./parts";
+import {
+  Badge,
+  Explain,
+  Freshness,
+  Meter,
+  outcome,
+  Panel,
+  Part,
+  Pending,
+  Switch,
+  Table,
+} from "./parts";
 import { count, named } from "./format";
+
+type Counted = Schema["SkipMarkers"]["libraries"][number];
+const known = (c: Counted) => c.chapters + c.detected + c.online;
 
 export function SkipMarkersPanel() {
   const say = outcome();
@@ -20,7 +35,11 @@ export function SkipMarkersPanel() {
   const start = changes(say, () => libraries.refresh());
   const videos = () =>
     (libraries.data() ?? []).filter((l) => ["movies", "tv", "anime"].includes(l.kind));
-  const series = () => videos().filter((l) => l.kind !== "movies");
+  // Servers before 0.1.8 do not count them.
+  const counted = () => online.data()?.libraries as Counted[] | undefined;
+  const of = (id: string) => counted()?.find((c) => c.library_id === id);
+  const total = (read: (c: Counted) => number) =>
+    counted() ? count(counted()!.reduce((n, c) => n + read(c), 0)) : "—";
   return (
     <View style={{ gap: 26 }}>
       <View style={{ marginTop: -8 }}>
@@ -30,13 +49,10 @@ export function SkipMarkersPanel() {
               label: "Online lookup",
               value: online.data() ? online.data()!.online_markers ? "On" : "Off" : "—",
             },
-            {
-              label: "Libraries that compare episodes",
-              value: libraries.data()
-                ? count(series().filter((l) => l.detect_markers).length) + " of " +
-                  count(series().length)
-                : "—",
-            },
+            { label: "From chapters", value: total((c) => c.chapters) },
+            { label: "Found here", value: total((c) => c.detected) },
+            { label: "From services", value: total((c) => c.online) },
+            { label: "Without times", value: total((c) => c.videos - known(c)) },
           ]}
         />
       </View>
@@ -58,7 +74,7 @@ export function SkipMarkersPanel() {
               <Switch
                 id="online-markers"
                 name="Look up intros and credits online"
-                description="Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. They see the titles and this server's address, but no account."
+                description="Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account."
                 on={s().online_markers}
                 change={(on) =>
                   void change.run("markers", async () => {
@@ -85,7 +101,29 @@ export function SkipMarkersPanel() {
                 actionsWidth={250}
                 columns={[
                   { label: "Library", flex: 1.4, text: (l) => l.name },
-                  { label: "Kind", flex: 0.8, text: (l) => named(l.kind) },
+                  {
+                    label: "Videos with times",
+                    flex: 2.2,
+                    cell: (l) => {
+                      const c = of(l.id);
+                      if (!c) return <Text style={type.meta}>{named(l.kind)}</Text>;
+                      return (
+                        <View style={{ gap: 6 }}>
+                          <Text style={[type.label, { fontSize: 13 }]}>
+                            {count(known(c)) + " of " + count(c.videos)}
+                          </Text>
+                          <Meter
+                            fraction={c.videos ? known(c) / c.videos : 0}
+                            label={l.name + ", videos with times"}
+                          />
+                          <Text style={[type.meta, { fontSize: 12 }]}>
+                            {count(c.chapters) + " chapters · " + count(c.detected) +
+                              " found here · " + count(c.online) + " from services"}
+                          </Text>
+                        </View>
+                      );
+                    },
+                  },
                   {
                     label: "Compares episodes",
                     flex: 1.2,

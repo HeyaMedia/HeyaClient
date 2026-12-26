@@ -1,4 +1,4 @@
-// Administration › System: how busy the server was over an hour, a day, a week
+// Administration › Diagnostics: how busy the server was over an hour, a day, a week
 // or a month, and how many jobs it finished in each hour.
 import { computed, signal, Text, View } from "nsh";
 import * as admin from "../../api/admin";

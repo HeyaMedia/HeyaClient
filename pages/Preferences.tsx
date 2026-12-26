@@ -23,7 +23,9 @@ import { TrickplayPanel } from "./admin/Trickplay";
 import { SkipMarkersPanel } from "./admin/SkipMarkers";
 import { HardwarePanel } from "./admin/Hardware";
 import { ConversionsPanel } from "./admin/Conversions";
-import { DiagnosticsPanel } from "./admin/Diagnostics";
+import { GlancePanel } from "./admin/Glance";
+import { DatabasePanel } from "./admin/Queries";
+import { SupportPanel } from "./admin/Support";
 import { SystemPanel } from "./admin/System";
 import { LogsPanel } from "./admin/Logs";
 import { StoragePanel } from "./admin/Storage";
@@ -69,6 +71,8 @@ const administration = [
   "Traffic",
   "System",
   "Logs",
+  "Database",
+  "Support report",
   "Diagnostics",
 ];
 const groups: SideGroup[] = [
@@ -128,10 +132,14 @@ const together: SideLink[][] = [
     { name: "Diagnostics", icon: "activity" },
     { name: "System", icon: "gauge" },
     { name: "Storage", icon: "server" },
+    { name: "Database", icon: "grid" },
     { name: "Traffic", icon: "globe" },
     { name: "Logs", icon: "libraryList" },
+    { name: "Support report", icon: "info" },
   ],
 ];
+/** The first tab of a link, when it names something else than the page itself. */
+const tabNames: Record<string, string> = { Diagnostics: "Overview" };
 const areaOf = (x: SideLink) => x.key ?? x.name;
 const tabsOf = (area: string) =>
   together.find((pages) => pages.some((x) => areaOf(x) === area)) ?? [];
@@ -166,9 +174,11 @@ const descriptions: Record<string, string> = {
   Storage: "Free space, library sizes and the server's own data.",
   Network: "How devices and other apps reach this server.",
   Traffic: "How fast the server answers, who is connected and which sign-ins failed.",
-  System: "The computer that Heya runs on, how busy it is and how full its disks are.",
+  System: "The computer that Heya runs on, and what each part of the server uses.",
+  Database: "How large the database is, what is slow in it, and its upkeep.",
+  "Support report": "What to send along when you report a fault.",
   Logs: "What the server reports while it runs.",
-  Diagnostics: "Whether everything works, what is slow, and a report to share.",
+  Diagnostics: "How the server is doing, at a glance. The tabs have the details.",
 };
 
 /** The pages behind one link of the side list. Each is a link, because it opens another page. */
@@ -191,7 +201,7 @@ function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) =
         {(x) => (
           <Tap
             id={"area-" + areaOf(x())}
-            label={x().name}
+            label={tabNames[areaOf(x())] ?? x().name}
             selected={areaOf(x()) === p.active}
             press={() => areaOf(x()) !== p.active && p.open(areaOf(x()))}
             hover={{ backgroundColor: areaOf(x()) === p.active ? ink.selected : ink.hover }}
@@ -208,7 +218,7 @@ function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) =
                 color: areaOf(x()) === p.active ? ink.accent : ink.secondary,
               }]}
             >
-              {x().name}
+              {tabNames[areaOf(x())] ?? x().name}
             </Text>
           </Tap>
         )}
@@ -265,12 +275,16 @@ function Administration(p: { area: string }) {
       ? <NetworkPanel />
       : p.area === "Traffic"
       ? <TrafficPanel />
+      : p.area === "Database"
+      ? <DatabasePanel />
+      : p.area === "Support report"
+      ? <SupportPanel />
       : p.area === "System"
       ? <SystemPanel />
       : p.area === "Logs"
       ? <LogsPanel />
       : p.area === "Diagnostics"
-      ? <DiagnosticsPanel />
+      ? <GlancePanel />
       : <AccountsPanel />;
   return (
     <>

@@ -336,7 +336,13 @@ function engineState() {
         },
       ],
     } as Schema["Previews"],
-    markers: { online_markers: false } as Schema["OnlineMarkers"],
+    markers: {
+      online_markers: false,
+      libraries: [
+        { library_id: films, videos: 986, chapters: 210, detected: 31, online: 45 },
+        { library_id: shows, videos: 2210, chapters: 1400, detected: 640, online: 20 },
+      ],
+    } as Schema["SkipMarkers"],
     analysis: {
       tracks_at_once: 1,
       models: [
@@ -1175,12 +1181,10 @@ export function serverState() {
     stoppedProviders: [] as Schema["StoppedProvider"][],
     jellyfin: {
       enabled: false,
-      missing: ["age_limits", "web_addresses"],
       sign_ins: 0,
     } as Schema["CompatibleApps"],
     subsonic: {
       enabled: false,
-      missing: ["real_app"],
       sign_ins: 0,
     } as Schema["CompatibleApps"],
     workWindows: {
@@ -1668,9 +1672,6 @@ function upkeep(
     case "GET admin/apps/jellyfin":
       return { body: s.jellyfin };
     case "PUT admin/apps/jellyfin":
-      if (body.enabled === true && s.jellyfin.missing.length) {
-        return { status: 409, body: { code: "not_ready", missing: s.jellyfin.missing } };
-      }
       s.jellyfin.enabled = body.enabled === true;
       return { status: 204 };
     case "GET admin/apps/subsonic":

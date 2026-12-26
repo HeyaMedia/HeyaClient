@@ -18,7 +18,7 @@ import { Retry } from "../../components/Retry";
 export const narrow = () => mainWidth() - inset() * 2 < 680;
 
 // Getters read the theme on each use, so badges follow a live accent change.
-const tones: Record<Tone, { color: string; wash: string }> = {
+export const tones: Record<Tone, { color: string; wash: string }> = {
   get good() {
     return { color: ink.good, wash: ink.goodWash };
   },

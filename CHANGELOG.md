@@ -6,7 +6,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - Streaming is now four pages: Conversions, Hardware, Trickplay, and Skip intro/credits. Each says what it does and what happens now. Who is playing is on the Dashboard only.
-- System, Storage, Traffic and Logs are tabs of Diagnostics. Network holds only the settings for how devices and other apps reach the server.
+- Diagnostics opens with an overview: health, load, jobs, disks, slow requests and faults, as graphs. System, Storage, Database, Traffic, Logs and the support report are tabs with the details. Network holds only the settings for how devices and other apps reach the server.
 - The small pictures you see while you drag along the timeline are called **Trickplay** everywhere. Its page says how many lie beside your files, how many Heya made and how many are missing, with server 0.1.8.
 - The two settings for skip buttons say what they do. **Find intros by comparing episodes** belongs to a library. **Look up intros and credits online** is one switch for the server, and Heya asks there first. Each leads to the other.
 - The matching page of a library shows its items before it has counted them, with server 0.1.8.

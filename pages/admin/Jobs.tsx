@@ -299,7 +299,11 @@ export function JobList(
                           <Text style={type.meta}>
                             {count(j.marker_processed) + " checked · " + count(j.marker_reused) +
                               " reused · " +
-                              count(j.marker_detected) + " markers · " + count(j.marker_failed) +
+                              count(j.marker_detected) + " made here · " +
+                              (j.marker_online == null
+                                ? ""
+                                : count(j.marker_online) + " from services · ") +
+                              count(j.marker_failed) +
                               " failed"}
                           </Text>
                         )

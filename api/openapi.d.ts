@@ -1902,7 +1902,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read whether intro and credits times are looked up online */
+        /** Read whether intro and credits times are looked up online, and how many videos have some */
         get: operations["adminMarkers"];
         /** Turn online lookups of intro and credits times on or off */
         put: operations["adminSetMarkers"];
@@ -2047,9 +2047,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read timeline preview coverage of each video library */
+        /** Count the videos with trickplay pictures in each library */
         get: operations["adminPreviews"];
-        /** Choose when timeline previews are prepared */
+        /** Choose when trickplay pictures are made */
         put: operations["adminSetPreviews"];
         post?: never;
         delete?: never;
@@ -2067,7 +2067,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Queue the missing timeline previews of a video library */
+        /** Make the missing trickplay pictures of a video library */
         post: operations["adminQueuePreviews"];
         delete?: never;
         options?: never;
@@ -2208,7 +2208,7 @@ export interface paths {
         get: operations["adminJellyfin"];
         /**
          * Let Jellyfin apps use this server, or stop them
-         * @description Turning it off ends what the apps are playing. Their sign-ins stay. Turning it on is refused with `not_ready` while `missing` has entries.
+         * @description Turning it off ends what the apps are playing. Their sign-ins stay.
          */
         put: operations["adminSetJellyfin"];
         post?: never;
@@ -2229,7 +2229,7 @@ export interface paths {
         get: operations["adminSubsonic"];
         /**
          * Let Subsonic apps use this server, or stop them
-         * @description Turning it off ends what the apps are playing. Their sign-ins stay. Turning it on is refused with `not_ready` while `missing` has entries.
+         * @description Turning it off ends what the apps are playing. Their sign-ins stay.
          */
         put: operations["adminSetSubsonic"];
         post?: never;
@@ -5709,7 +5709,10 @@ export interface components {
             shares_folders_with: string[];
             /** @description Read NFO files and pictures beside the media. On unless turned off. */
             use_local_data: boolean;
-            /** @description Scan soon after files change in a local folder. */
+            /**
+             * @description Scan soon after files change in a local folder, or in the local folder
+             *     of a share.
+             */
             watch: boolean;
             watch_status: components["schemas"]["WatchStatus"];
         };
@@ -6810,8 +6813,6 @@ export interface components {
         };
         CompatibleApps: {
             enabled: boolean;
-            /** @description What Heya still lacks. The setting cannot be turned on until this is empty. */
-            missing: string[];
             /**
              * Format: int64
              * @description Apps that are signed in now.
@@ -6875,6 +6876,31 @@ export interface components {
         };
         /** @enum {string} */
         CoverRole: "cover";
+        /**
+         * @description Where the videos of a library have intro or credits times from. A video
+         *     counts once, at the first source that a player would take.
+         */
+        Coverage: {
+            /**
+             * Format: int64
+             * @description Named chapters in the file.
+             */
+            chapters: number;
+            /**
+             * Format: int64
+             * @description Found on this server, from the sound or the picture.
+             */
+            detected: number;
+            /** Format: uuid */
+            library_id: string;
+            /**
+             * Format: int64
+             * @description Given by online services.
+             */
+            online: number;
+            /** Format: int64 */
+            videos: number;
+        };
         Created: {
             /** Format: uuid */
             id: string;
@@ -8755,10 +8781,18 @@ export interface components {
             kind: "probe" | "library_scan" | "library_identify" | "library_process" | "library_probe" | "maintenance" | "sonic_analysis" | "detect_markers" | "track_loudness" | "track_fingerprint" | "video_keyframes" | "video_trickplay" | "artwork_warm" | "listenbrainz_scrobble" | "lastfm_scrobble" | "library_purge" | "reindex";
             /** Format: uuid */
             library_id?: string | null;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Markers made on this server.
+             */
             marker_detected?: number | null;
             /** Format: int32 */
             marker_failed?: number | null;
+            /**
+             * Format: int32
+             * @description Markers that online services gave.
+             */
+            marker_online?: number | null;
             /** Format: int32 */
             marker_processed?: number | null;
             /** Format: int32 */
@@ -9080,13 +9114,18 @@ export interface components {
         LibraryPreviews: {
             /**
              * Format: uint64
+             * @description Files with pictures beside the video.
+             */
+            beside: number;
+            /**
+             * Format: uint64
              * @description Files whose pictures were made and then dropped by the cache. They are
              *     made again when the file is played or an administrator asks.
              */
             dropped: number;
             /**
              * Format: uint64
-             * @description Files that can have preview pictures.
+             * @description Files that can have trickplay pictures: `beside`, `made` and `missing`.
              */
             eligible: number;
             /**
@@ -9097,10 +9136,21 @@ export interface components {
             kind: string;
             /** Format: uuid */
             library_id: string;
+            /**
+             * Format: uint64
+             * @description Files whose pictures Heya made and keeps in its own folder.
+             */
+            made: number;
+            /**
+             * Format: uint64
+             * @description Files without pictures, also when those beside the video do not fit it.
+             *     A request to queue takes exactly these.
+             */
+            missing: number;
             name: string;
             /**
              * Format: uint64
-             * @description Files with preview pictures.
+             * @description Files with pictures: `beside` and `made`.
              */
             ready: number;
             /**
@@ -10687,11 +10737,6 @@ export interface components {
             /** Format: uint32 */
             preparation?: number | null;
         };
-        NotReady: {
-            /** @description Always `not_ready`. */
-            code: string;
-            missing: string[];
-        };
         NotUndone: {
             /** Format: uuid */
             id: string;
@@ -10776,8 +10821,9 @@ export interface components {
         };
         OnlineMarkers: {
             /**
-             * @description Ask public services for the times when a movie or episode plays. A
-             *     lookup tells them which title is played. Off by default.
+             * @description Ask TheIntroDB and AniSkip for the times when a movie or episode plays,
+             *     and before a library makes markers itself. They see the titles, in time
+             *     those of the whole library, and this server's address. On for a new server.
              */
             online_markers: boolean;
         };
@@ -14028,6 +14074,16 @@ export interface components {
             /** Format: uuid */
             since?: string | null;
         };
+        SkipMarkers: {
+            /** @description The movie, TV and anime libraries. */
+            libraries: components["schemas"]["Coverage"][];
+            /**
+             * @description Ask TheIntroDB and AniSkip for the times when a movie or episode plays,
+             *     and before a library makes markers itself. They see the titles, in time
+             *     those of the whole library, and this server's address. On for a new server.
+             */
+            online_markers: boolean;
+        };
         Skipped: {
             /** Format: uuid */
             id: string;
@@ -14989,15 +15045,15 @@ export interface components {
         UnreadPath: {
             path: string;
             /**
-             * @description `unopenable`, `case_collision`, or `not_in_library` for a folder with
-             *     media on the storage and none of it in the library.
+             * @description `unopenable`; `case_collision` for a name that the storage does not keep
+             *     apart from another one in the same folder; or `not_in_library` for a
+             *     folder with media on the storage and none of it in the library.
              */
             reason: string;
         };
         /**
          * @description Folders and files inside a library that the last scan did not read: they did
-         *     not open, or differ only in case from another and the storage does not keep
-         *     them apart. The rest was read, and what is saved under them stays as it was.
+         *     not open, or the storage does not keep their name apart from another one. The rest was read, and what is saved under them stays as it was.
          */
         UnreadPaths: {
             /** @description At most 500, in name order. */
@@ -15211,7 +15267,7 @@ export interface components {
              * @description Set when the state is failed.
              * @enum {string|null}
              */
-            reason?: "folder_unavailable" | "permission_denied" | "watch_limit_reached" | "watch_failed" | "not_running" | null;
+            reason?: "folder_unavailable" | "permission_denied" | "watch_limit_reached" | "watch_failed" | "local_not_used" | "not_running" | null;
             /** @enum {string} */
             state: "watching" | "off" | "unsupported" | "failed";
         };
@@ -22894,7 +22950,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OnlineMarkers"];
+                    "application/json": components["schemas"]["SkipMarkers"];
                 };
             };
             /** @description Problem codes include invalid_session. */
@@ -24830,14 +24886,6 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotReady"];
-                };
-            };
             /** @description Request body too large */
             413: {
                 headers: {
@@ -24959,14 +25007,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotReady"];
                 };
             };
             /** @description Request body too large */
@@ -26519,8 +26559,7 @@ export interface operations {
         responses: {
             /**
              * @description Folders and files inside a library that the last scan did not read: they did
-             *     not open, or differ only in case from another and the storage does not keep
-             *     them apart. The rest was read, and what is saved under them stays as it was.
+             *     not open, or the storage does not keep their name apart from another one. The rest was read, and what is saved under them stays as it was.
              */
             200: {
                 headers: {

@@ -33,6 +33,7 @@ test("a server without accounts offers to create its administrator with the code
   });
   await app.waitFor("id:setup-code");
   expect(app.texts()).toContain("Create the administrator");
+  expect(app.shows("id:setup-online")).toBe(true);
   await app.type("id:setup-code", "nope");
   await app.type("id:server-username", "owner");
   await app.type("id:server-password", "a good password");

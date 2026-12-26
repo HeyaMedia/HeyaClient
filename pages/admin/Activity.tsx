@@ -23,8 +23,10 @@ import {
   queueName,
   serverClock,
   span,
+  stamp,
   timeOfDay,
   type Tone,
+  until,
   when,
 } from "./format";
 import { heavy, JobList } from "./Jobs";
@@ -245,6 +247,12 @@ function facts(work: Work, now: Now) {
     };
   };
   const progress = () => state() === "running" ? measured(running()) ?? folders() : undefined;
+  // Work that used up the day's requests of a service waits for the next day.
+  const resumes = () => {
+    if (state() !== "queued") return;
+    const times = entries().map((e) => stamp(e.resumes_at) ?? 0).filter((at) => at > Date.now());
+    return times.length && times.length === entries().length ? Math.min(...times) : undefined;
+  };
   const wait = (n: number) => plural(n, "job") + (n === 1 ? " waits" : " wait");
   const text = () => {
     const now = state();
@@ -252,7 +260,9 @@ function facts(work: Work, now: Now) {
     if (now === "paused") return pausedText(queue()!) + (left ? wait(left) + "." : "");
     if (now === "waiting") return wait(left) + " until " + queue()?.window?.start + ".";
     if (matching() && left) return plural(left, "title") + " to look up.";
-    if (now === "queued") return wait(left) + " to start.";
+    if (now === "queued") {
+      return wait(left) + " " + (resumes() ? until(resumes()!) : "to start") + ".";
+    }
     if (now === "idle") return "Nothing to do.";
     const p = progress();
     const more = left ? ", " + wait(left) : "";

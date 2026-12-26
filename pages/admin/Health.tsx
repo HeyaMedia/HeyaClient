@@ -1,6 +1,6 @@
-// The top of Administration › Diagnostics: whether each part of the server works,
-// in one sentence each, then the slowest requests as bars.
-import { computed, Text, View } from "nsh";
+// Administration › Diagnostics: whether each part of the server works, in one
+// sentence each, and the slowest requests as bars.
+import { computed, type JSX, Text, View } from "nsh";
 import * as admin from "../../api/admin";
 import type { Live } from "../../api/live";
 import { live } from "../../api/live";
@@ -10,7 +10,7 @@ import { ink, radius, row, type } from "../../theme";
 import { Ranking } from "./charts";
 import type { Schema } from "../../api/client";
 import { count, elapsed, engine, plural, when } from "./format";
-import { Freshness, Part, Pending } from "./parts";
+import { Freshness, Part, Pending, tones } from "./parts";
 
 interface Check {
   id: string;
@@ -135,12 +135,13 @@ function pausedProvider(p: Schema["StoppedProvider"]): Check {
 
 const words = { good: "Good", fair: "Look at this", poor: "Broken" };
 
-export function Health(p: { report: Live<SupportReport> }) {
+/** The checks of the report, with what the metadata service says about its sources. */
+export function healthOf(report: Live<SupportReport>) {
   const stopped = live(admin.stoppedProviders, () => 30_000);
-  const list = computed(() => {
-    const report = p.report.data();
-    if (!report) return [];
-    const all = checks(report);
+  return computed(() => {
+    const data = report.data();
+    if (!data) return [];
+    const all = checks(data);
     const at = all.findIndex((c) => c.id === "metadata");
     // A 503 comes from the metadata service itself.
     if (stopped.error()?.status === 503) {
@@ -152,58 +153,80 @@ export function Health(p: { report: Live<SupportReport> }) {
     } else all.splice(at + 1, 0, ...(stopped.data() ?? []).map(pausedProvider));
     return all;
   });
+}
+
+/** What needs a look has a tile with the reason. What works is one short word in a row. */
+export function Health(p: { report: Live<SupportReport>; list: Check[] }) {
+  const troubled = computed(() =>
+    p.list.filter((c) => c.tone).sort((a, b) =>
+      Number(b.tone === "poor") - Number(a.tone === "poor")
+    )
+  );
+  const good = computed(() => p.list.filter((c) => !c.tone));
+  const said = (c: Check) => c.name + ": " + words[c.tone ?? "good"] + ". " + c.text;
   return (
-    <Part id="health" title="Health">
+    <View testID="health" style={{ gap: 12 }}>
       <Pending live={p.report} id="report" what="the server's health" />
       <Freshness live={p.report} id="report" />
-      {list().length
-        ? (
-          <View
-            style={{
-              borderRadius: radius.card,
-              backgroundColor: ink.surface,
-              borderWidth: 1,
-              borderColor: ink.rule,
-              overflow: "hidden",
-            }}
-          >
-            <Each of={list()} key={(c) => c.id}>
-              {(c, i) => (
-                <View
-                  testID={"health-" + c().id}
-                  accessible
-                  accessibilityLabel={c().name + ": " + words[c().tone ?? "good"] + ". " +
-                    c().text}
-                  style={[row, {
-                    gap: 12,
-                    minHeight: 46,
-                    paddingVertical: 10,
-                    paddingHorizontal: 16,
-                    borderTopWidth: i() ? 1 : 0,
-                    borderColor: ink.rule,
-                  }]}
-                >
-                  <Icon
-                    name={c().tone ? "info" : "check"}
-                    size={16}
-                    color={c().tone === "poor" ? ink.poor : c().tone ? ink.fair : ink.good}
-                  />
-                  <Text style={[type.label, { width: 132, fontWeight: 540 }]}>{c().name}</Text>
-                  <Text style={[type.meta, { flex: 1, minWidth: 0 }]}>{c().text}</Text>
-                </View>
-              )}
-            </Each>
-          </View>
-        )
-        : null}
-    </Part>
+      <View style={[row, { flexWrap: "wrap", gap: 12, alignItems: "stretch" }]}>
+        <Each of={troubled()} key={(c) => c.id}>
+          {(c) => (
+            <View
+              testID={"health-" + c().id}
+              accessible
+              accessibilityLabel={said(c())}
+              style={{
+                flexGrow: 1,
+                flexBasis: 300,
+                minWidth: 0,
+                gap: 6,
+                padding: 14,
+                borderRadius: radius.card,
+                backgroundColor: ink.surface,
+                borderWidth: 1,
+                borderColor: tones[c().tone!].wash,
+              }}
+            >
+              <View style={[row, { gap: 9 }]}>
+                <Icon name="info" size={16} color={tones[c().tone!].color} />
+                <Text style={[type.label, { flex: 1, fontWeight: 540, numberOfLines: 1 }]}>
+                  {c().name}
+                </Text>
+              </View>
+              <Text style={[type.meta, { lineHeight: 19 }]}>{c().text}</Text>
+            </View>
+          )}
+        </Each>
+      </View>
+      <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
+        <Each of={good()} key={(c) => c.id}>
+          {(c) => (
+            <View
+              testID={"health-" + c().id}
+              accessible
+              accessibilityLabel={said(c())}
+              style={[row, {
+                gap: 8,
+                height: 34,
+                paddingHorizontal: 12,
+                borderRadius: 17,
+                backgroundColor: ink.surface,
+              }]}
+            >
+              <Icon name="check" size={14} color={ink.good} />
+              <Text style={[type.label, { fontSize: 13 }]}>{c().name}</Text>
+            </View>
+          )}
+        </Each>
+      </View>
+    </View>
   );
 }
 
-const shown = 8;
+const shown = 5;
 
 /** The addresses with the longest answer times since the server started. */
-export function SlowRequests() {
+export function SlowRequests(p: { extra?: JSX.Element }) {
   const traffic = live(admin.traffic, () => 30_000);
   const rows = computed(() =>
     [...(traffic.data()?.requests.routes ?? [])]
@@ -218,7 +241,7 @@ export function SlowRequests() {
       }))
   );
   return (
-    <Part id="slow-requests" title="Slowest requests" note="SINCE THE START">
+    <Part id="slow-requests" title="Slowest requests" note="SINCE THE START" extra={p.extra}>
       <Pending live={traffic} id="slow-requests" what="request times" />
       <Freshness live={traffic} id="slow-requests" />
       {traffic.data()

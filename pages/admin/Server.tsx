@@ -342,6 +342,15 @@ export function SignInForm(p: { added?: () => void }) {
           )
           : null}
       </View>
+      {firstAccount()
+        ? (
+          <Text testID="setup-online" style={[type.meta, { lineHeight: 19 }]}>
+            Heya looks up intros and credits at TheIntroDB and AniSkip. In time they see the titles
+            of your movies and series, and the address of this server. You can turn it off in
+            Settings, under Skip intro/credits.
+          </Text>
+        )
+        : null}
       {error() ? <Notice id="sign-in-error" tone="poor" text={error()} /> : null}
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Button
