@@ -1,0 +1,430 @@
+// The waiting matches one after the other: your files beside the suggestion, and one press
+// for each. The list (MatchQueue.tsx) holds the items and sends the choices.
+import { cleanup, computed, effect, keymap, Scroll, signal, Text, untracked, View } from "nsh";
+import { hydrate } from "../../api/catalog";
+import type { ReviewRow } from "../../api/libraryReview";
+import * as matching from "../../api/matching";
+import { ArtView, Button, Tap } from "../../components/Controls";
+import { Modal } from "../../components/Modal";
+import { cover } from "../../library";
+import type { Art } from "../../model";
+import { ink, radius, row, type } from "../../theme";
+import { count, named, plural } from "./format";
+import { compared, facts } from "./matchParts";
+import { narrow } from "./parts";
+
+const square = (kind: string) =>
+  ["album", "release", "release_group", "artist", "recording", "track"].includes(kind);
+const clock = (ms: number) => {
+  const s = Math.round(ms / 1000);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+};
+/** The words of the server that speak against a candidate. */
+const against = (text: string) => /differs|, not \d|have this title/.test(text);
+
+/** The picture that Heya shows for the item now, from its files or folder. */
+async function pictureOf(item: ReviewRow): Promise<Art | undefined> {
+  const model = await hydrate([item.id]);
+  const title = model.titlesOn("results")[0];
+  return model.albumsOn("results")[0]?.album.cover ?? model.tracksOn("results")[0]?.image ??
+    (title && cover(title));
+}
+interface Known {
+  files: matching.LooseFile[];
+  total: number;
+  picture?: Art;
+}
+
+export function MatchRun(p: {
+  library: string;
+  name: string;
+  /** The items without a choice, in the order of the list. */
+  items: ReviewRow[];
+  /** How many wait, also those that are not loaded. */
+  left: number;
+  /** The last thing that happened. */
+  said: string;
+  /** What Undo takes back. */
+  undoes?: string;
+  /** Another kind of item that waits, such as songs after the albums. */
+  then?: { label: string; go: () => void };
+  choose: (item: ReviewRow, candidate: matching.Candidate) => void;
+  leave: (item: ReviewRow) => void;
+  search: (item: ReviewRow) => void;
+  undo: () => void;
+  /** Loads the next items. */
+  more: () => void;
+  /** Asks the server again for an item whose suggestions are still being read. */
+  again: (item: ReviewRow) => void;
+  close: () => void;
+}) {
+  const skipped = signal<ReadonlySet<string>>(new Set());
+  const open = computed(() => p.items.filter((item) => !skipped().has(item.id)));
+  const item = computed(() => open()[0]);
+  const id = computed(() => item()?.id);
+  const picked = signal(0);
+  const hit = computed(() => item()?.candidates[picked()] ?? item()?.candidates[0]);
+  const wide = computed(() => square(item()?.kind ?? ""));
+
+  const read = new Map<string, Promise<Known>>();
+  /** Files and picture of an item. The next one is read ahead. */
+  function know(of: ReviewRow) {
+    let known = read.get(of.id);
+    if (!known) {
+      known = Promise.all([
+        matching.itemFiles(p.library, of.id).catch(() => undefined),
+        pictureOf(of).catch(() => undefined),
+      ]).then(([page, picture]) => ({
+        files: page?.files ?? [],
+        total: page?.total ?? of.files,
+        picture,
+      }));
+      read.set(of.id, known);
+    }
+    return known;
+  }
+  const known = signal<Known | undefined>(undefined);
+  effect(() => {
+    const now = id();
+    untracked(() => {
+      picked.set(0);
+      known.set(undefined);
+      const [first, second] = untracked(open);
+      if (first) {
+        void know(first).then((found) => {
+          if (now === untracked(id)) known.set(found);
+        });
+      }
+      if (second) void know(second);
+    });
+  });
+  effect(() => {
+    if (open().length < 10 && p.items.length < p.left) untracked(() => p.more());
+  });
+  // The server reads suggestions when somebody asks for them.
+  const pending = computed(() =>
+    !!item() && !item()!.candidates.length && item()!.candidates_pending
+  );
+  effect(() => {
+    if (!pending()) return;
+    const now = untracked(item)!;
+    const timer = setInterval(() => p.again(now), 1500);
+    return () => clearInterval(timer);
+  });
+
+  const yes = () => {
+    const [now, best] = [untracked(item), untracked(hit)];
+    if (now?.enabled && best) p.choose(now, best);
+  };
+  const skip = () => {
+    const now = untracked(id);
+    if (now) skipped.update((all) => new Set([...all, now]));
+  };
+  const turn = (by: number) => () => {
+    const n = untracked(item)?.candidates.length ?? 0;
+    if (n > 1) picked.set((untracked(picked) + by + n) % n);
+  };
+  const act = (run: (now: ReviewRow) => void) => () => {
+    const now = untracked(item);
+    if (now) run(now);
+  };
+  /** The search has a window of its own, and the next item waits behind it. */
+  const search = (now: ReviewRow) => {
+    p.search(now);
+    skip();
+  };
+  const keys = {
+    y: yes,
+    n: act((now) => p.leave(now)),
+    s: act(search),
+    u: () => p.undo(),
+    right: skip,
+    down: turn(1),
+    up: turn(-1),
+  };
+  let unbind: (() => void) | undefined;
+  const release = () => {
+    unbind?.();
+    unbind = undefined;
+  };
+  cleanup(release);
+
+  return (
+    <Modal
+      label={"Matches in " + p.name}
+      title={p.left ? count(p.left) + " to go" : "All done"}
+      eyebrow={p.name + (skipped().size ? "  ·  " + count(skipped().size) + " skipped" : "")}
+      closeId="run-close"
+      close={p.close}
+      width={1080}
+      height="90%"
+      actions={p.undoes
+        ? (
+          <Button
+            small
+            id="run-undo"
+            icon="restart"
+            label={"Undo " + p.undoes}
+            press={() => p.undo()}
+          />
+        )
+        : undefined}
+    >
+      <View
+        style={{ flex: 1, minHeight: 0 }}
+        onFocusIn={() => {
+          release();
+          unbind = keymap.bind(keys, { forFocus: true });
+        }}
+        onFocusOut={release}
+      >
+        <Scroll style={{ flex: 1 }} contentStyle={{ padding: 22, gap: 18 }}>
+          {id()
+            ? (
+              <View
+                style={{
+                  flexDirection: narrow() ? "column" : "row",
+                  alignItems: "stretch",
+                  gap: 16,
+                }}
+              >
+                <Half
+                  title="Your files"
+                  wide={wide()}
+                  picture={known()?.picture}
+                  name={item()!.title}
+                  about={facts([
+                    item()!.context,
+                    item()!.year,
+                    named(item()!.kind),
+                    plural(item()!.files, "file"),
+                  ])}
+                >
+                  <Files item={item()!} known={known()} />
+                </Half>
+                <Half
+                  id="run-suggestion"
+                  title={item()!.candidates.length > 1
+                    ? "Suggestion " + (picked() + 1) + " of " + item()!.candidates.length
+                    : "Suggestion"}
+                  wide={wide()}
+                  picture={hit()?.poster ?? undefined}
+                  name={hit()?.title ?? (pending() ? "Reading the suggestions…" : "Nothing found")}
+                  about={hit()
+                    ? facts([
+                      hit()!.artist,
+                      hit()!.year,
+                      hit()!.runtime_minutes && hit()!.runtime_minutes + " min",
+                      hit()!.note,
+                    ])
+                    : pending()
+                    ? ""
+                    : "Search for it, or leave it as it is."}
+                >
+                  {hit() ? <Reasons hit={hit()!} /> : null}
+                  {item()!.candidates.length > 1
+                    ? (
+                      <View style={{ gap: 6 }}>
+                        <Each of={item()!.candidates.slice(0, 8)} key={(c) => c.choice}>
+                          {(c, i) => (
+                            <Tap
+                              id={"run-candidate-" + i()}
+                              label={c().title + (c().year ? ", " + c().year : "")}
+                              selected={picked() === i()}
+                              press={() => picked.set(i())}
+                              style={{
+                                paddingHorizontal: 12,
+                                paddingVertical: 8,
+                                gap: 2,
+                                borderRadius: radius.button,
+                                backgroundColor: picked() === i() ? ink.selected : ink.raised,
+                              }}
+                            >
+                              <Text style={[type.label, { numberOfLines: 1 }]}>{c().title}</Text>
+                              <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>
+                                {facts([c().artist, c().year, c().note])}
+                              </Text>
+                            </Tap>
+                          )}
+                        </Each>
+                      </View>
+                    )
+                    : null}
+                </Half>
+              </View>
+            )
+            : (
+              <View style={{ gap: 14, alignItems: "flex-start" }}>
+                <Text style={type.body}>
+                  {p.items.length < p.left
+                    ? "Loading more…"
+                    : skipped().size
+                    ? "You have seen them all. The skipped ones still wait."
+                    : "Nothing waits here."}
+                </Text>
+                <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+                  {skipped().size
+                    ? (
+                      <Button
+                        id="run-skipped"
+                        label={"Look at the " + count(skipped().size) + " skipped"}
+                        press={() => skipped.set(new Set())}
+                      />
+                    )
+                    : null}
+                  {p.then
+                    ? <Button primary id="run-then" label={p.then.label} press={p.then.go} />
+                    : null}
+                </View>
+              </View>
+            )}
+        </Scroll>
+        <View style={{ gap: 12, padding: 20, borderTopWidth: 1, borderColor: ink.rule }}>
+          <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+            <Button
+              primary
+              id="run-yes"
+              icon="check"
+              label="Yes, this is it"
+              disabled={!hit() || !item()?.enabled}
+              press={yes}
+            />
+            <Button id="run-skip" label="Skip" disabled={!id()} press={skip} />
+            <Button
+              id="run-search"
+              icon="search"
+              label="Search"
+              disabled={!id()}
+              press={act(search)}
+            />
+            <Button
+              quiet
+              id="run-leave"
+              label="Leave it without a match"
+              disabled={!id()}
+              press={act((now) => p.leave(now))}
+            />
+          </View>
+          <Text style={[type.meta, { fontSize: 12, minHeight: 16, numberOfLines: 1 }]}>
+            {p.said ||
+              (narrow()
+                ? ""
+                : "Y takes it, → skips, S searches, N leaves it, ↑ ↓ change the suggestion, U undoes.")}
+          </Text>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/** One side: a large picture, the name and what is known. */
+function Half(p: {
+  id?: string;
+  title: string;
+  wide: boolean;
+  picture?: Art;
+  name: string;
+  about: string;
+  children?: JSX.Element;
+}) {
+  return (
+    <View
+      testID={p.id}
+      style={{
+        flex: narrow() ? undefined : 1,
+        minWidth: 0,
+        gap: 14,
+        padding: 18,
+        borderRadius: radius.card,
+        backgroundColor: ink.raised,
+      }}
+    >
+      <Text style={type.mono}>{p.title.toUpperCase()}</Text>
+      <View style={[row, { gap: 16, alignItems: "flex-start" }]}>
+        <View style={{ width: narrow() ? 96 : 168, aspectRatio: p.wide ? 1 : 2 / 3 }}>
+          <ArtView src={p.picture} radius={8} fallbackIcon={p.wide ? "music" : "movie"} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+          <Text style={[type.title, { fontSize: 20, lineHeight: 26, numberOfLines: 3 }]}>
+            {p.name}
+          </Text>
+          <Text style={type.body}>{p.about}</Text>
+        </View>
+      </View>
+      {p.children}
+    </View>
+  );
+}
+
+/** What agrees, and in another color what does not. */
+function Reasons(p: { hit: matching.Candidate }) {
+  return (
+    <View style={{ gap: 4 }}>
+      <Each of={[...compared(p.hit), ...p.hit.why]} key={(text) => text}>
+        {(text) => (
+          <Text
+            style={[type.meta, {
+              fontSize: 13,
+              lineHeight: 19,
+              color: against(text()) ? ink.fair : ink.secondary,
+            }]}
+          >
+            {text()}
+          </Text>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+const shown = 12;
+/** The folder and the file names, and the tags where they say more. */
+function Files(p: { item: ReviewRow; known?: Known }) {
+  const files = () => p.known?.files ?? [];
+  const tags = () => {
+    const file = files()[0];
+    return file ? facts([file.album_artist, file.album]) : "";
+  };
+  const name = (path: string) => path.split("/").at(-1) ?? path;
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ gap: 3 }}>
+        <Text style={type.label}>Folder</Text>
+        <Text style={type.meta}>
+          {p.item.folder || files()[0]?.folder || p.item.path || p.item.evidence}
+        </Text>
+      </View>
+      {tags()
+        ? (
+          <View style={{ gap: 3 }}>
+            <Text style={type.label}>Artist and album of the files</Text>
+            <Text style={type.meta}>{tags()}</Text>
+          </View>
+        )
+        : null}
+      <View style={{ gap: 4 }}>
+        <Text style={type.label}>{plural(p.known?.total ?? p.item.files, "file")}</Text>
+        {p.known ? null : <Text style={type.meta}>Reading the file names…</Text>}
+        <Each of={files().slice(0, shown)} key={(f) => f.file_id}>
+          {(f) => (
+            <View style={[row, { gap: 10 }]}>
+              <Text style={[type.meta, { flex: 1, fontSize: 12.5, numberOfLines: 1 }]}>
+                {name(f().path)}
+              </Text>
+              <Text style={[type.meta, { fontSize: 12.5 }]}>
+                {f().duration_ms ? clock(f().duration_ms!) : ""}
+              </Text>
+            </View>
+          )}
+        </Each>
+        {(p.known?.total ?? 0) > shown
+          ? (
+            <Text style={type.meta}>
+              {"and " + count(p.known!.total - Math.min(shown, files().length)) + " more"}
+            </Text>
+          )
+          : null}
+      </View>
+    </View>
+  );
+}

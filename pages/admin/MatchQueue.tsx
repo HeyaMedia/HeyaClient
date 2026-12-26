@@ -4,7 +4,7 @@
 import { batch, cleanup, computed, keymap, List, Scroll, signal, Text, untracked, View } from "nsh";
 import type { ViewRef } from "nsh";
 import { describe } from "../../api/client";
-import type { ReviewRow } from "../../api/libraryReview";
+import { decide, type ReviewRow } from "../../api/libraryReview";
 import { live } from "../../api/live";
 import * as admin from "../../api/admin";
 import * as matching from "../../api/matching";
@@ -15,6 +15,7 @@ import { center, ink, radius, row, type } from "../../theme";
 import { AcceptedAlbums } from "./AcceptedAlbums";
 import { count, named, plural } from "./format";
 import { compared, facts, Half } from "./matchParts";
+import { MatchRun } from "./MatchRun";
 import {
   Choices,
   confirmation,
@@ -55,11 +56,6 @@ const kinds = [
   { id: "audiobook", label: "Audiobooks" },
 ];
 const steps = ["album", "track", "artist"];
-/**
- * Accepting every likely match in one press is locked: of 40 that were checked, 8 were
- * wrong. It comes back for the matches that pass a stricter rule of the server.
- */
-const acceptsAll: boolean = false;
 /** What the server says when it knows no more than the group. */
 const vague = "Several records could fit, or the only one is not certain. Pick one.";
 /** The best candidate. The server puts it first, and `reason_text` speaks about it. */
@@ -466,8 +462,8 @@ function ClearOnes(p: {
       <View style={{ gap: 12, padding: 20, borderTopWidth: 1, borderColor: ink.rule }}>
         {error() ? <Notice id="clear-error" tone="poor" text={error()} /> : null}
         <Text style={type.meta}>
-          Take the tick from a row that is wrong. Undo takes everything back while this page is
-          open.
+          These are good guesses, and some can be wrong. The ones that differ stand first. Take the
+          tick from a row that is wrong. Undo takes everything back while this page is open.
         </Text>
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
           <Button id="clear-cancel" quiet label="Close" disabled={busy()} press={p.close} />
@@ -515,6 +511,13 @@ export function MatchQueue(p: {
   const checking = signal("");
   const result = outcome();
   const confirm = confirmation();
+  /** One item after the other, over the page. */
+  const running = signal(false);
+  const said = signal("");
+  const say = (text: string, tone?: "poor") => {
+    said.set(text);
+    result.say(text, tone);
+  };
   /** What was accepted here, the last press at the end. */
   const done = signal<{ batch: string; what: string }[]>([]);
   const undoing = signal(false);
@@ -637,7 +640,7 @@ export function MatchQueue(p: {
       if (!alive || !next || asked !== turn) return;
       merge(next.rows);
       again(offset, next.rows, asks + 1);
-    }, 2500);
+    }, asks ? 2500 : 1000);
   }
   // An answer for an earlier choice of kind or group is too late.
   let turn = 0;
@@ -728,6 +731,7 @@ export function MatchQueue(p: {
   }
   function to(id: string) {
     cursor = id;
+    if (untracked(running)) return;
     setTimeout(() => nodes.get(id)?.focus(), 0);
   }
   async function choose(item: ReviewRow, candidate: matching.Candidate) {
@@ -737,12 +741,32 @@ export function MatchQueue(p: {
     try {
       await admin.selectLookup(item.id, candidate.choice, press);
       remember(press, item.title);
-      result.say(item.title + " is now " + candidate.title + ". Heya reads its details next.");
+      say(item.title + " is now " + candidate.title + ". Heya reads its details next.");
       p.changed?.();
     } catch (e) {
       gone.set(without(untracked(gone), [item.id]));
-      result.say(item.title + " did not change. " + describe(e), "poor");
+      say(item.title + " did not change. " + describe(e), "poor");
     }
+  }
+  /** It keeps the name and picture of its files, and does not ask again. */
+  async function leaveOut(item: ReviewRow) {
+    if (untracked(gone).has(item.id)) return;
+    leave([item.id]);
+    try {
+      await decide(p.library, item, "reject");
+      say("Left " + item.title + " without a match.");
+      p.changed?.();
+    } catch (e) {
+      gone.set(without(untracked(gone), [item.id]));
+      say(item.title + " did not change. " + describe(e), "poor");
+    }
+  }
+  /** Reads the part of the list around an item again. */
+  async function reread(item: ReviewRow) {
+    const at = untracked(waiting).findIndex((r) => r.id === item.id);
+    const asked = turn;
+    const page = at < 0 ? undefined : await read(at).catch(() => undefined);
+    if (alive && page && asked === turn) merge(page.rows);
   }
 
   function acceptPicked() {
@@ -860,13 +884,12 @@ export function MatchQueue(p: {
         gone.set(without(untracked(gone), restored));
         to(restored[0]);
       } else await state.refresh();
-      result.say(
+      say(
         facts([
           restored.length && plural(restored.length, "item waits", "items wait") + " again.",
           kept.length &&
           plural(kept.length, "item", "items") + " changed since then and stayed as they are.",
         ]) || "Nothing was left to take back.",
-        kept.length ? "fair" : "good",
       );
       p.changed?.();
     } catch (e) {
@@ -950,13 +973,13 @@ export function MatchQueue(p: {
                   press={p.all}
                 />
               )
-              : acceptsAll && ofGroup("clear")
+              : ofGroup("clear")
               ? (
                 <Button
                   small
                   id={"accept-certain-" + p.library}
                   icon="check"
-                  label={checking() || "Check the " + count(ofGroup("clear")) + " likely ones"}
+                  label={checking() || "Fix the " + count(ofGroup("clear")) + " likely ones for me"}
                   disabled={!!checking()}
                   press={() => void certain()}
                 />
@@ -1006,6 +1029,18 @@ export function MatchQueue(p: {
                     choose={(id) => void sift(() => group.set(id))}
                   />
                   <View style={[row, { gap: 10, flexWrap: "wrap", minHeight: 40 }]}>
+                    <Button
+                      small
+                      primary={!chosen().length}
+                      id={"queue-run-" + p.library}
+                      icon="play"
+                      label="Go through them one by one"
+                      disabled={!waiting().length}
+                      press={() => {
+                        said.set("");
+                        running.set(true);
+                      }}
+                    />
                     <Button
                       small
                       quiet
@@ -1130,6 +1165,37 @@ export function MatchQueue(p: {
               )}
             </Each>
           </Part>
+        )
+        : null}
+      {running()
+        ? (
+          <MatchRun
+            library={p.library}
+            name={p.name}
+            items={waiting()}
+            left={left()}
+            said={said()}
+            undoes={done().at(-1)?.what}
+            then={group() === "all" && nextStep()
+              ? {
+                label: "Go on with " + kinds.find((k) => k.id === nextStep())!.label.toLowerCase(),
+                go: () => {
+                  const step = untracked(nextStep);
+                  if (step) void sift(() => kind.set(step));
+                },
+              }
+              : undefined}
+            choose={(item, candidate) => void choose(item, candidate)}
+            leave={(item) => void leaveOut(item)}
+            search={(item) => p.open(item)}
+            undo={() => void undo()}
+            more={() => void next()}
+            again={(item) => void reread(item)}
+            close={() => {
+              running.set(false);
+              if (cursor) to(cursor);
+            }}
+          />
         )
         : null}
       {confirm.view()}

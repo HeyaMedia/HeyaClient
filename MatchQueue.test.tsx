@@ -131,11 +131,34 @@ test("several suggestions are accepted at once after a confirmation", async () =
   await app.waitFor("text:2 items wait again.");
 });
 
-test("likely matches cannot be accepted all at once", async () => {
-  const { app, library } = await artists();
-  await app.waitFor("id:queue-group-" + library + "-clear");
-  expect(app.texts().some((t) => t.startsWith("Likely match "))).toBe(true);
-  expect(app.shows("id:accept-certain-" + library)).toBe(false);
+test("the likely matches are accepted together, after a look at the list", async () => {
+  const { app, review, library } = await artists();
+  await app.waitFor("id:accept-certain-" + library);
+  await app.press("id:accept-certain-" + library);
+  await app.waitFor("id:clear-accept");
+  // Reading the list changes nothing yet.
+  expect(review.chosen.size).toBe(0);
+  await app.press("id:clear-accept");
+  await app.waitUntil(() => review.chosen.size > 0);
+  await app.waitFor("id:queue-undo-" + library);
+});
+
+test("the matches go by one after the other, with the files beside the suggestion", async () => {
+  const { app, review, library } = await artists();
+  await app.waitFor("id:queue-run-" + library);
+  await app.press("id:queue-run-" + library);
+  await app.waitFor("id:run-yes");
+  // The names of the files stand there without a further press.
+  await app.waitFor("text:0.flac");
+  await app.press("id:run-yes");
+  await app.waitUntil(() => review.chosen.size === 1);
+  expect(review.chosen.has(id(0))).toBe(true);
+  await app.press("id:run-undo");
+  await app.waitUntil(() => review.chosen.size === 0);
+  await app.press("id:run-skip");
+  await app.press("id:run-yes");
+  await app.waitUntil(() => review.chosen.size === 1);
+  expect(review.chosen.has(id(1))).toBe(true);
 });
 
 test("the keyboard opens an item, chooses by number and goes on to the next", async () => {

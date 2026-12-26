@@ -12,6 +12,9 @@ import { describe, failure } from "../../api/client";
 import { type Live, live } from "../../api/live";
 import { libraryState, ScanTracker, StartScan } from "./ScanTracker";
 import { LibraryReview } from "./Metadata";
+import { MatchDialogs } from "./FixMatch";
+import { MatchQueue } from "./MatchQueue";
+import type { ReviewRow } from "../../api/libraryReview";
 import { HeldFiles } from "./HeldFiles";
 import { ShortSongs } from "./ShortSongs";
 import {
@@ -29,6 +32,7 @@ import {
   Choices,
   confirmation,
   Field,
+  Fold,
   Freshness,
   More,
   Notice,
@@ -985,6 +989,8 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
   const scope = () => entry.views?.["issues-filter"] ?? "all";
   const folder = () => entry.views?.["issues-folder"] ?? "";
   const search = signal(entry.query);
+  /** The item whose review is open, and its parents. */
+  const reviewing = signal<ReviewRow[]>([]);
   let term = entry.query;
   let request = 0;
 
@@ -1025,7 +1031,20 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
   }
   return (
     <View style={{ gap: 24 }}>
-      <LibraryReview library={libraryId} />
+      <MatchQueue
+        library={libraryId}
+        name="Waiting for your choice"
+        music={untracked(p.library).kind === "music"}
+        open={(item) => reviewing.set([item])}
+      />
+      <MatchDialogs library={libraryId} open={reviewing} />
+      <Fold
+        id="every-match"
+        title="All matches"
+        about="Every item of this library with its state, also those that settle themselves."
+      >
+        <LibraryReview library={libraryId} />
+      </Fold>
       {untracked(p.library).kind === "music" ? <ShortSongs library={libraryId} /> : null}
       <Part id="issues-part" title="File issues">
         <Choices
