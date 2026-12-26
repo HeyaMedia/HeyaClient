@@ -1,5 +1,6 @@
 // The artist page's releases as grids, and the artists who are like this one.
 import { computed, effect, signal, Text, untracked, View, type ViewRef } from "nsh";
+import { later, t } from "../../i18n";
 import { hydrate } from "../../api/catalog";
 import { sessionVersion } from "../../api/client";
 import { similar } from "../../api/music";
@@ -42,14 +43,14 @@ export function ReleaseGrid(p: {
         id={p.id}
         items={open() ? p.items : p.items.slice(0, across())}
         itemWidth={tileWidth(room(), across())}
-        keyOf={(t) => t.album.id}
-        cell={(t) => <AlbumCard album={t.album} artist={t.artist} />}
+        keyOf={(item) => item.album.id}
+        cell={(item) => <AlbumCard album={item.album} artist={item.artist} />}
       />
     </Section>
   );
 }
 
-const views = ["Mix", "By sound", "By listeners"];
+const views = (): string[] => [later("Mix"), later("By sound"), later("By listeners")];
 interface Like {
   artist: Artist;
   sound: boolean;
@@ -76,7 +77,7 @@ export function SimilarArtists(p: { artist: Artist; library?: Artist[] }) {
     found.update((known) =>
       new Map([
         ...known,
-        ...titles.flatMap((t) => t.kind === "artist" ? [[t.id, t] as const] : []),
+        ...titles.flatMap((item) => item.kind === "artist" ? [[item.id, item] as const] : []),
       ])
     );
   }
@@ -108,9 +109,9 @@ export function SimilarArtists(p: { artist: Artist; library?: Artist[] }) {
   });
   // One source alone needs no choice.
   const choice = computed(() => heard().length > 0 && liked().length > 0);
-  const view = () => choice() && views.includes(picked()) ? picked() : views[0];
+  const view = () => choice() && views().includes(picked()) ? picked() : views()[0];
   const shown = computed(() =>
-    view() === views[1] ? heard() : view() === views[2] ? liked() : mix()
+    view() === views()[1] ? heard() : view() === views()[2] ? liked() : mix()
   );
   const any = computed(() => mix().length > 0);
   return (
@@ -121,15 +122,15 @@ export function SimilarArtists(p: { artist: Artist; library?: Artist[] }) {
             <Rail
               mono
               id="similar"
-              title="Similar artists"
-              note={choice() ? undefined : heard().length ? "by sound" : "by listeners"}
+              title={t("Similar artists")}
+              note={choice() ? undefined : heard().length ? t("by sound") : t("by listeners")}
               extra={choice()
-                ? <FilterBar items={views} active={view()} choose={(v) => picked.set(v)} />
+                ? <FilterBar items={views()} active={view()} choose={(v) => picked.set(v)} />
                 : undefined}
               items={shown()}
               itemWidth={compact() ? 112 : 136}
               keyOf={(a) => a.artist.id}
-              cell={(a) => <Face like={a} source={view() === views[0] && choice()} />}
+              cell={(a) => <Face like={a} source={view() === views()[0] && choice()} />}
             />
           </View>
         )
@@ -183,8 +184,8 @@ function Face(p: { like: Like; source: boolean }) {
                 ? (
                   <Text style={[type.meta, { fontSize: 12 }]}>
                     {p.like.sound
-                      ? p.like.listeners ? "Sound and listeners" : "Sound"
-                      : "Listeners"}
+                      ? p.like.listeners ? t("Sound and listeners") : t("Sound")
+                      : t("Listeners")}
                   </Text>
                 )
                 : null}

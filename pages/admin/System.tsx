@@ -63,7 +63,7 @@ export function SystemPanel() {
         <Card id="system-video" title={t("Video conversion")} icon="play">
           <Figure
             value={engines().length ? count(engines().length) : report.data() ? t("None") : "—"}
-            note={engines().length === 1 ? t("hardware encoder") : t("hardware encoders")}
+            note={plural(engines().length, "hardware encoder", "hardware encoders")}
           />
           <Text style={[type.meta, { fontSize: 12.5, lineHeight: 18 }]}>
             {engines().length

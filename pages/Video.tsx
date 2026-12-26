@@ -1,4 +1,5 @@
 import { computed, type JSX, openUrl, Scroll, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../i18n";
 import type { Clip, Credit, MediaFile, Rating, ScreenTitle, Series, Stream } from "../model";
 import {
   bytes,
@@ -97,15 +98,15 @@ function ratingMeta(r: Rating, accent: string): RatingStyle {
   const pct = r.scale > 0 ? (r.value / r.scale) * 100 : 0;
   if (r.source === "Rotten Tomatoes") {
     return pct >= 60
-      ? { text: ink.good, meter: ink.good, word: "Fresh", wash: ink.goodWash }
-      : { text: ink.poor, meter: ink.poor, word: "Rotten", wash: ink.poorWash };
+      ? { text: ink.good, meter: ink.good, word: t("Fresh"), wash: ink.goodWash }
+      : { text: ink.poor, meter: ink.poor, word: t("Rotten"), wash: ink.poorWash };
   }
   if (r.source === "Metacritic") {
     if (pct >= 61) {
-      return { text: ink.good, meter: ink.good, word: "Favorable", wash: ink.goodWash };
+      return { text: ink.good, meter: ink.good, word: t("Favorable"), wash: ink.goodWash };
     }
-    if (pct >= 40) return { text: ink.fair, meter: ink.fair, word: "Mixed", wash: ink.fairWash };
-    return { text: ink.poor, meter: ink.poor, word: "Unfavorable", wash: ink.poorWash };
+    if (pct >= 40) return { text: ink.fair, meter: ink.fair, word: t("Mixed"), wash: ink.fairWash };
+    return { text: ink.poor, meter: ink.poor, word: t("Unfavorable"), wash: ink.poorWash };
   }
   return { text: ink.text, meter: accent };
 }
@@ -120,7 +121,7 @@ function RatingCards(p: { ratings: Rating[]; accent: string }) {
   const single = p.ratings.length === 1;
   return (
     <View testID="ratings-section" style={{ gap: 12 }}>
-      <Label text="Ratings" accent={p.accent} />
+      <Label text={t("Ratings")} accent={p.accent} />
       <View style={[row, { flexWrap: "wrap", gap: 10, alignItems: "stretch" }]}>
         <Each of={p.ratings} key={(r) => r.source}>
           {(item) => {
@@ -128,11 +129,13 @@ function RatingCards(p: { ratings: Rating[]; accent: string }) {
             const meta = ratingMeta(r, p.accent);
             const value = ratingValueText(r);
             const pct = r.scale > 0 ? Math.min(100, Math.max(0, (r.value / r.scale) * 100)) : 0;
-            const votes = r.votes && r.votes > 0 ? count(r.votes) + " votes" : "";
+            const votes = r.votes && r.votes > 0
+              ? plural([r.votes, count(r.votes)], "{n} votes", "{n} votes")
+              : "";
             const key = slug(r.source);
             const a11y = [
               r.source + ": " + value,
-              r.scale !== 100 ? "out of " + r.scale : "",
+              r.scale !== 100 ? t("out of {scale}", { scale: r.scale }) : "",
               meta.word ?? "",
               votes,
             ]
@@ -240,42 +243,46 @@ const streams = (list: Stream[]) =>
     "  ·  ",
   );
 
-function ledger(t: ScreenTitle, file?: MediaFile, accent = ink.accent): PlayCell[] {
+function ledger(entry: ScreenTitle, file?: MediaFile, accent = ink.accent): PlayCell[] {
   const cells: PlayCell[] = [];
-  if (t.kind === "movie") {
-    const runtime = t.server?.runtime_minutes ?? file?.minutes ?? t.minutes;
-    if (runtime) cells.push({ label: "Runtime", value: minutes(runtime), note: file?.edition });
-    if (t.rating) {
+  if (entry.kind === "movie") {
+    const runtime = entry.server?.runtime_minutes ?? file?.minutes ?? entry.minutes;
+    if (runtime) cells.push({ label: t("Runtime"), value: minutes(runtime), note: file?.edition });
+    if (entry.rating) {
       cells.push({
-        label: "Rated",
-        value: [t.rating, t.ratingCountry].filter(Boolean).join(" · "),
+        label: t("Rated"),
+        value: [entry.rating, entry.ratingCountry].filter(Boolean).join(" · "),
       });
     }
   } else {
-    const record = latest(t.server);
+    const record = latest(entry.server);
     const held = record?.total_count ??
-      t.seasons.reduce((total, s) => total + (s.count ?? s.episodes.length), 0);
+      entry.seasons.reduce((total, s) => total + (s.count ?? s.episodes.length), 0);
     cells.push({
-      label: "In library",
+      label: t("In library"),
       // The provider's count can leave out a season or the specials.
-      value: held < (t.total?.episodes ?? 0) ? held + " of " + t.total!.episodes : String(held),
-      note: "episodes",
+      value: held < (entry.total?.episodes ?? 0)
+        ? t("{held} of {episodes}", { held, episodes: entry.total!.episodes })
+        : String(held),
+      note: plural(held, "episodes", "episodes"),
     });
     // Once a series is under way, the episode the server picked.
-    const next = held ? nextItem(t) : undefined;
+    const next = held ? nextItem(entry) : undefined;
     if (next?.episode && (record ? record.watch_state === "in_progress" : resumeAt(next) > 0)) {
       cells.push({
-        label: "Up next",
+        label: t("Up next"),
         value: episodeLabel(next),
         note: next.episode.title,
         color: accent,
       });
     }
-    if (t.network) cells.push({ label: "Network", value: t.network, note: t.status });
-    const air = t.airing?.next ?? t.airing?.last;
+    if (entry.network) {
+      cells.push({ label: t("Network"), value: entry.network, note: entry.status });
+    }
+    const air = entry.airing?.next ?? entry.airing?.last;
     if (air) {
       cells.push({
-        label: t.airing?.next ? "Next airing" : "Last aired",
+        label: entry.airing?.next ? t("Next airing") : t("Last aired"),
         value: longDate(air.date),
         note: "S" + air.season + (air.episode ? " E" + air.episode : "") + "  ·  " + air.title,
       });
@@ -297,58 +304,58 @@ const names = (list: Credit[], job: string) =>
     .join(", ");
 
 function Label(p: { text: string; accent?: string }) {
-  return <Text style={[type.mono, { color: p.accent ?? ink.accent }]}>{p.text.toUpperCase()}</Text>;
+  return <Text style={[type.mono, { color: p.accent ?? ink.accent }]}>{capitals(p.text)}</Text>;
 }
 
-function creditRows(t: ScreenTitle) {
-  const crew = t.crew ?? [];
+function creditRows(entry: ScreenTitle) {
+  const crew = entry.crew ?? [];
   const credits: [string, string][] = [
     [
-      t.kind === "movie" ? "Directed by" : "Created by",
-      names(crew, t.kind === "movie" ? "Director" : "Creator"),
+      entry.kind === "movie" ? t("Directed by") : t("Created by"),
+      names(crew, entry.kind === "movie" ? "Director" : "Creator"),
     ],
-    ["Written by", names(crew, "Screenplay") || names(crew, "Writer")],
-    ["Based on", names(crew, "Novel") && "Novel by " + names(crew, "Novel")],
-    ["Music", names(crew, "Original Music Composer")],
-    ["Camera", names(crew, "Director of Photography")],
-    ["Studio", (t.studios ?? []).slice(0, 2).join(", ")],
-    ["Language", t.language ? languageName(t.language) : ""],
-    ["Released", t.released ? longDate(t.released) : ""],
+    [t("Written by"), names(crew, "Screenplay") || names(crew, "Writer")],
+    [t("Based on"), names(crew, "Novel") && t("Novel by {crew}", { crew: names(crew, "Novel") })],
+    [t("Music"), names(crew, "Original Music Composer")],
+    [t("Camera"), names(crew, "Director of Photography")],
+    [t("Studio"), (entry.studios ?? []).slice(0, 2).join(", ")],
+    [t("Language"), entry.language ? languageName(entry.language) : ""],
+    [t("Released"), entry.released ? longDate(entry.released) : ""],
   ];
-  if (t.kind === "movie") {
-    credits.push(["Budget", t.budget ? money(t.budget) : ""], [
-      "Box office",
-      t.revenue ? money(t.revenue) : "",
+  if (entry.kind === "movie") {
+    credits.push([t("Budget"), entry.budget ? money(entry.budget) : ""], [
+      t("Box office"),
+      entry.revenue ? money(entry.revenue) : "",
     ]);
   }
   return credits.filter((r) => r[1]);
 }
-const hasFacets = (t: ScreenTitle, f?: MediaFile) =>
+const hasFacets = (entry: ScreenTitle, f?: MediaFile) =>
   !!(
-    creditRows(t).length ||
+    creditRows(entry).length ||
     f ||
-    t.keywords?.length ||
-    t.sites?.length ||
-    t.ratings?.length ||
-    t.server ||
-    (t.kind !== "movie" && t.airing)
+    entry.keywords?.length ||
+    entry.sites?.length ||
+    entry.ratings?.length ||
+    entry.server ||
+    (entry.kind !== "movie" && entry.airing)
   );
 
 // Ratings, credits, file details, keywords, and links beside the main column.
 function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; customTone?: string }) {
-  const t = p.title;
+  const entry = p.title;
   const f = p.file;
-  const credits = creditRows(t);
-  const sources = [...new Set((t.ratings ?? []).map((r) => r.source))];
-  const airing = t.kind !== "movie" && !!t.airing;
-  if (t.server) void loadLanguageRules();
+  const credits = creditRows(entry);
+  const sources = [...new Set((entry.ratings ?? []).map((r) => r.source))];
+  const airing = entry.kind !== "movie" && !!entry.airing;
+  if (entry.server) void loadLanguageRules();
   return (
     <View style={{ gap: 26 }}>
-      {t.ratings?.length ? <RatingCards ratings={t.ratings} accent={p.accent} /> : null}
+      {entry.ratings?.length ? <RatingCards ratings={entry.ratings} accent={p.accent} /> : null}
       {credits.length
         ? (
           <View style={{ gap: 14 }}>
-            <Label text="Credits" accent={p.accent} />
+            <Label text={t("Credits")} accent={p.accent} />
             <Facts rows={credits} />
           </View>
         )
@@ -356,13 +363,13 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
       {f
         ? (
           <View style={{ gap: 14 }}>
-            <Label text="File" accent={p.accent} />
+            <Label text={t("File")} accent={p.accent} />
             <Facts
               rows={[
-                ["Edition", f.edition ?? ""],
-                ["File length", t.server && f.minutes ? minutes(f.minutes) : ""],
+                [t("Edition"), f.edition ?? ""],
+                [t("File length"), entry.server && f.minutes ? minutes(f.minutes) : ""],
                 [
-                  "Format",
+                  t("Format"),
                   [
                     f.container,
                     f.gigabytes ? bytes(f.gigabytes * 1e9) : "",
@@ -370,54 +377,54 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
                     .filter(Boolean)
                     .join("  ·  "),
                 ],
-                ["Video", [f.resolution, f.video, f.hdr].filter(Boolean).join("  ·  ")],
-                ["Audio", streams(f.audio)],
-                ["Subtitles", streams(f.subtitles)],
+                [t("Video"), [f.resolution, f.video, f.hdr].filter(Boolean).join("  ·  ")],
+                [t("Audio"), streams(f.audio)],
+                [t("Subtitles"), streams(f.subtitles)],
               ]}
             />
           </View>
         )
         : null}
-      {t.server
+      {entry.server
         ? (
           <View testID="title-languages" style={{ gap: 12 }}>
-            <Label text="Languages" accent={p.accent} />
+            <Label text={t("Languages")} accent={p.accent} />
             <LanguagePicks
               stacked
-              wider="As in Settings"
+              wider={t("As in Settings")}
               target={{
-                id: t.server.id,
-                kind: t.kind === "movie" ? "movie" : "series",
-                title: t.title,
+                id: entry.server.id,
+                kind: entry.kind === "movie" ? "movie" : "series",
+                title: entry.title,
               }}
             />
             <Text style={type.meta}>
-              {t.kind === "movie"
-                ? "Changing a track in the player changes these."
-                : "Used for every episode. Changing a track in the player changes these."}
+              {entry.kind === "movie"
+                ? t("Changing a track in the player changes these.")
+                : t("Used for every episode. Changing a track in the player changes these.")}
             </Text>
           </View>
         )
         : null}
-      {t.keywords?.length
+      {entry.keywords?.length
         ? (
           <View style={{ gap: 12 }}>
-            <Label text="Keywords" accent={p.accent} />
+            <Label text={t("Keywords")} accent={p.accent} />
             <LinkChips
-              items={t.keywords.slice(0, 12)}
+              items={entry.keywords.slice(0, 12)}
               tone={p.customTone}
               open={(keyword) =>
-                openLibrary({ group: t.kind === "movie" ? "movies" : "tv", keyword })}
+                openLibrary({ group: entry.kind === "movie" ? "movies" : "tv", keyword })}
             />
           </View>
         )
         : null}
-      {t.sites?.length
+      {entry.sites?.length
         ? (
           <View style={{ gap: 12 }}>
-            <Label text="Links" accent={p.accent} />
+            <Label text={t("Links")} accent={p.accent} />
             <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-              <Each of={t.sites} key={(s) => s.name}>
+              <Each of={entry.sites} key={(s) => s.name}>
                 {(s) => <LinkChip name={s().name} url={s().url} />}
               </Each>
             </View>
@@ -428,8 +435,8 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
         ? (
           <Text style={[type.meta, { fontSize: 12, lineHeight: 18 }]}>
             {[
-              sources.length ? "Ratings from " + sources.join(", ") + "." : "",
-              airing ? "Broadcast schedule from TVmaze (CC BY-SA)." : "",
+              sources.length ? t("Ratings from {sources}.", { sources: sources.join(", ") }) : "",
+              airing ? t("Broadcast schedule from TVmaze (CC BY-SA).") : "",
             ]
               .filter(Boolean)
               .join(" ")}
@@ -445,16 +452,22 @@ interface ClipGroup {
   items: Clip[];
 }
 
-const clipOrder = ["Trailers", "Teasers", "Clips", "Featurettes", "Behind the scenes"] as const;
+const clipOrder = () => ([
+  t("Trailers"),
+  t("Teasers"),
+  t("Clips"),
+  t("Featurettes"),
+  t("Behind the scenes"),
+] as const);
 
 function clipBucket(kind: string): string {
   const trimmed = kind.trim();
-  if (/^trailer/i.test(trimmed)) return "Trailers";
-  if (/^teaser/i.test(trimmed)) return "Teasers";
-  if (/^clip/i.test(trimmed)) return "Clips";
-  if (/^featurette/i.test(trimmed)) return "Featurettes";
-  if (/behind\s+the\s+scenes/i.test(trimmed)) return "Behind the scenes";
-  return trimmed || "Other";
+  if (/^trailer/i.test(trimmed)) return t("Trailers");
+  if (/^teaser/i.test(trimmed)) return t("Teasers");
+  if (/^clip/i.test(trimmed)) return t("Clips");
+  if (/^featurette/i.test(trimmed)) return t("Featurettes");
+  if (/behind\s+the\s+scenes/i.test(trimmed)) return t("Behind the scenes");
+  return trimmed || t("Other");
 }
 
 function groupClips(clips: Clip[]): ClipGroup[] {
@@ -466,10 +479,10 @@ function groupClips(clips: Clip[]): ClipGroup[] {
     if (list) list.push(clip);
     else {
       map.set(label, [clip]);
-      if (!(clipOrder as readonly string[]).includes(label)) extras.push(label);
+      if (!(clipOrder() as readonly string[]).includes(label)) extras.push(label);
     }
   }
-  const ordered = [...clipOrder, ...extras];
+  const ordered = [...clipOrder(), ...extras];
   return ordered.flatMap((label) => {
     const items = map.get(label);
     return items?.length ? [{ label, items }] : [];
@@ -479,12 +492,12 @@ function groupClips(clips: Clip[]): ClipGroup[] {
 // Trailers and extras grouped by type, keeping the fold-clips toggle contract.
 function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: number }) {
   const groups = groupClips(p.clips);
-  const title = p.title ?? "Trailers and extras";
+  const title = p.title ?? t("Trailers and extras");
   const open = () => !!unfolded().clips;
   const toggle = (
     <Tap
       id="fold-clips"
-      label={(open() ? "Show less of " : "Show all of ") + title}
+      label={open() ? t("Show less of {title}", { title }) : t("Show all of {title}", { title })}
       selected={open()}
       press={() => unfolded.update((all) => ({ ...all, clips: !open() }))}
       style={[row, {
@@ -496,7 +509,7 @@ function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: 
       }]}
     >
       <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>
-        {open() ? "Show less" : "Show all"}
+        {open() ? t("Show less") : t("Show all")}
       </Text>
       <View style={{ transform: [{ rotate: open() ? "-90deg" : "90deg" }] }}>
         <Icon name="right" size={13} color={ink.muted} />
@@ -519,7 +532,7 @@ function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: 
                 <Text
                   style={[type.mono, { fontSize: 11, letterSpacing: 1.4, color: ink.secondary }]}
                 >
-                  {group().label.toUpperCase()}
+                  {capitals(group().label)}
                 </Text>
                 <Text style={[type.mono, { fontSize: 11, letterSpacing: 1, color: p.accent }]}>
                   {String(group().items.length)}
@@ -542,7 +555,7 @@ function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: 
                       {open() ? <ClipCard clip={c()} /> : (
                         <SlimItem
                           id={"clip-" + c().id}
-                          label={"Watch " + c().title + " on YouTube"}
+                          label={t("Watch {title} on YouTube", { title: c().title })}
                           title={c().title}
                           note={c().kind}
                           art={c().thumb}
@@ -574,7 +587,9 @@ function CastGrid(p: { cast: Credit[]; title: string; count: number; extra?: JSX
             <View style={{ width: `${Math.floor(1000 / columns()) / 10 - 1}%` as const }}>
               <Tap
                 id={"cast-" + c().person}
-                label={c().name + (c().character ? " as " + c().character : "")}
+                label={c().character
+                  ? t("{name} as {character}", { name: c().name, character: c().character! })
+                  : c().name}
                 press={() => openPerson(c().person)}
                 style={[row, { gap: 12, padding: 6, borderRadius: radius.card }]}
               >
@@ -606,7 +621,7 @@ function CastGrid(p: { cast: Credit[]; title: string; count: number; extra?: JSX
 
 function Cast(p: { item: ScreenTitle; title?: string; count?: number }) {
   const cast = p.item.cast ?? [];
-  const title = p.title ?? "Cast";
+  const title = p.title ?? t("Cast");
   const count = p.count ?? cast.length;
   return (
     <Fold
@@ -618,7 +633,9 @@ function Cast(p: { item: ScreenTitle; title?: string; count?: number }) {
       slim={(c) => (
         <SlimItem
           id={"cast-" + c.person}
-          label={c.name + (c.character ? " as " + c.character : "")}
+          label={c.character
+            ? t("{name} as {character}", { name: c.name, character: c.character })
+            : c.name}
           title={c.name}
           note={c.character ?? c.job}
           art={c.photo}
@@ -707,11 +724,11 @@ function ServerSection(
       flush
       id={s().id}
       title={s().title}
-      note={s().total + (s().total === 1 ? " title" : " titles")}
+      note={plural(s().total, "{n} title", "{n} titles")}
       items={p.detail.titles(s())}
       itemWidth={poster()}
-      keyOf={(t) => t.id}
-      cell={(t) => <TitleCard item={t} prefix={s().id} />}
+      keyOf={(entry) => entry.id}
+      cell={(entry) => <TitleCard item={entry} prefix={s().id} />}
       more={hasMore() ? open : undefined}
       extra={hasMore() ? <SeeAll id={"see-all-" + s().id} label={s().title} press={open} /> : null}
     />
@@ -722,11 +739,11 @@ function ServerSection(
 function Seasons(p: { series: Series }) {
   if (!seriesEpisodes(p.series).length) {
     return (
-      <Section flush title="Episodes" count={0}>
+      <Section flush title={t("Episodes")} count={0}>
         <Empty
-          title="No episodes yet"
-          text="This series has no episodes in your library yet."
-          action="Browse TV shows"
+          title={t("No episodes yet")}
+          text={t("This series has no episodes in your library yet.")}
+          action={t("Browse TV shows")}
           press={() => openSection("TV")}
         />
       </Section>
@@ -735,7 +752,7 @@ function Seasons(p: { series: Series }) {
   return p.series.seasons.length > 1
     ? <SeasonGrid series={p.series} />
     : (
-      <Section flush title="Episodes" count={seriesEpisodes(p.series).length}>
+      <Section flush title={t("Episodes")} count={seriesEpisodes(p.series).length}>
         <EpisodeRows series={p.series} season={p.series.seasons[0]} />
       </Section>
     );
@@ -755,9 +772,9 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
   const director = title.crew?.find((c) => c.job === "Director" || c.job === "Creator");
   const byDirector = director
     ? all.filter(
-      (t) =>
-        t.id !== title.id &&
-        [...(t.cast ?? []), ...(t.crew ?? [])].some((c) => c.person === director.person),
+      (entry) =>
+        entry.id !== title.id &&
+        [...(entry.cast ?? []), ...(entry.crew ?? [])].some((c) => c.person === director.person),
     )
     : [];
   const collection = title.collection
@@ -829,13 +846,13 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
         ? (
           <>
             {drawable()
-              ? <Action icon="shuffle" label="Play a random episode" run={random} />
+              ? <Action icon="shuffle" label={t("Play a random episode")} run={random} />
               : null}
             {album()
               ? (
                 <Action
                   icon="image"
-                  label="Pictures"
+                  label={t("Pictures")}
                   run={() => pictures && pictures.open()}
                 />
               )
@@ -872,14 +889,14 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                 small
                 primary
                 icon="play"
-                label={resumed() ? "Resume" : "Play"}
+                label={resumed() ? t("Resume") : t("Play")}
                 press={() => playVideo(title, next())}
               />
             )
             : null}
           <Circle
             id="bar-watched"
-            label={isWatched(title) ? "Mark as unwatched" : "Mark as watched"}
+            label={isWatched(title) ? t("Mark as unwatched") : t("Mark as watched")}
             icon="check"
             selected={isWatched(title)}
             filled
@@ -919,7 +936,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
               {(l) => (
                 <Tap
                   id={"title-list-" + l().id}
-                  label={"Open list " + l().name}
+                  label={t("Open list {name}", { name: l().name })}
                   press={() => openSection("My list", l().id)}
                   style={[
                     row,
@@ -1000,11 +1017,11 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                               flush
                               id="collection"
                               title={title.collection!}
-                              note={members.length + " titles"}
+                              note={plural(members.length, "{n} titles", "{n} titles")}
                               items={members}
                               itemWidth={poster()}
-                              keyOf={(t) => t.id}
-                              cell={(t) => <TitleCard item={t} prefix="collection" />}
+                              keyOf={(entry) => entry.id}
+                              cell={(entry) => <TitleCard item={entry} prefix="collection" />}
                             />
                           )
                           : null}
@@ -1013,9 +1030,8 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                             <Rail
                               flush
                               id="director"
-                              title={"More from " + director!.name}
-                              note={byDirector.length +
-                                (byDirector.length === 1 ? " title" : " titles")}
+                              title={t("More from {name}", { name: director!.name })}
+                              note={plural(byDirector.length, "{n} title", "{n} titles")}
                               items={byDirector}
                               itemWidth={poster()}
                               more={() => openPerson(director!.person)}
@@ -1026,8 +1042,8 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                                   press={() => openPerson(director!.person)}
                                 />
                               }
-                              keyOf={(t) => t.id}
-                              cell={(t) => <TitleCard item={t} prefix="director" />}
+                              keyOf={(entry) => entry.id}
+                              cell={(entry) => <TitleCard item={entry} prefix="director" />}
                             />
                           )
                           : null}
@@ -1036,8 +1052,8 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                             <Rail
                               flush
                               id="related"
-                              title="More like this"
-                              note={related.length + (related.length === 1 ? " title" : " titles")}
+                              title={t("More like this")}
+                              note={plural(related.length, "{n} title", "{n} titles")}
                               items={related}
                               itemWidth={poster()}
                               keyOf={(r) => r.id}

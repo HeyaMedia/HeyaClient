@@ -1,4 +1,5 @@
 // What was heard of an episode or a book, and playing on from there.
+import { t } from "../../i18n";
 import {
   episodeFinished,
   episodeHeard,
@@ -39,11 +40,18 @@ export function setPlayed(items: Playable[], value: boolean) {
   for (const item of items.filter(isServerEpisode)) {
     void markPlayed(item, value).catch((e) =>
       notify(
-        "Could not mark " + item.title + (value ? " as played. " : " as unplayed. ") +
-          listenProblem(e),
+        value
+          ? t("Could not mark {title} as played. {listenProblem}", {
+            title: item.title,
+            listenProblem: listenProblem(e),
+          })
+          : t("Could not mark {title} as unplayed. {listenProblem}", {
+            title: item.title,
+            listenProblem: listenProblem(e),
+          }),
         {
           tone: "poor",
-          action: { label: "Retry", run: () => setPlayed([item], value) },
+          action: { label: t("Retry"), run: () => setPlayed([item], value) },
         },
       )
     );

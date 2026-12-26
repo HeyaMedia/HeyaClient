@@ -1,7 +1,7 @@
 // API tokens in Settings › Server: a script or another app signs in with one
 // in place of a password. The server shows the secret once, when it is made.
 import { signal, Text, untracked, View } from "nsh";
-import { capitals, later, said, t } from "../../i18n";
+import { capitals, later, t } from "../../i18n";
 import { failure } from "../../api/client";
 import { live } from "../../api/live";
 import { type ApiToken, createToken, listTokens, revokeToken } from "../../api/sessions";
@@ -101,10 +101,9 @@ function Create(p: { close: (made?: ApiToken) => void }) {
                 <Segments
                   name={t("Works for")}
                   id="token-lasts"
-                  options={Object.keys(lifetimes).map((name) => said(name))}
-                  value={said(lasts())}
-                  choose={(v) =>
-                    lasts.set(Object.keys(lifetimes).find((name) => said(name) === v)!)}
+                  options={Object.keys(lifetimes)}
+                  value={lasts()}
+                  choose={(v) => lasts.set(v)}
                 />
               </View>
               <Text style={type.meta}>

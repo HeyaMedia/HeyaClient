@@ -1,4 +1,5 @@
 import { cleanup, computed, Text, untracked, View } from "nsh";
+import { capitals, sentences, t } from "../i18n";
 import { playbackNotice, type ReadingObservation, saveReading, serverDetail } from "../api/library";
 import { sessionVersion } from "../api/client";
 import { noteItem } from "../api/catalog";
@@ -62,13 +63,13 @@ export function Reader(p: { book: Book }) {
     if (id) {
       const { item, sources } = await serverDetail(id);
       if (info.signal.aborted || version !== untracked(sessionVersion)) {
-        throw new Error("The reader closed.");
+        throw new Error(t("The reader closed."));
       }
       const reader = item.reader;
-      if (!reader) throw new Unavailable("No readable file is available for this book.");
+      if (!reader) throw new Unavailable(t("No readable file is available for this book."));
       const source = sources.find((file) => file.id === reader.file_id);
       if (source && source.size_bytes > bookByteLimit) {
-        throw new Unavailable("This book exceeds the 256 MiB reader limit.");
+        throw new Unavailable(t("This book exceeds the 256 MiB reader limit."));
       }
       noteItem(item);
       selected = { ...book, server: item, serverFile: reader.file_id, format: reader.format };
@@ -85,10 +86,10 @@ export function Reader(p: { book: Book }) {
   const failure = () => {
     const error = opened.error();
     if (error instanceof Unavailable) {
-      return error.message + (id ? "" : " The excerpt shows here instead.");
+      return sentences(error.message, id ? "" : t("The excerpt shows here instead."));
     }
     const reason = error instanceof Error ? error.message : String(error);
-    return `${book.title} could not be opened: ${reason}`;
+    return t("{title} could not be opened: {reason}", { title: book.title, reason });
   };
   const show = ({ selected, file }: { selected: Book; file: OpenedBook }) =>
     selected.format === "epub"
@@ -116,7 +117,7 @@ export function Reader(p: { book: Book }) {
               <ArtView src={book.cover} radius={8} fallback={book.title} />
             </View>
             <Text style={[type.mono, { color: ink.accent }]}>
-              OPENING {book.title.toUpperCase()}…
+              {capitals(t("Opening {title}…", { title: capitals(book.title) }))}
             </Text>
           </View>
         )}

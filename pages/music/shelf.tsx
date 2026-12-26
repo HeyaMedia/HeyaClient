@@ -1,5 +1,6 @@
 // The playlists as every page shows them: loved songs, automatic lists and the listener's own.
 import { computed } from "nsh";
+import { plural, t } from "../../i18n";
 import { type Playlist, playlistArea, playlists } from "../../api/playlists";
 import { autoArea, type AutoList, autoLists, autoPreview, smartPreview } from "../../api/smart";
 import { Card } from "../../components/Cards";
@@ -7,7 +8,6 @@ import { LiquidArt, type LiquidMark } from "../../components/PlaylistArt";
 import { type Playable } from "../../library";
 import { type Art } from "../../model";
 import { loved, lovedSection, openSection } from "../../store";
-import { count } from "./Cards";
 
 // A playlist page opens by the playlist's ID, so a rename keeps it open.
 // Loved songs keeps its name as its area.
@@ -99,7 +99,7 @@ export const shelfPlaylists = (): ShelfPlaylist[] => [
   ...serverCards().filter((p) => p.pinned),
   // Until Loved songs arrives, its card has no count, as on its page.
   {
-    name: "Loved songs",
+    name: t("Loved songs"),
     area: "Loved songs",
     size: lovedSection.ready() ? loved().length : undefined,
     cover: undefined,
@@ -124,10 +124,10 @@ export function PlaylistCard(p: { list: ShelfPlaylist }) {
       shape="square"
       title={p.list.name}
       subtitle={p.list.size !== undefined
-        ? count(p.list.size, "song")
+        ? plural(p.list.size, "{n} song", "{n} songs")
         : lovedSection.problem()
-        ? "Could not load"
-        : "Loading…"}
+        ? t("Could not load")
+        : t("Loading…")}
       src={p.list.picture ?? p.list.cover}
       collage={p.list.picture ? undefined : p.list.collage}
       icon={p.list.area === "Loved songs" ? "heart" : "queue"}

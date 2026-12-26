@@ -1,5 +1,6 @@
 // Everything the account played, by day, newest first.
 import { batch, computed, effect, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../i18n";
 import { hydrate } from "../api/catalog";
 import { describe, sessionVersion } from "../api/client";
 import { onRevision } from "../api/events";
@@ -17,15 +18,14 @@ import { FilterMenu } from "../components/FilterMenu";
 import { FilterBar } from "../components/Layout";
 import { openAlbum, openAudiobook, openSeason, openSection, openTitle } from "../store";
 import { compact, ink, inset, radius, row, type } from "../theme";
-import { count } from "./admin/format";
 import { Choices, confirmation, Field, More, outcome } from "./admin/parts";
 import { month, monthYear, weekdayDate } from "../i18n/dates";
 import { hoursOf } from "../library";
 
-const kinds: { id: PlayKind; name: string }[] = [
-  { id: "all", name: "Everything" },
-  { id: "video", name: "Movies and TV" },
-  { id: "music", name: "Music" },
+const kinds = (): { id: PlayKind; name: string }[] => [
+  { id: "all", name: t("Everything") },
+  { id: "video", name: t("Movies and TV") },
+  { id: "music", name: t("Music") },
 ];
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -36,8 +36,8 @@ function dayName(time: string) {
   const same = (back: number) =>
     d.toDateString() ===
       new Date(now.getFullYear(), now.getMonth(), now.getDate() - back).toDateString();
-  if (same(0)) return "Today";
-  if (same(1)) return "Yesterday";
+  if (same(0)) return t("Today");
+  if (same(1)) return t("Yesterday");
   return weekdayDate(d, d.getFullYear() !== now.getFullYear());
 }
 const timeOf = (time: string) => {
@@ -51,7 +51,7 @@ const context = (p: Play) =>
     ? [p.series_title, episodeOf(p)]
     : p.kind === "track"
     ? [p.creator ?? p.artist_title, p.album_title]
-    : [p.creator, { movie: "Movie", audiobook: "Audiobook" }[p.kind]])
+    : [p.creator, { movie: t("Movie"), audiobook: t("Audiobook") }[p.kind]])
     .filter(Boolean).join("  ·  ");
 const sources: Record<PlaySource, string> = {
   heya: "Heya",
@@ -60,23 +60,26 @@ const sources: Record<PlaySource, string> = {
   plex: "Plex",
 };
 /** Where a play comes from: the device for Heya, the service for an import. */
-const origin = (p: Play) => p.source === "heya" ? p.device ?? "" : "From " + sources[p.source];
+const origin = (p: Play) =>
+  p.source === "heya" ? p.device ?? "" : t("From {sources}", { sources: sources[p.source] });
 
 /** How much was heard or seen. */
 const amount = (p: Play) =>
   p.completed
-    ? "Finished"
+    ? t("Finished")
     : p.played_ms < 60_000
-    ? "Under a minute"
-    : hoursOf(p.played_ms) + (p.duration_ms ? " of " + hoursOf(p.duration_ms) : "");
+    ? t("Under a minute")
+    : p.duration_ms
+    ? t("{part} of {whole}", { part: hoursOf(p.played_ms), whole: hoursOf(p.duration_ms) })
+    : hoursOf(p.played_ms);
 
 async function open(p: Play) {
   const id = p.album_id ?? p.series_id ?? p.item_id;
-  if (!id) throw new Error("This song is not in your library.");
+  if (!id) throw new Error(t("This song is not in your library."));
   const item = (await hydrate([id])).homeItem(id);
   if (item?.kind === "album") openAlbum(item.artist, item.album);
   else if (item?.kind === "audiobook") openAudiobook(item.book);
-  else if (item?.kind !== "title") throw new Error("This item is no longer in your libraries.");
+  else if (item?.kind !== "title") throw new Error(t("This item is no longer in your libraries."));
   else if ((item.title.kind === "tv" || item.title.kind === "anime") && p.season_id) {
     openSeason({
       ...item.title,
@@ -92,13 +95,13 @@ function Line(p: { play: Play; open: () => void; remove: () => void }) {
     const a = p.play.artwork;
     return (wide() ? a.still ?? a.backdrop : square() ? a.cover : a.poster) ?? undefined;
   };
-  const said = [
-    (p.play.item_id ? "Open " : "") + p.play.title,
+  const spoken = [
+    p.play.item_id ? t("Open {title}", { title: p.play.title }) : p.play.title,
     context(p.play),
     timeOf(p.play.started_at),
     amount(p.play),
     origin(p.play),
-    p.play.item_id ? "" : "Not in your library",
+    p.play.item_id ? "" : t("Not in your library"),
   ].filter(Boolean).join(", ");
   const line = [row, {
     flex: 1,
@@ -129,7 +132,7 @@ function Line(p: { play: Play; open: () => void; remove: () => void }) {
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text style={[type.label, { numberOfLines: 1 }]}>{p.play.title}</Text>
         <Text style={[type.meta, { numberOfLines: 1 }]}>
-          {[context(p.play), p.play.item_id ? "" : "Not in your library"]
+          {[context(p.play), p.play.item_id ? "" : t("Not in your library")]
             .filter(Boolean).join("  ·  ")}
         </Text>
         {compact()
@@ -156,7 +159,7 @@ function Line(p: { play: Play; open: () => void; remove: () => void }) {
     <View style={[row, { gap: 6 }]}>
       {p.play.item_id
         ? (
-          <Tap id={"play-" + p.play.id} label={said} press={p.open} style={line}>
+          <Tap id={"play-" + p.play.id} label={spoken} press={p.open} style={line}>
             {inside()}
           </Tap>
         )
@@ -164,7 +167,7 @@ function Line(p: { play: Play; open: () => void; remove: () => void }) {
           <View
             testID={"play-" + p.play.id}
             accessible
-            accessibilityLabel={said}
+            accessibilityLabel={spoken}
             style={line}
           >
             {inside()}
@@ -172,7 +175,7 @@ function Line(p: { play: Play; open: () => void; remove: () => void }) {
         )}
       <Circle
         id={"play-remove-" + p.play.id}
-        label={"Remove " + p.play.title + " from your history"}
+        label={t("Remove {title} from your history", { title: p.play.title })}
         icon="close"
         size={15}
         color={ink.muted}
@@ -208,9 +211,9 @@ export function HistoryPanel() {
       const year = row.month.slice(0, 4);
       years.set(year, [...years.get(year) ?? [], row]);
     }
-    const plays = (n: number) => count(n) + (n === 1 ? " play" : " plays");
+    const plays = (n: number) => plural(n, "{n} play", "{n} plays");
     return [
-      { id: "", label: "The newest", checked: !place() },
+      { id: "", label: t("The newest"), checked: !place() },
       ...[...years].map(([year, rows]) => ({
         id: "year-" + year,
         label: year,
@@ -218,7 +221,7 @@ export function HistoryPanel() {
         items: [
           {
             id: year,
-            label: "All of " + year,
+            label: t("All of {year}", { year }),
             note: plays(rows.reduce((n, r) => n + r.plays, 0)),
             checked: place() === year,
           },
@@ -234,7 +237,7 @@ export function HistoryPanel() {
   });
   const placeName = () => {
     const [year, part] = place().split("-");
-    return !year ? "Jump to" : part ? monthYear(Number(part) - 1, Number(year)) : year;
+    return !year ? t("Jump to") : part ? monthYear(Number(part) - 1, Number(year)) : year;
   };
   const said = outcome();
   const confirm = confirmation();
@@ -303,7 +306,7 @@ export function HistoryPanel() {
       await removePlay(play.id);
       list.set((untracked(list) ?? []).filter((x) => x.id !== play.id));
     } catch (e) {
-      said.say("Could not remove it. " + describe(e), "poor");
+      said.say(t("Could not remove it. {describe}", { describe: describe(e) }), "poor");
     }
   }
 
@@ -311,8 +314,8 @@ export function HistoryPanel() {
     <View testID="history" style={{ paddingHorizontal: inset(), gap: 22, maxWidth: 1040 }}>
       <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
         <FilterBar
-          items={kinds.map((k) => k.name)}
-          keys={kinds.map((k) => k.id)}
+          items={kinds().map((k) => k.name)}
+          keys={kinds().map((k) => k.id)}
           active={kind()}
           choose={(id) => kind.set(id as PlayKind)}
         />
@@ -321,7 +324,9 @@ export function HistoryPanel() {
             <FilterMenu
               id="history-jump"
               label={placeName()}
-              about={place() ? "From " + placeName() : "Jump to a month"}
+              about={place()
+                ? t("From {placeName}", { placeName: placeName() })
+                : t("Jump to a month")}
               on={!!place()}
               items={jumps()}
               choose={place.set}
@@ -332,10 +337,10 @@ export function HistoryPanel() {
           ? (
             <Choices
               id="history-source"
-              name="Where the plays come from"
+              name={t("Where the plays come from")}
               value={source() || "all"}
               items={[
-                { id: "all", label: "All sources" },
+                { id: "all", label: t("All sources") },
                 ...(Object.keys(sources) as PlaySource[])
                   .filter((s) => s === source() || found()?.sources.some((x) => x.source === s))
                   .map((s) => ({ id: s, label: sources[s] })),
@@ -352,26 +357,27 @@ export function HistoryPanel() {
       <View style={[row, { gap: 12, flexWrap: "wrap", alignItems: "flex-end" }]}>
         <Field
           id="history-search"
-          label="Find"
-          placeholder="Title, series, artist or album"
+          label={t("Find")}
+          placeholder={t("Title, series, artist or album")}
           value={text()}
           change={text.set}
         />
         <Button
           quiet
           id="history-clear"
-          label="Clear history"
+          label={t("Clear history")}
           disabled={!list()?.length}
           press={() =>
             confirm.ask({
-              title: "Clear your history",
-              text: "This removes every play on record for your account, and the statistics made " +
-                "from them. Watched marks and resume positions stay, and so do listens already sent to ListenBrainz or Last.fm. This cannot be undone.",
-              action: "Clear history",
+              title: t("Clear your history"),
+              text: t(
+                "This removes every play on record for your account, and the statistics made from them. Watched marks and resume positions stay, and so do listens already sent to ListenBrainz or Last.fm. This cannot be undone.",
+              ),
+              action: t("Clear history"),
               run: async () => {
                 await clearPlays();
                 await read(false);
-                said.say("Your history is empty.");
+                said.say(t("Your history is empty."));
               },
             })}
         />
@@ -380,9 +386,9 @@ export function HistoryPanel() {
       {problem()
         ? (
           <Empty
-            title="Could not read your history"
+            title={t("Could not read your history")}
             text={problem()}
-            action="Try again"
+            action={t("Try again")}
             press={() => void read(false)}
           />
         )
@@ -390,14 +396,16 @@ export function HistoryPanel() {
         ? (text() || source() || kind() !== "all"
           ? (
             <Text style={type.body}>
-              {text() ? "Nothing you played matches “" + text() + "”." : "Nothing on record here."}
+              {text()
+                ? t("Nothing you played matches “{text}”.", { text: text() })
+                : t("Nothing on record here.")}
             </Text>
           )
           : (
             <Empty
-              title="Nothing here yet"
-              text="What you watch and listen to is listed here."
-              action="Go to Home"
+              title={t("Nothing here yet")}
+              text={t("What you watch and listen to is listed here.")}
+              action={t("Go to Home")}
               press={() => openSection("Home", "")}
             />
           ))
@@ -414,7 +422,7 @@ export function HistoryPanel() {
                 borderColor: ink.rule,
               }]}
             >
-              {day().name.toUpperCase()}
+              {capitals(day().name)}
             </Text>
             <Each of={day().plays} key={(play) => play.id}>
               {(play) => (
@@ -422,7 +430,13 @@ export function HistoryPanel() {
                   play={play()}
                   open={() =>
                     void open(play()).catch((e) =>
-                      said.say("Could not open " + play().title + ". " + describe(e), "poor")
+                      said.say(
+                        t("Could not open {title}. {describe}", {
+                          title: play().title,
+                          describe: describe(e),
+                        }),
+                        "poor",
+                      )
                     )}
                   remove={() => void remove(play())}
                 />

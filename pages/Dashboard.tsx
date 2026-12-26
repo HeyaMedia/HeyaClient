@@ -1,11 +1,12 @@
 import { computed, List, signal, Storage, Text, untracked, View } from "nsh";
+import { capitals, later, plural, said, t } from "../i18n";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
 import { Page, Rail, softEnds } from "../components/Layout";
 import { Card } from "../components/Cards";
 import { ListEnd, SeeAll } from "../components/BrowseControls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 import { ArtView, Button, Empty, Tap } from "../components/Controls";
-import { noLibrary, noTitles } from "../components/noLibrary";
+import { noLibrary, nothingYet, noTitles } from "../components/noLibrary";
 import type { Domain } from "../model";
 import type { Art } from "../model";
 import { type Cell, Ledger } from "../components/Details";
@@ -70,7 +71,12 @@ const kinds: Record<string, string[]> = {
   tv: ["tv", "anime"],
   books: ["books", "audiobooks"],
 };
-const nouns: Record<Domain, string> = { Movies: "movies", TV: "TV shows", Books: "books" };
+const nouns = { Movies: "movies", TV: "TV shows", Books: "books" } as const;
+const allOf: Record<Domain, string> = {
+  Movies: later("All movies"),
+  TV: later("All TV shows"),
+  Books: later("All books"),
+};
 const icons: Record<string, "movie" | "tv" | "anime" | "book" | "headphones"> = {
   movies: "movie",
   tv: "tv",
@@ -105,6 +111,7 @@ function useListLinks(tab: Domain) {
     const links: SideGroup["links"] = [
       {
         name: "My list",
+        label: t("My list"),
         key: "list:",
         id: "side-list-saved",
         icon: "bookmark",
@@ -119,14 +126,21 @@ function useListLinks(tab: Domain) {
       })),
       {
         name: "All lists",
+        label: t("All lists"),
         key: "Lists",
         id: "side-all-lists",
         icon: "libraryList",
         count: all.length + 1,
       },
-      { name: "New list", key: "New list", id: "side-new-list", icon: "plus" },
+      {
+        name: "New list",
+        label: t("New list"),
+        key: "New list",
+        id: "side-new-list",
+        icon: "plus",
+      },
     ];
-    return [{ heading: "Lists", links }];
+    return [{ heading: "Lists", label: t("Lists"), links }];
   });
   return {
     groups,
@@ -144,8 +158,8 @@ function useListLinks(tab: Domain) {
         {creating()
           ? (
             <ListFormModal
-              title="New list"
-              submitLabel="Create list"
+              title={t("New list")}
+              submitLabel={t("Create list")}
               close={() => creating.set(false)}
               onSubmit={(name) => createList(name)}
             />
@@ -237,31 +251,54 @@ function ServerDashboard(p: { name: Domain }) {
     const list: SideGroup[] = [
       {
         links: [
-          { name: "Browse", icon: "home" },
-          ...(tab === "TV" ? [{ name: "Coming up", icon: "calendar" } as const] : []),
+          { name: "Browse", label: t("Browse"), icon: "home" },
+          ...(tab === "TV"
+            ? [{ name: "Coming up", label: t("Coming up"), icon: "calendar" } as const]
+            : []),
           {
             name: "Roulette",
+            label: t("Roulette"),
             icon: "shuffle",
             disabled: !side().roulette,
             note: side().roulette !== null
               ? undefined
               : bare()
-              ? "No titles yet"
-              : "Every title is started",
+              ? t("No titles yet")
+              : t("Every title is started"),
           },
           ...(titled().length
-            ? [{ name: "Library", icon: "grid", count: count(titled()) } as const]
+            ? [
+              {
+                name: "Library",
+                label: t("Library"),
+                icon: "grid",
+                count: count(titled()),
+              } as const,
+            ]
             : []),
           ...(spoken().length
-            ? [{ name: "Audiobooks", icon: "headphones", count: count(spoken()) } as const]
+            ? [
+              {
+                name: "Audiobooks",
+                label: t("Audiobooks"),
+                icon: "headphones",
+                count: count(spoken()),
+              } as const,
+            ]
             : []),
-          ...(tab === "Books" || side().collections === 0
-            ? []
-            : [{ name: "Collections", icon: "folder", count: side().collections } as const]),
+          ...(tab === "Books" || side().collections === 0 ? [] : [
+            {
+              name: "Collections",
+              label: t("Collections"),
+              icon: "folder",
+              count: side().collections,
+            } as const,
+          ]),
         ],
       },
       {
         heading: "Libraries",
+        label: t("Libraries"),
         links: libs().map((l) => ({
           name: l.name,
           key: l.id,
@@ -311,7 +348,7 @@ function ServerDashboard(p: { name: Domain }) {
   const listName = () =>
     page.browse?.collection_label ??
       libs().find((l) => l.id === listed)?.name ??
-      (tab === "TV" ? "All TV shows" : "All " + tab.toLowerCase());
+      (said(allOf[tab]));
   return (
     <Sidebar
       groups={links()}
@@ -325,7 +362,7 @@ function ServerDashboard(p: { name: Domain }) {
           if (roulette) openSection(tab, "Roulette");
           else if (roulette === null) {
             notify(
-              bare() ? "There are no titles here yet." : "You have started every title here.",
+              bare() ? t("There are no titles here yet.") : t("You have started every title here."),
             );
           }
         } else {
@@ -341,7 +378,7 @@ function ServerDashboard(p: { name: Domain }) {
       }}
     >
       {link != null
-        ? <Library name="My list" />
+        ? <Library name={t("My list")} />
         : area === "Roulette"
         ? (rouletteReady() ? <Roulette tab={tab} draw={draw} genres={genres} shared /> : null)
         : area === "Coming up"
@@ -360,18 +397,18 @@ function ServerDashboard(p: { name: Domain }) {
 
 const goHome = () => openSection("Home");
 const emptyText = (tab: Domain, d: DashboardBrowse) =>
-  d.empty === "no_grants" ? noLibrary(nouns[tab], goHome, "Go to Home") : noTitles(
-    d.library_id ? d.title + " is empty" : "No " + nouns[tab] + " yet",
+  d.empty === "no_grants" ? noLibrary(nouns[tab], goHome, t("Go to Home")) : noTitles(
+    d.library_id ? t("{title} is empty", { title: d.title }) : nothingYet(nouns[tab]),
     goHome,
-    "Go to Home",
+    t("Go to Home"),
   );
 
 function summaryCells(s: DashboardBrowse["summary"]): Cell[] {
   return [
-    { label: "Books", value: String(s.titles) },
-    { label: "In progress", value: String(s.in_progress), color: ink.accent },
-    { label: "Saved", value: String(s.saved) },
-    { label: "Audiobooks", value: String(s.audiobooks) },
+    { label: t("Books"), value: String(s.titles) },
+    { label: t("In progress"), value: String(s.in_progress), color: ink.accent },
+    { label: t("Saved"), value: String(s.saved) },
+    { label: t("Audiobooks"), value: String(s.audiobooks) },
   ];
 }
 
@@ -390,15 +427,16 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
     if (!count) return;
     const library_id = d.library_id ?? undefined;
     return {
-      label: "All " + count.toLocaleString() + " " +
-        (spoken ? "audiobooks" : count === 1 ? "title" : "titles"),
+      label: spoken
+        ? plural(count, "All {n} audiobooks", "All {n} audiobooks")
+        : plural(count, "All {n} title", "All {n} titles"),
       press: () => openLibrary({ group: spoken ? "audiobooks" : d.group, library_id }),
     };
   };
   const heading = () => (
     <>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 22, gap: 8 }}>
-        <Text style={[type.mono, { color: ink.accent }]}>LIBRARY · BOOKS</Text>
+        <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Library · books"))}</Text>
         <View
           style={[row, {
             gap: 16,
@@ -536,7 +574,7 @@ function CollectionRail(
       extra={
         <SeeAll
           id="see-all-collections"
-          label="collections"
+          label={t("collections")}
           press={() => openSection(p.tab, "Collections")}
         />
       }
@@ -545,7 +583,7 @@ function CollectionRail(
           testID={p.section.id + "-loading"}
           width={tile()}
           height={tile() * 1.5}
-          label="Loading more collections"
+          label={t("Loading more collections")}
         />
       )}
       cell={(c) => <CollectionCard item={c} />}
@@ -558,7 +596,7 @@ function CollectionCard(p: { item: ReturnType<typeof withCover> }) {
     <Card
       id={"collection-" + p.item.id}
       title={p.item.name}
-      subtitle={p.item.count + (p.item.count === 1 ? " title" : " titles")}
+      subtitle={plural(p.item.count, "{n} title", "{n} titles")}
       src={p.item.art}
       icon="folder"
       press={() => follow(p.item.more, p.item.name)}
@@ -567,7 +605,7 @@ function CollectionCard(p: { item: ReturnType<typeof withCover> }) {
 }
 
 function CollectionRow(p: { item: ReturnType<typeof withCover> }) {
-  const titles = () => p.item.count + (p.item.count === 1 ? " title" : " titles");
+  const titles = () => plural(p.item.count, "{n} title", "{n} titles");
   return (
     <Tap
       id={"collection-" + p.item.id}
@@ -593,11 +631,11 @@ function CollectionRow(p: { item: ReturnType<typeof withCover> }) {
 
 // A page starts with the sort "newest", so no order here has that name.
 const collectionOrders = [
-  { id: "title", label: "Name", sort: "title", order: "asc" },
-  { id: "count", label: "Most titles", sort: "count", order: "desc" },
-  { id: "added", label: "Recently added", sort: "added", order: "desc" },
-  { id: "latest", label: "Newest", sort: "year", order: "desc" },
-  { id: "oldest", label: "Oldest", sort: "year", order: "asc" },
+  { id: "title", label: later("Name"), sort: "title", order: "asc" },
+  { id: "count", label: later("Most titles"), sort: "count", order: "desc" },
+  { id: "added", label: later("Recently added"), sort: "added", order: "desc" },
+  { id: "latest", label: later("Newest"), sort: "year", order: "desc" },
+  { id: "oldest", label: later("Oldest"), sort: "year", order: "asc" },
 ] as const;
 
 const collectionSortKey = "heya.collections.sort";
@@ -661,14 +699,14 @@ function CollectionsGrid(p: { tab: Domain }) {
         }]}
       >
         <View style={{ gap: 6 }}>
-          <Text role="header" style={type.page}>Collections</Text>
+          <Text role="header" style={type.page}>{t("Collections")}</Text>
           <Text style={type.mono}>
             {total() == null ? "" : total() + (total() === 1 ? " COLLECTION" : " COLLECTIONS")}
           </Text>
         </View>
         <View style={[row, { gap: 8 }]}>
           <SearchSort
-            options={collectionOrders.map(({ id, label }) => ({ id, label }))}
+            options={collectionOrders.map(({ id, label }) => ({ id, label: said(label) }))}
             selected={order().id}
             choose={(id) => {
               page.sort = id;
@@ -727,11 +765,13 @@ function CollectionsGrid(p: { tab: Domain }) {
         )
         : (
           <Empty
-            title={tv ? "No TV collections yet" : "No collections yet"}
+            title={tv ? t("No TV collections yet") : t("No collections yet")}
             text={tv
-              ? "None of your shows belong to a collection. To group shows yourself, make a list."
-              : "Movies that belong to a series, such as a trilogy, appear here together."}
-            action={tv ? "Go to lists" : "Browse movies"}
+              ? t(
+                "None of your shows belong to a collection. To group shows yourself, make a list.",
+              )
+              : t("Movies that belong to a series, such as a trilogy, appear here together.")}
+            action={tv ? t("Go to lists") : t("Browse movies")}
             press={() => tv ? openList(":overview") : openSection("Movies")}
           />
         )}
@@ -764,7 +804,7 @@ function AudiobookList(p: { libraries: ServerLibrary[] }) {
   // The server's count until the last page; then the rows it sent.
   const bookCount =
     () => (booksPage.done() ? booksPage.rows().length : total() ?? booksPage.rows().length);
-  const title = () => p.libraries.find((l) => l.id === library)?.name ?? "Audiobooks";
+  const title = () => p.libraries.find((l) => l.id === library)?.name ?? t("Audiobooks");
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
@@ -811,9 +851,9 @@ function AudiobookList(p: { libraries: ServerLibrary[] }) {
         )
         : (
           <Empty
-            title="No audiobooks yet"
-            text="Add an audiobook library on the server, or ask the server owner for access."
-            action="Browse books"
+            title={t("No audiobooks yet")}
+            text={t("Add an audiobook library on the server, or ask the server owner for access.")}
+            action={t("Browse books")}
             press={() => openSection("Books")}
           />
         )}

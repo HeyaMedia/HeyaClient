@@ -1,5 +1,6 @@
 import { greet } from "./music/greetings";
 import { cleanup, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
+import { capitals, inside, plural, t } from "../i18n";
 import { useBrowsePart, useBrowseRecords } from "../api/browseList";
 import { hydrate, type PageModel, total } from "../api/catalog";
 import { describe, type Schema, sessionVersion } from "../api/client";
@@ -42,7 +43,7 @@ import {
 } from "../store";
 import { cardWidth, compact, ink, inset, mainWidth, row, type } from "../theme";
 import { MusicStats } from "./Stats";
-import { AlbumCard, ArtistTile, count } from "./music/Cards";
+import { AlbumCard, ArtistTile } from "./music/Cards";
 import { importPlaylist } from "./music/Files";
 import { Genre, Genres } from "./music/Genres";
 import { LibraryHub, YourLibraryHub } from "./music/Hubs";
@@ -108,7 +109,7 @@ function LoadingPlaylists() {
         )
         : (
           <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-            LOADING PLAYLIST…
+            {capitals(t("Loading playlist…"))}
           </Text>
         )}
     </View>
@@ -121,9 +122,9 @@ function MissingPlaylist() {
       <View
         style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 12, alignItems: "flex-start" }}
       >
-        <Text style={type.page}>Playlist not found</Text>
-        <Text style={type.body}>This playlist was deleted.</Text>
-        <Button label="Go to Music" press={() => openSection("Music")} />
+        <Text style={type.page}>{t("Playlist not found")}</Text>
+        <Text style={type.body}>{t("This playlist was deleted.")}</Text>
+        <Button label={t("Go to Music")} press={() => openSection("Music")} />
       </View>
     </Page>
   );
@@ -133,7 +134,7 @@ const lately = signal<{ session: number; art?: Art }>({ session: -1 });
 const latelyArt = () => lately().session === sessionVersion() ? lately().art : undefined;
 function noteLately(model: PageModel) {
   const artist = model.titlesOn("sidebar_artists")
-    .find((t): t is Artist => t.kind === "artist" && !!t.backdrop);
+    .find((entry): entry is Artist => entry.kind === "artist" && !!entry.backdrop);
   if (artist) lately.set({ session: untracked(sessionVersion), art: artist.backdrop });
 }
 const lovedCount = () => lovedSection.ready() ? loved().length : undefined;
@@ -150,45 +151,55 @@ const sidePlaylists = () =>
       liquid: p.mark ? { id: artId(p.area), covers: p.collage ?? [], mark: p.mark } : undefined,
       // Your library has a link to Loved songs too.
       again: p.area === "Loved songs",
-      note: p.size === undefined ? "" : count(p.size, "song"),
+      note: p.size === undefined ? "" : plural(p.size, "{n} song", "{n} songs"),
       menu: (link: JSX.Element) => <PlaylistLinkMenu area={p.area}>{link}</PlaylistLinkMenu>,
       drop: p.own ? (ids: string[]) => void addSongs(p.own, ids) : undefined,
     }));
 export const sections = (model?: PageModel): SideGroup[] =>
   (
     [
-      { links: [{ name: "Home", icon: "home" }] },
+      { links: [{ name: "Home", label: t("Home"), icon: "home" }] },
       {
         heading: "Library",
+        label: t("Library"),
         page: true,
         folded: true,
         icon: "music",
         links: [
-          { name: "Artists", icon: "user", count: totals(model).artists },
-          { name: "Albums", icon: "grid", count: totals(model).albums },
-          { name: "Songs", icon: "music", count: totals(model).songs },
-          { name: "Genres", icon: "grid" },
-          { name: "Moods", icon: "equalizer" as const },
-          { name: "Credits", icon: "user" as const },
+          { name: "Artists", label: t("Artists"), icon: "user", count: totals(model).artists },
+          { name: "Albums", label: t("Albums"), icon: "grid", count: totals(model).albums },
+          { name: "Songs", label: t("Songs"), icon: "music", count: totals(model).songs },
+          { name: "Genres", label: t("Genres"), icon: "grid" },
+          { name: "Moods", label: t("Moods"), icon: "equalizer" as const },
+          { name: "Credits", label: t("Credits"), icon: "user" as const },
         ],
       },
       {
         heading: "Your library",
+        label: t("Your library"),
         page: true,
         icon: "libraryList",
         links: [
-          { name: "Playlists", count: shelfPlaylists().length },
-          { name: "Loved songs", count: lovedCount() },
-          { name: "Loved albums", count: lovedAlbumCount() },
-          { name: "Loved artists", count: lovedArtistCount() },
-          { name: "My sound" },
+          { name: "Playlists", label: t("Playlists"), count: shelfPlaylists().length },
+          { name: "Loved songs", label: t("Loved songs"), count: lovedCount() },
+          { name: "Loved albums", label: t("Loved albums"), count: lovedAlbumCount() },
+          { name: "Loved artists", label: t("Loved artists"), count: lovedArtistCount() },
+          { name: "My sound", label: t("My sound") },
         ],
       },
       // Stations holds the mixes and Find a sound.
-      { links: [{ name: "Stations", icon: "radio", count: mixCount() || undefined }] },
-      { links: [{ name: "Create playlist", icon: "plus" }] },
+      {
+        links: [{
+          name: "Stations",
+          label: t("Stations"),
+          icon: "radio",
+          count: mixCount() || undefined,
+        }],
+      },
+      { links: [{ name: "Create playlist", label: t("Create playlist"), icon: "plus" }] },
       {
         heading: "Playlists",
+        label: t("Playlists"),
         count: shelfPlaylists().length,
         links: sidePlaylists(),
       },
@@ -197,7 +208,7 @@ export const sections = (model?: PageModel): SideGroup[] =>
 /** Makes an empty playlist and opens it, where the listener renames it and adds songs. */
 export async function newPlaylist() {
   const made = await createPlaylist(undefined, []);
-  tell(made.failure, "Could not create a playlist. ", () => {
+  tell(made.failure, t("Could not create a playlist."), () => {
     if (made.id) openSection("Music", playlistArea(made.id));
   });
 }
@@ -295,7 +306,7 @@ export const useLovedArtists = (step: number) =>
 /** Loved albums or artists as a grid, sixty at a time. */
 function LovedGrid<T>(p: {
   title: string;
-  noun: string;
+  noun: "album" | "artist";
   list: ReturnType<typeof useLoved<T>>;
   key: (item: T) => string;
   cell: (item: T) => JSX.Element;
@@ -307,7 +318,13 @@ function LovedGrid<T>(p: {
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
         <Text style={type.page}>{p.title}</Text>
         <Text style={type.mono}>
-          {ready() ? count(total(), p.noun).toUpperCase() : "LOADING…"}
+          {ready()
+            ? capitals(
+              p.noun === "album"
+                ? plural(total(), "{n} album", "{n} albums")
+                : plural(total(), "{n} artist", "{n} artists"),
+            )
+            : capitals(t("Loading…"))}
         </Text>
       </View>
       {problem()
@@ -316,7 +333,7 @@ function LovedGrid<T>(p: {
             style={[row, { gap: 12, flexWrap: "wrap", paddingHorizontal: inset(), paddingTop: 18 }]}
           >
             <Text style={type.body}>{problem()}</Text>
-            <Retry small label="Try again" press={p.list.retry} />
+            <Retry small label={t("Try again")} press={p.list.retry} />
           </View>
         )
         : null}
@@ -339,7 +356,7 @@ function LovedGrid<T>(p: {
       {ready() && !problem() && !p.list.done()
         ? (
           <View style={{ paddingHorizontal: inset(), paddingBottom: 30 }}>
-            <Button label="Show more" press={p.list.more} />
+            <Button label={t("Show more")} press={p.list.more} />
           </View>
         )
         : null}
@@ -349,24 +366,24 @@ function LovedGrid<T>(p: {
 function LovedAlbumsPage() {
   return (
     <LovedGrid
-      title="Loved albums"
+      title={t("Loved albums")}
       noun="album"
       list={useLovedAlbums(60)}
       key={(x) => x.album.id}
       cell={(x) => <AlbumCard artist={x.artist} album={x.album} credits />}
-      empty="Albums you love show here. Use the heart on an album's page."
+      empty={t("Albums you love show here. Use the heart on an album's page.")}
     />
   );
 }
 function LovedArtistsPage() {
   return (
     <LovedGrid
-      title="Loved artists"
+      title={t("Loved artists")}
       noun="artist"
       list={useLovedArtists(60)}
       key={(a) => a.id}
       cell={(a) => <ArtistTile artist={a} />}
-      empty="Artists you love show here. Use the heart on an artist's page."
+      empty={t("Artists you love show here. Use the heart on an artist's page.")}
     />
   );
 }
@@ -387,33 +404,35 @@ function PlaylistsPage() {
         }]}
       >
         <View style={{ gap: 6, flex: 1, minWidth: 0 }}>
-          <Text style={type.page}>Playlists</Text>
-          <Text style={type.mono}>{count(shelfPlaylists().length, "playlist").toUpperCase()}</Text>
+          <Text style={type.page}>{t("Playlists")}</Text>
+          <Text style={type.mono}>
+            {capitals(plural(shelfPlaylists().length, "{n} playlist", "{n} playlists"))}
+          </Text>
         </View>
         <Button
           small
           id="new-smart-playlist"
           icon="equalizer"
-          label="Smart playlist"
+          label={t("Smart playlist")}
           press={() => openSection("Music", "Smart playlist")}
         />
         <Button
           small
           id="new-mix"
           icon="shuffle"
-          label="Mix builder"
+          label={t("Mix builder")}
           press={() => openSection("Music", "Mix builder")}
         />
         <Button
           small
           id="import-playlist"
-          label="Import"
+          label={t("Import")}
           press={() => void importPlaylist()}
         />
         <Button
           small
           id="remote-playlists"
-          label="From ListenBrainz"
+          label={t("From ListenBrainz")}
           press={() => bringing.set(true)}
         />
         {bringing() ? <ImportFromListenBrainz close={() => bringing.set(false)} /> : null}
@@ -421,7 +440,7 @@ function PlaylistsPage() {
           small
           id="new-playlist"
           icon="plus"
-          label="New playlist"
+          label={t("New playlist")}
           press={() => void newPlaylist()}
         />
       </View>
@@ -485,7 +504,7 @@ export function Frame(p: { active: string; art?: Art; model?: PageModel; childre
               <Button
                 small
                 quiet
-                label="Dismiss"
+                label={t("Dismiss")}
                 press={() => problem.set("")}
               />
             </View>
@@ -524,7 +543,9 @@ function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
       mono
       id={p.shelf.shelf}
       title={p.shelf.title}
-      note={count(p.shelf.total, isAlbums() ? "release" : "artist")}
+      note={isAlbums()
+        ? plural(p.shelf.total, "{n} release", "{n} releases")
+        : plural(p.shelf.total, "{n} artist", "{n} artists")}
       items={pages.rows()}
       keyOf={(item) => item.album?.id ?? item.artist.id}
       itemWidth={tile()}
@@ -540,7 +561,7 @@ function ServerShelf(p: { shelf: Schema["MediaShelf"]; model?: PageModel }) {
           testID={p.shelf.shelf + "-loading"}
           width={tile()}
           height={tile()}
-          label={"Loading more " + p.shelf.title.toLowerCase()}
+          label={t("Loading more {title}", { title: inside(p.shelf.title) })}
         />
       )}
       cell={(item) =>
@@ -647,7 +668,7 @@ function MusicHome(p: { model?: PageModel }) {
       >
         <View style={{ gap: 8 }}>
           <Text style={[type.mono, { color: ink.accent }]}>
-            MUSIC · {greeting.when.toUpperCase()}
+            {capitals(t("Music · {when}", { when: greeting.when }))}
           </Text>
           <Text style={compact() ? type.page : type.display}>{greeting.title}</Text>
           <Text style={type.body}>{greeting.text}</Text>
@@ -656,7 +677,7 @@ function MusicHome(p: { model?: PageModel }) {
           <Button
             small
             id="explore-stations"
-            label="Explore stations"
+            label={t("Explore stations")}
             icon="radio"
             press={() => openSection("Music", "Stations")}
           />
@@ -665,7 +686,7 @@ function MusicHome(p: { model?: PageModel }) {
               <Button
                 small
                 id="shuffle-library"
-                label={working("shuffle") ? "Shuffling…" : "Shuffle library"}
+                label={working("shuffle") ? t("Shuffling…") : t("Shuffle library")}
                 icon="shuffle"
                 disabled={!!busy()}
                 press={shuffleLibrary}
@@ -677,13 +698,13 @@ function MusicHome(p: { model?: PageModel }) {
               // A radio of songs like the one played last.
               <Button
                 small
-                label={working("radio") ? "Starting…" : "My Radio"}
+                label={working("radio") ? t("Starting…") : t("My Radio")}
                 id="my-radio"
                 icon="radio"
                 disabled={!!busy()}
                 press={() =>
                   void playFrom("radio", () => mixQueue("radio", view()!.radio_seed!), {
-                    name: "Library Radio",
+                    name: t("Library Radio"),
                     open: () => openSection("Music", "Stations"),
                   })}
               />
@@ -694,7 +715,7 @@ function MusicHome(p: { model?: PageModel }) {
       {none()
         ? (
           <Empty
-            {...noLibrary("music", () => openSection("Radio"), "Listen to the radio")}
+            {...noLibrary("music", () => openSection("Radio"), t("Listen to the radio"))}
           />
         )
         : null}
@@ -702,7 +723,7 @@ function MusicHome(p: { model?: PageModel }) {
       <Rail
         mono
         id="playlists"
-        title="Your playlists"
+        title={t("Your playlists")}
         more={() => openSection("Music", "Playlists")}
         items={shelfPlaylists()}
         keyOf={(p) => p.area}
@@ -715,7 +736,11 @@ function MusicHome(p: { model?: PageModel }) {
 }
 export function Music() {
   const page = untracked(current);
-  const areas: Record<string, string> = { music: "Artists", albums: "Albums", songs: "Songs" };
+  const areas: Record<string, string> = {
+    music: "Artists",
+    albums: "Albums",
+    songs: "Songs",
+  };
   const active = page.area.startsWith("library:")
     ? areas[page.browse?.group ?? ""] ?? "Library"
     : page.area || "Home";
@@ -760,7 +785,8 @@ export function Music() {
   });
   return (
     <Frame
-      active={own()?.name ?? editing()?.name ?? (auto && "rules" in auto ? "Moods" : auto?.name) ??
+      active={own()?.name ?? editing()?.name ??
+        (auto && "rules" in auto ? "Moods" : auto?.name) ??
         (genre ? "Genres" : person || work ? "Credits" : mix ? "Stations" : active)}
       art={backdrop()}
       model={dashboard.model()}
@@ -793,7 +819,7 @@ export function Music() {
         ? (genreGroup === "music" || genreGroup === "albums"
           ? <MusicShelf genre={genre} group={genreGroup} />
           : genreGroup === "songs"
-          ? <LibrarySongs title={genre + " songs"} genre={genre} />
+          ? <LibrarySongs title={t("{genre} songs", { genre })} genre={genre} />
           : <Genre genre={genre} />)
         : active === "Library"
         ? <LibraryHub model={dashboard.model()} />
@@ -830,7 +856,7 @@ export function Music() {
         ? <SmartPlaylists />
         : active === "Songs" || list()
         ? (
-          active === "Songs" ? <LibrarySongs title="All songs" /> : (
+          active === "Songs" ? <LibrarySongs title={t("All songs")} /> : (
             <ServerTracks
               title={own()?.name ?? active}
               query={{ view: own()?.rules ? "smart" : "playlist", list: list(), limit: 60 }}
@@ -847,7 +873,7 @@ export function Music() {
         ? (
           <Page flush>
             <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 6 }}>
-              <Text style={type.page}>Stations</Text>
+              <Text style={type.page}>{t("Stations")}</Text>
               <Text style={type.mono}>
                 {serverMixes().length + (serverMixes().length === 1 ? " MIX" : " MIXES")}
               </Text>

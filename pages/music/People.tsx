@@ -2,6 +2,7 @@
 // they are printed for. Many of them are not artists of their own here.
 import { playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, type JSX, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import {
   creditTotals,
   listPeople,
@@ -44,9 +45,6 @@ import { shuffle } from "./play";
 import { Retry } from "../../components/Retry";
 
 const workArea = (key: string) => "work/" + encodeURIComponent(key);
-
-const amount = (n: number, one: string, many = one + "s") =>
-  count(n) + " " + (n === 1 ? one : many);
 
 type Tab = MusicRole | "works";
 interface Choice {
@@ -128,7 +126,8 @@ function PersonLine(p: { person: PersonSummary }) {
       round
       id={"person-" + person.key}
       title={person.name}
-      note={amount(person.albums, "album") + "  ·  " + amount(person.tracks, "song")}
+      note={plural([person.albums, count(person.albums)], "{n} album", "{n} albums") + "  ·  " +
+        plural([person.tracks, count(person.tracks)], "{n} song", "{n} songs")}
       mark={initials(person.name)}
       press={() => openSection("Music", personArea(person.key))}
     />
@@ -143,8 +142,10 @@ function WorkLine(p: { work: WorkSummary }) {
       title={work.title}
       note={[
         work.composers.join(", "),
-        amount(work.recordings, "recording"),
-        work.movements > 1 ? amount(work.movements, "movement") : "",
+        plural([work.recordings, count(work.recordings)], "{n} recording", "{n} recordings"),
+        work.movements > 1
+          ? plural([work.movements, count(work.movements)], "{n} movement", "{n} movements")
+          : "",
       ].filter(Boolean).join("  ·  ")}
       mark={initials(work.composers[0] ?? work.title)}
       press={() => openSection("Music", workArea(work.key))}
@@ -210,22 +211,24 @@ export function People() {
     !!shown() && !!list.first() && !list.loading() && !list.problem() && !list.rows().length
   );
   const problem = computed(() => known.problem() || list.problem());
-  const name = (t: Tab) => t === "works" ? "Works" : roles()[t][1];
+  const name = (entry: Tab) => entry === "works" ? t("Works") : roles()[entry][1];
   const works = computed(() => shown() === "works");
   return (
     <Page flush id="music-people" restoreAfterLayout>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 8 }}>
-        <Text role="header" style={type.page}>Credits</Text>
+        <Text role="header" style={type.page}>{t("Credits")}</Text>
         <Text style={[type.body, { color: ink.secondary, maxWidth: 640 }]}>
-          Everyone named on your music, from the tags in its files.
+          {t("Everyone named on your music, from the tags in its files.")}
         </Text>
       </View>
       {none()
         ? (
           <Empty
-            title="No credits yet"
-            text="Composers, conductors and players show here once your music has them in its tags."
-            action="Browse albums"
+            title={t("No credits yet")}
+            text={t(
+              "Composers, conductors and players show here once your music has them in its tags.",
+            )}
+            action={t("Browse albums")}
             press={() => openSection("Music", "Albums")}
           />
         )
@@ -241,7 +244,7 @@ export function People() {
             >
               <SearchField
                 id="people-search"
-                label={works() ? "Search works" : "Search names"}
+                label={works() ? t("Search works") : t("Search names")}
                 value={text()}
                 change={(value) => {
                   kept.text = value;
@@ -255,11 +258,11 @@ export function People() {
                 ? (
                   <Pick
                     id="people-sort"
-                    label="Sort"
+                    label={t("Sort")}
                     value={sort()}
-                    items={[{ id: "name", label: "Name (A–Z)" }, {
+                    items={[{ id: "name", label: t("Name (A–Z)") }, {
                       id: "tracks",
-                      label: "Most songs",
+                      label: t("Most songs"),
                     }]}
                     choose={(id) => picked.set(kept.sort = id as PeopleSort)}
                   />
@@ -291,7 +294,9 @@ export function People() {
         {unmatched()
           ? (
             <Text style={type.body}>
-              {asked() ? "Nothing matches “" + asked() + "”." : "Nothing here yet."}
+              {asked()
+                ? t("Nothing matches “{asked}”.", { asked: asked() })
+                : t("Nothing here yet.")}
             </Text>
           )
           : null}
@@ -302,16 +307,16 @@ export function People() {
               action={
                 <Retry
                   small
-                  label="Try again"
+                  label={t("Try again")}
                   press={() => known.problem() ? known.retry() : list.load()}
                 />
               }
             />
           )
           : list.loading()
-          ? <Text style={type.meta}>Loading…</Text>
+          ? <Text style={type.meta}>{t("Loading…")}</Text>
           : list.more()
-          ? <Button small id="people-more" label="Show more" press={list.load} />
+          ? <Button small id="people-more" label={t("Show more")} press={list.load} />
           : null}
       </View>
     </Page>
@@ -352,7 +357,7 @@ function Head(p: {
         </Text>
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 10, alignItems: "flex-start" }}>
-        <Text style={[type.mono, { color: ink.accent }]}>{p.eyebrow.toUpperCase()}</Text>
+        <Text style={[type.mono, { color: ink.accent }]}>{capitals(p.eyebrow)}</Text>
         <Text role="header" style={compact() ? type.section : type.display}>{p.title}</Text>
         <Text style={type.meta}>{p.note}</Text>
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>{p.children}</View>
@@ -365,8 +370,13 @@ function Waiting(p: { problem: string; retry: () => void }) {
   return (
     <Page>
       {p.problem
-        ? <Notice text={p.problem} action={<Retry small label="Try again" press={p.retry} />} />
-        : <Text style={type.body}>Loading…</Text>}
+        ? (
+          <Notice
+            text={p.problem}
+            action={<Retry small label={t("Try again")} press={p.retry} />}
+          />
+        )
+        : <Text style={type.body}>{t("Loading…")}</Text>}
     </Page>
   );
 }
@@ -387,7 +397,9 @@ export function PersonPage(p: { person: string }) {
       ]);
       if (releases) albums.set(releases);
       if (artist) {
-        owned.set(artist.titlesOn("results").find((t): t is Artist => t.kind === "artist"));
+        owned.set(
+          artist.titlesOn("results").find((entry): entry is Artist => entry.kind === "artist"),
+        );
       }
       return tracks;
     },
@@ -421,8 +433,10 @@ export function PersonPage(p: { person: string }) {
               eyebrow={person()!.roles.map((r) => label(r.role)).join("  ·  ")}
               title={person()!.name}
               note={[
-                albums().length ? amount(albums().length, "album") : "",
-                tracks() ? amount(tracks(), "song") : "",
+                albums().length
+                  ? plural([albums().length, count(albums().length)], "{n} album", "{n} albums")
+                  : "",
+                tracks() ? plural([tracks(), count(tracks())], "{n} song", "{n} songs") : "",
               ].filter(Boolean).join("  ·  ")}
               mark={initials(person()!.name)}
             >
@@ -431,14 +445,14 @@ export function PersonPage(p: { person: string }) {
                 small={compact()}
                 icon="play"
                 id="person-play"
-                label="Play"
+                label={t("Play")}
                 disabled={!songs.rows().length}
                 press={() => play(false)}
               />
               <Button
                 small={compact()}
                 icon="shuffle"
-                label="Shuffle"
+                label={t("Shuffle")}
                 disabled={!songs.rows().length}
                 press={() => play(true)}
               />
@@ -448,7 +462,7 @@ export function PersonPage(p: { person: string }) {
                     small={compact()}
                     icon="user"
                     id="person-artist"
-                    label="Artist page"
+                    label={t("Artist page")}
                     press={() => openTitle(owned()!)}
                   />
                 )
@@ -458,7 +472,7 @@ export function PersonPage(p: { person: string }) {
               ? (
                 <View style={{ paddingHorizontal: inset() - 5, paddingTop: 22 }}>
                   <FilterBar
-                    items={["Everything", ...person()!.roles.map((r) => label(r.role))]}
+                    items={[t("Everything"), ...person()!.roles.map((r) => label(r.role))]}
                     keys={["", ...person()!.roles.map((r) => r.role)]}
                     active={role() ?? ""}
                     choose={(key) => role.set(key ? key as MusicRole : undefined)}
@@ -472,12 +486,18 @@ export function PersonPage(p: { person: string }) {
                   <Rail
                     mono
                     id="person-albums"
-                    title="Albums"
+                    title={t("Albums")}
                     note={String(albums().length)}
                     items={albums()}
                     itemWidth={cardWidth(mainWidth(), true)}
-                    keyOf={(t) => t.album.id}
-                    cell={(t) => <AlbumCard album={t.album} artist={t.artist} credits />}
+                    keyOf={(entry) => entry.album.id}
+                    cell={(entry) => (
+                      <AlbumCard
+                        album={entry.album}
+                        artist={entry.artist}
+                        credits
+                      />
+                    )}
                   />
                 </View>
               )
@@ -485,7 +505,7 @@ export function PersonPage(p: { person: string }) {
             <View style={{ paddingTop: 26, gap: 14 }}>
               {songs.rows().length
                 ? (
-                  <Section mono title="Songs">
+                  <Section mono title={t("Songs")}>
                     <View>
                       <Tracks showArt items={songs.rows()} />
                     </View>
@@ -497,13 +517,13 @@ export function PersonPage(p: { person: string }) {
                   ? (
                     <Notice
                       text={songs.problem()}
-                      action={<Retry small label="Try again" press={songs.load} />}
+                      action={<Retry small label={t("Try again")} press={songs.load} />}
                     />
                   )
                   : songs.loading()
-                  ? <Text style={type.meta}>Loading songs…</Text>
+                  ? <Text style={type.meta}>{t("Loading songs…")}</Text>
                   : songs.more()
-                  ? <Button small label="Show more" press={songs.load} />
+                  ? <Button small label={t("Show more")} press={songs.load} />
                   : null}
               </View>
             </View>
@@ -517,17 +537,17 @@ export function PersonPage(p: { person: string }) {
 export function WorkPage(p: { work: string }) {
   const answer = useAnswer(() => p.work, async () => {
     const work = await readWork(p.work);
-    const ids = work.recordings.flatMap((r) => r.tracks.map((t) => t.id));
+    const ids = work.recordings.flatMap((r) => r.tracks.map((entry) => entry.id));
     const [releases, tracks] = await Promise.all([
       resolveAlbums(work.recordings.map((r) => r.album_id)),
       resolveTracks(ids),
     ]);
-    const byTrack = new Map(tracks.map((t) => [trackId(t), t]));
+    const byTrack = new Map(tracks.map((entry) => [trackId(entry), entry]));
     return {
       work,
       recordings: work.recordings.flatMap((r) => {
         const release = releases.find((item) => item.album.id === r.album_id);
-        const items = r.tracks.flatMap((t) => byTrack.get(t.id) ?? []);
+        const items = r.tracks.flatMap((entry) => byTrack.get(entry.id) ?? []);
         return release && items.length
           ? [{
             ...release,
@@ -535,10 +555,13 @@ export function WorkPage(p: { work: string }) {
             // A movement's own name says more than a title that repeats the work.
             notes: Object.fromEntries(
               r.tracks.map((
-                t,
+                entry,
               ) => [
-                t.id,
-                [t.number ? "Movement " + t.number : "", t.movement].filter(Boolean)
+                entry.id,
+                [
+                  entry.number ? t("Movement {number}", { number: entry.number }) : "",
+                  entry.movement,
+                ].filter(Boolean)
                   .join("  ·  "),
               ]),
             ),
@@ -558,9 +581,13 @@ export function WorkPage(p: { work: string }) {
         ? (
           <Page flush id="music-work" restoreAfterLayout>
             <Head
-              eyebrow="Work"
+              eyebrow={t("Work")}
               title={work().title}
-              note={amount(recordings().length, "recording") + " in your library"}
+              note={plural(
+                [recordings().length, count(recordings().length)],
+                "{n} recording in your library",
+                "{n} recordings in your library",
+              )}
               mark={initials(work().composers[0]?.name ?? work().title)}
             >
               <Each of={work().composers} key={(c) => c.key}>
@@ -590,7 +617,7 @@ export function WorkPage(p: { work: string }) {
                           small
                           icon="play"
                           id={"work-play-" + r().album.id}
-                          label="Play"
+                          label={t("Play")}
                           press={() =>
                             start(r().items, 0, true, { source: queueSourceForPage(work().title) })}
                         />
@@ -598,7 +625,7 @@ export function WorkPage(p: { work: string }) {
                           ? (
                             <Circle
                               icon="right"
-                              label={"Open " + r().album.title}
+                              label={t("Open {title}", { title: r().album.title })}
                               press={() => openAlbum(r().artist, r().album)}
                             />
                           )
@@ -606,7 +633,7 @@ export function WorkPage(p: { work: string }) {
                             <Button
                               small
                               quiet
-                              label="Open album"
+                              label={t("Open album")}
                               press={() => openAlbum(r().artist, r().album)}
                             />
                           )}

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { detailOf, latest } from "../api/catalog";
 import { episodeCode } from "../api/library";
 import { time } from "../library";
@@ -25,11 +26,11 @@ export function detailPlayback(
   const subtitle = [code, episodeTitle].filter(Boolean).join("  ·  ");
   if (!primary) return { subtitle };
   const resumed = primary.action === "resume";
-  const shortLabel = resumed ? "Resume" : primary.action === "replay" ? "Replay" : "Play";
+  const shortLabel = resumed ? t("Resume") : primary.action === "replay" ? t("Replay") : t("Play");
   const label = resumed && primary.position_ms != null
-    ? "Resume at " + time(primary.position_ms / 1000)
+    ? t("Resume at {position}", { position: time(primary.position_ms / 1000) })
     : primary.action === "play" && code
-    ? "Play episode"
+    ? t("Play episode")
     : shortLabel;
   return {
     subtitle,

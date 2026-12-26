@@ -1,6 +1,7 @@
 // An administrator's menu of a station in the public directory: the other names that a
 // search finds it by, for every account.
 import { computed, signal, Text, untracked, View } from "nsh";
+import { capitals, t } from "../../i18n";
 import { request } from "../../api/client";
 import { listenProblem } from "../../api/radio";
 import { rights } from "../../api/rights";
@@ -24,8 +25,8 @@ export function StationMenu(p: { directory?: string; title: string }) {
         ? (
           <MenuButton
             testID="station-menu"
-            accessibilityLabel={"More for " + p.title}
-            items={[{ id: "also", label: "Also find it as…", icon: "plus" }]}
+            accessibilityLabel={t("More for {title}", { title: p.title })}
+            items={[{ id: "also", label: t("Also find it as…"), icon: "plus" }]}
             onSelect={() => naming.set({ id: p.directory!, title: p.title })}
             style={[center, { width: 44, height: 44, borderRadius: radius.button }]}
             hoverStyle={{ backgroundColor: ink.hover }}
@@ -53,7 +54,9 @@ function Form() {
         await request("GET", "/v1/radio/directory/{id}/names", { path: { id: station.id } }),
       );
     } catch (e) {
-      unread.set("Could not read the names. " + listenProblem(e));
+      unread.set(
+        t("Could not read the names. {listenProblem}", { listenProblem: listenProblem(e) }),
+      );
     }
   }
   void read();
@@ -66,14 +69,16 @@ function Form() {
       });
       names.update((all) => all?.filter((n) => n !== other));
     } catch (e) {
-      error.set("Could not remove the name. " + listenProblem(e));
+      error.set(
+        t("Could not remove the name. {listenProblem}", { listenProblem: listenProblem(e) }),
+      );
     }
   }
   async function save() {
     const also = untracked(name).trim();
     if (untracked(busy)) return;
     if (!also || also.length > 240) {
-      error.set(also ? "Use at most 240 characters." : "Enter a name.");
+      error.set(also ? t("Use at most 240 characters.") : t("Enter a name."));
       return;
     }
     busy.set(true);
@@ -84,10 +89,12 @@ function Form() {
         body: { name: also },
       });
       name.set("");
-      notify("A search for “" + also + "” now finds " + station.title + ".", { tone: "good" });
+      notify(t("A search for “{also}” now finds {title}.", { also, title: station.title }), {
+        tone: "good",
+      });
       await read();
     } catch (e) {
-      error.set("Could not add the name. " + listenProblem(e));
+      error.set(t("Could not add the name. {listenProblem}", { listenProblem: listenProblem(e) }));
     } finally {
       busy.set(false);
     }
@@ -95,8 +102,8 @@ function Form() {
   return (
     <Modal
       form
-      label="Also find it as"
-      title="Also find it as…"
+      label={t("Also find it as")}
+      title={t("Also find it as…")}
       eyebrow={station.title}
       closeId="close-station-name"
       close={close}
@@ -105,29 +112,29 @@ function Form() {
       <View style={{ gap: 14 }}>
         <Field
           id="station-name"
-          label="Another name"
+          label={t("Another name")}
           value={name()}
           change={(v) => name.set(v)}
-          hint="Every account can then find the station by this name."
+          hint={t("Every account can then find the station by this name.")}
           autoComplete="off"
           submit={() => void save()}
         />
         {error() ? <Notice id="station-name-error" tone="poor" text={error()} /> : null}
         <View style={{ gap: 2 }}>
-          <Text style={type.mono}>OTHER NAMES</Text>
+          <Text style={type.mono}>{capitals(t("Other names"))}</Text>
           {unread()
             ? (
               <Notice
                 id="station-names-error"
                 tone="fair"
                 text={unread()}
-                action={<Button small label="Retry" press={() => void read()} />}
+                action={<Button small label={t("Retry")} press={() => void read()} />}
               />
             )
             : !names()
-            ? <Text style={type.meta}>Loading…</Text>
+            ? <Text style={type.meta}>{t("Loading…")}</Text>
             : !names()!.length
-            ? <Text style={type.meta}>No other names yet.</Text>
+            ? <Text style={type.meta}>{t("No other names yet.")}</Text>
             : null}
           <View>
             <Each of={names() ?? []} key={(n) => n}>
@@ -136,7 +143,7 @@ function Form() {
                   <Text style={[type.body, { flex: 1, minWidth: 0 }]}>{n()}</Text>
                   <Circle
                     id={"station-name-remove-" + i()}
-                    label={"Remove the name " + n()}
+                    label={t("Remove the name {value}", { value: n() })}
                     icon="close"
                     size={16}
                     color={ink.secondary}
@@ -148,12 +155,12 @@ function Form() {
           </View>
         </View>
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Done" press={close} />
+          <Button quiet label={t("Done")} press={close} />
           <Button
             id="station-name-save"
             primary
             icon="plus"
-            label={busy() ? "Adding…" : "Add name"}
+            label={busy() ? t("Adding…") : t("Add name")}
             disabled={busy()}
             press={() => void save()}
           />

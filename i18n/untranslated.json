@@ -7,7 +7,6 @@
     "api/catalog.ts",
     "api/client.ts",
     "api/countries.ts",
-    "api/directory.ts",
     "api/editor.ts",
     "api/facets.ts",
     "api/files.ts",
@@ -37,70 +36,14 @@
     "api/songStore.ts",
     "api/subtitles.ts",
     "api/userState.ts",
-    "pages/Artist.tsx",
-    "pages/ArtistExtras.tsx",
-    "pages/Audiobook.tsx",
-    "pages/Book.tsx",
-    "pages/Collection.tsx",
-    "pages/Connect.tsx",
-    "pages/Dashboard.tsx",
-    "pages/Discover.tsx",
-    "pages/History.tsx",
-    "pages/Home.tsx",
-    "pages/Library.tsx",
-    "pages/Lists.tsx",
-    "pages/Music.tsx",
-    "pages/Opening.tsx",
-    "pages/Person.tsx",
-    "pages/Radio.tsx",
-    "pages/Reader.tsx",
-    "pages/Roulette.tsx",
-    "pages/SearchResults.tsx",
-    "pages/Season.tsx",
-    "pages/Sections.tsx",
-    "pages/SmartList.tsx",
-    "pages/Stats.tsx",
-    "pages/Subtitles.tsx",
-    "pages/Upcoming.tsx",
-    "pages/Video.tsx",
     "pages/admin/CompatibleApps.tsx",
     "pages/admin/Discovery.tsx",
     "pages/admin/Network.tsx",
     "pages/admin/PlexFolders.tsx",
     "pages/admin/PlexServers.tsx",
-    "pages/music/ArtistShelves.tsx",
-    "pages/music/Cards.tsx",
-    "pages/music/Files.tsx",
-    "pages/music/Genres.tsx",
-    "pages/music/Hubs.tsx",
-    "pages/music/Mix.tsx",
-    "pages/music/MixBuilder.tsx",
-    "pages/music/Mixes.tsx",
-    "pages/music/Moods.tsx",
-    "pages/music/PlaylistEdit.tsx",
-    "pages/music/PlaylistHero.tsx",
-    "pages/music/ServerTracks.tsx",
-    "pages/music/Smart.tsx",
-    "pages/music/SongCard.tsx",
-    "pages/music/Songs.tsx",
-    "pages/music/Stations.tsx",
-    "pages/music/greetings.ts",
-    "pages/music/play.ts",
-    "pages/music/shelf.tsx",
-    "pages/podcasts/Cards.tsx",
-    "pages/podcasts/Frame.tsx",
-    "pages/podcasts/Server.tsx",
-    "pages/podcasts/Shelf.tsx",
-    "pages/podcasts/Show.tsx",
-    "pages/podcasts/play.ts",
-    "pages/radio/Lists.tsx",
-    "pages/radio/Names.tsx",
-    "pages/search/Start.tsx",
-    "pages/search/recent.ts",
     "pages/settings/Plex.tsx",
     "pages/settings/PlexPlays.tsx",
     "pages/settings/PlexSignIn.tsx",
-    "pages/videoDetailPlayback.ts",
     "player/Remote.tsx",
     "preferences.ts",
     "reading.ts",
@@ -108,6 +51,29 @@
     "theme.ts"
   ],
   "accepted": {
+    "api/directory.ts": [
+      "Ambient",
+      "Blues",
+      "Chillout",
+      "Christmas",
+      "Classical",
+      "Country",
+      "Dance",
+      "Electronic",
+      "Folk",
+      "Hip hop",
+      "Jazz",
+      "Latin",
+      "Metal",
+      "News",
+      "Oldies",
+      "Pop",
+      "Reggae",
+      "Rock",
+      "Soul",
+      "Sports",
+      "Talk"
+    ],
     "api/libraryQuery.ts": [
       "Atmos",
       "NFKD"
@@ -139,6 +105,9 @@
     "components/TrackDetails.tsx": [
       "ISRC"
     ],
+    "components/noLibrary.ts": [
+      "TV shows"
+    ],
     "components/reader/Comic.tsx": [
       "Double",
       "Height",
@@ -154,6 +123,70 @@
       "Sans",
       "Scroll",
       "Serif"
+    ],
+    "pages/Artist.tsx": [
+      "Albums",
+      "Artists"
+    ],
+    "pages/Audiobook.tsx": [
+      "Audiobooks",
+      "End of chapter",
+      "Off"
+    ],
+    "pages/Book.tsx": [
+      "Books"
+    ],
+    "pages/Dashboard.tsx": [
+      "All lists",
+      "Audiobooks",
+      "Browse",
+      "Collections",
+      "Coming up",
+      "Libraries",
+      "Library",
+      "Lists",
+      "My list",
+      "New list",
+      "Roulette",
+      "TV shows"
+    ],
+    "pages/Discover.tsx": [
+      "All"
+    ],
+    "pages/Library.tsx": [
+      "NFKD"
+    ],
+    "pages/Lists.tsx": [
+      "Profile"
+    ],
+    "pages/Music.tsx": [
+      "Albums",
+      "Artists",
+      "Create playlist",
+      "Credits",
+      "Genres",
+      "Home",
+      "Library",
+      "Loved albums",
+      "Loved artists",
+      "Loved songs",
+      "Mix builder",
+      "Moods",
+      "Music",
+      "My sound",
+      "Playlists",
+      "Smart playlist",
+      "Songs",
+      "Stations",
+      "Your library"
+    ],
+    "pages/Opening.tsx": [
+      "Albums",
+      "Artists"
+    ],
+    "pages/Person.tsx": [
+      "Acting",
+      "All"
     ],
     "pages/Preferences.tsx": [
       "Accounts",
@@ -183,6 +216,32 @@
       "This device",
       "Traffic"
     ],
+    "pages/Radio.tsx": [
+      "All",
+      "Browse",
+      "Countries",
+      "Discover",
+      "Favorites",
+      "Genres",
+      "Languages",
+      "Radio",
+      "Recently played"
+    ],
+    "pages/Roulette.tsx": [
+      "linear-gradient(to right, #00000000 0%, #000000 10%, #000000 90%, #00000000 100%)"
+    ],
+    "pages/SmartList.tsx": [
+      "time travel"
+    ],
+    "pages/Video.tsx": [
+      "Creator",
+      "Director",
+      "Director of Photography",
+      "Novel",
+      "Original Music Composer",
+      "Screenplay",
+      "Writer"
+    ],
     "pages/admin/HeldFiles.tsx": [
       "held files "
     ],
@@ -202,52 +261,47 @@
     "pages/admin/Processes.tsx": [
       "HTTP"
     ],
-    "pages/music/People.tsx": [
-      " in your library",
-      "Albums",
-      "Artist page",
-      "Browse albums",
-      "Composers, conductors and players show here once your music has them in its tags.",
-      "Credits",
-      "Everyone named on your music, from the tags in its files.",
-      "Everything",
-      "Loading songs…",
-      "Loading…",
-      "Most songs",
-      "Movement ",
-      "Name (A–Z)",
-      "No credits yet",
-      "Nothing here yet.",
-      "Nothing matches “",
-      "Open ",
-      "Open album",
-      "Play",
-      "Search names",
-      "Search works",
-      "Show more",
-      "Shuffle",
-      "Songs",
-      "Sort",
-      "Try again",
-      "Work",
-      "Works"
-    ],
-    "pages/music/Shelves.tsx": [
-      " match this filter.",
-      " to show.",
+    "pages/music/Hubs.tsx": [
       "Albums",
       "Artists",
-      "Latest releases",
-      "More by this artist",
-      "More from this label",
-      "More in this genre",
-      "Most played",
-      "No ",
-      "On this day",
-      "Recently played",
-      "You haven't played in a while"
+      "Loved albums",
+      "Loved artists",
+      "Loved songs",
+      "Playlists",
+      "Songs"
+    ],
+    "pages/music/Smart.tsx": [
+      "calm acoustic evening",
+      "energetic workout music between 120 and 150 bpm"
+    ],
+    "pages/podcasts/Frame.tsx": [
+      "Audiobooks",
+      "Books",
+      "Categories",
+      "Discover",
+      "In progress",
+      "My podcasts",
+      "New episodes",
+      "Overview",
+      "Podcasts"
+    ],
+    "pages/podcasts/Server.tsx": [
+      "Discover",
+      "New episodes",
+      "Overview"
+    ],
+    "pages/podcasts/Show.tsx": [
+      "All",
+      "Discover",
+      "My podcasts"
+    ],
+    "pages/radio/Lists.tsx": [
+      "Countries",
+      "Genres",
+      "Languages"
     ],
     "pages/settings/Panels.tsx": [
+      " kbit/s",
       "Alt ← / Alt →",
       "Any",
       "Ctrl",
@@ -334,6 +388,12 @@
     "shell/menus.ts": [
       "About",
       "Keyboard",
+      "Settings"
+    ],
+    "shell/place.ts": [
+      "My list",
+      "Profile",
+      "Search",
       "Settings"
     ]
   }

@@ -112,15 +112,17 @@ export function tx<const S extends string>(
 
 /**
  * A text with a number: `plural(songs, "{n} song", "{n} songs")`. `{n}` is the number with the
- * marks of the language. Other places take their value from `values`.
+ * marks of the language, or the short form of a pair: `plural([votes, count(votes)], …)`. Other
+ * places take their value from `values`.
  */
 export function plural<const One extends string, const Many extends string>(
-  n: number,
+  amount: number | readonly [n: number, shown: string],
   one: One,
   many: Many,
   ...[values]: Arguments<Exclude<Names<One | Many>, "n">, string | number>
 ): string {
-  const all = { n: number(n), ...values as Values | undefined };
+  const [n, shown] = typeof amount === "number" ? [amount, number(amount)] : amount;
+  const all = { n: shown, ...values as Values | undefined };
   if (pseudo) return fill(stretch(n === 1 ? one : many), all);
   const own = words[one + " | " + many];
   const form = own && typeof own === "object" ? own[rules.plural(n)] ?? own.other : undefined;

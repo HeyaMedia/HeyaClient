@@ -13,7 +13,7 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { capitals, t } from "../i18n";
+import { capitals, said, t } from "../i18n";
 import { sameCard } from "../api/alike";
 import { current, type Entry, horizontal } from "../store";
 import { compact, gap, ink, inset, radius, reduceMotion, row, type, width } from "../theme";
@@ -514,7 +514,12 @@ export function FilterBar(
       contentStyle={{ flexDirection: "row", gap: 6, padding: 5, alignItems: "center" }}
       style={{ flexShrink: 0 }}
     >
-      <Each of={p.items.map((label, i) => ({ label, key: p.keys?.[i] ?? label }))}>
+      <Each
+        of={p.items.map((label, i) => ({
+          label: p.keys ? label : said(label),
+          key: p.keys?.[i] ?? label,
+        }))}
+      >
         {(opt) => (
           <View
             onLayout={(e) => {

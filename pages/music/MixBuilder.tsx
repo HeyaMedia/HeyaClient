@@ -3,6 +3,7 @@
 import { hoursOf } from "../../library";
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
+import { plural, t } from "../../i18n";
 import { resolveQueueEntries } from "../../api/catalog";
 import { describe, sessionVersion } from "../../api/client";
 import { type MixPreview, type MixSeed, previewMix } from "../../api/music";
@@ -27,17 +28,17 @@ interface Chosen {
   note: string;
   seed: MixSeed;
 }
-const lengths = [
-  { id: "songs-25", label: "25 songs", size: { songs: 25 } },
-  { id: "songs-50", label: "50 songs", size: { songs: 50 } },
-  { id: "songs-100", label: "100 songs", size: { songs: 100 } },
-  { id: "hours-1", label: "About 1 hour", size: { minutes: 60 } },
-  { id: "hours-2", label: "About 2 hours", size: { minutes: 120 } },
-  { id: "hours-4", label: "About 4 hours", size: { minutes: 240 } },
+const lengths = () => [
+  { id: "songs-25", label: t("25 songs"), size: { songs: 25 } },
+  { id: "songs-50", label: t("50 songs"), size: { songs: 50 } },
+  { id: "songs-100", label: t("100 songs"), size: { songs: 100 } },
+  { id: "hours-1", label: t("About 1 hour"), size: { minutes: 60 } },
+  { id: "hours-2", label: t("About 2 hours"), size: { minutes: 120 } },
+  { id: "hours-4", label: t("About 4 hours"), size: { minutes: 240 } },
 ];
 // The seeds stay while the app runs, so a visit to an artist does not lose them.
 const seeds = signal<Chosen[]>([]);
-const length = signal(lengths[1].id);
+const length = signal("songs-50");
 const turn = signal(0);
 let account = untracked(sessionVersion);
 
@@ -64,13 +65,13 @@ async function find(words: string): Promise<Chosen[]> {
     seed: { kind, id: c.id },
   });
   return [
-    ...artists.slice(0, 3).map(item("artist", "Artist")),
-    ...tracks.slice(0, 4).map(item("track", "Song")),
-    ...albums.slice(0, 3).map(item("album", "Album")),
+    ...artists.slice(0, 3).map(item("artist", t("Artist"))),
+    ...tracks.slice(0, 4).map(item("track", t("Song"))),
+    ...albums.slice(0, 3).map(item("album", t("Album"))),
     ...genres.slice(0, 2).map((c): Chosen => ({
       key: "genre/" + c.id,
       title: c.title,
-      note: "Genre",
+      note: t("Genre"),
       seed: { kind: "genre", value: c.title },
     })),
   ];
@@ -93,11 +94,11 @@ function SeedChip(p: { chosen: Chosen; songs?: number }) {
       <Text style={[type.meta, { marginLeft: 8, marginRight: 4 }]}>
         {p.songs === undefined
           ? p.chosen.note.split("  ·  ")[0]
-          : p.songs + (p.songs === 1 ? " song" : " songs")}
+          : plural(p.songs, "{n} song", "{n} songs")}
       </Text>
       <Circle
         id={"mix-remove-" + p.chosen.key}
-        label={"Remove " + p.chosen.title}
+        label={t("Remove {title}", { title: p.chosen.title })}
         icon="close"
         size={13}
         press={() => seeds.update((all) => all.filter((s) => s.key !== p.chosen.key))}
@@ -124,9 +125,9 @@ function SeedSearch() {
       find(words).then((list) => {
         if (!active) return;
         found.set(list);
-        status.set(list.length ? "" : "Nothing in your library matches.");
+        status.set(list.length ? "" : t("Nothing in your library matches."));
       }, (e) => {
-        if (active) status.set("Could not search. " + describe(e));
+        if (active) status.set(t("Could not search. {describe}", { describe: describe(e) }));
       });
     }, 220);
     return () => {
@@ -150,7 +151,7 @@ function SeedSearch() {
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Input
           testID="mix-search"
-          accessibilityLabel="Add an artist, song, album or genre"
+          accessibilityLabel={t("Add an artist, song, album or genre")}
           value={query()}
           onChange={(e) => query.set(e.value)}
           onSubmit={() => {
@@ -159,8 +160,8 @@ function SeedSearch() {
           }}
           disabled={full()}
           placeholder={full()
-            ? "A mix takes up to ten. Remove one to add another."
-            : "Add an artist, song, album or genre"}
+            ? t("A mix takes up to ten. Remove one to add another.")
+            : t("Add an artist, song, album or genre")}
           focusVisibleStyle={ring()}
           style={{
             flex: 1,
@@ -181,12 +182,12 @@ function SeedSearch() {
               quiet
               id="mix-add-playing"
               icon="plus"
-              label="Add the song that is playing"
+              label={t("Add the song that is playing")}
               press={() =>
                 choose({
                   key: "track/" + now()!.id,
                   title: now()!.title,
-                  note: "Song",
+                  note: t("Song"),
                   seed: { kind: "track", id: now()!.id },
                 })}
             />
@@ -201,7 +202,7 @@ function SeedSearch() {
               {(choice) => (
                 <Tap
                   id={"mix-add-" + choice().key}
-                  label={"Add " + choice().title + ", " + choice().note}
+                  label={t("Add {title}, {note}", { title: choice().title, note: choice().note })}
                   disabled={full() || seeds().some((s) => s.key === choice().key)}
                   press={() => choose(choice())}
                   hover={{ backgroundColor: ink.raised }}
@@ -245,7 +246,7 @@ export function MixBuilder() {
   cleanup(() => (alive = false));
   effect(() => {
     const chosen = seeds();
-    const size = lengths.find((l) => l.id === length())!.size;
+    const size = lengths().find((l) => l.id === length())!.size;
     const shuffle_seed = turn();
     again();
     // The load starts here on purpose, and this effect reads none of these.
@@ -267,7 +268,9 @@ export function MixBuilder() {
         if (!active || !alive) return;
         mix.set({ asked: chosen.map((s) => s.key).join(), preview, songs });
       } catch (e) {
-        if (active && alive) failed.set("Could not build the mix. " + describe(e));
+        if (active && alive) {
+          failed.set(t("Could not build the mix. {describe}", { describe: describe(e) }));
+        }
       }
       if (active && alive) loading.set(false);
     }, 250);
@@ -282,7 +285,8 @@ export function MixBuilder() {
     const m = mix();
     return m && m.asked === seeds().map((s) => s.key).join() ? m.preview.seeds : undefined;
   };
-  const name = () => seeds().slice(0, 3).map((s) => s.title).join(", ") + " mix";
+  const name = () =>
+    t("{seeds} mix", { seeds: seeds().slice(0, 3).map((s) => s.title).join(", ") });
   const source = (): QueueSource => ({ name: untracked(name), open: () => {} });
   const play = (id?: string) => {
     const list = untracked(songs);
@@ -298,17 +302,19 @@ export function MixBuilder() {
     const m = mix();
     if (!m) return "";
     return [
-      m.songs.length + (m.songs.length === 1 ? " song" : " songs"),
+      plural(m.songs.length, "{n} song", "{n} songs"),
       hoursOf(m.preview.duration_ms),
-      m.preview.complete ? "" : "Your library has no more that fit",
+      m.preview.complete ? "" : t("Your library has no more that fit"),
     ].filter(Boolean).join("  ·  ");
   };
   const analysis = () => {
     const kind = mix()?.preview.analysis;
     return kind === "metadata"
-      ? "The sound of these is not analyzed yet, so Heya went by genre, artist and credits."
+      ? t("The sound of these is not analyzed yet, so Heya went by genre, artist and credits.")
       : kind === "partial"
-      ? "The sound of some of these is not analyzed yet. For those, Heya went by genre, artist and credits."
+      ? t(
+        "The sound of some of these is not analyzed yet. For those, Heya went by genre, artist and credits.",
+      )
       : "";
   };
   return (
@@ -323,10 +329,11 @@ export function MixBuilder() {
         header={
           <View style={{ paddingHorizontal: inset(), paddingTop: compact() ? 20 : 26, gap: 18 }}>
             <View style={{ gap: 6 }}>
-              <Text role="header" style={type.page}>Mix builder</Text>
+              <Text role="header" style={type.page}>{t("Mix builder")}</Text>
               <Text style={type.body}>
-                Choose up to ten artists, songs, albums or genres. Heya makes one mix that moves
-                between them.
+                {t(
+                  "Choose up to ten artists, songs, albums or genres. Heya makes one mix that moves between them.",
+                )}
               </Text>
             </View>
             {seeds().length
@@ -350,7 +357,7 @@ export function MixBuilder() {
                     small
                     id="mix-play"
                     icon="play"
-                    label="Play"
+                    label={t("Play")}
                     disabled={!songs().length || !!busy()}
                     press={() => play()}
                   />
@@ -358,7 +365,7 @@ export function MixBuilder() {
                     small
                     id="mix-save"
                     icon="plus"
-                    label="Save as playlist"
+                    label={t("Save as playlist")}
                     disabled={!songs().length}
                     press={() =>
                       naming.set(true)}
@@ -368,7 +375,7 @@ export function MixBuilder() {
                     quiet
                     id="mix-queue"
                     icon="queue"
-                    label="Add to queue"
+                    label={t("Add to queue")}
                     disabled={!songs().length}
                     press={() => addToQueue(untracked(songs))}
                   />
@@ -377,15 +384,17 @@ export function MixBuilder() {
                     quiet
                     id="mix-again"
                     icon="shuffle"
-                    label="Other songs"
+                    label={t("Other songs")}
                     disabled={loading()}
                     press={() => turn.update((n) => n + 1)}
                   />
                   <View style={{ flex: 1 }} />
                   <MenuButton
                     testID="mix-length"
-                    accessibilityLabel={"Length: " + lengths.find((l) => l.id === length())!.label}
-                    items={lengths.map(({ id, label }) => ({
+                    accessibilityLabel={t("Length: {label}", {
+                      label: lengths().find((l) => l.id === length())!.label,
+                    })}
+                    items={lengths().map(({ id, label }) => ({
                       id,
                       label,
                       checked: id === length(),
@@ -400,7 +409,7 @@ export function MixBuilder() {
                     }]}
                   >
                     <Text style={[type.label, { fontSize: 13 }]}>
-                      {lengths.find((l) => l.id === length())!.label}
+                      {lengths().find((l) => l.id === length())!.label}
                     </Text>
                     <View style={{ transform: [{ rotate: "90deg" }] }}>
                       <Icon name="right" size={13} color={ink.muted} />
@@ -413,7 +422,7 @@ export function MixBuilder() {
               ? (
                 <View style={{ gap: 4 }}>
                   <Text testID="mix-facts" accessibilityLiveRegion="polite" style={type.meta}>
-                    {loading() ? "Picking songs…" : failed() ? "" : facts()}
+                    {loading() ? t("Picking songs…") : failed() ? "" : facts()}
                   </Text>
                   {analysis() ? <Text style={type.meta}>{analysis()}</Text> : null}
                 </View>
@@ -430,14 +439,14 @@ export function MixBuilder() {
                   <Text style={type.body}>{failed()}</Text>
                   <Button
                     small
-                    label="Retry"
+                    label={t("Retry")}
                     press={() =>
                       again.update((n) => n + 1)}
                   />
                 </View>
               )
               : seeds().length && mix() && !loading() && !songs().length
-              ? <Text style={type.body}>No songs fit. Add another artist or genre.</Text>
+              ? <Text style={type.body}>{t("No songs fit. Add another artist or genre.")}</Text>
               : null}
           </View>
         }
@@ -457,8 +466,8 @@ export function MixBuilder() {
       {naming()
         ? (
           <PlaylistName
-            title="Save this mix as a playlist"
-            action="Save playlist"
+            title={t("Save this mix as a playlist")}
+            action={t("Save playlist")}
             initial={untracked(name)}
             close={() => naming.set(false)}
             save={save}

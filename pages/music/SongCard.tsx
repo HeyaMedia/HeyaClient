@@ -1,4 +1,5 @@
 import { signal, View } from "nsh";
+import { t } from "../../i18n";
 import { Actions, Card } from "../../components/Cards";
 import { TrackDetails } from "../../components/TrackDetails";
 import { SongEntries } from "../../components/Tracks";
@@ -14,7 +15,7 @@ export function SongCard(p: { song: Playable; play: () => void }) {
           <Card
             id={"song-" + p.song.id}
             shape="square"
-            label={"Play " + p.song.title}
+            label={t("Play {title}", { title: p.song.title })}
             title={p.song.title}
             subtitle={p.song.subtitle}
             src={p.song.image}

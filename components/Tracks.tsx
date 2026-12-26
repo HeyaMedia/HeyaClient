@@ -10,7 +10,7 @@ import {
   type ViewRef,
 } from "nsh";
 import { capitals, later, plural, said, t } from "../i18n";
-import { longDate, type Playable, shortDate, time, trackQuality } from "../library";
+import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
 import { latest, type MissingSong } from "../api/catalog";
 import {
   current,
@@ -391,7 +391,7 @@ export function TrackRow(p: {
     if (p.columns && (showsColumn("plays") || showsColumn("played"))) return "";
     const record = latest(p.item.serverAudio);
     if (!record?.play_count) return "";
-    const plays = plural(record.play_count, "{n} play", "{n} plays");
+    const plays = plural([record.play_count, count(record.play_count)], "{n} play", "{n} plays");
     const last = record.last_played_at;
     return last ? plays + " · " + longDate(last.slice(0, 10)) : plays;
   };

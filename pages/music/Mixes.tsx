@@ -1,6 +1,7 @@
 // The mixes of the day: reading them, their covers, their rail and the page of one.
 import { computed, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
+import { capitals, plural, t } from "../../i18n";
 import { alsoAhead, hydrate } from "../../api/catalog";
 import { describe, failure, request, type Schema, sessionVersion } from "../../api/client";
 import { activeAudio, findMusic, similar as sonicNeighbors } from "../../api/music";
@@ -13,7 +14,6 @@ import { TrackRow } from "../../components/Tracks";
 import { type Playable } from "../../library";
 import { openSection, queueSourceForPage, start } from "../../store";
 import { compact, ink, inset, mainWidth, radius, row, type } from "../../theme";
-import { count } from "./Cards";
 import { forgetMixSongs, MixCard, type MixEntry, MixPage, serverMix } from "./Mix";
 import { shuffle, tracksOf } from "./play";
 
@@ -107,16 +107,16 @@ async function newMixes() {
     if (untracked(sessionVersion) !== version) return;
     forgetMixSongs();
     takeMixes(list, version, () => {
-      if (untracked(serverMixes) !== before) notify("Your mixes are new.");
-      else notify("The server made no new mixes. Try again later.", { tone: "poor" });
+      if (untracked(serverMixes) !== before) notify(t("Your mixes are new."));
+      else notify(t("The server made no new mixes. Try again later."), { tone: "poor" });
     });
   } catch (e) {
     if (untracked(sessionVersion) !== version) return;
     drawing.set(false);
     notify(
       failure(e).status === 429
-        ? "Your mixes were just made. Try again in a minute."
-        : "Could not make new mixes. " + describe(e),
+        ? t("Your mixes were just made. Try again in a minute.")
+        : t("Could not make new mixes. {describe}", { describe: describe(e) }),
       { tone: "poor" },
     );
   }
@@ -160,25 +160,29 @@ export function DiscoverMusic() {
       const response = matches
         ? {
           ids: matches.map((m) => m.id),
-          reason: matches[0]?.reason ?? "Similar sound",
+          reason: matches[0]?.reason ?? t("Similar sound"),
           approximate: matches[0]?.approximate,
         }
         : await findMusic(text);
       if (!current()) return;
       items = response.ids.length ? tracksOf(await hydrate(response.ids)) : [];
-      explanation = response.reason +
-        (response.approximate === true
-          ? " · Approximate matches"
+      explanation = [
+        response.reason,
+        response.approximate === true
+          ? t("Approximate matches")
           : response.approximate === false
-          ? " · Exact search"
-          : "");
+          ? t("Exact search")
+          : "",
+      ].filter(Boolean).join(" · ");
       if (!current()) return;
       result.set(items);
-      reason.set(items.length ? explanation : "No matches. Try a broader style or mood.");
+      reason.set(items.length ? explanation : t("No matches. Try a broader style or mood."));
     } catch (e) {
       if (current()) {
         reason.set(
-          seed ? "No similar songs available right now." : "Could not find songs. " + describe(e),
+          seed
+            ? t("No similar songs available right now.")
+            : t("Could not find songs. {describe}", { describe: describe(e) }),
         );
       }
     } finally {
@@ -188,12 +192,12 @@ export function DiscoverMusic() {
   return (
     <View style={{ paddingHorizontal: inset(), paddingTop: compact() ? 22 : 30, gap: 10 }}>
       <View style={[row, { minHeight: 34, gap: 10 }]}>
-        <Heading title="Find a sound" mono />
+        <Heading title={t("Find a sound")} mono />
         <View style={{ flex: 1, height: 1, backgroundColor: ink.rule }} />
       </View>
       <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
         <Input
-          accessibilityLabel="Find music by sound"
+          accessibilityLabel={t("Find music by sound")}
           value={query()}
           onChange={(e) => {
             ++turn;
@@ -203,7 +207,7 @@ export function DiscoverMusic() {
             query.set(e.value);
           }}
           onSubmit={() => void search()}
-          placeholder={"Calm jazz under 100 BPM in A minor"}
+          placeholder={t("Calm jazz under 100 BPM in A minor")}
           style={{
             minWidth: 180,
             flex: 1,
@@ -216,7 +220,7 @@ export function DiscoverMusic() {
         />
         <Button
           small
-          label={loading() ? "Finding…" : "Find songs"}
+          label={loading() ? t("Finding…") : t("Find songs")}
           disabled={loading() || !query().trim()}
           press={() => void search()}
         />
@@ -225,7 +229,7 @@ export function DiscoverMusic() {
             <Button
               small
               quiet
-              label="Similar to now playing"
+              label={t("Similar to now playing")}
               disabled={loading()}
               press={() => void search(track())}
             />
@@ -241,11 +245,18 @@ export function DiscoverMusic() {
                 primary
                 small
                 icon="play"
-                label={"Play " + count(result().length, "song")}
+                label={t("Play {result}", {
+                  result: plural(result().length, "{n} song", "{n} songs"),
+                })}
                 press={() =>
                   start(result(), 0, true, { source: queueSourceForPage("Find a sound") })}
               />
-              <Button small icon="queue" label="Add to queue" press={() => addToQueue(result())} />
+              <Button
+                small
+                icon="queue"
+                label={t("Add to queue")}
+                press={() => addToQueue(result())}
+              />
             </View>
             <Each of={result().slice(0, 5)} key={(item) => item.id}>
               {(item, index) => (
@@ -292,7 +303,7 @@ function MixRail() {
     <Rail
       mono
       note={undefined}
-      title="Mixes for you"
+      title={t("Mixes for you")}
       id="mixes"
       items={mixesAwaited() && !serverMixes().some((m) => m.available) ? [] : mixEntries()}
       waiting={mixesAwaited()}
@@ -303,7 +314,7 @@ function MixRail() {
           quiet
           id="new-mixes"
           icon="restart"
-          label={drawing() ? "Making…" : "New mixes"}
+          label={drawing() ? t("Making…") : t("New mixes")}
           disabled={drawing()}
           press={() => void newMixes()}
         />
@@ -339,17 +350,26 @@ export function MixAt(p: { id: string }) {
                   accessibilityState={{ busy: true }}
                   style={[type.mono, { color: ink.accent }]}
                 >
-                  LOADING MIX…
+                  {capitals(t("Loading mix…"))}
                 </Text>
               )
               : failed()
-              ? <Text style={type.body}>{"Could not load this mix. " + mixesProblem()}</Text>
-              : <Text style={type.page}>This mix is over</Text>}
+              ? (
+                <Text style={type.body}>
+                  {t("Could not load this mix. {mixesProblem}", { mixesProblem: mixesProblem() })}
+                </Text>
+              )
+              : <Text style={type.page}>{t("This mix is over")}</Text>}
             {waiting()
               ? null
               : failed()
-              ? <Button id="mix-retry" label="Retry" press={loadMixes} />
-              : <Button label="Show other mixes" press={() => openSection("Music", "Stations")} />}
+              ? <Button id="mix-retry" label={t("Retry")} press={loadMixes} />
+              : (
+                <Button
+                  label={t("Show other mixes")}
+                  press={() => openSection("Music", "Stations")}
+                />
+              )}
           </View>
         </Page>
       )}

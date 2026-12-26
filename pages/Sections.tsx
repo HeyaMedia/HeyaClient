@@ -1,6 +1,7 @@
 // The server's ordered sections, shared by Home and the section dashboards:
 // each layout maps to the same tiles, and an unknown one shows posters.
 import { computed, untracked } from "nsh";
+import { inside, plural, t } from "../i18n";
 import { cardWidth, compact, inset, roomWidth, tileWidth } from "../theme";
 import { cover, seasonName } from "../library";
 import { Rail } from "../components/Layout";
@@ -119,7 +120,9 @@ function arrival(title: Title) {
   }
   const season = seasonName(number);
   return {
-    note: (added.kind === "season" ? "New" : count + " new") + "  ·  " + season,
+    note: added.kind === "season"
+      ? t("New  ·  {season}", { season })
+      : plural(count, "{n} new  ·  {season}", "{n} new  ·  {season}", { season }),
     open: () =>
       openSeason({ ...title, seasons: [{ id: added.season_id!, number, episodes: [] }] }, 0),
   };
@@ -271,7 +274,7 @@ export function SectionRail(p: {
           testID={s().id + "-loading"}
           width={tile()}
           height={height()}
-          label={"Loading more " + s().title.toLowerCase()}
+          label={t("Loading more {title}", { title: inside(s().title) })}
         />
       )}
       cell={(item) =>

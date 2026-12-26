@@ -1,4 +1,5 @@
 import { computed, openUrl, signal, Text, untracked, View } from "nsh";
+import { capitals, inside, later, plural, said, t } from "../i18n";
 import { creditsOf, person } from "../api/catalog";
 import { age, castIndex, cover, creditPerson, longDate } from "../library";
 import { useBrowseRecords } from "../api/browseList";
@@ -71,11 +72,11 @@ function LongText(p: { text: string; lines: number }) {
         ? (
           <Tap
             id="person-bio-more"
-            label={open() ? "Show less" : "Read more"}
+            label={open() ? t("Show less") : t("Read more")}
             press={() => open.update((v) => !v)}
           >
             <Text style={[type.label, { color: ink.accent }]}>
-              {open() ? "Show less" : "Read more"}
+              {open() ? t("Show less") : t("Read more")}
             </Text>
           </Tap>
         )
@@ -106,18 +107,18 @@ function Credits(p: {
   const links = computed(() => more()?.links ?? []);
   const roleOf = (
     c: (typeof credits)[number],
-  ) => (c.credit.character ? "Acting" : c.credit.job ?? "Acting");
+  ) => (c.credit.character ? later("Acting") : c.credit.job ?? "Acting");
   const roles = [...new Set(credits.map(roleOf))];
   // Filter by role when someone both acts and works behind the camera.
-  const groups = ["All", ...roles];
+  const groups = [later("All"), ...roles];
   const role = () => groups.includes(page.filter) ? page.filter : "All";
   const cells = () => {
     const cells: Cell[] = [
-      { label: "Profession", value: department() ?? roles[0] ?? "Acting" },
+      { label: t("Profession"), value: said(department() ?? roles[0] ?? "Acting") },
       {
-        label: "In library",
+        label: t("In library"),
         value: String(credits.length),
-        note: credits.length === 1 ? "title" : "titles",
+        note: plural(credits.length, "title", "titles"),
       },
     ];
     const years = credits.map((c) => c.title.year).filter((y) => !!y);
@@ -125,20 +126,20 @@ function Credits(p: {
       const first = Math.min(...years);
       const last = Math.max(...years);
       cells.push({
-        label: "Active",
+        label: t("Active"),
         value: first === last ? String(first) : first + "–" + last,
-        note: "in library",
+        note: t("in library"),
       });
     }
     const born = more()?.born ?? base.born;
     const died = more()?.died ?? base.died;
-    if (born) cells.push({ label: "Born", value: longDate(born), note: birthplace() });
-    if (died) cells.push({ label: "Died", value: longDate(died) });
+    if (born) cells.push({ label: t("Born"), value: longDate(born), note: birthplace() });
+    if (died) cells.push({ label: t("Died"), value: longDate(died) });
     if (born) {
       cells.push({
-        label: "Age",
+        label: t("Age"),
         value: String(age(born, died)),
-        note: died ? "at death" : undefined,
+        note: died ? t("at death") : undefined,
       });
     }
     return cells;
@@ -183,10 +184,12 @@ function Credits(p: {
             ? (
               <Tap
                 id="person-photo-credit"
-                label={"Open the source of the photo, " + credit()!.label}
+                label={t("Open the source of the photo, {label}", { label: credit()!.label })}
                 press={() => void openUrl(credit()!.url)}
               >
-                <Text style={[type.meta, { fontSize: 12 }]}>{"Photo: " + credit()!.label}</Text>
+                <Text style={[type.meta, { fontSize: 12 }]}>
+                  {t("Photo: {label}", { label: credit()!.label })}
+                </Text>
               </Tap>
             )
             : null}
@@ -195,7 +198,7 @@ function Credits(p: {
           <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
             <Path parts={[sectionPart(page.tab)]} accent={ink.accent} />
             <Text style={[type.mono, { fontSize: 10 }]}>
-              {["Person", birthplace()].filter(Boolean).join("  ·  ").toUpperCase()}
+              {capitals([t("Person"), birthplace()].filter(Boolean).join("  ·  "))}
             </Text>
           </View>
           <Text role="header" style={compact() ? type.page : type.display}>
@@ -204,12 +207,16 @@ function Credits(p: {
           {bio() ? <LongText text={bio()} lines={5} /> : (
             <Text style={type.body}>
               {p.details?.waiting()
-                ? "Looking up a biography…"
-                : "There is no biography for " + base.name + "."}
+                ? t("Looking up a biography…")
+                : t("There is no biography for {name}.", { name: base.name })}
             </Text>
           )}
           {names()
-            ? <Text style={[type.meta, { numberOfLines: 2 }]}>{"Also known as  " + names()}</Text>
+            ? (
+              <Text style={[type.meta, { numberOfLines: 2 }]}>
+                {t("Also known as  {names}", { names: names() })}
+              </Text>
+            )
             : null}
           {links().length
             ? (
@@ -225,7 +232,7 @@ function Credits(p: {
       <Ledger cells={cells()} />
       <View style={{ paddingTop: 30, gap: 30 }}>
         {known().length ? <KnownFor items={known()} /> : null}
-        <Section title="In your library" count={credits.length}>
+        <Section title={t("In your library")} count={credits.length}>
           {groups.length > 2
             ? (
               <View style={{ marginHorizontal: -5, marginTop: -4 }}>
@@ -240,18 +247,18 @@ function Credits(p: {
           {!credits.length
             ? (
               <Empty
-                title="No titles in your library"
-                text={base.name + " is not credited on any titles here yet."}
-                action="Search library"
+                title={t("No titles in your library")}
+                text={t("{name} is not credited on any titles here yet.", { name: base.name })}
+                action={t("Search library")}
                 press={() => openSection("Search")}
               />
             )
             : !credits.filter((c) => role() === "All" || roleOf(c) === role()).length
             ? (
               <Empty
-                title={"No " + role().toLowerCase() + " credits"}
-                text="Switch back to All to see every title."
-                action="Show all"
+                title={t("No {role} credits", { role: inside(said(role())) })}
+                text={t("Switch back to All to see every title.")}
+                action={t("Show all")}
                 press={() => selectFilter("All", "All")}
               />
             )

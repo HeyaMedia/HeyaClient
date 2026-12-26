@@ -1,4 +1,5 @@
 import { createAnimatedValue, effect, type JSX, signal, Text, untracked, View } from "nsh";
+import { capitals, said, t } from "../i18n";
 import { useArt } from "../api/artwork";
 import { maySeeActivity } from "../api/rights";
 import { Page } from "../components/Layout";
@@ -31,10 +32,10 @@ const SPIN_MS = 3400;
 // The reel fades out at both ends, over whatever the backdrop is.
 const EDGES = "linear-gradient(to right, #00000000 0%, #000000 10%, #000000 90%, #00000000 100%)";
 
-const lengths = [
-  { label: "Any length", minutes: undefined },
-  { label: "Under 90 min", minutes: 90 },
-  { label: "Under 2 hours", minutes: 120 },
+const lengths = () => [
+  { label: t("Any length"), minutes: undefined },
+  { label: t("Under 90 min"), minutes: 90 },
+  { label: t("Under 2 hours"), minutes: 120 },
 ];
 const decades = [undefined, 2020, 2010, 2000, 1990, 1980];
 const ratings = [undefined, 70, 80];
@@ -42,8 +43,8 @@ const ratings = [undefined, 70, 80];
 // Titles passed over with "Not this one" stay out for the session, per section.
 const skipped = new Map<Domain, Set<string>>();
 
-const screenTitle = (t: Title): ScreenTitle | undefined =>
-  t.kind === "movie" || t.kind === "tv" || t.kind === "anime" ? t : undefined;
+const screenTitle = (item: Title): ScreenTitle | undefined =>
+  item.kind === "movie" || item.kind === "tv" || item.kind === "anime" ? item : undefined;
 
 /**
  * A random title you have not started: a reel of posters spins and slows
@@ -68,8 +69,8 @@ export function Roulette(p: {
   // The pick is known before the reel stops: its picture loads during the spin.
   const coming = signal<Title | undefined>();
   useArt(() => {
-    const t = coming();
-    return t && landscape(t);
+    const item = coming();
+    return item && landscape(item);
   });
   const gone = skipped.get(p.tab) ?? new Set<string>();
   skipped.set(p.tab, gone);
@@ -87,7 +88,7 @@ export function Roulette(p: {
     empty.set(false);
     let drawn: Title[] = [];
     try {
-      drawn = (await p.draw(untracked(filters), DRAW)).filter((t) => !gone.has(t.id));
+      drawn = (await p.draw(untracked(filters), DRAW)).filter((item) => !gone.has(item.id));
     } catch {
       drawn = [];
     }
@@ -146,23 +147,23 @@ export function Roulette(p: {
     <Page flush>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 8 }}>
         <Text style={[type.mono, { color: ink.accent }]}>
-          {"ROULETTE  ·  " + p.tab.toUpperCase()}
+          {capitals(t("Roulette")) + "  ·  " + capitals(said(p.tab))}
         </Text>
         <Text style={compact() ? type.page : type.display}>
-          {screen ? "What should we watch?" : "What should I read?"}
+          {screen ? t("What should we watch?") : t("What should I read?")}
         </Text>
         <Text style={[type.meta, { color: ink.secondary }]}>
-          A random pick from what you haven't started yet.
+          {t("A random pick from what you haven't started yet.")}
         </Text>
       </View>
 
       <View style={{ paddingHorizontal: inset(), paddingTop: 18, gap: 8 }}>
         {p.shared && maySeeActivity()
-          ? chips("UNSEEN BY", [
-            chip("unseen-me", "Me", !filters().everyone, () => set({ everyone: undefined })),
+          ? chips(capitals(t("Unseen by")), [
+            chip("unseen-me", t("Me"), !filters().everyone, () => set({ everyone: undefined })),
             chip(
               "unseen-everyone",
-              "Everyone",
+              t("Everyone"),
               !!filters().everyone,
               () => set({ everyone: true }),
             ),
@@ -170,8 +171,8 @@ export function Roulette(p: {
           : null}
         {p.tab === "Movies"
           ? chips(
-            "LENGTH",
-            lengths.map((l) =>
+            capitals(t("Length")),
+            lengths().map((l) =>
               chip(
                 "length-" + (l.minutes ?? "any"),
                 l.label,
@@ -182,11 +183,11 @@ export function Roulette(p: {
           )
           : null}
         {chips(
-          "DECADE",
+          capitals(t("Decade")),
           decades.map((d) =>
             chip(
               "decade-" + (d ?? "any"),
-              d === undefined ? "Any time" : d + "s",
+              d === undefined ? t("Any time") : t("{decade}s", { decade: d }),
               filters().decade === d,
               () => set({ decade: d }),
             )
@@ -194,11 +195,11 @@ export function Roulette(p: {
         )}
         {screen
           ? chips(
-            "RATING",
+            capitals(t("Rating")),
             ratings.map((r) =>
               chip(
                 "rating-" + (r ?? "any"),
-                r === undefined ? "Any rating" : r / 10 + "+",
+                r === undefined ? t("Any rating") : r / 10 + "+",
                 filters().minRating === r,
                 () => set({ minRating: r }),
               )
@@ -206,8 +207,8 @@ export function Roulette(p: {
           )
           : null}
         {p.genres().length
-          ? chips("GENRE", [
-            chip("genre-any", "Any genre", !filters().genre, () => set({ genre: undefined })),
+          ? chips(capitals(t("Genre")), [
+            chip("genre-any", t("Any genre"), !filters().genre, () => set({ genre: undefined })),
             ...p.genres().slice(0, 10).map((g) =>
               chip("genre-" + g, g, filters().genre === g, () => set({ genre: g }))
             ),
@@ -229,7 +230,7 @@ export function Roulette(p: {
               transform: [{ translateX: reel }],
             }]}
           >
-            {tiles().map((t, i) => (
+            {tiles().map((item, i) => (
               <View
                 style={{
                   width: POSTER,
@@ -242,7 +243,7 @@ export function Roulette(p: {
                   transitionDuration: 400,
                 }}
               >
-                <ArtView src={cover(t)} fallback={t.title} />
+                <ArtView src={cover(item)} fallback={item.title} />
               </View>
             ))}
           </View>
@@ -276,9 +277,9 @@ export function Roulette(p: {
                 gap: 6,
               }}
             >
-              <Text style={type.title}>Nothing fits</Text>
+              <Text style={type.title}>{t("Nothing fits")}</Text>
               <Text style={[type.meta, { color: ink.secondary }]}>
-                Loosen a filter, or start fresh with Any.
+                {t("Loosen a filter, or start fresh with Any.")}
               </Text>
             </View>
           )
@@ -301,7 +302,7 @@ export function Roulette(p: {
             <View style={[row, { justifyContent: "center" }]}>
               <Button
                 id="roulette-spin"
-                label={spinning() ? "Spinning…" : "Spin"}
+                label={spinning() ? t("Spinning…") : t("Spin")}
                 icon="shuffle"
                 primary
                 disabled={spinning()}
@@ -316,13 +317,13 @@ export function Roulette(p: {
 
 /** The landed title: its backdrop and facts, and ways to start it. */
 function PickCard(p: { title: Title; again: () => void; skip: () => void }) {
-  const t = p.title;
-  const video = screenTitle(t);
+  const item = p.title;
+  const video = screenTitle(item);
   const series = video && video.kind !== "movie" ? video : undefined;
-  const summary = "summary" in t ? t.summary : undefined;
+  const summary = "summary" in item ? item.summary : undefined;
   // The caption already names the first genre.
-  const genres = "genres" in t
-    ? t.genres.filter((g) => !caption(t).includes(g)).slice(0, 2).join(", ")
+  const genres = "genres" in item
+    ? item.genres.filter((g) => !caption(item).includes(g)).slice(0, 2).join(", ")
     : "";
   const randomEpisode = () => {
     if (!series) return;
@@ -352,13 +353,13 @@ function PickCard(p: { title: Title; again: () => void; skip: () => void }) {
           backgroundColor: ink.page,
         }}
       >
-        <ArtView src={landscape(t)} fallback={t.title} />
+        <ArtView src={landscape(item)} fallback={item.title} />
       </View>
       <View style={{ flex: compact() ? undefined : 1, minWidth: 0, gap: 8 }}>
-        <Text style={[type.mono, { color: ink.accent }]}>THE PICK</Text>
-        <Text style={type.page}>{t.title}</Text>
+        <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("The pick"))}</Text>
+        <Text style={type.page}>{item.title}</Text>
         <Text style={[type.meta, { color: ink.secondary }]}>
-          {[caption(t), genres].filter(Boolean).join("  ·  ")}
+          {[caption(item), genres].filter(Boolean).join("  ·  ")}
         </Text>
         {summary
           ? <Text style={[type.body, { color: ink.secondary, numberOfLines: 3 }]}>{summary}</Text>
@@ -368,7 +369,7 @@ function PickCard(p: { title: Title; again: () => void; skip: () => void }) {
             ? (
               <Button
                 id="roulette-play"
-                label="Play"
+                label={t("Play")}
                 icon="play"
                 primary
                 press={() => playVideo(video, nextItem(video))}
@@ -379,17 +380,22 @@ function PickCard(p: { title: Title; again: () => void; skip: () => void }) {
             ? (
               <Button
                 id="roulette-episode"
-                label="Random episode"
+                label={t("Random episode")}
                 icon="shuffle"
                 press={randomEpisode}
               />
             )
             : null}
-          <Button id="roulette-details" label="Details" icon="info" press={() => openTitle(t)} />
+          <Button
+            id="roulette-details"
+            label={t("Details")}
+            icon="info"
+            press={() => openTitle(item)}
+          />
           {/* The two about the draw stay together when the row wraps. */}
           <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-            <Button id="roulette-again" label="Spin again" icon="restart" press={p.again} />
-            <Button id="roulette-skip" label="Not this one" icon="close" press={p.skip} />
+            <Button id="roulette-again" label={t("Spin again")} icon="restart" press={p.again} />
+            <Button id="roulette-skip" label={t("Not this one")} icon="close" press={p.skip} />
           </View>
         </View>
       </View>

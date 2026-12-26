@@ -3,6 +3,7 @@
 // subscribed to first, because the server reads its feed.
 import { computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
+import { capitals, inside, later, said, t } from "../i18n";
 import { type ApiError, request } from "../api/client";
 import { live } from "../api/live";
 import {
@@ -94,7 +95,7 @@ export function SearchField(p: {
         ? (
           <Circle
             id={p.id + "-clear"}
-            label="Clear search"
+            label={t("Clear search")}
             icon="close"
             size={14}
             press={() => {
@@ -152,13 +153,13 @@ export function Directory<T>(p: {
             <Notice
               id="directory-error"
               tone="poor"
-              text={"Could not read the directory. " + listenProblem(p.error())}
+              text={t("Could not read the directory. {error}", { error: listenProblem(p.error()) })}
               action={
                 <Retry
                   small
                   id="directory-retry"
                   icon="restart"
-                  label="Retry"
+                  label={t("Retry")}
                   press={p.retry}
                 />
               }
@@ -172,16 +173,16 @@ export function Directory<T>(p: {
             accessibilityState={{ busy: true }}
             style={[type.mono, { color: ink.accent, paddingHorizontal: inset(), paddingTop: 24 }]}
           >
-            SEARCHING…
+            {capitals(t("Searching…"))}
           </Text>
         )
         : null}
       {none()
         ? (
           <Empty
-            title="Nothing found"
-            text="Try fewer words, or clear the filters."
-            action="Clear search"
+            title={t("Nothing found")}
+            text={t("Try fewer words, or clear the filters.")}
+            action={t("Clear search")}
             press={p.clear}
           />
         )
@@ -206,7 +207,7 @@ export function Directory<T>(p: {
           <View style={{ alignItems: "center", paddingTop: 26 }}>
             <Button
               id="directory-more"
-              label={p.loading() ? "Loading…" : "Show more"}
+              label={p.loading() ? t("Loading…") : t("Show more")}
               disabled={p.loading()}
               press={() => p.more?.()?.()}
             />
@@ -256,7 +257,7 @@ function Suggestions<T>(p: {
             id={p.id}
             note={p.note}
             more={p.all}
-            extra={<SeeAll id={"see-all-" + p.id} label={p.title.toLowerCase()} press={p.all} />}
+            extra={<SeeAll id={"see-all-" + p.id} label={inside(p.title)} press={p.all} />}
             items={p.shelf.items()}
             waiting={waiting()}
             itemWidth={cardWidth(mainWidth(), true)}
@@ -271,13 +272,13 @@ function Suggestions<T>(p: {
               <Notice
                 id={p.id + "-error"}
                 tone="fair"
-                text="The public directory did not answer."
+                text={t("The public directory did not answer.")}
                 action={
                   <Retry
                     small
                     id={p.id + "-retry"}
                     icon="restart"
-                    label="Retry"
+                    label={t("Retry")}
                     press={p.shelf.ensure}
                   />
                 }
@@ -333,10 +334,13 @@ async function once(key: string, title: string, run: () => Promise<unknown>) {
   try {
     await run();
   } catch (e) {
-    notify("Could not add " + title + ". " + listenProblem(e), {
-      tone: "poor",
-      action: { label: "Retry", run: () => void once(key, title, run) },
-    });
+    notify(
+      t("Could not add {title}. {listenProblem}", { title, listenProblem: listenProblem(e) }),
+      {
+        tone: "poor",
+        action: { label: t("Retry"), run: () => void once(key, title, run) },
+      },
+    );
   } finally {
     adding.set(untracked(adding).filter((k) => k !== key));
   }
@@ -346,7 +350,7 @@ async function once(key: string, title: string, run: () => Promise<unknown>) {
 export const keepStation = (s: Station) =>
   once(s.stream ?? "", s.title, async () => {
     await addDirectoryStation(s);
-    notify("Added " + s.title + " to your stations.", { tone: "good" });
+    notify(t("Added {title} to your stations.", { title: s.title }), { tone: "good" });
   });
 export const keeping = (s: Station) => adding().includes(s.stream ?? "");
 
@@ -355,7 +359,7 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
   const model = directoryStation(s);
   const saved = () => savedStation(model);
   const on = () => playing()?.station?.stream === s.stream_url;
-  const quality = [s.codec, s.bitrate_kbps ? s.bitrate_kbps + " kbit/s" : ""]
+  const quality = [s.codec, s.bitrate_kbps ? t("{n} kbit/s", { n: s.bitrate_kbps }) : ""]
     .filter(Boolean).join(" ");
   return (
     <View style={{ gap: 4 }}>
@@ -364,17 +368,19 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
         title={s.title}
         subtitle={[s.genre === s.country ? "" : s.genre, model.country].filter(Boolean)
           .join("  ·  ")}
-        label={(on() && !paused() ? "Pause " : "Play ") + s.title}
+        label={on() && !paused()
+          ? t("Pause {title}", { title: s.title })
+          : t("Play {title}", { title: s.title })}
         shape="square"
         icon="radio"
         src={s.image_url ?? undefined}
-        badge={on() ? "On air" : undefined}
+        badge={on() ? t("On air") : undefined}
         press={() => (on() ? togglePause() : tuneIn(model))}
       />
       <View style={[row, { gap: 4 }]}>
         <Tap
           id={"open-" + p.id}
-          label={"Open " + s.title}
+          label={t("Open {title}", { title: s.title })}
           press={() => openStation(model)}
           style={[row, {
             flex: 1,
@@ -387,15 +393,15 @@ export function StationTile(p: { station: DirectoryStation; id: string }) {
           hover={{ opacity: 0.75 }}
         >
           <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1, fontSize: 12 }]}>
-            {quality || "Details"}
+            {quality || t("Details")}
           </Text>
           <Icon name="right" size={12} color={ink.muted} />
         </Tap>
         <Circle
           id={"add-" + p.id}
           label={saved()
-            ? "Open " + s.title + " in your stations"
-            : "Add " + s.title + " to your stations"}
+            ? t("Open {title} in your stations", { title: s.title })
+            : t("Add {title} to your stations", { title: s.title })}
           icon={saved() ? "check" : "plus"}
           size={16}
           selected={!!saved()}
@@ -444,7 +450,7 @@ export function StationSuggestions() {
     <View>
       <Suggestions
         id="nearby-stations"
-        title="Popular in your country"
+        title={t("Popular in your country")}
         note={countryName(homeCountry())}
         shelf={nearbyStations}
         all={() => find({ country: untracked(homeCountry) })}
@@ -453,21 +459,21 @@ export function StationSuggestions() {
       />
       <Suggestions
         id="popular-stations"
-        title="Popular worldwide"
+        title={t("Popular worldwide")}
         shelf={popularStations}
         all={() => find({})}
         keyOf={(s) => s.stream_url}
         cell={tile("popular-", popularStations)}
       />
       <Topics
-        title="Find by genre"
+        title={t("Find by genre")}
         items={topGenres().map((tag) => ({ id: tag, label: tag }))}
         open={(tag) => find({ tag })}
       />
       {largest().length
         ? (
           <Topics
-            title="Find by country"
+            title={t("Find by country")}
             items={largest()}
             open={(country) => find({ country })}
           />
@@ -484,36 +490,36 @@ export function DiscoverStations() {
   stationSearch.ensure();
   const query = stationSearch.query;
   const countries = () => [
-    { id: "all", label: "Everywhere" },
+    { id: "all", label: t("Everywhere") },
     ...countriesBySize().map((c) => ({ id: c.code, label: c.name })),
   ];
   return (
     <Directory
-      eyebrow="RADIO-BROWSER.INFO  ·  PUBLIC DIRECTORY"
-      title="Discover stations"
-      text="Press a station to hear it. Add the ones you like to your stations."
+      eyebrow={capitals(t("Radio-browser.info  ·  public directory"))}
+      title={t("Discover stations")}
+      text={t("Press a station to hear it. Add the ones you like to your stations.")}
       tools={
         <>
           <SearchField
             id="station-search"
-            label="Search stations by name"
+            label={t("Search stations by name")}
             value={query().q}
             change={(q) => stationSearch.set({ q }, true)}
             submit={stationSearch.submit}
           />
           <Pick
             id="station-country"
-            label="Country"
+            label={t("Country")}
             value={query().country || "all"}
             items={countries()}
             choose={(id) => stationSearch.set({ country: id === "all" ? "" : id })}
           />
           <Pick
             id="station-language"
-            label="Language"
+            label={t("Language")}
             value={query().language || "all"}
             items={[
-              { id: "all", label: "Any language" },
+              { id: "all", label: t("Any language") },
               ...radioLanguages.items().map((l) => ({ id: l.name, label: l.name })),
             ]}
             choose={(id) => stationSearch.set({ language: id === "all" ? "" : id })}
@@ -522,7 +528,7 @@ export function DiscoverStations() {
       }
       chips={
         <FilterBar
-          items={["All", ...topGenres()]}
+          items={[later("All"), ...topGenres()]}
           active={query().tag || "All"}
           choose={(tag) => stationSearch.set({ tag: tag === "All" ? "" : tag })}
         />
@@ -580,7 +586,7 @@ function ShowTile(p: { show: DirectoryPodcast; id: string }) {
       shape="square"
       icon="podcast"
       src={s.image_url ?? undefined}
-      badge={followed(s.feed_url, s.saved) ? "Subscribed" : undefined}
+      badge={followed(s.feed_url, s.saved) ? t("Subscribed") : undefined}
       press={() => openShow(s)}
     />
   );
@@ -597,7 +603,7 @@ export function ShowSuggestions() {
     <View>
       <Suggestions
         id="popular-shows"
-        title="Popular shows"
+        title={t("Popular shows")}
         note={countryName(homeCountry())}
         shelf={popularShows}
         all={() => find("")}
@@ -611,8 +617,8 @@ export function ShowSuggestions() {
         )}
       />
       <Topics
-        title="Find by category"
-        items={podcastCategories}
+        title={t("Find by category")}
+        items={podcastCategories.map((c) => ({ id: c.id, label: said(c.label) }))}
         open={(id) => find(id as PodcastCategory)}
       />
     </View>
@@ -641,7 +647,7 @@ function OwnShows(p: { category: PodcastCategory }) {
       {any()
         ? (
           <View testID="own-category-shows" style={{ paddingHorizontal: 5, gap: 12 }}>
-            <Text style={type.mono}>YOUR SHOWS</Text>
+            <Text style={type.mono}>{capitals(t("Your shows"))}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: gap(), rowGap: 22 }}>
               <Each of={shows()} key={(s) => s.id}>
                 {(s) => (
@@ -660,7 +666,7 @@ function OwnShows(p: { category: PodcastCategory }) {
                 )}
               </Each>
             </View>
-            <Text style={[type.mono, { paddingTop: 14 }]}>MOST POPULAR</Text>
+            <Text style={[type.mono, { paddingTop: 14 }]}>{capitals(t("Most popular"))}</Text>
           </View>
         )
         : null}
@@ -673,17 +679,17 @@ export function CategoryShows(p: { category: PodcastCategory }) {
   void ensureCountries();
   const chart = categoryShows(p.category);
   chart.ensure();
-  const label = podcastCategories.find((c) => c.id === p.category)?.label ?? p.category;
+  const label = said(podcastCategories.find((c) => c.id === p.category)?.label) ?? p.category;
   const country = () => chart.query().country || homeCountry() || "US";
   return (
     <Directory
-      eyebrow="APPLE PODCASTS  ·  CATEGORY"
+      eyebrow={capitals(t("Apple podcasts  ·  category"))}
       title={label}
-      text="The most popular shows of this category."
+      text={t("The most popular shows of this category.")}
       tools={
         <Pick
           id="podcast-country"
-          label="Country"
+          label={t("Country")}
           value={country()}
           items={showCountries()}
           choose={(id) => chart.set({ country: id })}
@@ -711,27 +717,27 @@ export function DiscoverShows() {
   podcastSearch.ensure();
   const query = podcastSearch.query;
   const country = () => query().country || homeCountry() || "US";
-  const labels = ["Popular", ...podcastCategories.map((c) => c.label)];
+  const labels = [later("Popular"), ...podcastCategories.map((c) => c.label)];
   const chosen = () => podcastCategories.find((c) => c.id === query().category)?.label ?? labels[0];
   const searching = () => !!query().q.trim();
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <Directory
-        eyebrow="APPLE PODCASTS  ·  PUBLIC DIRECTORY"
-        title="Discover podcasts"
-        text="Search for a show, or see what is popular in a category."
+        eyebrow={capitals(t("Apple podcasts  ·  public directory"))}
+        title={t("Discover podcasts")}
+        text={t("Search for a show, or see what is popular in a category.")}
         tools={
           <>
             <SearchField
               id="podcast-search"
-              label="Search podcasts"
+              label={t("Search podcasts")}
               value={query().q}
               change={(q) => podcastSearch.set({ q }, true)}
               submit={podcastSearch.submit}
             />
             <Pick
               id="podcast-country"
-              label="Country"
+              label={t("Country")}
               value={country()}
               items={showCountries()}
               choose={(id) => podcastSearch.set({ country: id })}

@@ -1,5 +1,6 @@
 // Editing one of the listener's playlists: its rows, their order, its header and its menu.
 import { computed, type JSX, signal, untracked, View } from "nsh";
+import { plural, t } from "../../i18n";
 import { plexOpen, readLink } from "../../api/imports";
 import { live } from "../../api/live";
 import {
@@ -28,7 +29,6 @@ import { type Playable } from "../../library";
 import { current, nav, openSection, trackId } from "../../store";
 import { center, ink, inset, row } from "../../theme";
 import { confirmation } from "../admin/parts";
-import { count } from "./Cards";
 import { chooseCover, exportPlaylist, removeCover } from "./Files";
 import { playlistCardSource, shelfPlaylists } from "./shelf";
 
@@ -60,9 +60,9 @@ export function playlistEditor(list: () => Playlist | undefined, songs: () => re
     if (!l || !l.tracks.includes(track)) return;
     const before = followingTrack(l.id, track);
     const removed = () =>
-      notify("Removed " + song.title + " from " + l.name, {
+      notify(t("Removed {title} from {name}", { title: song.title, name: l.name }), {
         action: {
-          label: "Undo",
+          label: t("Undo"),
           run: () => void insertIntoPlaylist(l.id, track, before).then((f) => tell(f)),
         },
       });
@@ -86,7 +86,13 @@ export function PlaylistRow(
 ) {
   const edit = p.edit;
   const step = (by: number) =>
-    edit.move(p.index, p.index + by, "Moved " + p.song.title + (by < 0 ? " up" : " down"));
+    edit.move(
+      p.index,
+      p.index + by,
+      by < 0
+        ? t("Moved {title} up", { title: p.song.title })
+        : t("Moved {title} down", { title: p.song.title }),
+    );
   return (
     <View
       testID={"listed-" + p.song.id}
@@ -115,11 +121,17 @@ export function PlaylistRow(
           fixed
           more={() => (
             <>
-              {p.index > 0 ? <Action icon="sort" label="Move up" run={() => step(-1)} /> : null}
-              {p.index < edit.songs().length - 1
-                ? <Action icon="sort" label="Move down" run={() => step(1)} />
+              {p.index > 0
+                ? <Action icon="sort" label={t("Move up")} run={() => step(-1)} />
                 : null}
-              <Action icon="close" label="Remove from playlist" run={() => edit.remove(p.song)} />
+              {p.index < edit.songs().length - 1
+                ? <Action icon="sort" label={t("Move down")} run={() => step(1)} />
+                : null}
+              <Action
+                icon="close"
+                label={t("Remove from playlist")}
+                run={() => edit.remove(p.song)}
+              />
             </>
           )}
         />
@@ -127,7 +139,7 @@ export function PlaylistRow(
       <View style={[center, { alignSelf: "stretch", borderBottomWidth: 1, borderColor: ink.rule }]}>
         <Circle
           id={"playlist-remove-" + p.song.id}
-          label={"Remove " + p.song.title + " from this playlist"}
+          label={t("Remove {title} from this playlist", { title: p.song.title })}
           icon="close"
           size={15}
           color={ink.muted}
@@ -172,8 +184,8 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
     const failed = await renamePlaylist(id, name);
     if (failed) return failed;
     const after = untracked(playlists).find((l) => l.id === id)?.name ?? name.trim();
-    notify("Renamed " + before + " to " + after, {
-      action: { label: "Undo", run: () => void renamePlaylist(id, before).then((f) => tell(f)) },
+    notify(t("Renamed {before} to {after}", { before, after }), {
+      action: { label: t("Undo"), run: () => void renamePlaylist(id, before).then((f) => tell(f)) },
     });
     return null;
   };
@@ -182,20 +194,24 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
   const remove = () => {
     const { id, name, count: songs, rules } = untracked(p.list);
     confirm.ask({
-      title: "Delete playlist",
-      text: "Delete " + name + (rules ? "" : " (" + count(songs, "song") + ")") +
-        "? The songs stay in your library.",
-      action: "Delete playlist",
+      title: t("Delete playlist"),
+      text: rules
+        ? t("Delete {name}? The songs stay in your library.", { name })
+        : t("Delete {name} ({songs})? The songs stay in your library.", {
+          name,
+          songs: plural(songs, "{n} song", "{n} songs"),
+        }),
+      action: t("Delete playlist"),
       run: async () => {
         if (untracked(current).area === playlistArea(id)) {
           if (nav.canBack()) nav.back();
           else openSection("Music");
         }
         const gone = await deletePlaylist(id);
-        if ("text" in gone) return tell(gone, "Could not delete " + name + ". ");
-        notify("Deleted " + name, {
+        if ("text" in gone) return tell(gone, t("Could not delete {name}.", { name }));
+        notify(t("Deleted {name}", { name }), {
           action: {
-            label: "Undo",
+            label: t("Undo"),
             run: () => void restorePlaylist(gone).then((f) => tell(f)),
           },
         });
@@ -204,33 +220,33 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
   };
   const entries = () => (
     <>
-      <Action icon="queue" label="Rename" run={() => renaming.set(true)} />
+      <Action icon="queue" label={t("Rename")} run={() => renaming.set(true)} />
       <>
         <Action
           icon="edit"
-          label="Description and tags"
+          label={t("Description and tags")}
           run={() => editing.set("details")}
         />
         {fromPlex()
-          ? <Action icon="restart" label="Sync with Plex" run={() => editing.set("plex")} />
+          ? <Action icon="restart" label={t("Sync with Plex")} run={() => editing.set("plex")} />
           : null}
         {p.list().rules || fromPlex() ? null : (
           <Action
             icon="restart"
-            label="Sync with ListenBrainz"
+            label={t("Sync with ListenBrainz")}
             run={() => editing.set("sync")}
           />
         )}
         <Action
           icon="pin"
-          label={p.list().pinned === undefined ? "Pin" : "Unpin"}
+          label={p.list().pinned === undefined ? t("Pin") : t("Unpin")}
           run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
         />
         {p.list().pinned
           ? (
             <Action
               icon="sort"
-              label="Move up"
+              label={t("Move up")}
               run={() => {
                 const { id, pinned } = untracked(p.list);
                 const above = untracked(playlists).find((l) => l.pinned === pinned! - 1)?.id;
@@ -241,14 +257,14 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
           : null}
         <Action
           icon="grid"
-          label={p.list().cover ? "Change cover" : "Add a cover"}
+          label={p.list().cover ? t("Change cover") : t("Add a cover")}
           run={() => void chooseCover(untracked(p.list))}
         />
         {p.list().cover
           ? (
             <Action
               icon="close"
-              label="Remove cover"
+              label={t("Remove cover")}
               run={() => void removeCover(untracked(p.list))}
             />
           )
@@ -256,10 +272,10 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
       </>
       <Action
         icon="right"
-        label="Export as M3U8"
+        label={t("Export as M3U8")}
         run={() => void exportPlaylist(untracked(p.list))}
       />
-      <Action danger icon="close" label="Delete playlist" run={remove} />
+      <Action danger icon="close" label={t("Delete playlist")} run={remove} />
     </>
   );
   const dialogs = () => (
@@ -267,8 +283,8 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
       {renaming()
         ? (
           <PlaylistName
-            title="Rename playlist"
-            action="Rename"
+            title={t("Rename playlist")}
+            action={t("Rename")}
             initial={untracked(() => p.list().name)}
             close={() => renaming.set(false)}
             save={rename}
@@ -303,7 +319,10 @@ export function PlaylistMenu(p: { list: () => Playlist }) {
   const menu = usePlaylistActions({ list: untracked(() => p.list), linked: true });
   return (
     <>
-      <MoreActions id="playlist-actions" label={"More actions for " + p.list().name}>
+      <MoreActions
+        id="playlist-actions"
+        label={t("More actions for {name}", { name: p.list().name })}
+      >
         {menu.entries()}
       </MoreActions>
       {menu.dialogs()}

@@ -1,83 +1,87 @@
 // What Music says when it opens. Each visit takes another line.
+import { t } from "../../i18n";
 import { weekday } from "../../i18n/dates";
 
 type Line = readonly [title: string, text: string];
 export type Period = "morning" | "afternoon" | "evening" | "night";
 
-const always: Line[] = [
-  ["Welcome back", "Your music is where you left it."],
-  ["What are we playing?", "An old favorite, a new release, or something made for you."],
-  ["Press play", "The rest takes care of itself."],
-  ["Turn it up", "The neighbors have good taste too."],
-  ["Headphones on", "The world can wait for one album."],
-  ["Drop the needle", "Side A is a good place to start."],
-  ["Your stage", "You choose the first song."],
-  ["One more song", "It is never only one."],
-  ["Back for an encore", "The crowd asked for you."],
-  ["All ears", "Pick something, and listen closely."],
-  ["Hello, listener", "There is music here you have not heard in a while."],
-  ["Take it from the top", "Or start in the middle. Nobody checks."],
-  ["Now, where were we?", "Go on with a favorite, or try something new."],
-  ["Sound check", "One, two. One, two. Sounds good."],
-  ["Follow the rhythm", "It knows the way."],
-  ["Play it again", "Some songs earn it."],
-  ["The band is ready", "They only need a sign from you."],
-  ["Mind the volume", "Or do not. We will not tell."],
+const always = (): Line[] => [
+  [t("Welcome back"), t("Your music is where you left it.")],
+  [t("What are we playing?"), t("An old favorite, a new release, or something made for you.")],
+  [t("Press play"), t("The rest takes care of itself.")],
+  [t("Turn it up"), t("The neighbors have good taste too.")],
+  [t("Headphones on"), t("The world can wait for one album.")],
+  [t("Drop the needle"), t("Side A is a good place to start.")],
+  [t("Your stage"), t("You choose the first song.")],
+  [t("One more song"), t("It is never only one.")],
+  [t("Back for an encore"), t("The crowd asked for you.")],
+  [t("All ears"), t("Pick something, and listen closely.")],
+  [t("Hello, listener"), t("There is music here you have not heard in a while.")],
+  [t("Take it from the top"), t("Or start in the middle. Nobody checks.")],
+  [t("Now, where were we?"), t("Go on with a favorite, or try something new.")],
+  [t("Sound check"), t("One, two. One, two. Sounds good.")],
+  [t("Follow the rhythm"), t("It knows the way.")],
+  [t("Play it again"), t("Some songs earn it.")],
+  [t("The band is ready"), t("They only need a sign from you.")],
+  [t("Mind the volume"), t("Or do not. We will not tell.")],
 ];
-const byPeriod: Record<Period, Line[]> = {
+const byPeriod = (): Record<Period, Line[]> => ({
   morning: [
-    ["Good morning", "A familiar favorite, a new release, or something made for you."],
-    ["Rise and shine", "Start slow, or start loud."],
-    ["Coffee first", "Then a good song. Or both at once."],
-    ["A fresh start", "The first song sets the tone for the day."],
-    ["Up already?", "Then the day can use a soundtrack."],
-    ["Morning has broken", "Mend it with music."],
+    [t("Good morning"), t("A familiar favorite, a new release, or something made for you.")],
+    [t("Rise and shine"), t("Start slow, or start loud.")],
+    [t("Coffee first"), t("Then a good song. Or both at once.")],
+    [t("A fresh start"), t("The first song sets the tone for the day.")],
+    [t("Up already?"), t("Then the day can use a soundtrack.")],
+    [t("Morning has broken"), t("Mend it with music.")],
   ],
   afternoon: [
-    ["Good afternoon", "A familiar favorite, a new release, or something made for you."],
-    ["Halfway there", "A good album carries you through the rest."],
-    ["Time for a break", "Three minutes and thirty seconds will do."],
-    ["Afternoon delight", "Something bright for the middle of the day."],
-    ["Keep it going", "The right song makes an hour short."],
-    ["Beat the slump", "Pick something with a pulse."],
+    [t("Good afternoon"), t("A familiar favorite, a new release, or something made for you.")],
+    [t("Halfway there"), t("A good album carries you through the rest.")],
+    [t("Time for a break"), t("Three minutes and thirty seconds will do.")],
+    [t("Afternoon delight"), t("Something bright for the middle of the day.")],
+    [t("Keep it going"), t("The right song makes an hour short.")],
+    [t("Beat the slump"), t("Pick something with a pulse.")],
   ],
   evening: [
-    ["Good evening", "A familiar favorite, a new release, or something made for you."],
-    ["Time to unwind", "Lean back, and let an album play to the end."],
-    ["The night is young", "Your queue is too."],
-    ["Lights down, sound up", "The best seat in the house is yours."],
-    ["Dinner music?", "Or the kind you dance to in the kitchen."],
-    ["Day is done", "What comes next has a melody."],
+    [t("Good evening"), t("A familiar favorite, a new release, or something made for you.")],
+    [t("Time to unwind"), t("Lean back, and let an album play to the end.")],
+    [t("The night is young"), t("Your queue is too.")],
+    [t("Lights down, sound up"), t("The best seat in the house is yours.")],
+    [t("Dinner music?"), t("Or the kind you dance to in the kitchen.")],
+    [t("Day is done"), t("What comes next has a melody.")],
   ],
   night: [
-    ["Still up?", "So is the music."],
-    ["Good night, or not yet", "One quiet album before bed."],
-    ["Night owl", "The best songs come out after dark."],
-    ["After hours", "Keep it low, or find the headphones."],
-    ["Can't sleep?", "Something soft may help. Something loud will not."],
-    ["The small hours", "Made for slow songs and long albums."],
+    [t("Still up?"), t("So is the music.")],
+    [t("Good night, or not yet"), t("One quiet album before bed.")],
+    [t("Night owl"), t("The best songs come out after dark.")],
+    [t("After hours"), t("Keep it low, or find the headphones.")],
+    [t("Can't sleep?"), t("Something soft may help. Something loud will not.")],
+    [t("The small hours"), t("Made for slow songs and long albums.")],
   ],
-};
+});
 /** Sunday first, as `Date.getDay` counts. */
-const byDay: Line[][] = [
-  [["Slow Sunday", "No hurry. Play the long version."], [
-    "Sunday session",
-    "A whole album, start to finish.",
+const byDay = (): Line[][] => [
+  [[t("Slow Sunday"), t("No hurry. Play the long version.")], [
+    t("Sunday session"),
+    t("A whole album, start to finish."),
   ]],
-  [["Monday, again", "It goes faster with a good beat."], [
-    "New week, new music",
-    "Try something you have not played yet.",
+  [[t("Monday, again"), t("It goes faster with a good beat.")], [
+    t("New week, new music"),
+    t("Try something you have not played yet."),
   ]],
-  [["Tuesday tunes", "The week has found its rhythm."]],
-  [["Midweek mix", "Halfway to the weekend."]],
-  [["Throwback Thursday", "Dig out something from way back."]],
-  [["It's Friday", "You know what to do."], ["Weekend, almost", "Start the playlist early."]],
-  [["Saturday sounds", "All day, and as loud as you like."], [
-    "Saturday night fever",
-    "The dance floor is wherever you are.",
+  [[t("Tuesday tunes"), t("The week has found its rhythm.")]],
+  [[t("Midweek mix"), t("Halfway to the weekend.")]],
+  [[t("Throwback Thursday"), t("Dig out something from way back.")]],
+  [[t("It's Friday"), t("You know what to do.")], [
+    t("Weekend, almost"),
+    t("Start the playlist early."),
+  ]],
+  [[t("Saturday sounds"), t("All day, and as loud as you like.")], [
+    t("Saturday night fever"),
+    t("The dance floor is wherever you are."),
   ]],
 ];
-const nights = new Set(["Saturday night fever"]);
+const nights = () => [t("Saturday night fever")];
 
 export function periodOf(now: Date): Period {
   const hour = now.getHours();
@@ -94,11 +98,11 @@ export function periodOf(now: Date): Period {
 export function greetings(now: Date): Line[] {
   const late = now.getHours() >= 18;
   return [
-    ...always,
+    ...always(),
     // The hour counts twice, so that the greeting often fits the time of day.
-    ...byPeriod[periodOf(now)],
-    ...byPeriod[periodOf(now)],
-    ...byDay[now.getDay()].filter(([title]) => late || !nights.has(title)),
+    ...byPeriod()[periodOf(now)],
+    ...byPeriod()[periodOf(now)],
+    ...byDay()[now.getDay()].filter(([title]) => late || !nights().includes(title)),
   ];
 }
 

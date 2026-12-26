@@ -379,7 +379,7 @@ function commands(): Entry[] {
       ...entry(
         t("Settings"),
         "settings:" + name,
-        said(label ?? name),
+        label ?? name,
         navigate(() => openSection("Settings", name)),
         undefined,
         { icon: icon ?? "settings" },
@@ -463,14 +463,14 @@ function named(query: string): Entry[] {
   const q = query.toLowerCase();
   // The sidebar's links. The other lists of the palette hold the rest.
   const areas = sections().filter((group) => group.heading !== "Playlists")
-    .flatMap((group) => group.links.map((link) => link.name))
-    .filter((name) => !["Home", "Loved songs", "Create playlist"].includes(name));
+    .flatMap((group) => group.links)
+    .filter(({ name }) => !["Home", "Loved songs", "Create playlist"].includes(name));
   return [
-    ...areas.map((area) =>
+    ...areas.map(({ name: area, label }) =>
       entry(
         t("Pages"),
         "music:" + area,
-        said(area),
+        label ?? area,
         navigate(() => openSection("Music", area)),
         t("Music"),
         {
@@ -505,7 +505,7 @@ function named(query: string): Entry[] {
       entry(
         t("Settings"),
         "setting:" + link.id,
-        said(link.label ?? link.name),
+        link.label ?? link.name,
         navigate(() => openSection("Settings", link.key)),
         link.note,
         { icon: link.icon ?? "settings" },

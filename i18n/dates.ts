@@ -106,6 +106,13 @@ export const weekdayDate = (at: Date, withYear = false) =>
       year: at.getFullYear(),
     })
     : tx("Tuesday, December 22", "{weekday}, {month} {day}", weekdayParts(at));
+/** "Tue, Dec 22". */
+export const weekdayShort = (at: Date) =>
+  tx("Tue, Dec 22", "{weekday}, {month} {day}", {
+    weekday: shortWeekday(at.getDay()),
+    month: shortMonth(at.getMonth()),
+    day: at.getDate(),
+  });
 /** "Tuesday 22 December", and "Tuesday 22 December 2025" with the year. */
 export const weekdayDay = (at: Date, withYear = false) =>
   withYear

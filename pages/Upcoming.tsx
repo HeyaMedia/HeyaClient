@@ -25,7 +25,7 @@ import { Section } from "../components/Details";
 import { Icon } from "../components/Icon";
 import { Page, Rail } from "../components/Layout";
 import { missingLines, missingTotal } from "../components/MissingEpisodes";
-import { capitals } from "../i18n";
+import { capitals, inside, later, plural, said, t } from "../i18n";
 import { monthYear, shortWeekday, weekday, weekdayDay } from "../i18n/dates";
 import { landscape } from "../library";
 import { openSection, openTitle } from "../store";
@@ -36,26 +36,26 @@ import { Retry } from "../components/Retry";
 function dayName(key: string) {
   const d = localDay(key);
   const left = daysUntil(key);
-  if (left === 0) return "Today";
-  if (left === 1) return "Tomorrow";
+  if (left === 0) return t("Today");
+  if (left === 1) return t("Tomorrow");
   return weekdayDay(d, d.getFullYear() !== new Date().getFullYear() && left >= 60);
 }
 const distance = (key: string) => {
   const left = daysUntil(key);
-  if (left === 0) return "Today";
-  if (left === 1) return "Tomorrow";
-  if (left === -1) return "Yesterday";
-  if (left < 0) return -left + " days ago";
+  if (left === 0) return t("Today");
+  if (left === 1) return t("Tomorrow");
+  if (left === -1) return t("Yesterday");
+  if (left < 0) return plural(-left, "{n} days ago", "{n} days ago");
   return left < 14
-    ? "In " + left + " days"
+    ? plural(left, "In {n} days", "In {n} days")
     : left < 60
-    ? "In " + Math.round(left / 7) + " weeks"
-    : "In " + Math.round(left / 30) + " months";
+    ? plural(Math.round(left / 7), "In {n} weeks", "In {n} weeks")
+    : plural(Math.round(left / 30), "In {n} months", "In {n} months");
 };
 const number = (a: Airing) =>
   a.number == null ? "" : (a.season == null ? "" : "S" + a.season + " ") + "E" + a.number;
 const premiere = (a: Airing) =>
-  a.number === 1 ? (a.season === 1 ? "New series" : "New season") : "";
+  a.number === 1 ? (a.season === 1 ? t("New series") : t("New season")) : "";
 const line = (a: Airing) => [number(a), a.name].filter(Boolean).join("  ·  ");
 const open = (a: Airing) => {
   if (a.title_record) openTitle(a.title_record);
@@ -72,7 +72,7 @@ function Mark(p: { text: string }) {
         backgroundColor: ink.selected,
       }}
     >
-      <Text style={[type.mono, { fontSize: 9.5, color: ink.accent }]}>{p.text.toUpperCase()}</Text>
+      <Text style={[type.mono, { fontSize: 9.5, color: ink.accent }]}>{capitals(p.text)}</Text>
     </View>
   );
 }
@@ -104,13 +104,13 @@ function AiringRow(p: { airing: Airing; id: string; past?: boolean }) {
           {!p.past && premiere(a) ? <Mark text={premiere(a)} /> : null}
         </View>
         <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
-          {line(a) || "Episode to be announced"}
+          {line(a) || t("Episode to be announced")}
         </Text>
         {when ? <Text style={[type.meta, { numberOfLines: 1, fontSize: 12 }]}>{when}</Text> : null}
       </View>
       {compact() || (!p.past && daysUntil(airDay(a)) < 2)
         ? null
-        : <Text style={type.mono}>{distance(airDay(a)).toUpperCase()}</Text>}
+        : <Text style={type.mono}>{capitals(distance(airDay(a)))}</Text>}
     </Tap>
   );
 }
@@ -141,7 +141,7 @@ export function grouped(items: Airing[]): Group[] {
   const list = [...groups.values()].sort((a, b) => place(a).localeCompare(place(b)));
   return list.map((g, i) =>
     g.key.length === 7 && list[i - 1]?.key.startsWith(g.key)
-      ? { ...g, title: "Later in " + g.title }
+      ? { ...g, title: t("Later in {title}", { title: g.title }) }
       : g
   );
 }
@@ -165,10 +165,10 @@ function Agenda(p: { items: Airing[] }) {
 }
 
 const milestones = {
-  series_premiere: "New series",
-  season_premiere: "New season",
-  season_finale: "Season finale",
-  series_finale: "Series finale",
+  series_premiere: later("New series"),
+  season_premiere: later("New season"),
+  season_finale: later("Season finale"),
+  series_finale: later("Series finale"),
 } as const;
 const marked = (entry: CalendarEntry) =>
   entry.episodes.map((e) => e.milestone).find((m) => !!m) ?? undefined;
@@ -186,12 +186,15 @@ function span(entry: CalendarEntry) {
 }
 const held = (entry: CalendarEntry) => entry.episodes.filter((e) => e.on_server).length;
 const state = (entry: CalendarEntry, today: string) =>
-  held(entry) === entry.episodes.length
-    ? "on this server"
-    : held(entry)
-    ? held(entry) + " of " + entry.episodes.length + " on this server"
+  held(entry) === entry.episodes.length ? t("on this server") : held(entry)
+    ? plural(
+      entry.episodes.length,
+      "{entry} of {n} on this server",
+      "{entry} of {n} on this server",
+      { entry: held(entry) },
+    )
     : entry.day < today
-    ? "not on this server"
+    ? t("not on this server")
     : "";
 
 function DayEntry(p: { entry: CalendarEntry; today: string }) {
@@ -205,7 +208,7 @@ function DayEntry(p: { entry: CalendarEntry; today: string }) {
       label={[
         entry.title,
         span(entry),
-        mark ? milestones[mark] : "",
+        mark ? said(milestones[mark]) : "",
         dayName(entry.day),
         state(entry, p.today),
       ].filter(Boolean).join(", ")}
@@ -237,7 +240,7 @@ function DayEntry(p: { entry: CalendarEntry; today: string }) {
         {here ? <Icon name="check" size={10} color={ink.accent} /> : null}
       </View>
       <Text style={[type.time, { fontSize: 10, numberOfLines: 1, color: ink.secondary }]}>
-        {mark ? span(entry) + "  ·  " + milestones[mark] : span(entry)}
+        {mark ? span(entry) + "  ·  " + said(milestones[mark]) : span(entry)}
       </Text>
     </Tap>
   );
@@ -303,24 +306,24 @@ function Month(p: { mine: boolean }) {
           {monthYear(first().getMonth(), first().getFullYear())}
         </Text>
         <Text accessibilityLiveRegion="polite" style={[type.meta, { flex: 1, marginLeft: 8 }]}>
-          {failed() || (byMonth()[key()] ? "" : "Loading…")}
+          {failed() || (byMonth()[key()] ? "" : t("Loading…"))}
         </Text>
         {failed()
-          ? <Retry small id="month-retry" label="Retry" press={() => load(untracked(key))} />
+          ? <Retry small id="month-retry" label={t("Retry")} press={() => load(untracked(key))} />
           : null}
         {offset() !== 0
-          ? <Button small id="month-today" label="Today" press={() => offset.set(0)} />
+          ? <Button small id="month-today" label={t("Today")} press={() => offset.set(0)} />
           : null}
         <Circle
           id="month-back"
-          label="Previous month"
+          label={t("Previous month")}
           icon="left"
           size={16}
           press={() => offset.set(untracked(offset) - 1)}
         />
         <Circle
           id="month-on"
-          label="Next month"
+          label={t("Next month")}
           icon="right"
           size={16}
           press={() => offset.set(untracked(offset) + 1)}
@@ -380,13 +383,17 @@ function Month(p: { mine: boolean }) {
                         ? (
                           <Tap
                             id={"month-more-" + cell().day}
-                            label={"Show all " + items().length + " shows on " +
-                              dayName(cell().day!)}
+                            label={plural(
+                              items().length,
+                              "Show all {n} shows on {day}",
+                              "Show all {n} shows on {day}",
+                              { day: dayName(cell().day!) },
+                            )}
                             press={() => expanded.set(untracked(cell).day!)}
                             style={{ paddingHorizontal: 6, paddingVertical: 2 }}
                           >
                             <Text style={[type.meta, { fontSize: 11 }]}>
-                              {"+" + (items().length - shown().length) + " more"}
+                              {plural(items().length - shown().length, "+{n} more", "+{n} more")}
                             </Text>
                           </Tap>
                         )
@@ -408,14 +415,14 @@ function MissingRow(p: { item: MissingSeries }) {
   const total = missingTotal(report);
   const all = missingLines(report);
   const summary =
-    all.slice(0, 3).map((line) =>
-      line.title + " (" + line.note.replace("The whole", "the whole") + ")"
-    ).join(", ") +
-    (all.length > 3 ? " and more" : "");
+    all.slice(0, 3).map((line) => line.title + " (" + inside(line.note) + ")").join(", ") +
+    (all.length > 3 ? " " + t("and more") : "");
   return (
     <Tap
       id={"missing-series-" + report.series_id}
-      label={report.title + ", " + (total ? total + " episodes not found, " : "") + summary}
+      label={report.title + ", " +
+        (total ? (plural(total, "{n} episodes not found", "{n} episodes not found") + ", ") : "") +
+        summary}
       press={() => {
         if (title) openTitle(title);
       }}
@@ -490,8 +497,9 @@ function MissingList() {
   return (
     <View style={{ paddingHorizontal: inset(), gap: 14 }}>
       <Text style={[type.meta, { maxWidth: 640 }]}>
-        Aired episodes that are not on this server. Series whose files are numbered in another way
-        are left out.
+        {t(
+          "Aired episodes that are not on this server. Series whose files are numbered in another way are left out.",
+        )}
       </Text>
       <View style={{ gap: 2 }}>
         <Each of={items()} key={(item) => item.report.series_id}>
@@ -499,20 +507,26 @@ function MissingList() {
         </Each>
       </View>
       {failed()
-        ? <Notice id="missing-error" tone="poor" text={"Could not load the list. " + failed()} />
+        ? (
+          <Notice
+            id="missing-error"
+            tone="poor"
+            text={t("Could not load the list. {failed}", { failed: failed() })}
+          />
+        )
         : null}
       <Text accessibilityLiveRegion="polite" style={type.meta}>
         {loading()
-          ? "Looking through the series…"
+          ? t("Looking through the series…")
           : done() && !items().length
-          ? "Every aired episode is here."
+          ? t("Every aired episode is here.")
           : ""}
       </Text>
       {!loading() && !done()
         ? (
           <Button
             id="missing-load-more"
-            label={failed() ? "Retry" : "Show more"}
+            label={failed() ? t("Retry") : t("Show more")}
             press={() => void more()}
           />
         )
@@ -545,16 +559,16 @@ export function Upcoming() {
     <Page flush>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 22, gap: 18 }}>
         <View style={{ gap: 8 }}>
-          <Text style={[type.mono, { color: ink.accent }]}>TV · AIR DATES</Text>
-          <Text role="header" style={compact() ? type.page : type.display}>Coming up</Text>
+          <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("TV · air dates"))}</Text>
+          <Text role="header" style={compact() ? type.page : type.display}>{t("Coming up")}</Text>
         </View>
         <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
           <Choices
             id="upcoming-view"
             items={[
-              { id: "list", label: "List" },
-              ...(mainWidth() >= 760 ? [{ id: "month", label: "Month" }] : []),
-              { id: "missing", label: "Missing" },
+              { id: "list", label: t("List") },
+              ...(mainWidth() >= 760 ? [{ id: "month", label: t("Month") }] : []),
+              { id: "missing", label: t("Missing") },
             ]}
             value={view() === "month" && !month() ? "list" : view()}
             choose={(id) => view.set(id as "list" | "month" | "missing")}
@@ -562,7 +576,10 @@ export function Upcoming() {
           {gaps() ? null : (
             <Choices
               id="upcoming-whose"
-              items={[{ id: "all", label: "All shows" }, { id: "mine", label: "Shows I watch" }]}
+              items={[{ id: "all", label: t("All shows") }, {
+                id: "mine",
+                label: t("Shows I watch"),
+              }]}
               value={whose()}
               choose={(id) => whose.set(id as "all" | "mine")}
             />
@@ -575,13 +592,15 @@ export function Upcoming() {
             <Notice
               id="upcoming-error"
               tone="poor"
-              text={"Could not load the air dates. " + describe(upcoming.error())}
+              text={t("Could not load the air dates. {error}", {
+                error: describe(upcoming.error()),
+              })}
               action={
                 <Retry
                   small
                   id="upcoming-retry"
                   icon="restart"
-                  label="Retry"
+                  label={t("Retry")}
                   press={() => void loadUpcoming(true)}
                 />
               }
@@ -595,18 +614,18 @@ export function Upcoming() {
             accessibilityState={{ busy: true }}
             style={[type.mono, { color: ink.accent, paddingHorizontal: inset() }]}
           >
-            LOADING AIR DATES…
+            {capitals(t("Loading air dates…"))}
           </Text>
         )
         : null}
       {none()
         ? (
           <Empty
-            title="Nothing scheduled"
+            title={t("Nothing scheduled")}
             text={whose() === "mine"
-              ? "None of the shows you started has a date for its next episode."
-              : "None of the shows on this server has a date for its next episode."}
-            action={whose() === "mine" ? "Show all shows" : "Browse TV"}
+              ? t("None of the shows you started has a date for its next episode.")
+              : t("None of the shows on this server has a date for its next episode.")}
+            action={whose() === "mine" ? t("Show all shows") : t("Browse TV")}
             press={() => (whose() === "mine" ? whose.set("all") : openSection("TV"))}
           />
         )
@@ -616,9 +635,9 @@ export function Upcoming() {
         {!gaps() && missing().length
           ? (
             <Section
-              title="Aired, not on this server"
+              title={t("Aired, not on this server")}
               count={missing().length}
-              note="Last 14 days"
+              note={t("Last 14 days")}
             >
               <View style={{ gap: 2, marginTop: -4 }}>
                 <Each of={missing()} key={(a) => a.series_id}>
@@ -631,7 +650,9 @@ export function Upcoming() {
         {coming().length || missing().length
           ? (
             <Text style={[type.meta, { fontSize: 12, paddingHorizontal: inset() }]}>
-              Air dates from TVmaze (CC BY-SA), in your time zone where the exact time is known.
+              {t(
+                "Air dates from TVmaze (CC BY-SA), in your time zone where the exact time is known.",
+              )}
             </Text>
           )
           : null}
@@ -651,12 +672,12 @@ export function ComingRail() {
         ? (
           <Rail
             id="coming-up"
-            title="Coming up"
+            title={t("Coming up")}
             note={String(upcoming.coming().length)}
             items={soon()}
             itemWidth={tile()}
             more={more}
-            extra={<SeeAll id="see-all-coming-up" label="coming episodes" press={more} />}
+            extra={<SeeAll id="see-all-coming-up" label={t("coming episodes")} press={more} />}
             keyOf={(a) => a.series_id}
             cell={(a) => (
               <Tap
@@ -679,9 +700,11 @@ export function ComingRail() {
                       }}
                     >
                       <Text style={[type.mono, { fontSize: 9.5, color: ink.onArt }]}>
-                        {(daysUntil(airDay(a)) < 7 && daysUntil(airDay(a)) > 1
-                          ? weekday(localDay(airDay(a)).getDay())
-                          : distance(airDay(a))).toUpperCase() +
+                        {capitals(
+                          daysUntil(airDay(a)) < 7 && daysUntil(airDay(a)) > 1
+                            ? weekday(localDay(airDay(a)).getDay())
+                            : distance(airDay(a)),
+                        ) +
                           (airTime(a) ? "  " + airTime(a) : "")}
                       </Text>
                     </View>
@@ -690,7 +713,7 @@ export function ComingRail() {
                 <View style={{ gap: 4 }}>
                   <Text style={[type.title, { numberOfLines: 1 }]}>{a.title}</Text>
                   <Text style={[type.meta, { numberOfLines: 1 }]}>
-                    {line(a) || a.channel || "Episode to be announced"}
+                    {line(a) || a.channel || t("Episode to be announced")}
                   </Text>
                 </View>
               </Tap>

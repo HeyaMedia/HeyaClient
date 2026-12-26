@@ -1,6 +1,7 @@
 // A page while its record is on the way. It shows what the app already knows,
 // such as the cover and the title, at the place where the finished page has it.
 import { Text, View } from "nsh";
+import { capitals, t } from "../i18n";
 import { Block, BrowseLoadState } from "../components/BrowseLoadState";
 import { ArtView } from "../components/Controls";
 import { Cinema, CollapsingPage, Hero } from "../components/Hero";
@@ -38,7 +39,7 @@ function Rows() {
   return (
     <View
       accessible
-      accessibilityLabel="Loading"
+      accessibilityLabel={t("Loading")}
       accessibilityState={{ busy: true }}
       style={{ paddingHorizontal: inset(), paddingTop: 34, gap: 22 }}
     >
@@ -80,7 +81,7 @@ function OpeningAlbum(p: { artist: Artist; album: Album }) {
           </View>
           <View style={{ gap: 12, flex: 1, alignItems: "flex-start" }}>
             <Text style={[type.mono, { color: ink.accent }]}>
-              {(p.album.type + "  ·  " + p.artist.title).toUpperCase()}
+              {capitals(p.album.type + "  ·  " + p.artist.title)}
             </Text>
             <Text role="header" style={compact() ? type.section : type.display}>
               {p.album.title}
@@ -122,7 +123,7 @@ function OpeningArtist(p: { artist: Artist }) {
               )
               : null}
             <View style={{ flex: 1, minWidth: 0, gap: 13 }}>
-              <Text style={[type.mono, { color: ink.accent }]}>ARTIST</Text>
+              <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Artist"))}</Text>
               <Text role="header" style={compact() ? type.page : type.display}>
                 {p.artist.title}
               </Text>

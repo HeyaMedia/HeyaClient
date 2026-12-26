@@ -1,6 +1,7 @@
 // The search page before the first letter: what was opened from it, tiles to
 // browse the library by, and rows of things that were not touched for a while.
 import { computed, effect, signal, Text, untracked, View } from "nsh";
+import { t } from "../../i18n";
 import { artPalette } from "../../api/palettes";
 import { describe } from "../../api/client";
 import {
@@ -37,16 +38,16 @@ import {
 import { listArea } from "../radio/Lists";
 import { forget, forgetAll, openRecent, type Recent, recents } from "./recent";
 
-const sections: { id: TileSection; title: string; icon: SymbolName }[] = [
-  { id: "movie", title: "Movies", icon: "movie" },
+const sections = (): { id: TileSection; title: string; icon: SymbolName }[] => [
+  { id: "movie", title: t("Movies"), icon: "movie" },
   { id: "tv", title: "TV", icon: "tv" },
-  { id: "anime", title: "Anime", icon: "anime" },
-  { id: "music", title: "Music", icon: "music" },
-  { id: "book", title: "Books", icon: "book" },
-  { id: "podcast", title: "Podcasts", icon: "podcast" },
-  { id: "radio", title: "Radio", icon: "radio" },
+  { id: "anime", title: t("Anime"), icon: "anime" },
+  { id: "music", title: t("Music"), icon: "music" },
+  { id: "book", title: t("Books"), icon: "book" },
+  { id: "podcast", title: t("Podcasts"), icon: "podcast" },
+  { id: "radio", title: t("Radio"), icon: "radio" },
 ];
-const sectionOf = (tile: SearchTile) => sections.find((s) => s.id === tile.section)!;
+const sectionOf = (tile: SearchTile) => sections().find((s) => s.id === tile.section)!;
 
 function openTile(tile: SearchTile) {
   const { section, kind, value, label } = tile;
@@ -67,7 +68,7 @@ export function SearchStart(p: { search: (term: string) => void }) {
   const room = () => roomWidth() - inset() * 2;
   const across = computed(() => compact() ? 2 : columns(room(), 218));
   const offered = computed(() =>
-    sections.filter((s) => searchStart()?.tiles.some((tile) => tile.section === s.id))
+    sections().filter((s) => searchStart()?.tiles.some((tile) => tile.section === s.id))
   );
   const chosen = signal(page.filter || "all");
   const tiles = computed(() => {
@@ -92,11 +93,11 @@ export function SearchStart(p: { search: (term: string) => void }) {
         ? (
           <View testID="recent-searches" style={{ gap: 14, paddingHorizontal: inset() }}>
             <View style={[row, { gap: 10, minHeight: 40 }]}>
-              <Heading mono title="Recent" />
+              <Heading mono title={t("Recent")} />
               <View style={{ flex: 1 }} />
               <Tap
                 id="clear-recent-searches"
-                label="Clear recent searches"
+                label={t("Clear recent searches")}
                 press={forgetAll}
                 style={[row, center, {
                   minHeight: 40,
@@ -105,7 +106,7 @@ export function SearchStart(p: { search: (term: string) => void }) {
                 }]}
                 hover={{ backgroundColor: ink.surface }}
               >
-                <Text style={[type.label, { fontSize: 13, color: ink.muted }]}>Clear</Text>
+                <Text style={[type.label, { fontSize: 13, color: ink.muted }]}>{t("Clear")}</Text>
               </Tap>
             </View>
             <View style={[row, { gap: 12, flexWrap: "wrap", alignItems: "stretch" }]}>
@@ -116,7 +117,7 @@ export function SearchStart(p: { search: (term: string) => void }) {
                 {(r, i) => (
                   <Tap
                     id={"recent-search-" + i()}
-                    label={"Search " + r().term}
+                    label={t("Search {term}", { term: r().term })}
                     press={() => p.search(r().term)}
                     style={[row, center, {
                       gap: 8,
@@ -141,10 +142,10 @@ export function SearchStart(p: { search: (term: string) => void }) {
         ? (
           <View testID="browse" style={{ gap: 14, paddingHorizontal: inset() }}>
             <View style={[row, { gap: 14, rowGap: 4, flexWrap: "wrap", minHeight: 40 }]}>
-              <Heading mono title="Browse" />
+              <Heading mono title={t("Browse")} />
               <View style={{ flexShrink: 1, marginLeft: compact() ? -5 : 0 }}>
                 <FilterBar
-                  items={["All", ...offered().map((s) => s.title)]}
+                  items={[t("All"), ...offered().map((s) => s.title)]}
                   keys={["all", ...offered().map((s) => s.id)]}
                   active={chosen()}
                   choose={(id) => chosen.set(id)}
@@ -152,7 +153,7 @@ export function SearchStart(p: { search: (term: string) => void }) {
               </View>
             </View>
             <View style={[row, { flexWrap: "wrap", gap: gap() }]}>
-              <Each of={tiles()} key={(t) => t.section + t.kind + t.value}>
+              <Each of={tiles()} key={(entry) => entry.section + entry.kind + entry.value}>
                 {(tile) => (
                   <View style={{ width: tileWidth(room(), across()) }}>
                     <Tile tile={tile()} named={chosen() === "all"} />
@@ -170,8 +171,8 @@ export function SearchStart(p: { search: (term: string) => void }) {
             title={r().title}
             items={r().items}
             itemWidth={cardWidth(roomWidth())}
-            keyOf={(t) => t.id}
-            cell={(t) => <TitleCard item={t} prefix="start" />}
+            keyOf={(entry) => entry.id}
+            cell={(entry) => <TitleCard item={entry} prefix="start" />}
           />
         )}
       </Each>
@@ -194,7 +195,9 @@ function RecentCard(p: { recent: Recent }) {
         press={() =>
           void openRecent(hit()).then((found) => {
             if (!found) {
-              notify("“" + hit().title + "” is no longer in the library.", { tone: "poor" });
+              notify(t("“{title}” is no longer in the library.", { title: hit().title }), {
+                tone: "poor",
+              });
             }
           }, (e) => notify(describe(e), { tone: "poor" }))}
         style={[row, {
@@ -229,7 +232,7 @@ function RecentCard(p: { recent: Recent }) {
           id={"forget-" + hit().id}
           icon="close"
           size={14}
-          label={"Remove " + hit().title + " from recent"}
+          label={t("Remove {title} from recent", { title: hit().title })}
           press={() => forget(p.recent)}
         />
       </View>

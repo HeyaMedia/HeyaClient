@@ -1,5 +1,6 @@
 // The podcast pages of a server: the overview, its shelves and the categories.
 import { computed, effect, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import { type PodcastCategory } from "../../api/directory";
 import { newCount, newFilter } from "../../api/newEpisodes";
 import {
@@ -58,7 +59,7 @@ function ServerShowCard(p: { show: Podcast; prefix: string }) {
       shape="square"
       icon="podcast"
       src={p.show.cover || undefined}
-      badge={isSubscribed(p.show.id) ? "Subscribed" : undefined}
+      badge={isSubscribed(p.show.id) ? t("Subscribed") : undefined}
       press={() => openTitle(p.show)}
     />
   );
@@ -67,9 +68,9 @@ function ServerShowCard(p: { show: Podcast; prefix: string }) {
 function NoShows() {
   return (
     <Empty
-      title="You follow no podcasts yet"
-      text="Find shows to follow, or add one by its feed address."
-      action="Discover podcasts"
+      title={t("You follow no podcasts yet")}
+      text={t("Find shows to follow, or add one by its feed address.")}
+      action={t("Discover podcasts")}
       press={() => openSection("Podcasts", "Discover")}
     />
   );
@@ -86,12 +87,12 @@ function ServerOverview() {
   );
   const cells = (): Cell[] => [
     {
-      label: "Subscriptions",
+      label: t("Subscriptions"),
       value: String(mine().length),
-      note: podcastBrowse()?.total + " shows saved",
+      note: t("{total} shows saved", { total: podcastBrowse()?.total ?? 0 }),
     },
-    { label: "In progress", value: String(podcastBrowse()?.in_progress ?? 0) },
-    { label: "Speed", value: speedLabel(rate()), note: "Spoken audio" },
+    { label: t("In progress"), value: String(podcastBrowse()?.in_progress ?? 0) },
+    { label: t("Speed"), value: speedLabel(rate()), note: t("Spoken audio") },
   ];
   const square = () => cardWidth(mainWidth(), true);
   return (
@@ -106,8 +107,10 @@ function ServerOverview() {
         }]}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-          <Text style={[type.mono, { color: ink.accent }]}>LIBRARY · LISTENING</Text>
-          <Text style={compact() ? type.page : type.display}>Podcasts</Text>
+          <Text style={[type.mono, { color: ink.accent }]}>
+            {capitals(t("Library · listening"))}
+          </Text>
+          <Text style={compact() ? type.page : type.display}>{t("Podcasts")}</Text>
         </View>
         {addPodcast()}
       </View>
@@ -115,8 +118,8 @@ function ServerOverview() {
       {podcastStatus().loaded && !serverShows().length
         ? (
           <Welcome
-            title="You follow no podcasts yet"
-            text="Choose a show to follow it here, or add one by its feed address."
+            title={t("You follow no podcasts yet")}
+            text={t("Choose a show to follow it here, or add one by its feed address.")}
           />
         )
         : serverShows().length
@@ -126,9 +129,11 @@ function ServerOverview() {
             {going().length
               ? (
                 <Rail
-                  title="Continue listening"
+                  title={t("Continue listening")}
                   id="continue-listening"
-                  note={podcastBrowse()?.in_progress + " started"}
+                  note={t("{inProgress} started", {
+                    inProgress: podcastBrowse()?.in_progress ?? 0,
+                  })}
                   items={going()}
                   itemWidth={square()}
                   keyOf={(i) => i.id}
@@ -139,7 +144,7 @@ function ServerOverview() {
             {upNext().length
               ? (
                 <View style={{ marginTop: 28 }}>
-                  <Section title="Up next" count={upNext().length}>
+                  <Section title={t("Up next")} count={upNext().length}>
                     <View>
                       <Each
                         of={upNext()}
@@ -163,14 +168,14 @@ function ServerOverview() {
             {mine().length
               ? (
                 <Rail
-                  title="Your shows"
+                  title={t("Your shows")}
                   id="your-shows"
-                  note={mine().length + " subscribed"}
+                  note={plural(mine().length, "{n} subscribed", "{n} subscribed")}
                   more={() => openSection("Podcasts", "My podcasts")}
                   extra={
                     <SeeAll
                       id="see-all-shows"
-                      label="shows"
+                      label={t("shows")}
                       press={() => openSection("Podcasts", "My podcasts")}
                     />
                   }
@@ -182,11 +187,11 @@ function ServerOverview() {
               )
               : (
                 <View style={{ marginTop: 28 }}>
-                  <Section title="Your shows" count={0}>
+                  <Section title={t("Your shows")} count={0}>
                     <Empty
-                      title="No subscriptions"
-                      text="Subscribe to a show to follow its new episodes here."
-                      action="Browse shows"
+                      title={t("No subscriptions")}
+                      text={t("Subscribe to a show to follow its new episodes here.")}
+                      action={t("Browse shows")}
                       press={() => openSection("Podcasts", "My podcasts")}
                     />
                   </Section>
@@ -195,7 +200,7 @@ function ServerOverview() {
             {mine().length
               ? (
                 <View style={{ marginTop: 28 }}>
-                  <Section title="Latest episodes" count={podcastBrowse()?.unplayed}>
+                  <Section title={t("Latest episodes")} count={podcastBrowse()?.unplayed}>
                     {latest().length
                       ? (
                         <View>
@@ -219,11 +224,13 @@ function ServerOverview() {
                       : (
                         <View style={{ paddingVertical: 12, gap: 12, alignItems: "flex-start" }}>
                           <Text style={type.body}>
-                            You are up to date. New episodes from your subscriptions appear here.
+                            {t(
+                              "You are up to date. New episodes from your subscriptions appear here.",
+                            )}
                           </Text>
                           <Button
                             small
-                            label="Browse shows"
+                            label={t("Browse shows")}
                             press={() => openSection("Podcasts", "My podcasts")}
                           />
                         </View>
@@ -264,7 +271,7 @@ function ShelfPage(p: { shelf: "latest" | "continuing" }) {
   };
   return (
     <EpisodeShelf
-      title={latest ? "New episodes" : "In progress"}
+      title={latest ? t("New episodes") : t("In progress")}
       note={list.total() === undefined
         ? ""
         : list.total() + (list.total() === 1 ? " EPISODE" : " EPISODES")}
@@ -280,7 +287,7 @@ function ShelfPage(p: { shelf: "latest" | "continuing" }) {
         <View style={[row, { paddingBottom: 6 }]}>
           <SearchField
             id="episode-search"
-            label="Search episodes"
+            label={t("Search episodes")}
             value={list.query().q}
             change={change}
             submit={list.submit}
@@ -288,11 +295,11 @@ function ShelfPage(p: { shelf: "latest" | "continuing" }) {
         </View>
       }
       status={<ShowStatus />}
-      emptyTitle={latest ? "No new episodes" : "Nothing in progress"}
+      emptyTitle={latest ? t("No new episodes") : t("Nothing in progress")}
       emptyText={latest
-        ? "New episodes of the shows you follow appear here."
-        : "Episodes that you started appear here."}
-      emptyAction={latest ? "Discover podcasts" : "See new episodes"}
+        ? t("New episodes of the shows you follow appear here.")
+        : t("Episodes that you started appear here.")}
+      emptyAction={latest ? t("Discover podcasts") : t("See new episodes")}
       emptyPress={() => openSection("Podcasts", latest ? "Discover" : "New episodes")}
       row={(i) => (
         <EpisodeRow
@@ -338,10 +345,12 @@ export function ServerPodcasts() {
               }]}
             >
               <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-                <Text style={type.page}>My podcasts</Text>
+                <Text style={type.page}>{t("My podcasts")}</Text>
                 <Text style={type.mono}>
-                  {podcastBrowse()?.total} SHOWS · {podcastBrowse()?.subscriptions.length}
-                  {" SUBSCRIBED"}
+                  {capitals(t("{total} shows · {subscriptions} subscribed", {
+                    total: podcastBrowse()?.total ?? 0,
+                    subscriptions: podcastBrowse()?.subscriptions.length ?? 0,
+                  }))}
                 </Text>
               </View>
               {addPodcast()}

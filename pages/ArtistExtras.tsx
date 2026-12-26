@@ -3,6 +3,7 @@
 // The server asks on first use, so these arrive after the page.
 import { readPending } from "../api/pending";
 import { cleanup, signal, Text, untracked, View } from "nsh";
+import { t } from "../i18n";
 import { hydrate } from "../api/catalog";
 import { request, type Schema, sessionVersion } from "../api/client";
 import { ArtView, Circle, Tap } from "../components/Controls";
@@ -32,9 +33,9 @@ function useAnswer<T extends { state: string }>(read: () => Promise<T>) {
 const years = (a: BandArtist) => {
   const from = a.began?.slice(0, 4);
   const to = a.ended?.slice(0, 4);
-  if (a.current) return from ? "Since " + from : "";
+  if (a.current) return from ? t("Since {from}", { from }) : "";
   if (from && to) return from === to ? from : from + "–" + to;
-  return to ? "Until " + to : from ? "From " + from : "";
+  return to ? t("Until {to}", { to }) : from ? t("From {from}", { from }) : "";
 };
 
 /** The members of a band, or the bands of a person. */
@@ -48,7 +49,9 @@ export function Band(p: { id: string }) {
   async function open(id: string) {
     const known = untracked(owned).find((a) => a.id === id);
     const found = known ??
-      (await hydrate([id])).titlesOn("results").find((t): t is Artist => t.kind === "artist");
+      (await hydrate([id])).titlesOn("results").find((item): item is Artist =>
+        item.kind === "artist"
+      );
     if (!found) return;
     owned.update((all) => [...all, found]);
     openTitle(found);
@@ -57,9 +60,9 @@ export function Band(p: { id: string }) {
   const past = () => members().filter((m) => m.current === false);
   return (
     <>
-      <People title="Members" people={current()} open={open} />
-      <People title="Past members" people={past()} open={open} />
-      <People title="Member of" people={groups()} open={open} />
+      <People title={t("Members")} people={current()} open={open} />
+      <People title={t("Past members")} people={past()} open={open} />
+      <People title={t("Member of")} people={groups()} open={open} />
     </>
   );
 }
@@ -127,7 +130,7 @@ function Person(p: { person: BandArtist; open: (id: string) => Promise<void> }) 
         ? (
           <Tap
             id={"member-" + p.person.id}
-            label={"Open " + p.person.name}
+            label={t("Open {name}", { name: p.person.name })}
             press={() => void p.open(p.person.owned!).catch(() => {})}
             style={card}
           >
@@ -160,7 +163,7 @@ export function MusicVideos(p: { id: string }) {
           <View style={{ marginTop: -20 }}>
             <Rail
               id="music-videos"
-              title="Music videos"
+              title={t("Music videos")}
               note={String(videos().length)}
               items={videos()}
               itemWidth={Math.max(210, cardWidth(roomWidth()) * 1.4)}
@@ -186,10 +189,16 @@ export function Rate(p: { id: string; what: "artist" | "album" }) {
         selected={on()}
         color={on() ? ink.accent : undefined}
         label={value > 0
-          ? on() ? "Remove like" : `Play more from this ${p.what} in mixes`
+          ? on()
+            ? t("Remove like")
+            : p.what === "artist"
+            ? t("Play more from this artist in mixes")
+            : t("Play more from this album in mixes")
           : on()
-          ? "Allow in mixes and radio again"
-          : `Keep this ${p.what} out of mixes and radio`}
+          ? t("Allow in mixes and radio again")
+          : p.what === "artist"
+          ? t("Keep this artist out of mixes and radio")
+          : t("Keep this album out of mixes and radio")}
         press={() => react(p.id, value)}
       />
     );

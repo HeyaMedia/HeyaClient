@@ -1,5 +1,6 @@
 import { cleanup, computed, type JSX, signal, Text, untracked, View } from "nsh";
 import { Menu } from "nsh/base";
+import { capitals, plural, t } from "../i18n";
 import type { DashboardBrowse, PageModel, SearchSection } from "../api/catalog";
 import { TitleCard } from "../components/Cards";
 import { artPalette } from "../api/palettes";
@@ -37,7 +38,7 @@ type PersonHit = NonNullable<NonNullable<PageModel["page"]>["people"]>[number];
 /** What tells people of one name apart: the title they are known for, and how many there are. */
 const roles = (who: PersonHit) => {
   if (who.known && who.titles === 1) return who.known;
-  const titles = who.titles + (who.titles === 1 ? " title" : " titles");
+  const titles = plural(who.titles, "{n} title", "{n} titles");
   return who.known ? who.known + "  ·  " + titles : titles;
 };
 type SearchHit =
@@ -101,45 +102,49 @@ export const byBestHit = (sections: SearchSection[]) =>
 function facts(hit: SearchHit): { kind: string; title: string; note?: string | number; art?: Art } {
   switch (hit.kind) {
     case "title": {
-      const t = hit.item;
+      const entry = hit.item;
       return {
-        kind: kinds[t.kind],
-        title: t.title,
-        note: t.kind === "book" ? t.author : "year" in t ? Number(t.year) || undefined : undefined,
-        art: cover(t),
+        kind: kinds[entry.kind],
+        title: entry.title,
+        note: entry.kind === "book"
+          ? entry.author
+          : "year" in entry
+          ? Number(entry.year) || undefined
+          : undefined,
+        art: cover(entry),
       };
     }
     case "album":
       return {
-        kind: "Album",
+        kind: t("Album"),
         title: hit.item.album.title,
         note: [hit.item.artist.title, hit.item.album.year].filter(Boolean).join("  ·  "),
         art: hit.item.album.cover,
       };
     case "audiobook":
       return {
-        kind: "Audiobook",
+        kind: t("Audiobook"),
         title: hit.book.title,
         note: hit.book.author,
         art: hit.book.cover,
       };
     case "person":
       return {
-        kind: "Person",
+        kind: t("Person"),
         title: hit.item.name,
         note: roles(hit.item),
         art: hit.item.photo ?? undefined,
       };
     case "collection":
       return {
-        kind: "Collection",
+        kind: t("Collection"),
         title: hit.item.name,
-        note: hit.item.count + (hit.item.count === 1 ? " title" : " titles"),
+        note: plural(hit.item.count, "{n} title", "{n} titles"),
         art: hit.art,
       };
     case "episode":
       return {
-        kind: "Episode",
+        kind: t("Episode"),
         title: hit.item.episode.title,
         note: hit.item.series.title + "  ·  S" + hit.item.season.number + " E" +
           hit.item.episode.number,
@@ -147,7 +152,7 @@ function facts(hit: SearchHit): { kind: string; title: string; note?: string | n
       };
     case "track":
       return {
-        kind: "Song",
+        kind: t("Song"),
         title: hit.item.title,
         note: [hit.item.artist?.title, hit.item.album?.title].filter(Boolean).join("  ·  "),
         art: hit.item.album?.cover,
@@ -171,20 +176,22 @@ export function TopResult(p: { hit: SearchHit }) {
   const it = () => facts(p.hit);
   const title = () => (p.hit.kind === "title" ? p.hit.item : undefined);
   const artist = computed(() => {
-    const t = title();
-    return t?.kind === "artist" ? t : undefined;
+    const entry = title();
+    return entry?.kind === "artist" ? entry : undefined;
   });
   const screen = computed(() => {
-    const t = title();
-    return t && (t.kind === "movie" || t.kind === "tv" || t.kind === "anime") ? t : undefined;
+    const entry = title();
+    return entry && (entry.kind === "movie" || entry.kind === "tv" || entry.kind === "anime")
+      ? entry
+      : undefined;
   });
   const tall = () =>
     p.hit.kind === "collection" || (p.hit.kind === "title" && p.hit.item.kind !== "artist" &&
       p.hit.item.kind !== "podcast");
   const round = () => p.hit.kind === "person" || !!artist();
   useBackdrop(() => {
-    const t = screen();
-    return (t && landscape(t)) || it().art;
+    const entry = screen();
+    return (entry && landscape(entry)) || it().art;
   });
   const color = signal<string | undefined>(undefined);
   const songs = signal<Playable[]>([]);
@@ -201,8 +208,8 @@ export function TopResult(p: { hit: SearchHit }) {
   });
   const beside = computed(() => songs().length > 0);
   const playable = computed(() => {
-    const t = screen();
-    return !!t && canPlay(t, nextItem(t));
+    const entry = screen();
+    return !!entry && canPlay(entry, nextItem(entry));
   });
   const album = () => (p.hit.kind === "album" ? p.hit.item : undefined);
   const source = () => queueSourceForPage(it().title);
@@ -270,7 +277,7 @@ export function TopResult(p: { hit: SearchHit }) {
           }}
         >
           <Text style={[type.mono, { color: ink.text, opacity: 0.8 }]}>
-            {it().kind.toUpperCase()}
+            {capitals(it().kind)}
           </Text>
           <Text
             style={[type.page, {
@@ -306,7 +313,7 @@ export function TopResult(p: { hit: SearchHit }) {
               primary
               small
               icon="play"
-              label="Play"
+              label={t("Play")}
               about={it().title}
               disabled={working("top")}
               press={play}
@@ -317,7 +324,7 @@ export function TopResult(p: { hit: SearchHit }) {
                   id="top-radio"
                   small
                   icon="radio"
-                  label="Radio"
+                  label={t("Radio")}
                   about={it().title}
                   disabled={working("radio")}
                   press={() => seedRadio(p.hit.id, source())}
@@ -345,7 +352,7 @@ export function TopResult(p: { hit: SearchHit }) {
               {(song, i) => (
                 <Tap
                   id={"top-song-" + song().id}
-                  label={"Play " + song().title}
+                  label={t("Play {title}", { title: song().title })}
                   press={() => start(songs(), i(), true, { source: source() })}
                   style={[row, {
                     gap: 12,
@@ -407,7 +414,7 @@ export function SearchSort(
   p: { options: { id: string; label: string }[]; selected: string; choose: (id: string) => void },
 ) {
   const label = () => p.options.find((option) => option.id === p.selected)!.label;
-  const name = () => "Sort by " + label();
+  const name = () => t("Sort by {label}", { label: label() });
   const focus = menuRing();
   return (
     <Menu
@@ -431,7 +438,7 @@ export function SearchSort(
           }, focus.style()]}
         >
           <Icon name="sort" size={15} color={ink.secondary} />
-          <Text style={[type.mono, { color: ink.text }]}>{label().toUpperCase()}</Text>
+          <Text style={[type.mono, { color: ink.text }]}>{capitals(label())}</Text>
         </View>
       }
     >
@@ -466,7 +473,7 @@ export function SearchHeading(p: { title: string; total: string; children?: JSX.
           color: ink.text,
         }]}
       >
-        {p.title.toUpperCase()}
+        {capitals(p.title)}
       </Text>
       <Text style={[type.mono, { color: ink.accent, fontSize: 12.5 }]}>
         {p.total}
@@ -491,7 +498,7 @@ export function SearchResult(p: { hit: SearchHit }) {
           <Hit
             id={"collection-hit-" + p.hit.id}
             title={p.hit.item.name}
-            note={p.hit.item.count + (p.hit.item.count === 1 ? " title" : " titles")}
+            note={plural(p.hit.item.count, "{n} title", "{n} titles")}
             art={p.hit.art}
             press={() => openSearchHit(p.hit)}
           />

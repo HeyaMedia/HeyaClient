@@ -18,6 +18,7 @@ import {
 } from "nsh";
 import { Path, sectionPart } from "../components/Path";
 import { Input } from "nsh/base";
+import { capitals, later, plural, t } from "../i18n";
 import { describe, server as serverAddress, username } from "../api/client";
 import { ListEnd, PageEnd, SeeAll } from "../components/BrowseControls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
@@ -102,15 +103,15 @@ import { PlaylistCard, shelfPlaylists } from "./music/shelf";
 import { type Direction, focusTarget, moveFocus } from "../shell/focus";
 import { hitOf, loadRecents, type RecentHit, remember } from "./search/recent";
 import { SearchStart } from "./search/Start";
-const sorts = [
-  { id: "newest", label: "Year, newest" },
-  { id: "oldest", label: "Year, oldest" },
-  { id: "title", label: "Title A–Z" },
-  { id: "added", label: "Recently added" },
-  { id: "rating", label: "Rating" },
+const sorts = () => [
+  { id: "newest", label: t("Year, newest") },
+  { id: "oldest", label: t("Year, oldest") },
+  { id: "title", label: t("Title A–Z") },
+  { id: "added", label: t("Recently added") },
+  { id: "rating", label: t("Rating") },
 ];
 /** The server puts the best match first, and the newest of equal ones. */
-const serverSorts = [{ id: "newest", label: "Best match" }, ...sorts.slice(1)];
+const serverSorts = () => [{ id: "newest", label: t("Best match") }, ...sorts().slice(1)];
 /** Without case and accents. */
 const plain = (text: string) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 const letterKeys = [..."abcdefghijklmnopqrstuvwxyz0123456789"];
@@ -122,9 +123,11 @@ function addedOn(item: Title) {
 }
 // A movie plays at once. A series or book opens its page, where the next
 // episode or the saved place waits.
-function playTitle(t: Title) {
-  if (t.kind === "movie" || ((t.kind === "tv" || t.kind === "anime") && !t.server)) playVideo(t);
-  else openTitle(t);
+function playTitle(entry: Title) {
+  if (
+    entry.kind === "movie" || ((entry.kind === "tv" || entry.kind === "anime") && !entry.server)
+  ) playVideo(entry);
+  else openTitle(entry);
 }
 
 /** A library's titles in one list as long as the library: posters, rows or
@@ -188,9 +191,9 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     if (!tokens.length) return;
     let top = Infinity;
     let last = 0;
-    for (const t of tokens) {
-      top = Math.min(top, t.index);
-      last = Math.max(last, t.index);
+    for (const entry of tokens) {
+      top = Math.min(top, entry.index);
+      last = Math.max(last, entry.index);
     }
     shown.set(top);
     server.show(top, last);
@@ -270,7 +273,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
           <Path
             parts={[
               sectionPart(page.tab),
-              ...(collection() ? [sectionPart(page.tab, "Collections")] : []),
+              ...(collection() ? [sectionPart(page.tab, later("Collections"))] : []),
             ]}
             accent={ink.accent}
           />
@@ -421,11 +424,13 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
         )
         : (
           <Empty
-            title={filtered() ? "No matching titles" : "No titles in " + p.name}
+            title={filtered()
+              ? t("No matching titles")
+              : t("No titles in {name}", { name: p.name })}
             text={filtered()
-              ? "Clear the filters to see the rest of this library."
-              : "Add media on the server, or ask the server owner to scan this library."}
-            action={filtered() ? "Clear filters" : "Open Settings"}
+              ? t("Clear the filters to see the rest of this library.")
+              : t("Add media on the server, or ask the server owner to scan this library.")}
+            action={filtered() ? t("Clear filters") : t("Open Settings")}
             press={filtered()
               ? () =>
                 settings.setQuery({ ...query(), quick: "all", field: undefined, type: undefined })
@@ -455,7 +460,7 @@ export function Library(
   return <SearchPage />;
 }
 
-const allSearch = [{ id: "all", title: "All" }];
+const allSearch = () => [{ id: "all", title: t("All") }];
 const searchDestination = new WeakMap<Entry, SearchQuery>();
 /** The latest numbers for each kind. Only a search over everything counts them,
  * and choosing one kind opens the page anew. */
@@ -536,7 +541,7 @@ function SearchPage() {
   });
   const searchView = computed(() => hits.first()?.page?.search);
   const filters = computed((previous: SearchView["filters"] | undefined) =>
-    searchView()?.filters ?? previous ?? allSearch
+    searchView()?.filters ?? previous ?? allSearch()
   );
   const counts = computed(() => {
     const view = searchView();
@@ -597,7 +602,7 @@ function SearchPage() {
   const searchCount = computed(() => {
     const view = searchView();
     if (!term() || !view || (!view.total && listed())) return "";
-    return found(view) + (view.total === 1 ? " match" : " matches");
+    return plural(view.total, "{view} match", "{view} matches", { view: found(view) });
   });
   const section = computed(() => searchView()?.sections[0]);
   // The results stay mounted while a refresh brings new copies of them.
@@ -624,7 +629,7 @@ function SearchPage() {
       kind: "person",
       id,
       title: who.name,
-      note: "Person",
+      note: t("Person"),
       image: who.photo ?? undefined,
       round: true,
     };
@@ -670,7 +675,7 @@ function SearchPage() {
               role="header"
               style={[compact() ? type.page : type.display, { textAlign: "center" }]}
             >
-              Search
+              {t("Search")}
             </Text>
           )
           : null}
@@ -707,11 +712,11 @@ function SearchPage() {
               leaveField = undefined;
             }}
             testID="query"
-            accessibilityLabel="Search library"
+            accessibilityLabel={t("Search library")}
             autoFocus={!page.focus || page.focus === "query"}
             value={query()}
             onChange={(e) => edit(e.value)}
-            placeholder="Movies, shows, songs, books, people…"
+            placeholder={t("Movies, shows, songs, books, people…")}
             // The arrow keys go on from the field after Return.
             submitBehavior="submit"
             onSubmit={() => {
@@ -730,7 +735,7 @@ function SearchPage() {
               placeholderColor: ink.muted,
             }}
           />
-          {query() ? <Circle icon="close" label="Clear search" press={clear} /> : null}
+          {query() ? <Circle icon="close" label={t("Clear search")} press={clear} /> : null}
         </View>
         <View
           style={[row, {
@@ -764,16 +769,16 @@ function SearchPage() {
             accessibilityLabel={searchCount()}
             style={[type.mono, compact() ? { flexGrow: 1, minWidth: 200 } : {}]}
           >
-            {searchCount() && (searchCount() + "  ·  “" + term() + "”").toUpperCase()}
+            {searchCount() && capitals(searchCount() + "  ·  “" + term() + "”")}
           </Text>
           <SearchSort
-            options={serverSorts}
+            options={serverSorts()}
             selected={sort()}
             choose={chooseSort}
           />
           <Circle
             id="density"
-            label={compactGrid() ? "Larger posters" : "Smaller posters"}
+            label={compactGrid() ? t("Larger posters") : t("Smaller posters")}
             icon="grid"
             size={17}
             selected={compactGrid()}
@@ -783,7 +788,7 @@ function SearchPage() {
         {term() && searchView()?.close_only
           ? (
             <Text testID="close-matches" style={type.body}>
-              No exact match for “{term()}”. These are the closest names.
+              {t("No exact match for “{term}”. These are the closest names.", { term: term() })}
             </Text>
           )
           : null}
@@ -814,9 +819,9 @@ function SearchPage() {
         : !answered() && !listed()
         ? (
           <Empty
-            title="No results"
-            text={"Nothing matched “" + term() + "”."}
-            action={filter() === all ? "Clear search" : "Clear filters"}
+            title={t("No results")}
+            text={t("Nothing matched “{term}”.", { term: term() })}
+            action={filter() === all ? t("Clear search") : t("Clear filters")}
             press={filter() === all ? clear : () => choose(all)}
           />
         )
@@ -844,7 +849,7 @@ function SearchPage() {
             {listed()
               ? (
                 <View testID="search-section-playlists" style={{ gap: 10 }}>
-                  <SearchHeading title="Playlists" total={String(lists().length)} />
+                  <SearchHeading title={t("Playlists")} total={String(lists().length)} />
                   <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
                   <View style={[row, { flexWrap: "wrap", columnGap: gap(), rowGap: 26 }]}>
                     <Each

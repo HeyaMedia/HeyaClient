@@ -1,4 +1,5 @@
 // What the Play and Shuffle buttons of an artist, an album and the library start.
+import { t } from "../../i18n";
 import { shuffledSongs, songQueue } from "../../api/catalog";
 import { mixQueue, playFrom } from "../../components/PlayFrom";
 import { type Playable } from "../../library";
@@ -39,7 +40,7 @@ export function playlistRadio(songs: readonly string[], source: QueueSource) {
 }
 
 export function shuffleLibrary() {
-  const source = { name: "All songs", open: () => openLibrary({ group: "songs" }) };
+  const source = { name: t("All songs"), open: () => openLibrary({ group: "songs" }) };
   void playFrom("shuffle", () => serverShuffle(), source);
 }
 

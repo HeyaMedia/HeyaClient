@@ -1,6 +1,7 @@
 // Every song of the library, or of one genre: a list as long as the library,
 // which reads only the part it shows.
 import { computed, List, type ListRef, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import { useBrowseWindow } from "../../api/browseWindow";
 import { type BrowseQuery, shuffledSongs, songPage, songQueue } from "../../api/catalog";
 import { loadFacets } from "../../api/facets";
@@ -138,7 +139,7 @@ export function LibrarySongs(p: { title: string; genre?: string }) {
         {total() != null
           ? (
             <Text style={type.mono}>
-              {total()!.toLocaleString("en-US")} {total() === 1 ? "SONG" : "SONGS"}
+              {capitals(plural(total()!, "{n} song", "{n} songs"))}
             </Text>
           )
           // The page below says that it loads; this line only keeps its height.
@@ -151,14 +152,14 @@ export function LibrarySongs(p: { title: string; genre?: string }) {
                 small
                 id="songs-play"
                 icon="play"
-                label="Play"
+                label={t("Play")}
                 disabled={!!busy()}
                 press={() => play(0)}
               />
               <Button
                 small
                 icon="shuffle"
-                label="Shuffle"
+                label={t("Shuffle")}
                 disabled={!!busy()}
                 press={() => void playFrom("shuffle", shuffled, source())}
               />
@@ -279,8 +280,8 @@ export function LibrarySongs(p: { title: string; genre?: string }) {
             : (
               <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 16 }]}>
                 {isFiltered(settings.query())
-                  ? "No songs match this filter."
-                  : "No songs here yet."}
+                  ? t("No songs match this filter.")
+                  : t("No songs here yet.")}
               </Text>
             )}
         </View>

@@ -1,5 +1,6 @@
 // The page of one podcast on a server, saved or only looked at.
 import { computed, effect, type JSX, List, signal, Text, untracked, View } from "nsh";
+import { capitals, inside, later, plural, said, t } from "../../i18n";
 import { failure, sessionVersion } from "../../api/client";
 import {
   addShow,
@@ -64,11 +65,16 @@ import { EpisodeRow, Tag } from "./Cards";
 import { ListenFrame } from "./Frame";
 import { heard, resume, started } from "./play";
 
-export const filters = ["All", "Unplayed", "In progress", "Played"];
+export const filters = [
+  later("All"),
+  later("Unplayed"),
+  later("In progress"),
+  later("Played"),
+];
 
 /** Where a show's page is: Podcasts > the show. */
 const showPath = (title: string): PathPart[] => [
-  { id: "go-to-podcasts", label: "Podcasts", open: () => openSection("Podcasts") },
+  { id: "go-to-podcasts", label: t("Podcasts"), open: () => openSection("Podcasts") },
   { id: "go-to-show", label: title },
 ];
 
@@ -106,7 +112,7 @@ function episodeSearch() {
     <View style={[row, { paddingBottom: 6 }]}>
       <SearchField
         id="episode-search"
-        label="Search episodes"
+        label={t("Search episodes")}
         value={query()}
         change={change}
         submit={() => {}}
@@ -142,17 +148,17 @@ function ShowLayout(p: {
   const site = computed(() => p.website?.() || "");
   const addressed = computed(() => !!p.feed());
   const about = (column: boolean) => (
-    <Section title="About" flush={column}>
+    <Section title={t("About")} flush={column}>
       <View style={{ gap: 18 }}>
         <Facts rows={p.facts()} />
         <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
-          {site() ? <LinkChip name="Website" url={site()} /> : null}
+          {site() ? <LinkChip name={t("Website")} url={site()} /> : null}
           {addressed()
             ? (
               <Button
                 id="copy-feed"
                 small
-                label="Copy feed address"
+                label={t("Copy feed address")}
                 press={() => void copyFeed(p.feed())}
               />
             )
@@ -273,16 +279,16 @@ const showFacts = (
 ) => {
   const categories = about?.categories?.length ? about.categories : info.genres;
   return [
-    ["Author", info.publisher],
-    ["Language", info.language ? languageName(info.language) : ""],
-    [categories.length > 1 ? "Categories" : "Category", categories.join(", ")],
+    [t("Author"), info.publisher],
+    [t("Language"), info.language ? languageName(info.language) : ""],
+    [categories.length > 1 ? t("Categories") : t("Category"), categories.join(", ")],
     ...extra,
-    ["Last checked", about?.last_checked ? longDate(about.last_checked.slice(0, 10)) : ""],
+    [t("Last checked"), about?.last_checked ? longDate(about.last_checked.slice(0, 10)) : ""],
   ] as [string, string][];
 };
 
 const copyFeed = (address: string) =>
-  copyText(address, "Feed address copied.", "Could not copy the feed address.");
+  copyText(address, t("Feed address copied."), t("Could not copy the feed address."));
 
 /**
  * A saved show: its newest episodes a page at a time, loading the next
@@ -314,7 +320,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
   const found = showEpisodeSearch(id);
   effect(() => {
     const q = search.query().trim();
-    const chosen = filter().toLowerCase().replace(" ", "_");
+    const chosen = inside(said(filter())).replace(" ", "_");
     if (q) untracked(() => found.set({ q, filter: chosen as "all" }, true));
   });
   const matches = computed(() =>
@@ -346,15 +352,19 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
   });
   const playingHere = () => playing()?.podcast?.id === id && !paused();
   const action = computed(() => {
-    if (playingHere()) return { label: "Pause", detail: "", icon: "pause" as const };
+    if (playingHere()) return { label: t("Pause"), detail: "", icon: "pause" as const };
     const n = next();
     if (n && (summary()?.primary === "resume" || (summary()?.primary === undefined && n.seconds))) {
-      return { label: "Resume", detail: "AT " + time(n.seconds), icon: "play" as const };
+      return {
+        label: t("Resume"),
+        detail: capitals(t("At {seconds}", { seconds: time(n.seconds) })),
+        icon: "play" as const,
+      };
     }
     return {
-      label: "Play",
+      label: t("Play"),
       detail: n?.item.duration
-        ? minutes(Math.max(1, Math.round(n.item.duration / 60))).toUpperCase()
+        ? capitals(minutes(Math.max(1, Math.round(n.item.duration / 60))))
         : "",
       icon: "play" as const,
     };
@@ -374,10 +384,15 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
   const subscribe = () => {
     const on = !subscribed();
     void setSubscribed(id, on).catch((e) =>
-      notify("Could not " + (on ? "subscribe. " : "unsubscribe. ") + listenProblem(e), {
-        tone: "poor",
-        action: { label: "Retry", run: subscribe },
-      })
+      notify(
+        on
+          ? t("Could not subscribe. {listenProblem}", { listenProblem: listenProblem(e) })
+          : t("Could not unsubscribe. {listenProblem}", { listenProblem: listenProblem(e) }),
+        {
+          tone: "poor",
+          action: { label: t("Retry"), run: subscribe },
+        },
+      )
     );
   };
   const refreshing = signal(false);
@@ -389,7 +404,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
     if (inaccessible) void loadShowDetail(id);
     notify(text + listenProblem(error), {
       tone: "poor",
-      action: inaccessible ? undefined : { label: "Retry", run: retry },
+      action: inaccessible ? undefined : { label: t("Retry"), run: retry },
     });
   };
   const undoMarkAll = async (undo: string, session: number) => {
@@ -397,12 +412,12 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
     marking.set("undo");
     try {
       const result = await undoShowPlayed(id, undo);
-      if (result?.skipped) notify("Some episodes were played since; they were kept");
+      if (result?.skipped) notify(t("Some episodes were played since; they were kept"));
     } catch (e) {
       reportFailure(
         session,
         e,
-        "Could not undo the change. ",
+        t("Could not undo the change.") + " ",
         () => void undoMarkAll(undo, session),
       );
     } finally {
@@ -419,15 +434,24 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
       const result = await markShowPlayed(id, finished);
       if (result?.changed) {
         const { changed, undo } = result;
-        notify("Marked " + changed + (changed === 1 ? " episode " : " episodes ") + label + ".", {
-          action: undo ? { label: "Undo", run: () => void undoMarkAll(undo, session) } : undefined,
-        });
+        notify(
+          finished
+            ? plural(changed, "Marked {n} episode played.", "Marked {n} episodes played.")
+            : plural(changed, "Marked {n} episode unplayed.", "Marked {n} episodes unplayed."),
+          {
+            action: undo
+              ? { label: t("Undo"), run: () => void undoMarkAll(undo, session) }
+              : undefined,
+          },
+        );
       }
     } catch (e) {
       reportFailure(
         session,
         e,
-        "Could not mark all episodes as " + label + ". ",
+        (finished
+          ? t("Could not mark all episodes as played.")
+          : t("Could not mark all episodes as unplayed.")) + " ",
         () => void markAll(finished, session),
       );
     } finally {
@@ -439,12 +463,15 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
     refreshing.set(true);
     try {
       await refreshShow(id);
-      notify("Checked " + info().title + " for new episodes.", { tone: "good" });
+      notify(t("Checked {title} for new episodes.", { title: info().title }), { tone: "good" });
     } catch (e) {
-      notify("Could not check for new episodes. " + listenProblem(e), {
-        tone: "poor",
-        action: { label: "Retry", run: () => void refresh() },
-      });
+      notify(
+        t("Could not check for new episodes. {listenProblem}", { listenProblem: listenProblem(e) }),
+        {
+          tone: "poor",
+          action: { label: t("Retry"), run: () => void refresh() },
+        },
+      );
     } finally {
       refreshing.set(false);
     }
@@ -453,16 +480,17 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
   const ask = confirmation();
   const remove = () =>
     ask.ask({
-      title: "Remove " + info().title,
-      text: "Remove " +
-        info().title +
-        " and your progress in its episodes? To keep your progress, unsubscribe instead. You can add the feed again later.",
-      action: "Remove podcast",
+      title: t("Remove {title}", { title: info().title }),
+      text: t(
+        "Remove {title} and your progress in its episodes? To keep your progress, unsubscribe instead. You can add the feed again later.",
+        { title: info().title },
+      ),
+      action: t("Remove podcast"),
       run: async () => {
         const title = info().title;
         await removeShow(id);
         back();
-        notify("Removed " + title + ".");
+        notify(t("Removed {title}.", { title }));
       },
     });
   const more = () => {
@@ -472,20 +500,22 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
   const retryEpisodes = () =>
     void loadEpisodes(id, shelf().reloading ? "reload" : shelf().loaded ? "more" : "first");
   const cells = (): Cell[] => [
-    { label: "Episodes", value: String(total()) },
-    { label: "Unplayed", value: String(unplayedCount()), color: ink.accent },
-    { label: "In progress", value: String(startedCount()) },
+    { label: t("Episodes"), value: String(total()) },
+    { label: t("Unplayed"), value: String(unplayedCount()), color: ink.accent },
+    { label: t("In progress"), value: String(startedCount()) },
   ];
   const episodes = (
-    <Section title="Episodes" count={count()}>
+    <Section title={t("Episodes")} count={count()}>
       <View style={{ gap: 6 }}>
         {showError()
           ? (
             <Notice
               id="show-progress-error"
               tone="fair"
-              text={"Could not update show progress. " + listenProblem(showError())}
-              action={<Retry small label="Retry" press={() => void loadShowDetail(id)} />}
+              text={t("Could not update show progress. {showError}", {
+                showError: listenProblem(showError()),
+              })}
+              action={<Retry small label={t("Retry")} press={() => void loadShowDetail(id)} />}
             />
           )
           : null}
@@ -504,13 +534,15 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
             <Notice
               id="episodes-error"
               tone="poor"
-              text={"Could not load the episodes. " + listenProblem(shelf().error)}
+              text={t("Could not load the episodes. {error}", {
+                error: listenProblem(shelf().error),
+              })}
               action={
                 <Retry
                   small
                   id="episodes-retry"
                   icon="restart"
-                  label="Retry"
+                  label={t("Retry")}
                   press={retryEpisodes}
                 />
               }
@@ -522,15 +554,15 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
               accessibilityState={{ busy: true }}
               style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
             >
-              LOADING EPISODES…
+              {capitals(t("Loading episodes…"))}
             </Text>
           )
           : !any() && filter() === "All"
           ? (
             <Empty
-              title="No episodes yet"
-              text="The feed lists no playable episodes. Check it again later."
-              action="Check for new episodes"
+              title={t("No episodes yet")}
+              text={t("The feed lists no playable episodes. Check it again later.")}
+              action={t("Check for new episodes")}
               press={() => void refresh()}
             />
           )
@@ -541,8 +573,10 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                   <Notice
                     id="episode-search-error"
                     tone="fair"
-                    text={"Could not search the episodes. " + listenProblem(found.error())}
-                    action={<Retry small label="Retry" icon="restart" press={found.retry} />}
+                    text={t("Could not search the episodes. {error}", {
+                      error: listenProblem(found.error()),
+                    })}
+                    action={<Retry small label={t("Retry")} icon="restart" press={found.retry} />}
                   />
                 )
                 : null}
@@ -552,12 +586,12 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                   <View style={{ paddingVertical: 20, gap: 12, alignItems: "flex-start" }}>
                     <Text style={type.body}>
                       {searching()
-                        ? "No episodes match your search."
-                        : "No " + filter().toLowerCase() + " episodes."}
+                        ? t("No episodes match your search.")
+                        : t("No {filter} episodes.", { filter: inside(said(filter())) })}
                     </Text>
                     {searching()
-                      ? <Button small label="Clear search" press={() => search.change("")} />
-                      : <Button small label="Show all episodes" press={() => select("All")} />}
+                      ? <Button small label={t("Clear search")} press={() => search.change("")} />
+                      : <Button small label={t("Show all episodes")} press={() => select("All")} />}
                   </View>
                 )}
               <List
@@ -588,7 +622,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                           accessibilityState={{ busy: true }}
                           style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
                         >
-                          SEARCHING…
+                          {capitals(t("Searching…"))}
                         </Text>
                       )
                       : null}
@@ -599,15 +633,19 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                   <Notice
                     id="episodes-more-error"
                     tone="fair"
-                    text={(shelf().reloading
-                      ? "Could not refresh the episodes. "
-                      : "Could not load more episodes. ") + listenProblem(shelf().error)}
+                    text={shelf().reloading
+                      ? t("Could not refresh the episodes. {error}", {
+                        error: listenProblem(shelf().error),
+                      })
+                      : t("Could not load more episodes. {error}", {
+                        error: listenProblem(shelf().error),
+                      })}
                     action={
                       <Retry
                         small
                         id="episodes-more-retry"
                         icon="restart"
-                        label="Retry"
+                        label={t("Retry")}
                         press={retryEpisodes}
                       />
                     }
@@ -619,7 +657,9 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                     accessibilityState={{ busy: true }}
                     style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
                   >
-                    {shelf().reloading ? "REFRESHING EPISODES…" : "LOADING MORE EPISODES…"}
+                    {shelf().reloading
+                      ? capitals(t("Refreshing episodes…"))
+                      : capitals(t("Loading more episodes…"))}
                   </Text>
                 )
                 : shelf().next === null && total() !== undefined
@@ -643,9 +683,9 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
         ? (
           <Page>
             <Empty
-              title="This show is gone"
-              text="It is no longer in your podcasts. Add its feed again to follow it."
-              action="Back to my podcasts"
+              title={t("This show is gone")}
+              text={t("It is no longer in your podcasts. Add its feed again to follow it.")}
+              action={t("Back to my podcasts")}
               press={() => openSection("Podcasts", "My podcasts")}
             />
           </Page>
@@ -659,7 +699,9 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
             primary={primary}
             badge={
               <View>
-                {summary()?.watch_state === "watched" ? <Tag text="ALL EPISODES PLAYED" /> : null}
+                {summary()?.watch_state === "watched"
+                  ? <Tag text={capitals(t("All episodes played"))} />
+                  : null}
               </View>
             }
             buttons={
@@ -668,7 +710,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                   id="show-play-next"
                   small={compact()}
                   icon="playNext"
-                  label="Play next"
+                  label={t("Play next")}
                   disabled={!next()}
                   press={() => next() && addNext([next()!.item])}
                 />
@@ -676,7 +718,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                   id="subscribe"
                   small={compact()}
                   icon={subscribed() ? "check" : "plus"}
-                  label={subscribed() ? "Subscribed" : "Subscribe"}
+                  label={subscribed() ? t("Subscribed") : t("Subscribe")}
                   selected={subscribed()}
                   press={subscribe}
                 />
@@ -687,7 +729,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                       small={compact()}
                       quiet
                       icon="check"
-                      label={marking() === "played" ? "Marking…" : "Mark all played"}
+                      label={marking() === "played" ? t("Marking…") : t("Mark all played")}
                       disabled={!!marking() || refreshing()}
                       press={() => void markAll(true)}
                     />
@@ -700,7 +742,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                       small={compact()}
                       quiet
                       icon="restart"
-                      label={marking() === "unplayed" ? "Marking…" : "Mark all unplayed"}
+                      label={marking() === "unplayed" ? t("Marking…") : t("Mark all unplayed")}
                       disabled={!!marking() || refreshing()}
                       press={() => void markAll(false)}
                     />
@@ -711,7 +753,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                   small={compact()}
                   quiet
                   icon="restart"
-                  label={refreshing() ? "Checking…" : "Check for new episodes"}
+                  label={refreshing() ? t("Checking…") : t("Check for new episodes")}
                   disabled={refreshing() || !!marking()}
                   press={() => void refresh()}
                 />
@@ -721,7 +763,7 @@ function SavedShowPage(p: { id: string; podcast: Podcast }) {
                   quiet
                   disabled={!!marking()}
                   icon="close"
-                  label="Remove podcast"
+                  label={t("Remove podcast")}
                   press={remove}
                 />
               </>
@@ -779,17 +821,17 @@ function PreviewShowPage(p: { podcast: Podcast }) {
   const playingHere = () => playing()?.podcast?.id === p.podcast.id && !paused();
   const next = computed(() => all().find((e) => started(e)) ?? all()[0]);
   const action = () => {
-    if (playingHere()) return { label: "Pause", detail: "", icon: "pause" as const };
+    if (playingHere()) return { label: t("Pause"), detail: "", icon: "pause" as const };
     const n = next();
     const going = !!n && started(n);
     return {
-      label: going ? "Resume" : "Play",
+      label: going ? t("Resume") : t("Play"),
       detail: !n
         ? ""
         : going
-        ? "AT " + time(heard(n))
+        ? capitals(t("At {heard}", { heard: time(heard(n)) }))
         : n.duration
-        ? runtime([n]).toUpperCase()
+        ? capitals(runtime([n]))
         : "",
       icon: "play" as const,
     };
@@ -807,11 +849,11 @@ function PreviewShowPage(p: { podcast: Podcast }) {
     busy.set(true);
     try {
       const made = await addShow(url);
-      notify("Subscribed to " + made.title + ".", { tone: "good" });
+      notify(t("Subscribed to {title}.", { title: made.title }), { tone: "good" });
     } catch (e) {
-      notify("Could not subscribe. " + listenProblem(e), {
+      notify(t("Could not subscribe. {listenProblem}", { listenProblem: listenProblem(e) }), {
         tone: "poor",
-        action: { label: "Retry", run: () => void subscribe() },
+        action: { label: t("Retry"), run: () => void subscribe() },
       });
     } finally {
       busy.set(false);
@@ -831,7 +873,7 @@ function PreviewShowPage(p: { podcast: Podcast }) {
               id="show-play-next"
               small={compact()}
               icon="playNext"
-              label="Play next"
+              label={t("Play next")}
               disabled={!next()}
               press={() => next() && addNext([next()!])}
             />
@@ -839,19 +881,19 @@ function PreviewShowPage(p: { podcast: Podcast }) {
               id="subscribe"
               small={compact()}
               icon="plus"
-              label={busy() ? "Reading the feed…" : "Subscribe"}
+              label={busy() ? t("Reading the feed…") : t("Subscribe")}
               disabled={busy()}
               press={() => void subscribe()}
             />
           </>
         }
         cells={() => undefined}
-        facts={() => showFacts(info(), about(), [["Episodes", String(feed.total() || "")]])}
+        facts={() => showFacts(info(), about(), [[t("Episodes"), String(feed.total() || "")]])}
         feed={() => url}
         website={() => about()?.website}
         episodes={
           <Section
-            title="Episodes"
+            title={t("Episodes")}
             count={(searching() ? shown().length : feed.total()) || undefined}
           >
             <View testID="preview-episodes" style={{ gap: 6 }}>
@@ -860,13 +902,15 @@ function PreviewShowPage(p: { podcast: Podcast }) {
                   <Notice
                     id="preview-error"
                     tone="poor"
-                    text={"Could not read the feed. " + listenProblem(feed.error())}
+                    text={t("Could not read the feed. {error}", {
+                      error: listenProblem(feed.error()),
+                    })}
                     action={
                       <Retry
                         small
                         id="preview-retry"
                         icon="restart"
-                        label="Retry"
+                        label={t("Retry")}
                         press={feed.retry}
                       />
                     }
@@ -878,15 +922,15 @@ function PreviewShowPage(p: { podcast: Podcast }) {
                     accessibilityState={{ busy: true }}
                     style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
                   >
-                    READING THE FEED…
+                    {capitals(t("Reading the feed…"))}
                   </Text>
                 )
                 : !any()
                 ? (
                   <Empty
-                    title="No episodes yet"
-                    text="The feed lists no playable episodes."
-                    action="Back to Discover"
+                    title={t("No episodes yet")}
+                    text={t("The feed lists no playable episodes.")}
+                    action={t("Back to Discover")}
                     press={() => openSection("Podcasts", "Discover")}
                   />
                 )
@@ -897,8 +941,8 @@ function PreviewShowPage(p: { podcast: Podcast }) {
                       ? null
                       : (
                         <View style={{ paddingVertical: 20, gap: 12, alignItems: "flex-start" }}>
-                          <Text style={type.body}>No episodes match your search.</Text>
-                          <Button small label="Clear search" press={() => search.change("")} />
+                          <Text style={type.body}>{t("No episodes match your search.")}</Text>
+                          <Button small label={t("Clear search")} press={() => search.change("")} />
                         </View>
                       )}
                     <List
@@ -925,8 +969,12 @@ function PreviewShowPage(p: { podcast: Podcast }) {
                         <Notice
                           id="preview-more-error"
                           tone="fair"
-                          text={"Could not load more episodes. " + listenProblem(feed.error())}
-                          action={<Retry small label="Retry" icon="restart" press={feed.retry} />}
+                          text={t("Could not load more episodes. {error}", {
+                            error: listenProblem(feed.error()),
+                          })}
+                          action={
+                            <Retry small label={t("Retry")} icon="restart" press={feed.retry} />
+                          }
                         />
                       )
                       : feed.loading()
@@ -935,12 +983,12 @@ function PreviewShowPage(p: { podcast: Podcast }) {
                           accessibilityState={{ busy: true }}
                           style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
                         >
-                          LOADING MORE EPISODES…
+                          {capitals(t("Loading more episodes…"))}
                         </Text>
                       )
                       : null}
                     <Text style={[type.meta, { paddingVertical: 12 }]}>
-                      Subscribe to keep your place in these episodes on the server.
+                      {t("Subscribe to keep your place in these episodes on the server.")}
                     </Text>
                   </>
                 )}

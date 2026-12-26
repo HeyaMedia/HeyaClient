@@ -1,4 +1,5 @@
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
+import { capitals, later, plural, t } from "../i18n";
 import { audiobookChapter, minutes, nextAudiobookChapter, type Playable, time } from "../library";
 import { describe, sessionVersion } from "../api/client";
 import { audiobooks, latest, noteItem } from "../api/catalog";
@@ -56,12 +57,13 @@ import { ListenFrame } from "./podcasts/Frame";
 import { Notice } from "./admin/parts";
 import { Retry } from "../components/Retry";
 
-const sleepChoices = ["Off", "15 min", "30 min", "45 min", "60 min", "End of chapter"];
+const sleepChoices =
+  () => [later("Off"), "15 min", "30 min", "45 min", "60 min", later("End of chapter")];
 function sleepChoice() {
-  const t = sleep();
-  if (!t) return "Off";
-  if (t.kind === "track") return "End of chapter";
-  return sleepChoices.find((c) => c === Math.ceil(t.left / 60) + " min") ?? "";
+  const entry = sleep();
+  if (!entry) return "Off";
+  if (entry.kind === "track") return "End of chapter";
+  return sleepChoices().find((c) => c === Math.ceil(entry.left / 60) + " min") ?? "";
 }
 function setSleep(choice: string) {
   if (choice === "Off") sleep.set(null);
@@ -147,22 +149,26 @@ export function AudiobookPage(p: { book: Audiobook }) {
   const canPlay = () => (!!serverNext() && (!view() || !!view()!.primary)) || (here() && !paused());
   const canRestart = () => !!view()?.restart;
   const action = () => {
-    if (here() && !paused()) return { label: "Pause", detail: "", icon: "pause" as const };
+    if (here() && !paused()) return { label: t("Pause"), detail: "", icon: "pause" as const };
     const chapter = serverNext()?.serverChapter;
-    if (!chapter) return { label: "Unavailable", detail: "", icon: "play" as const };
+    if (!chapter) return { label: t("Unavailable"), detail: "", icon: "play" as const };
     if (view()?.primary === "replay") {
-      return { label: "Replay", detail: "", icon: "play" as const };
+      return { label: t("Replay"), detail: "", icon: "play" as const };
     }
     // The position is known before the page's details arrive.
     if (view()?.primary === "resume" || (!view() && chapter.resume_position > 0)) {
       return {
-        label: "Resume chapter " + chapter.number,
-        detail: "AT " + time(chapter.resume_position / 1000),
+        label: t("Resume chapter {number}", { number: chapter.number }),
+        detail: capitals(
+          t("At {resumePosition}", { resumePosition: time(chapter.resume_position / 1000) }),
+        ),
         icon: "play" as const,
       };
     }
     return {
-      label: chapter.number > 1 ? "Play chapter " + chapter.number : "Start listening",
+      label: chapter.number > 1
+        ? t("Play chapter {number}", { number: chapter.number })
+        : t("Start listening"),
       detail: "",
       icon: "play" as const,
     };
@@ -192,14 +198,14 @@ export function AudiobookPage(p: { book: Audiobook }) {
       if (!result) return;
       await refreshSummary();
       if (result.skipped && version === untracked(sessionVersion)) {
-        notify("Some chapters were played since and were kept.");
+        notify(t("Some chapters were played since and were kept."));
       }
     } catch (e) {
       if (version === untracked(sessionVersion)) {
-        notify("Could not undo the change. " + describe(e), {
+        notify(t("Could not undo the change. {describe}", { describe: describe(e) }), {
           tone: "poor",
           action: {
-            label: "Retry",
+            label: t("Retry"),
             run: () => void undo(undoToken),
           },
         });
@@ -221,16 +227,16 @@ export function AudiobookPage(p: { book: Audiobook }) {
       if (first) playChapter(first, true);
       if (!chapterId && item.undo) {
         const token = item.undo;
-        notify(restart ? "Reset audiobook progress." : "Marked audiobook played.", {
-          action: { label: "Undo", run: () => void undo(token) },
+        notify(restart ? t("Reset audiobook progress.") : t("Marked audiobook played."), {
+          action: { label: t("Undo"), run: () => void undo(token) },
         });
       }
     } catch (e) {
       if (version === untracked(sessionVersion)) {
-        notify("Could not change audiobook progress. " + describe(e), {
+        notify(t("Could not change audiobook progress. {describe}", { describe: describe(e) }), {
           tone: "poor",
           action: {
-            label: "Retry",
+            label: t("Retry"),
             run: () => void mark(finished, chapterId, restart),
           },
         });
@@ -241,21 +247,20 @@ export function AudiobookPage(p: { book: Audiobook }) {
   }
   const cells = (): Cell[] => [
     {
-      label: "Chapters",
+      label: t("Chapters"),
       value: count() == null ? "—" : String(count()),
-      note: (record()?.watched_count ?? 0) +
-        " played",
+      note: plural(record()?.watched_count ?? 0, "{n} played", "{n} played"),
     },
     ...(total()
       ? [
-        { label: "Length", value: minutes(Math.round(total() / 60)) },
+        { label: t("Length"), value: minutes(Math.round(total() / 60)) },
       ]
       : []),
     ...(fraction() != null
-      ? [{ label: "Progress", value: Math.round(fraction()! * 100) + "%" }]
+      ? [{ label: t("Progress"), value: Math.round(fraction()! * 100) + "%" }]
       : []),
-    { label: "Bookmarks", value: String(marks().length) },
-    ...(book.year ? [{ label: "Published", value: String(book.year) }] : []),
+    { label: t("Bookmarks"), value: String(marks().length) },
+    ...(book.year ? [{ label: t("Published"), value: String(book.year) }] : []),
   ];
   const section = () => view()?.sections[0];
   const others = computed(() =>
@@ -280,11 +285,13 @@ export function AudiobookPage(p: { book: Audiobook }) {
         chapter = page.items.find((c) => c.id === item);
         offset = page.next_offset != null && page.next_offset > offset ? page.next_offset : null;
       }
-      if (!chapter) return notify("This chapter is no longer available.", { tone: "poor" });
+      if (!chapter) return notify(t("This chapter is no longer available."), { tone: "poor" });
       playChapter(audiobookChapter(book, record()!, chapter), true, at);
     } catch (e) {
       if (version === untracked(sessionVersion)) {
-        notify("Could not open the bookmark. " + describe(e), { tone: "poor" });
+        notify(t("Could not open the bookmark. {describe}", { describe: describe(e) }), {
+          tone: "poor",
+        });
       }
     }
   };
@@ -301,7 +308,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
           <>
             <PathBar
               parts={[
-                { id: "go-to-books", label: "Books", open: () => openSection("Books") },
+                { id: "go-to-books", label: t("Books"), open: () => openSection("Books") },
                 { id: "go-to-book", label: book.title },
               ]}
               note={book.author || undefined}
@@ -342,7 +349,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
           </View>
           <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
             <Text style={[type.mono, within, { color: ink.accent }]}>
-              {["AUDIOBOOK", ...book.genres].join("  ·  ").toUpperCase()}
+              {capitals([capitals(t("Audiobook")), ...book.genres].join("  ·  "))}
             </Text>
             <Text role="header" style={headline(book.title)}>
               {book.title}
@@ -352,8 +359,8 @@ export function AudiobookPage(p: { book: Audiobook }) {
               : null}
             <Text style={[type.meta, within]}>
               {[
-                book.reader ? "Read by " + book.reader : "",
-                count() == null ? "" : count() + " chapters",
+                book.reader ? t("Read by {reader}", { reader: book.reader }) : "",
+                count() == null ? "" : plural(count()!, "{n} chapters", "{n} chapters"),
                 total() ? minutes(Math.round(total() / 60)) : "",
                 book.language,
               ]
@@ -367,7 +374,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
               ? (
                 <Notice
                   text={detail.problem()}
-                  action={<Retry small label="Retry" press={detail.retry} />}
+                  action={<Retry small label={t("Retry")} press={detail.retry} />}
                 />
               )
               : null}
@@ -393,7 +400,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                     small={compact()}
                     quiet
                     icon="restart"
-                    label="Play from start"
+                    label={t("Play from start")}
                     disabled={marking()}
                     press={() => {
                       void mark(false, undefined, true);
@@ -408,7 +415,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                     small={compact()}
                     quiet
                     icon="check"
-                    label="Mark book played"
+                    label={t("Mark book played")}
                     disabled={marking()}
                     press={() => void mark(true)}
                   />
@@ -421,7 +428,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
                     small={compact()}
                     quiet
                     icon="bookmark"
-                    label={"Bookmark at " + time(position())}
+                    label={t("Bookmark at {position}", { position: time(position()) })}
                     press={() => addAudioBookmark(playing(), position())}
                   />
                 )
@@ -438,10 +445,10 @@ export function AudiobookPage(p: { book: Audiobook }) {
           : null}
         <Ledger cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          <Section title="Listening" note={here() ? "NOW PLAYING" : undefined}>
+          <Section title={t("Listening")} note={here() ? capitals(t("Now playing")) : undefined}>
             <View style={{ gap: 14 }}>
               <View style={{ gap: 6 }}>
-                <Text style={type.mono}>SPEED</Text>
+                <Text style={type.mono}>{capitals(t("Speed"))}</Text>
                 <View style={{ marginLeft: -5 }}>
                   <FilterBar
                     items={spokenRates.map(speedLabel)}
@@ -453,38 +460,42 @@ export function AudiobookPage(p: { book: Audiobook }) {
               </View>
               <View style={{ gap: 6 }}>
                 <View style={[row, { gap: 10 }]}>
-                  <Text style={type.mono}>SLEEP TIMER</Text>
+                  <Text style={type.mono}>{capitals(t("Sleep timer"))}</Text>
                   {sleep()?.kind === "minutes"
                     ? (
                       <Text style={[type.mono, { color: ink.accent }]}>
-                        PAUSES IN {time((sleep() as { left: number }).left)}
+                        {capitals(
+                          t("Pauses in {left}", { left: time((sleep() as { left: number }).left) }),
+                        )}
                       </Text>
                     )
                     : sleep()?.kind === "track"
                     ? (
                       <Text style={[type.mono, { color: ink.accent }]}>
-                        PAUSES AT THE END OF THE CHAPTER
+                        {capitals(t("Pauses at the end of the chapter"))}
                       </Text>
                     )
                     : null}
                 </View>
                 <View style={{ marginLeft: -5 }}>
-                  <FilterBar items={sleepChoices} active={sleepChoice()} choose={setSleep} />
+                  <FilterBar items={sleepChoices()} active={sleepChoice()} choose={setSleep} />
                 </View>
               </View>
             </View>
           </Section>
-          <Section title="Chapters" count={count()}>
+          <Section title={t("Chapters")} count={count()}>
             {summaryError()
               ? (
                 <Notice
                   id="audiobook-progress-error"
                   tone="fair"
-                  text={"Could not reload progress. " + summaryError()}
+                  text={t("Could not reload progress. {summaryError}", {
+                    summaryError: summaryError(),
+                  })}
                   action={
                     <Retry
                       small
-                      label="Retry"
+                      label={t("Retry")}
                       press={() => void refreshSummary()}
                     />
                   }
@@ -517,9 +528,9 @@ export function AudiobookPage(p: { book: Audiobook }) {
               ? null
               : (
                 <Empty
-                  title="No chapters available"
-                  text="This audiobook has no playable chapter files yet."
-                  action="Browse audiobooks"
+                  title={t("No chapters available")}
+                  text={t("This audiobook has no playable chapter files yet.")}
+                  action={t("Browse audiobooks")}
                   press={() => openSection("Books", "Audiobooks")}
                 />
               )}
@@ -528,30 +539,34 @@ export function AudiobookPage(p: { book: Audiobook }) {
                 <Notice
                   id="audiobook-chapters-error"
                   tone="fair"
-                  text={"Could not load chapters. " + shelf().error}
+                  text={t("Could not load chapters. {error}", { error: shelf().error! })}
                   action={
                     <Retry
                       small
-                      label="Retry"
+                      label={t("Retry")}
                       press={() => void load(shelf().reload)}
                     />
                   }
                 />
               )
               : shelf().busy
-              ? <Text style={type.meta} accessibilityState={{ busy: true }}>Loading chapters…</Text>
+              ? (
+                <Text style={type.meta} accessibilityState={{ busy: true }}>
+                  {t("Loading chapters…")}
+                </Text>
+              )
               : shelf().next !== null
               ? (
                 <Button
                   id="audiobook-more-chapters"
                   small
-                  label="Load more chapters"
+                  label={t("Load more chapters")}
                   press={() => void load()}
                 />
               )
               : null}
           </Section>
-          <Section title="Bookmarks" count={marks().length}>
+          <Section title={t("Bookmarks")} count={marks().length}>
             {marks().length
               ? (
                 <View>
@@ -560,7 +575,10 @@ export function AudiobookPage(p: { book: Audiobook }) {
                       <View style={[row, { gap: 16, borderBottomWidth: 1, borderColor: ink.rule }]}>
                         <Tap
                           id={"bookmark-" + b().id}
-                          label={"Play " + b().title + " from " + time(b().at)}
+                          label={t("Play {title} from {at}", {
+                            title: b().title,
+                            at: time(b().at),
+                          })}
                           press={() =>
                             void openMark(b().item, b().at)}
                           style={[
@@ -583,23 +601,23 @@ export function AudiobookPage(p: { book: Audiobook }) {
                           {chapterNumber(b().item)
                             ? (
                               <Text style={type.mono}>
-                                CHAPTER {chapterNumber(b().item)}
+                                {capitals(t("Chapter {item}", { item: chapterNumber(b().item)! }))}
                               </Text>
                             )
                             : null}
                         </Tap>
                         <Circle
                           id={"remove-bookmark-" + b().id}
-                          label={"Remove bookmark at " + time(b().at)}
+                          label={t("Remove bookmark at {at}", { at: time(b().at) })}
                           icon="close"
                           size={16}
                           color={ink.secondary}
                           press={() => {
                             const removed = b();
                             removeAudioBookmark(removed.id);
-                            notify("Bookmark removed", {
+                            notify(t("Bookmark removed"), {
                               action: {
-                                label: "Undo",
+                                label: t("Undo"),
                                 run: () =>
                                   audioBookmarks.update((list) =>
                                     list.some((m) => m.id === removed.id)
@@ -618,13 +636,15 @@ export function AudiobookPage(p: { book: Audiobook }) {
               : (
                 <View style={{ paddingVertical: 12, gap: 12, alignItems: "flex-start" }}>
                   <Text style={type.body}>
-                    Add a bookmark from the playbar or this page while the book plays.
+                    {t("Add a bookmark from the playbar or this page while the book plays.")}
                   </Text>
                   {canPlay()
                     ? (
                       <Button
                         small
-                        label={here() ? "Bookmark at " + time(position()) : "Start listening"}
+                        label={here()
+                          ? t("Bookmark at {position}", { position: time(position()) })
+                          : t("Start listening")}
                         press={() => (here() ? addAudioBookmark(playing(), position()) : primary())}
                       />
                     )
@@ -632,21 +652,21 @@ export function AudiobookPage(p: { book: Audiobook }) {
                 </View>
               )}
           </Section>
-          <Section title="About">
+          <Section title={t("About")}>
             <View style={{ gap: 18 }}>
               <Facts
                 rows={[
-                  ["Author", book.author],
-                  ["Reader", book.reader],
-                  ["Published", book.year ? String(book.year) : ""],
-                  ["Language", book.language],
-                  ["Genres", book.genres.join(", ")],
+                  [t("Author"), book.author],
+                  [t("Reader"), book.reader],
+                  [t("Published"), book.year ? String(book.year) : ""],
+                  [t("Language"), book.language],
+                  [t("Genres"), book.genres.join(", ")],
                 ]}
               />
               {book.source
                 ? (
                   <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                    <LinkChip name="Read the text" url={book.source} />
+                    <LinkChip name={t("Read the text")} url={book.source} />
                   </View>
                 )
                 : null}
@@ -656,14 +676,14 @@ export function AudiobookPage(p: { book: Audiobook }) {
             ? (
               <View style={{ marginTop: -20 }}>
                 <Rail
-                  title={section()?.title ?? "More audiobooks"}
+                  title={section()?.title ?? t("More audiobooks")}
                   id="more-audiobooks"
-                  note={moreCount() + (moreCount() === 1 ? " audiobook" : " audiobooks")}
+                  note={plural(moreCount(), "{n} audiobook", "{n} audiobooks")}
                   more={moreBooks}
                   extra={
                     <SeeAll
                       id="see-all-more-audiobooks"
-                      label="audiobooks"
+                      label={t("audiobooks")}
                       press={moreBooks}
                     />
                   }

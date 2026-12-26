@@ -13,6 +13,7 @@ import {
   untracked,
   View,
 } from "nsh";
+import { capitals, later, plural, t } from "../i18n";
 import { useArt } from "../api/artwork";
 import { browse, hydrateAll } from "../api/catalog";
 import { sessionVersion } from "../api/client";
@@ -73,8 +74,10 @@ function episodes(item: Item, short = false) {
   const { first_episode: first, last_episode: last } = item;
   if (first == null && last == null) return "";
   if (short) return "E" + (first ?? 1) + (last === first ? "" : last == null ? "+" : "–" + last);
-  if (last == null) return "Episodes " + first + " onward";
-  return (first ?? 1) === last ? "Episode " + last : "Episodes " + (first ?? 1) + "–" + last;
+  if (last == null) return t("Episodes {first} onward", { first: first! });
+  return (first ?? 1) === last
+    ? t("Episode {last}", { last })
+    : t("Episodes {first}–{last}", { first: first ?? 1, last });
 }
 
 /** Reads the orders, and once more after something was played. */
@@ -102,8 +105,10 @@ function useOrders(id: string) {
         if (!valid() || !models.length) return;
         titles.update((old) => {
           const all = new Map(old);
-          for (const t of models.flatMap((model) => model.titlesOn("results"))) {
-            if (t.kind === "movie" || t.kind === "tv" || t.kind === "anime") all.set(t.id, t);
+          for (const subject of models.flatMap((model) => model.titlesOn("results"))) {
+            if (subject.kind === "movie" || subject.kind === "tv" || subject.kind === "anime") {
+              all.set(subject.id, subject);
+            }
           }
           return all;
         });
@@ -146,8 +151,10 @@ function useFilms(id: string, wanted: () => boolean) {
           });
           if (!valid()) return;
           const page = model.titlesOn("results");
-          for (const t of page) {
-            if (t.kind === "movie" || t.kind === "tv" || t.kind === "anime") found.push(t);
+          for (const subject of page) {
+            if (subject.kind === "movie" || subject.kind === "tv" || subject.kind === "anime") {
+              found.push(subject);
+            }
           }
           offset += page.length;
           if (!page.length || offset >= (model.page?.total ?? 0)) break;
@@ -169,15 +176,15 @@ function useFilms(id: string, wanted: () => boolean) {
     if (!here?.length) return undefined;
     // A title without a full date has only its year.
     const dated = here.toSorted((a, b) => (a.year || Infinity) - (b.year || Infinity) || 0);
-    const items: Item[] = dated.map((t) => ({
-      kind: t.kind === "movie" ? "movie" : "show",
-      title: t.title,
-      year: t.year,
-      item_id: t.id,
-      title_id: t.id,
-      play_id: t.id,
+    const items: Item[] = dated.map((subject) => ({
+      kind: subject.kind === "movie" ? "movie" : "show",
+      title: subject.title,
+      year: subject.year,
+      item_id: subject.id,
+      title_id: subject.id,
+      play_id: subject.id,
       parts: 1,
-      watched: isWatched(t) ? 1 : 0,
+      watched: isWatched(subject) ? 1 : 0,
     }));
     for (const film of missing()?.parts ?? []) {
       const year = film.year ?? Infinity;
@@ -196,10 +203,14 @@ function useFilms(id: string, wanted: () => boolean) {
       name: "",
       overview: missing()?.overview,
       backdrop: missing()?.backdrop,
-      orders: [{ id: "", name: "Release order", items }],
+      orders: [{ id: "", name: t("Release order"), items }],
     };
   });
-  return { answer, titles: computed(() => new Map(titles()?.map((t) => [t.id, t]))), failed };
+  return {
+    answer,
+    titles: computed(() => new Map(titles()?.map((subject) => [subject.id, subject]))),
+    failed,
+  };
 }
 
 export function CollectionPage(p: { id: string; name: string; other: () => JSX.Element }) {
@@ -356,8 +367,8 @@ function WatchOrder(
   const length = () => {
     const all = here().map((i) => {
       if (i.duration_ms) return i.duration_ms / 60_000;
-      const t = i.kind === "movie" ? titleOf(i) : undefined;
-      return t?.kind === "movie" ? t.server?.runtime_minutes || t.minutes : 0;
+      const subject = i.kind === "movie" ? titleOf(i) : undefined;
+      return subject?.kind === "movie" ? subject.server?.runtime_minutes || subject.minutes : 0;
     });
     return all.length && all.every(Boolean)
       ? minutes(Math.round(all.reduce((a, b) => a + b, 0)))
@@ -368,10 +379,14 @@ function WatchOrder(
     return [
       years(),
       here().length < items().length
-        ? here().length + " of " + items().length + " in your library"
-        : items().length + (items().length === 1 ? " title" : " titles"),
+        ? plural(items().length, "{here} of {n} in your library", "{here} of {n} in your library", {
+          here: here().length,
+        })
+        : plural(items().length, "{n} title", "{n} titles"),
       length(),
-      here().length && watched === here().length ? "all watched" : watched + " watched",
+      here().length && watched === here().length
+        ? t("all watched")
+        : plural(watched, "{n} watched", "{n} watched"),
     ].filter(Boolean).join("  ·  ");
   };
   const about = () => order()?.description || p.answer()?.overview;
@@ -403,14 +418,16 @@ function WatchOrder(
             small={small}
             primary
             icon="play"
-            label={(next()!.watched ? "Continue " : "Play ") + next()!.title}
+            label={next()!.watched
+              ? t("Continue {title}", { title: next()!.title })
+              : t("Play {title}", { title: next()!.title })}
             press={() => play(next()!)}
           />
         )
         : null}
     </>
   );
-  const parts = [sectionPart(page.tab), sectionPart(page.tab, "Collections")];
+  const parts = [sectionPart(page.tab), sectionPart(page.tab, later("Collections"))];
   const grid = computed(() =>
     posterGeometry(mainWidth() - inset() * 2, settings.look().size, compactGrid())
   );
@@ -439,7 +456,7 @@ function WatchOrder(
       >
         <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
           <Path parts={parts} accent={ink.accent} />
-          <Text style={[text.mono, { fontSize: 10 }]}>COLLECTION</Text>
+          <Text style={[text.mono, { fontSize: 10 }]}>{capitals(t("Collection"))}</Text>
         </View>
         <Text
           role="header"
@@ -463,7 +480,14 @@ function WatchOrder(
         <View style={[row, { gap: 10, marginTop: 4, flexWrap: "wrap" }]}>
           {playNext(false)}
           {ready().length > 1
-            ? <Button id="order-surprise" icon="shuffle" label="Surprise me" press={surprise} />
+            ? (
+              <Button
+                id="order-surprise"
+                icon="shuffle"
+                label={t("Surprise me")}
+                press={surprise}
+              />
+            )
             : null}
         </View>
         <OrderLine items={items()} />
@@ -475,13 +499,13 @@ function WatchOrder(
               ? (
                 <Pick
                   id="order-pick"
-                  label="Order"
+                  label={t("Order")}
                   value={order().name}
                   items={orders().map((o) => ({ id: o.name, label: o.name }))}
                   choose={(name) => chooseOrder(p.id, name)}
                 />
               )
-              : <Text style={text.section}>Titles</Text>}
+              : <Text style={text.section}>{t("Titles")}</Text>}
           </View>
           <DisplayTools
             simple
@@ -540,9 +564,9 @@ const lineNote = (item: Item) =>
     item.year,
     episodes(item),
     !item.item_id
-      ? item.upcoming ? "Upcoming" : "Not in your library"
+      ? item.upcoming ? t("Upcoming") : t("Not in your library")
       : item.watched && !finished(item)
-      ? item.watched + " of " + item.parts
+      ? t("{watched} of {parts}", { watched: item.watched, parts: item.parts })
       : "",
   ].filter(Boolean).join("  ·  ");
 
@@ -611,7 +635,7 @@ function Entry(
     [
       parts()?.[2] ?? p.item.year,
       episodes(p.item, true),
-      progress() && p.item.watched + " of " + p.item.parts,
+      progress() && t("{watched} of {parts}", { watched: p.item.watched, parts: p.item.parts }),
     ].filter(Boolean).join("  ·  ");
   return (
     <Card
@@ -637,8 +661,9 @@ function Gap(p: { item: Item; number: number }) {
     <View
       testID={"order-" + p.number}
       accessible
-      accessibilityLabel={p.number + ", " + p.item.title +
-        (p.item.upcoming ? ", not released yet" : ", not in your library")}
+      accessibilityLabel={p.item.upcoming
+        ? t("{number}, {title}, not released yet", { number: p.number, title: p.item.title })
+        : t("{number}, {title}, not in your library", { number: p.number, title: p.item.title })}
       style={{
         aspectRatio: 2 / 3,
         borderRadius: radius.art,
@@ -664,7 +689,7 @@ function Gap(p: { item: Item; number: number }) {
         </Text>
         <Text style={[text.meta, { fontSize: 12, numberOfLines: 1 }]}>{detail()}</Text>
         <Text style={[text.meta, { fontSize: 12 }]}>
-          {p.item.upcoming ? "Upcoming" : "Not in your library"}
+          {p.item.upcoming ? t("Upcoming") : t("Not in your library")}
         </Text>
       </View>
     </View>

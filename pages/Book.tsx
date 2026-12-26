@@ -1,4 +1,5 @@
 import { computed, createAnimatedValue, Text, untracked, View } from "nsh";
+import { capitals, plural, t } from "../i18n";
 import type { Book } from "../model";
 import { latest } from "../api/catalog";
 import { useBrowseRecords } from "../api/browseList";
@@ -45,7 +46,8 @@ export function BookPage(p: { book: Book }) {
       : reading()
       ? reading() === "in_progress"
       : view()?.primary === "continue";
-  const readLabel = () => readable() ? (resume() ? "Continue reading" : "Read") : "Read excerpt";
+  const readLabel = () =>
+    readable() ? (resume() ? t("Continue reading") : t("Read")) : t("Read excerpt");
   const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
   const bar = collapseBar({
     y,
@@ -70,20 +72,26 @@ export function BookPage(p: { book: Book }) {
       </>
     ),
   });
-  const facts = [book.author, book.year, book.pages ? book.pages + " pages" : ""].filter(Boolean)
+  const facts = [
+    book.author,
+    book.year,
+    book.pages ? plural(book.pages, "{n} pages", "{n} pages") : "",
+  ].filter(Boolean)
     .join("  ·  ");
   // The strip every detail page has under its hero.
   const cells = (): Cell[] => [
-    ...(book.pages ? [{ label: "Length", value: book.pages + " pages" }] : []),
+    ...(book.pages
+      ? [{ label: t("Length"), value: plural(book.pages, "{n} pages", "{n} pages") }]
+      : []),
     place().fraction > 0
       ? {
-        label: "Progress",
+        label: t("Progress"),
         value: Math.round(place().fraction * 100) + "%",
         note: place().label,
         color: ink.accent,
       }
-      : { label: "Progress", value: "Not started" },
-    ...(book.year ? [{ label: "Published", value: String(book.year) }] : []),
+      : { label: t("Progress"), value: t("Not started") },
+    ...(book.year ? [{ label: t("Published"), value: String(book.year) }] : []),
   ];
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
@@ -132,13 +140,17 @@ export function BookPage(p: { book: Book }) {
                 ? (
                   <Notice
                     text={detail.problem()}
-                    action={<Retry small label="Retry" press={detail.retry} />}
+                    action={<Retry small label={t("Retry")} press={detail.retry} />}
                   />
                 )
                 : detail.loading()
-                ? <Text style={type.meta}>Loading book…</Text>
+                ? <Text style={type.meta}>{t("Loading book…")}</Text>
                 : !readable() && !book.excerpt
-                ? <Text style={type.meta}>No readable file is available for this book yet.</Text>
+                ? (
+                  <Text style={type.meta}>
+                    {t("No readable file is available for this book yet.")}
+                  </Text>
+                )
                 : null}
               <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                 {readable() || book.excerpt
@@ -146,7 +158,7 @@ export function BookPage(p: { book: Book }) {
                     <Button
                       id="read"
                       label={readLabel()}
-                      detail={place().label.toUpperCase()}
+                      detail={capitals(place().label)}
                       icon="book"
                       primary
                       press={() => readBook(selected())}

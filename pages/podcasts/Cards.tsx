@@ -1,5 +1,6 @@
 // The rows and cards of episodes, podcasts and audiobooks.
 import { type JSX, signal, Text, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import { latest } from "../../api/catalog";
 import { isSubscribed } from "../../api/podcasts";
 import { addNext, Card } from "../../components/Cards";
@@ -78,8 +79,9 @@ export function EpisodeRow(p: {
   };
   const more = () => !!notes();
   const label = () =>
-    (partly() ? "Resume " : "Play ") + p.item.title +
-    (partly() ? " at " + time(heard(p.item)) : "");
+    partly()
+      ? t("Resume {title} at {at}", { title: p.item.title, at: time(heard(p.item)) })
+      : t("Play {title}", { title: p.item.title });
   return (
     <View style={{ borderBottomWidth: 1, borderColor: ink.rule }}>
       <View style={[row, { gap: 4 }]}>
@@ -132,9 +134,9 @@ export function EpisodeRow(p: {
               >
                 {p.item.title}
               </Text>
-              {done() && !active() ? <Tag text="PLAYED" /> : null}
+              {done() && !active() ? <Tag text={capitals(t("Played"))} /> : null}
               {!done() && !partly() && !active() && p.date && followed()
-                ? <Tag text="NEW" color={ink.accent} />
+                ? <Tag text={capitals(t("New"))} color={ink.accent} />
                 : null}
             </View>
             <Text style={[type.meta, { numberOfLines: 1 }]}>
@@ -162,7 +164,7 @@ export function EpisodeRow(p: {
                     <Progress fraction={heard(p.item) / p.item.duration} />
                   </View>
                   <Text style={[type.time, { color: ink.accent }]}>
-                    {minutesLeft(p.item)} min left
+                    {t("{item} min left", { item: minutesLeft(p.item) })}
                   </Text>
                 </View>
               )
@@ -174,7 +176,7 @@ export function EpisodeRow(p: {
             ? (
               <Circle
                 id={"next-" + p.item.id}
-                label={"Play " + p.item.title + " next"}
+                label={t("Play {title} next", { title: p.item.title })}
                 icon="playNext"
                 size={17}
                 color={ink.secondary}
@@ -185,8 +187,8 @@ export function EpisodeRow(p: {
           <Circle
             id={"played-" + p.item.id}
             label={done()
-              ? "Mark " + p.item.title + " as unplayed"
-              : "Mark " + p.item.title + " as played"}
+              ? t("Mark {title} as unplayed", { title: p.item.title })
+              : t("Mark {title} as played", { title: p.item.title })}
             icon="check"
             size={17}
             selected={done()}
@@ -197,7 +199,9 @@ export function EpisodeRow(p: {
             ? (
               <Circle
                 id={"notes-" + p.item.id}
-                label={(open() ? "Hide notes for " : "Show notes for ") + p.item.title}
+                label={open()
+                  ? t("Hide notes for {title}", { title: p.item.title })
+                  : t("Show notes for {title}", { title: p.item.title })}
                 icon="info"
                 size={17}
                 selected={open()}
@@ -221,7 +225,7 @@ export function EpisodeRow(p: {
             {notes()
               ? (
                 <View style={{ gap: 8, maxWidth: 720 }}>
-                  <Text style={type.mono}>SHOW NOTES</Text>
+                  <Text style={type.mono}>{capitals(t("Show notes"))}</Text>
                   <Text style={type.body}>{notes()}</Text>
                 </View>
               )
@@ -232,7 +236,7 @@ export function EpisodeRow(p: {
                   <Button
                     small
                     icon="restart"
-                    label="Play from start"
+                    label={t("Play from start")}
                     press={() => resume(p.item, true)}
                   />
                 </View>
@@ -250,14 +254,16 @@ export function ListenCard(p: { item: Playable }) {
   const label = () => {
     if (p.item.audiobook) {
       const index = p.item.audiobook.chapters.findIndex((c) => c.id === p.item.id);
-      return "CHAPTER " + (index + 1);
+      return capitals(t("Chapter {index}", { index: index + 1 }));
     }
-    return p.item.episode?.number ? "EPISODE " + p.item.episode.number : "EPISODE";
+    return p.item.episode?.number
+      ? capitals(t("Episode {number}", { number: p.item.episode.number }))
+      : capitals(t("Episode"));
   };
   return (
     <Tap
       id={"continue-" + p.item.id}
-      label={"Resume " + p.item.title + " at " + time(heard(p.item))}
+      label={t("Resume {title} at {item}", { title: p.item.title, item: time(heard(p.item)) })}
       press={() => resume(p.item)}
       hover={{ opacity: 0.86 }}
       style={{ gap: 10, borderRadius: radius.art }}
@@ -285,7 +291,7 @@ export function ListenCard(p: { item: Playable }) {
               },
             ]}
           >
-            {playing()?.id === p.item.id ? "PLAYING" : label()}
+            {playing()?.id === p.item.id ? capitals(t("Playing")) : label()}
           </Text>
           <View style={{ gap: 9 }}>
             <View style={[row, { justifyContent: "space-between" }]}>
@@ -304,7 +310,9 @@ export function ListenCard(p: { item: Playable }) {
               >
                 <Icon name="play" size={14} />
               </View>
-              <Text style={[type.time, { color: ink.onArt }]}>{minutesLeft(p.item)} min left</Text>
+              <Text style={[type.time, { color: ink.onArt }]}>
+                {t("{item} min left", { item: minutesLeft(p.item) })}
+              </Text>
             </View>
             <Progress fraction={heard(p.item) / p.item.duration} />
           </View>
@@ -325,16 +333,18 @@ export function AudiobookCard(p: { book: Audiobook; prefix: string }) {
     const record = latest(p.book.server);
     if (!record) {
       return at() >= 0
-        ? "Chapter " + (at() + 1) + " of " + chapters.length
-        : chapters.length + " chapters";
+        ? t("Chapter {at} of {chapters}", { at: at() + 1, chapters: chapters.length })
+        : plural(chapters.length, "{n} chapters", "{n} chapters");
     }
-    if (record.finished) return "Played";
+    if (record.finished) return t("Played");
     const total = record.total_count;
     const number = record.next?.number;
     if (number && record.watch_state === "in_progress") {
-      return "Chapter " + number + (total ? " of " + total : "");
+      return (total
+        ? t("Chapter {number} of {total}", { number, total })
+        : t("Chapter {number}", { number }));
     }
-    return total == null ? undefined : total + (total === 1 ? " chapter" : " chapters");
+    return total == null ? undefined : plural(total, "{n} chapter", "{n} chapters");
   };
   return (
     <Card
@@ -364,7 +374,7 @@ export function Grid<T>(p: { items: T[]; keyOf: (t: T) => string; cell: (t: T) =
       }}
     >
       <Each of={p.items} key={p.keyOf}>
-        {(t) => <View style={{ width: tile() }}>{p.cell(t())}</View>}
+        {(entry) => <View style={{ width: tile() }}>{p.cell(entry())}</View>}
       </Each>
     </View>
   );

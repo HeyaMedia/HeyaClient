@@ -1,5 +1,6 @@
 // The frame of the podcast pages: the sidebar, and adding a podcast.
 import { type JSX, signal, untracked, View } from "nsh";
+import { said, t } from "../../i18n";
 import { podcastCategories } from "../../api/directory";
 import { newCount } from "../../api/newEpisodes";
 import {
@@ -24,9 +25,10 @@ export const categoryArea = "category:";
 /** The server's Podcasts tab: its pages, the followed shows, and the categories. */
 function serverGroups(): SideGroup[] {
   return [
-    { links: [{ name: "Overview", icon: "home" }] },
+    { links: [{ name: "Overview", label: t("Overview"), icon: "home" }] },
     {
       heading: "My podcasts",
+      label: t("My podcasts"),
       icon: "podcast",
       page: true,
       links: subscribedShows().map((p) => ({
@@ -38,14 +40,29 @@ function serverGroups(): SideGroup[] {
     },
     {
       links: [
-        { name: "New episodes", icon: "calendar", count: newCount() ?? podcastBrowse()?.unplayed },
-        { name: "In progress", icon: "restart", count: podcastBrowse()?.in_progress },
-        { name: "Discover", icon: "globe" },
+        {
+          name: "New episodes",
+          label: t("New episodes"),
+          icon: "calendar",
+          count: newCount() ?? podcastBrowse()?.unplayed,
+        },
+        {
+          name: "In progress",
+          label: t("In progress"),
+          icon: "restart",
+          count: podcastBrowse()?.in_progress,
+        },
+        { name: "Discover", label: t("Discover"), icon: "globe" },
       ],
     },
     {
       heading: "Categories",
-      links: podcastCategories.map((c) => ({ name: c.label, key: categoryArea + c.id })),
+      label: t("Categories"),
+      links: podcastCategories.map((c) => ({
+        name: c.label,
+        label: said(c.label),
+        key: categoryArea + c.id,
+      })),
     },
   ];
 }
@@ -53,8 +70,8 @@ function serverGroups(): SideGroup[] {
 function groups(audiobookCount?: number): SideGroup[] {
   return [{
     links: [
-      { name: "Overview", icon: "home" },
-      { name: "Audiobooks", icon: "headphones", count: audiobookCount },
+      { name: "Overview", label: t("Overview"), icon: "home" },
+      { name: "Audiobooks", label: t("Audiobooks"), icon: "headphones", count: audiobookCount },
     ],
   }];
 }
@@ -126,9 +143,9 @@ function AddPodcast(p: { close: () => void }) {
     try {
       const show = await addShow(untracked(url).trim());
       p.close();
-      notify("Added " + show.title + ".", {
+      notify(t("Added {title}.", { title: show.title }), {
         tone: "good",
-        action: { label: "Open", run: () => openTitle(showModel(show)) },
+        action: { label: t("Open"), run: () => openTitle(showModel(show)) },
       });
     } catch (e) {
       error.set(listenProblem(e));
@@ -139,9 +156,9 @@ function AddPodcast(p: { close: () => void }) {
   return (
     <Modal
       form
-      label="Add podcast"
-      title="Add podcast"
-      eyebrow="Podcast feed"
+      label={t("Add podcast")}
+      title={t("Add podcast")}
+      eyebrow={t("Podcast feed")}
       closeId="close-add-podcast"
       close={p.close}
       width={560}
@@ -149,23 +166,25 @@ function AddPodcast(p: { close: () => void }) {
       <View style={{ gap: 14 }}>
         <Field
           id="podcast-feed"
-          label="Feed address"
+          label={t("Feed address")}
           value={url()}
           change={(v) => url.set(v)}
           placeholder="https://"
           autoComplete="url"
           error={checked() ? addressProblem(url()) : ""}
-          hint="The show's public RSS or Atom feed. The server reads it before it adds the show."
+          hint={t(
+            "The show's public RSS or Atom feed. The server reads it before it adds the show.",
+          )}
           submit={() => void save()}
         />
         {error() ? <Notice id="add-podcast-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={p.close} />
+          <Button quiet label={t("Cancel")} press={p.close} />
           <Button
             id="add-podcast-save"
             primary
             icon="plus"
-            label={busy() ? "Reading the feed…" : "Add podcast"}
+            label={busy() ? t("Reading the feed…") : t("Add podcast")}
             disabled={busy()}
             press={() => void save()}
           />
@@ -181,7 +200,7 @@ export const addPodcast = () => (
     primary
     small={compact()}
     icon="plus"
-    label="Add podcast"
+    label={t("Add podcast")}
     press={() => adding.set(true)}
   />
 );

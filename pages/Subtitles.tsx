@@ -1,5 +1,6 @@
 // The subtitles of a film or an episode, to add or delete one before playing it.
 import { Scroll, signal, Text, untracked, View } from "nsh";
+import { capitals, t } from "../i18n";
 import { describe } from "../api/client";
 import { codecName, trackLabel } from "../api/play";
 import { deleteSubtitle, itemSubtitles } from "../api/subtitles";
@@ -13,8 +14,8 @@ import { live } from "../api/live";
 import { Pending } from "./admin/parts";
 
 type Listed = Awaited<ReturnType<typeof itemSubtitles>>["subtitles"][number];
-const origin = (t: Listed) =>
-  t.downloaded ? "Downloaded" : t.external ? "Beside the video" : "In the video";
+const origin = (entry: Listed) =>
+  entry.downloaded ? t("Downloaded") : entry.external ? t("Beside the video") : t("In the video");
 
 export function Subtitles(p: { id: string; file?: string; title: string; close: () => void }) {
   const state = live(() => itemSubtitles(untracked(() => p.id), untracked(() => p.file)));
@@ -27,24 +28,26 @@ export function Subtitles(p: { id: string; file?: string; title: string; close: 
     if (!file) return;
     try {
       await deleteSubtitle(file, id);
-      notify("Deleted the subtitle");
+      notify(t("Deleted the subtitle"));
     } catch (e) {
-      notify("Could not delete the subtitle. " + describe(e), { tone: "poor" });
+      notify(t("Could not delete the subtitle. {describe}", { describe: describe(e) }), {
+        tone: "poor",
+      });
     }
     await state.refresh();
   }
   return (
     <Modal
       tall
-      label="Subtitles"
-      eyebrow="SUBTITLES"
+      label={t("Subtitles")}
+      eyebrow={capitals(t("Subtitles"))}
       title={p.title}
       closeId="close-subtitles"
       close={p.close}
       width={560}
     >
       <Scroll style={{ flex: 1, minHeight: 0 }} contentStyle={{ padding: 20, gap: 14 }}>
-        <Pending live={state} id="item-subtitles" what="the subtitles" />
+        <Pending live={state} id="item-subtitles" what={t("the subtitles")} />
         {state.data() && mayFetchSubtitles()
           ? (
             <View style={{ paddingBottom: 8, borderBottomWidth: 1, borderColor: ink.rule }}>
@@ -56,32 +59,34 @@ export function Subtitles(p: { id: string; file?: string; title: string; close: 
           )
           : null}
         {state.data() && !state.data()!.subtitles.length
-          ? <Text style={type.meta}>This file has no subtitles.</Text>
+          ? <Text style={type.meta}>{t("This file has no subtitles.")}</Text>
           : null}
-        <Each of={state.data()?.subtitles ?? []} key={(t) => String(t.id)}>
-          {(t) => (
-            <View testID={"item-subtitle-" + t().id} style={[row, { gap: 12, minHeight: 40 }]}>
+        <Each of={state.data()?.subtitles ?? []} key={(entry) => String(entry.id)}>
+          {(entry) => (
+            <View testID={"item-subtitle-" + entry().id} style={[row, { gap: 12, minHeight: 40 }]}>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text style={[type.label, { numberOfLines: 1 }]}>
-                  {trackLabel(t(), "subtitles")}
+                  {trackLabel(entry(), "subtitles")}
                 </Text>
                 <Text style={[type.meta, { numberOfLines: 1 }]}>
                   {[
-                    origin(t()),
-                    t().downloaded?.release ?? codecName(t().codec ?? undefined),
-                    t().forced ? "Forced" : "",
-                    t().downloaded?.hearing_impaired ? "Hearing impaired" : "",
+                    origin(entry()),
+                    entry().downloaded?.release ?? codecName(entry().codec ?? undefined),
+                    entry().forced ? t("Forced") : "",
+                    entry().downloaded?.hearing_impaired ? t("Hearing impaired") : "",
                   ].filter(Boolean).join("  ·  ")}
                 </Text>
               </View>
-              {t().downloaded?.removable
+              {entry().downloaded?.removable
                 ? (
                   <Button
                     small
                     quiet
-                    id={"item-subtitle-delete-" + t().id}
-                    label={asking() === t().downloaded!.id ? "Delete for everyone?" : "Delete"}
-                    press={() => void discard(untracked(t).downloaded!.id)}
+                    id={"item-subtitle-delete-" + entry().id}
+                    label={asking() === entry().downloaded!.id
+                      ? t("Delete for everyone?")
+                      : t("Delete")}
+                    press={() => void discard(untracked(entry).downloaded!.id)}
                   />
                 )
                 : null}

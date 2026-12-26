@@ -179,9 +179,9 @@ export function watchedNotice(text: string, change: Promise<WatchedUndo | undefi
           const kept = undo ? await undo() : 0;
           if (kept) {
             notify(
-              kept === 1 ? t("1 episode played since kept its progress.") : plural(
+              plural(
                 kept,
-                "{n} episodes played since kept their progress.",
+                "{n} episode played since kept its progress.",
                 "{n} episodes played since kept their progress.",
               ),
             );

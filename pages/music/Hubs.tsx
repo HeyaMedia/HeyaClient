@@ -1,6 +1,7 @@
 // The two library pages behind the sidebar's headings, laid out as Hibiki lays
 // them out: a card for each page underneath, then a rail with a taste of it.
 import { computed, type JSX, Text, untracked, View } from "nsh";
+import { capitals, inside, later, said, t } from "../../i18n";
 import { type BrowseList, useBrowseList } from "../../api/browseList";
 import { type BrowseQuery, type PageModel, songPage } from "../../api/catalog";
 import { Button, Tap } from "../../components/Controls";
@@ -43,14 +44,14 @@ import { Retry } from "../../components/Retry";
 const railPage = 24;
 
 const about: Record<string, string> = {
-  Artists: "Everyone in the library",
-  Albums: "Albums, singles and EPs",
-  Songs: "Every song there is",
-  Genres: "Browse by style",
-  Playlists: "Collections for every mood",
-  "Loved songs": "The songs you gave a heart",
-  "Loved albums": "Releases to keep close",
-  "Loved artists": "The artists you return to",
+  Artists: later("Everyone in the library"),
+  Albums: later("Albums, singles and EPs"),
+  Songs: later("Every song there is"),
+  Genres: later("Browse by style"),
+  Playlists: later("Collections for every mood"),
+  "Loved songs": later("The songs you gave a heart"),
+  "Loved albums": later("Releases to keep close"),
+  "Loved artists": later("The artists you return to"),
 };
 const icons: Record<string, SymbolName> = {
   Artists: "user",
@@ -68,7 +69,7 @@ function HubCard(p: { link: SideLink; width: number; press: () => void }) {
   return (
     <Tap
       id={"hub-" + p.link.name}
-      label={p.link.name}
+      label={p.link.label ?? p.link.name}
       press={p.press}
       hover={{ backgroundColor: ink.hover }}
       style={[row, {
@@ -85,12 +86,14 @@ function HubCard(p: { link: SideLink; width: number; press: () => void }) {
     >
       <Icon name={icons[p.link.name] ?? "music"} size={20} color={ink.accent} />
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={[type.title, { fontSize: 14.5, numberOfLines: 1 }]}>{p.link.name}</Text>
+        <Text style={[type.title, { fontSize: 14.5, numberOfLines: 1 }]}>
+          {p.link.label ?? p.link.name}
+        </Text>
         {compact()
           ? null
           : (
             <Text style={[type.meta, { fontSize: 12.5, color: ink.secondary, numberOfLines: 1 }]}>
-              {about[p.link.name]}
+              {said(about[p.link.name])}
             </Text>
           )}
       </View>
@@ -145,7 +148,7 @@ function Hub(p: {
             <FactStrip
               id="library-ledger"
               facts={links().map((link) => ({
-                label: link.name.toUpperCase(),
+                label: capitals(link.name),
                 value: link.count == null ? "…" : link.count.toLocaleString(),
               }))}
             />
@@ -212,7 +215,7 @@ function HubRail<T>(p: {
                   }}
                 >
                   <Text style={type.meta}>{p.list.problem()}</Text>
-                  <Retry small icon="restart" label="Try again" press={p.list.retry} />
+                  <Retry small icon="restart" label={t("Try again")} press={p.list.retry} />
                 </View>
               )
               : (
@@ -220,7 +223,7 @@ function HubRail<T>(p: {
                   testID={p.id + "-loading"}
                   width={width()}
                   height={width()}
-                  label={"Loading " + p.title.toLowerCase()}
+                  label={t("Loading {title}", { title: inside(p.title) })}
                 />
               )}
             cell={p.cell}
@@ -289,14 +292,14 @@ export function LibraryHub(p: { model?: PageModel }) {
   return (
     <Hub
       id="music-library"
-      title="Library"
-      text="All the music on this server."
+      title={t("Library")}
+      text={t("All the music on this server.")}
       model={p.model}
       open={open}
     >
       <HubRail
         id="library-artists"
-        title="Artists"
+        title={t("Artists")}
         open={() => open("Artists")}
         list={everyone}
         keyOf={(artist) => artist.id}
@@ -304,7 +307,7 @@ export function LibraryHub(p: { model?: PageModel }) {
       />
       <HubRail
         id="library-albums"
-        title="Recently added albums"
+        title={t("Recently added albums")}
         open={() => open("Albums")}
         list={newest}
         keyOf={(item) => item.album.id}
@@ -312,14 +315,14 @@ export function LibraryHub(p: { model?: PageModel }) {
       />
       <HubRail
         id="library-songs"
-        title="Recently added songs"
+        title={t("Recently added songs")}
         open={() => open("Songs")}
         list={tracks}
         keyOf={(song) => song.id}
         cell={(song) => (
           <SongCard
             song={song}
-            play={() => playRail(tracks.rows(), song.id, "Recently added songs")}
+            play={() => playRail(tracks.rows(), song.id, t("Recently added songs"))}
           />
         )}
       />
@@ -352,8 +355,8 @@ export function YourLibraryHub() {
   return (
     <Hub
       id="music-your-library"
-      title="Your library"
-      text="Your playlists, and the music you love."
+      title={t("Your library")}
+      text={t("Your playlists, and the music you love.")}
       open={open}
       ledger
       extra={
@@ -361,7 +364,7 @@ export function YourLibraryHub() {
           small
           id="new-playlist"
           icon="plus"
-          label="New playlist"
+          label={t("New playlist")}
           press={() => void newPlaylist()}
         />
       }
@@ -370,7 +373,7 @@ export function YourLibraryHub() {
         ? (
           <Rail
             id="your-playlists"
-            title="Playlists"
+            title={t("Playlists")}
             items={lists()}
             keyOf={(list) => list.area}
             itemWidth={cardWidth(mainWidth(), true)}
@@ -378,7 +381,7 @@ export function YourLibraryHub() {
             extra={
               <SeeAll
                 id="see-all-your-playlists"
-                label="Playlists"
+                label={t("Playlists")}
                 press={() => open("Playlists")}
               />
             }
@@ -388,20 +391,20 @@ export function YourLibraryHub() {
         : null}
       <HubRail
         id="your-songs"
-        title="Loved songs"
+        title={t("Loved songs")}
         open={() => open("Loved songs")}
         list={tracks}
         keyOf={(song) => song.id}
         cell={(song) => (
           <SongCard
             song={song}
-            play={() => playRail(tracks.rows(), song.id, "Loved songs")}
+            play={() => playRail(tracks.rows(), song.id, t("Loved songs"))}
           />
         )}
       />
       <HubRail
         id="your-albums"
-        title="Loved albums"
+        title={t("Loved albums")}
         open={() => open("Loved albums")}
         list={releases}
         keyOf={(item) => item.album.id}
@@ -409,7 +412,7 @@ export function YourLibraryHub() {
       />
       <HubRail
         id="your-artists"
-        title="Loved artists"
+        title={t("Loved artists")}
         open={() => open("Loved artists")}
         list={performers}
         keyOf={(artist) => artist.id}
@@ -418,7 +421,7 @@ export function YourLibraryHub() {
       {empty()
         ? (
           <Text style={[type.body, { paddingHorizontal: inset(), paddingTop: 26 }]}>
-            Nothing here yet. Use the heart on a song, album or artist, or make a playlist.
+            {t("Nothing here yet. Use the heart on a song, album or artist, or make a playlist.")}
           </Text>
         )
         : null}

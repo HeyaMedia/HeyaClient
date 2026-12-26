@@ -687,7 +687,7 @@ export function HomeSettings() {
 
 const musicQualities: [string, number][] = [
   [later("Original"), 0],
-  ...musicBitrates.map((k): [string, number] => [t("{n} kbit/s", { n: k }), k]),
+  ...musicBitrates.map((k): [string, number] => [k + " kbit/s", k]),
 ];
 const subtitleKinds: Record<SubtitleKind, string> = {
   text: later("Plain text"),

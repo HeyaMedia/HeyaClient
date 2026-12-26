@@ -1,5 +1,6 @@
 import { rowsInTurn } from "../components/rowsInTurn";
 import { computed, signal, untracked, View, windowSize } from "nsh";
+import { t } from "../i18n";
 import { resumeWidth, SectionRail } from "./Sections";
 import { Empty } from "../components/Controls";
 import { noLibrary, noTitles } from "../components/noLibrary";
@@ -32,8 +33,10 @@ const features = computed((): Slide[] => {
     if (item?.kind === "album") return [{ id, artist: item.artist, album: item.album }];
     if (item?.kind === "episode") return [{ id, title: item.series, episode: item.episode }];
     if (item?.kind !== "title") return [];
-    const t = item.title;
-    return t.kind === "movie" || t.kind === "tv" || t.kind === "anime" ? [{ id, title: t }] : [];
+    const entry = item.title;
+    return entry.kind === "movie" || entry.kind === "tv" || entry.kind === "anime"
+      ? [{ id, title: entry }]
+      : [];
   });
 });
 
@@ -79,12 +82,12 @@ function HomeRow(p: { section: HomeSection }) {
 }
 
 const emptyMessages = {
-  no_grants: () => noLibrary(undefined, () => void refresh(), "Refresh"),
-  no_titles: () => noTitles("No titles yet", () => void refresh(), "Refresh"),
+  no_grants: () => noLibrary(undefined, () => void refresh(), t("Refresh")),
+  no_titles: () => noTitles(t("No titles yet"), () => void refresh(), t("Refresh")),
   all_hidden: () => ({
-    title: "All Home rows are hidden",
-    text: "Choose which rows to show in Home settings.",
-    action: "Open Home settings",
+    title: t("All Home rows are hidden"),
+    text: t("Choose which rows to show in Home settings."),
+    action: t("Open Home settings"),
     press: () => openSection("Settings", "Home"),
   }),
 };
@@ -103,7 +106,7 @@ function Banner(p: {
       <Hero
         item={slide().title}
         episode={slide().episode}
-        label={homeBanner() === "tonight" ? "Tonight" : undefined}
+        label={homeBanner() === "tonight" ? t("Tonight") : undefined}
         index={p.index}
         count={p.count}
         select={p.select}
@@ -133,12 +136,12 @@ export function Home() {
     const kept = choice === homeBanner();
     choice = homeBanner();
     if (!kept || !before?.length || !next.length) return next;
-    const fresh = new Map(next.map((t) => [t.id, t]));
-    const same = before.map((t) => {
-      const now = fresh.get(t.id);
-      return now && !alike(t, now) ? now : t;
+    const fresh = new Map(next.map((entry) => [entry.id, entry]));
+    const same = before.map((entry) => {
+      const now = fresh.get(entry.id);
+      return now && !alike(entry, now) ? now : entry;
     });
-    return same.every((t, i) => t === before[i]) ? before : same;
+    return same.every((entry, i) => entry === before[i]) ? before : same;
   });
   // A banner on its way keeps its place, so the rows do not jump down.
   const comes = computed(() => bannerComes() && homeBanner() !== "off");
@@ -188,9 +191,9 @@ export function Home() {
         : failed()
         ? (
           <Empty
-            title="Could not load Home"
+            title={t("Could not load Home")}
             text={status().error ?? ""}
-            action="Retry"
+            action={t("Retry")}
             press={status().retry}
           />
         )

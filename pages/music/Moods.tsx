@@ -1,6 +1,7 @@
 // Songs by how they sound and how fast they are. A mood or tempo opens as a
 // list of rules, so it can become a smart playlist.
 import { computed, signal, Text, View } from "nsh";
+import { plural, t } from "../../i18n";
 import { describe, request, type Schema } from "../../api/client";
 import { live } from "../../api/live";
 import {
@@ -20,7 +21,7 @@ import { compact, fill, gap, ink, inset, mainWidth, radius, row, type } from "..
 import { Retry } from "../../components/Retry";
 
 type Facets = Schema["FacetPage"];
-const songs = (n: number) => n.toLocaleString() + (n === 1 ? " song" : " songs");
+const songs = (n: number) => plural(n, "{n} song", "{n} songs");
 
 const cardWidth = () => {
   const room = mainWidth() - inset() * 2;
@@ -80,7 +81,14 @@ function SoundCard(p: { list: SoundList; count: number }) {
   );
 }
 
-function SoundSection(p: { field: SoundField; title: string; basis: string; empty: string }) {
+function SoundSection(
+  p: {
+    field: SoundField;
+    title: string;
+    basis: (measured: string, songs: string) => string;
+    empty: string;
+  },
+) {
   const data = live(() =>
     request("GET", "/v1/browse", {
       query: { view: "facets", group: "songs", field: p.field },
@@ -95,7 +103,7 @@ function SoundSection(p: { field: SoundField; title: string; basis: string; empt
   const covered = () => {
     const page = data.data();
     return page?.songs
-      ? `${(page.measured ?? 0).toLocaleString()} of ${songs(page.songs)} ${p.basis}`
+      ? p.basis((page.measured ?? 0).toLocaleString(), songs(page.songs))
       : undefined;
   };
   return (
@@ -115,10 +123,10 @@ function SoundSection(p: { field: SoundField; title: string; basis: string; empt
         ? (
           <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
             <Text style={type.body}>{describe(data.error())}</Text>
-            <Retry small label="Try again" press={() => void data.refresh()} />
+            <Retry small label={t("Try again")} press={() => void data.refresh()} />
           </View>
         )
-        : <Text style={type.body}>Loading…</Text>}
+        : <Text style={type.body}>{t("Loading…")}</Text>}
     </View>
   );
 }
@@ -128,20 +136,23 @@ export function Moods() {
     <Page id="music-moods" restoreAfterLayout>
       <View style={{ gap: 30 }}>
         <View style={{ gap: 6 }}>
-          <Text role="header" style={type.page}>Moods and tempo</Text>
-          <Text style={type.body}>Songs by how they sound, and by how fast they are.</Text>
+          <Text role="header" style={type.page}>{t("Moods and tempo")}</Text>
+          <Text style={type.body}>{t("Songs by how they sound, and by how fast they are.")}</Text>
         </View>
         <SoundSection
           field="mood"
-          title="Moods"
-          basis="analyzed"
-          empty="No songs have been analyzed yet. An administrator can turn on music analysis for a library."
+          title={t("Moods")}
+          basis={(measured, songs) => t("{measured} of {songs} analyzed", { measured, songs })}
+          empty={t(
+            "No songs have been analyzed yet. An administrator can turn on music analysis for a library.",
+          )}
         />
         <SoundSection
           field="tempo"
-          title="Tempo"
-          basis="have a tempo in their tags"
-          empty="No songs have a tempo in their tags."
+          title={t("Tempo")}
+          basis={(measured, songs) =>
+            t("{measured} of {songs} have a tempo in their tags", { measured, songs })}
+          empty={t("No songs have a tempo in their tags.")}
         />
       </View>
     </Page>

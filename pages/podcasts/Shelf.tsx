@@ -1,5 +1,6 @@
 // A list of episodes from every followed show: the new ones, or those in progress.
 import { type JSX, Text, View } from "nsh";
+import { capitals, t } from "../../i18n";
 import { Button, Empty } from "../../components/Controls";
 import { Page } from "../../components/Layout";
 import { Retry } from "../../components/Retry";
@@ -33,7 +34,7 @@ export function EpisodeShelf(p: {
   return (
     <Page flush>
       <View style={{ paddingHorizontal: inset(), paddingTop: 26, paddingBottom: 18, gap: 6 }}>
-        <Text style={[type.mono, { color: ink.accent }]}>PODCASTS</Text>
+        <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Podcasts"))}</Text>
         <Text role="header" style={compact() ? type.page : type.display}>{p.title}</Text>
         <Text style={type.mono}>{p.note}</Text>
       </View>
@@ -45,8 +46,10 @@ export function EpisodeShelf(p: {
             <Notice
               id="shelf-error"
               tone="fair"
-              text={"Could not load the episodes. " + listenProblem(p.error)}
-              action={<Retry small id="shelf-retry" icon="restart" label="Retry" press={p.retry} />}
+              text={t("Could not load the episodes. {error}", { error: listenProblem(p.error) })}
+              action={
+                <Retry small id="shelf-retry" icon="restart" label={t("Retry")} press={p.retry} />
+              }
             />
           )
           : null}
@@ -62,14 +65,14 @@ export function EpisodeShelf(p: {
               accessibilityState={{ busy: true }}
               style={[type.mono, { color: ink.accent, paddingVertical: 12 }]}
             >
-              LOADING EPISODES…
+              {capitals(t("Loading episodes…"))}
             </Text>
           )
           : p.loaded && p.searching
           ? (
             <View style={{ paddingVertical: 20, gap: 12, alignItems: "flex-start" }}>
-              <Text style={type.body}>No episodes match your search.</Text>
-              <Button small label="Clear search" press={p.clear} />
+              <Text style={type.body}>{t("No episodes match your search.")}</Text>
+              <Button small label={t("Clear search")} press={p.clear} />
             </View>
           )
           : p.loaded
@@ -87,7 +90,7 @@ export function EpisodeShelf(p: {
             ? (
               <Button
                 id="shelf-more"
-                label={p.loading ? "Loading…" : "Show more"}
+                label={p.loading ? t("Loading…") : t("Show more")}
                 disabled={p.loading}
                 press={() => p.more?.()}
               />

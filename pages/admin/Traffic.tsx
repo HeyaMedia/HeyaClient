@@ -89,7 +89,7 @@ function Totals(p: { r: () => Report }) {
   return (
     <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
       <Card id="traffic-connected" title={t("Connected now")} icon="devices">
-        <Figure value={count(connected())} note={connected() === 1 ? t("client") : t("clients")} />
+        <Figure value={count(connected())} note={plural(connected(), "client", "clients")} />
         {p.r().listeners.length
           ? (
             <Pairs

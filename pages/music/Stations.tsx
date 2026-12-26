@@ -1,6 +1,7 @@
 import { busy, playFrom, working } from "../../components/PlayFrom";
 import { computed, effect, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
+import { later, said, t } from "../../i18n";
 import { browse, hydrate, resolveQueueEntries } from "../../api/catalog";
 import { describe, sessionVersion } from "../../api/client";
 import {
@@ -37,20 +38,22 @@ async function playable(ids: string[]) {
   return ids.length ? (await hydrate(ids)).tracksOn("results") : [];
 }
 
-const stations = [
-  { id: "library", title: "Library Radio", tint: accentPresets.violet.primary },
-  { id: "deep_cuts", title: "Deep Cuts Radio", tint: accentPresets.teal.primary },
-  { id: "time_travel", title: "Time Travel Radio", tint: accentPresets.amber.primary },
-  { id: "random_album", title: "Random Album Radio", tint: accentPresets.rose.primary },
-] satisfies { id: LibraryStation; title: string; tint: string }[];
+const stations = () => ([
+  { id: "library", title: t("Library Radio"), tint: accentPresets.violet.primary },
+  { id: "deep_cuts", title: t("Deep Cuts Radio"), tint: accentPresets.teal.primary },
+  { id: "time_travel", title: t("Time Travel Radio"), tint: accentPresets.amber.primary },
+  { id: "random_album", title: t("Random Album Radio"), tint: accentPresets.rose.primary },
+] satisfies { id: LibraryStation; title: string; tint: string }[]);
 
-function StationCard(p: { station: typeof stations[number] }) {
+function StationCard(p: { station: ReturnType<typeof stations>[number] }) {
   const key = () => "library-station-" + p.station.id;
   const starting = () => working(key());
   return (
     <Tap
       id={key()}
-      label={(starting() ? "Starting " : "Play ") + p.station.title}
+      label={starting()
+        ? t("Starting {title}", { title: p.station.title })
+        : t("Play {title}", { title: p.station.title })}
       disabled={!!busy()}
       press={() =>
         void playFrom(
@@ -88,9 +91,9 @@ export function LibraryStations() {
   return (
     <Rail
       id="library-stations"
-      title="Library stations"
+      title={t("Library stations")}
       mono
-      items={stations}
+      items={stations()}
       keyOf={(station) => station.id}
       itemWidth={compact()
         ? 158
@@ -100,15 +103,15 @@ export function LibraryStations() {
   );
 }
 
-const seedKinds = [
-  { id: "artist", title: "Artist" },
-  { id: "album", title: "Album" },
-  { id: "track", title: "Song" },
-  { id: "journey", title: "Sonic journey" },
-  { id: "genre", title: "Genre" },
-  { id: "mood", title: "Mood" },
-  { id: "style", title: "Style" },
-] as const satisfies readonly { id: MusicMixSeed["kind"]; title: string }[];
+const seedKinds = () => ([
+  { id: "artist", title: t("Artist") },
+  { id: "album", title: t("Album") },
+  { id: "track", title: t("Song") },
+  { id: "journey", title: t("Sonic journey") },
+  { id: "genre", title: t("Genre") },
+  { id: "mood", title: t("Mood") },
+  { id: "style", title: t("Style") },
+] as const satisfies readonly { id: MusicMixSeed["kind"]; title: string }[]);
 const searchGroups = { artist: "music", album: "albums", track: "songs" } as const;
 const seedLimit = 8;
 
@@ -161,6 +164,21 @@ export async function findSeeds(kind: MusicMixSeed["kind"], query: string): Prom
   });
 }
 
+const searches: Record<string, string> = {
+  artist: later("Search by artist"),
+  track: later("Search by track"),
+  album: later("Search by album"),
+  genre: later("Search by genre"),
+  mood: later("Search by mood"),
+};
+const noSeeds: Record<string, string> = {
+  artist: later("No artist seeds yet."),
+  track: later("No track seeds yet."),
+  album: later("No album seeds yet."),
+  genre: later("No genre seeds yet."),
+  mood: later("No mood seeds yet."),
+};
+
 export function BuildMix() {
   const selected = signal<MusicMixSeed["kind"]>("artist");
   const query = signal("");
@@ -174,8 +192,8 @@ export function BuildMix() {
   });
   const prompt = () =>
     journey()
-      ? origin() ? "Search for the last song" : "Search for the first song"
-      : "Search by " + selected();
+      ? origin() ? t("Search for the last song") : t("Search for the first song")
+      : said(searches[selected()]!);
   function resetJourney() {
     first.set(undefined);
     query.set("");
@@ -191,10 +209,10 @@ export function BuildMix() {
   };
   const status = () => {
     const value = result();
-    if (value.phase === "loading") return "Searching…";
+    if (value.phase === "loading") return t("Searching…");
     if (value.phase === "error") return value.message;
     if (value.phase === "ready" && !value.choices.length) {
-      return term() ? "No matches. Try a different search." : "No " + selected() + " seeds yet.";
+      return term() ? t("No matches. Try a different search.") : said(noSeeds[selected()]!);
     }
     return "";
   };
@@ -216,7 +234,10 @@ export function BuildMix() {
         },
         (error) => {
           if (current()) {
-            result.set({ phase: "error", message: "Could not search music. " + describe(error) });
+            result.set({
+              phase: "error",
+              message: t("Could not search music. {error}", { error: describe(error) }),
+            });
           }
         },
       );
@@ -243,7 +264,7 @@ export function BuildMix() {
         async () => {
           const ids = await buildMixQueue({ kind: "journey", from: from.id, to: choice.id }, 12);
           if (!ids.length) {
-            throw new Error("Choose two different songs with completed sonic analysis.");
+            throw new Error(t("Choose two different songs with completed sonic analysis."));
           }
           return resolveQueueEntries(ids);
         },
@@ -255,20 +276,20 @@ export function BuildMix() {
     void playFrom(
       startKey,
       () => buildMixQueue(choice.seed).then(playable),
-      queueSourceForPage(choice.title + " mix"),
+      queueSourceForPage(t("{title} mix", { title: choice.title })),
     );
   }
 
   return (
     <View style={{ marginTop: compact() ? 22 : 30, paddingHorizontal: inset(), gap: 10 }}>
       <View style={[row, { minHeight: 34, gap: 10 }]}>
-        <Heading title="Build a mix" mono />
+        <Heading title={t("Build a mix")} mono />
         <View style={{ flex: 1, height: 1, backgroundColor: ink.rule }} />
         <Button
           small
           quiet
           id="open-mix-builder"
-          label="Combine several"
+          label={t("Combine several")}
           press={() => openSection("Music", "Mix builder")}
         />
       </View>
@@ -283,7 +304,7 @@ export function BuildMix() {
           backgroundColor: ink.surface,
         }]}
       >
-        <Each of={seedKinds} key={(kind) => kind.id}>
+        <Each of={seedKinds()} key={(kind) => kind.id}>
           {(kind) => (
             <Tap
               id={"mix-seed-kind-" + kind().id}
@@ -315,13 +336,17 @@ export function BuildMix() {
           <View style={[row, { minHeight: 44, gap: 10 }]}>
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Text accessibilityLiveRegion="polite" style={[type.label, { numberOfLines: 1 }]}>
-                {origin() ? "From " + origin()?.title : "Choose a first and last song"}
+                {origin()
+                  ? t("From {title}", { title: origin()?.title ?? "" })
+                  : t("Choose a first and last song")}
               </Text>
               <Text style={type.meta}>
-                {origin()?.note || "Heya finds songs that gradually connect the two sounds."}
+                {origin()?.note || t("Heya finds songs that gradually connect the two sounds.")}
               </Text>
             </View>
-            {origin() ? <Button small quiet label="Change start" press={resetJourney} /> : null}
+            {origin()
+              ? <Button small quiet label={t("Change start")} press={resetJourney} />
+              : null}
           </View>
         )
         : null}
@@ -347,10 +372,10 @@ export function BuildMix() {
         ? (
           <View style={[row, { gap: 8, minHeight: 32 }]}>
             <Text accessibilityLiveRegion="polite" style={[type.meta, { flex: 1 }]}>
-              {working(startKey) ? "Starting…" : status()}
+              {working(startKey) ? t("Starting…") : status()}
             </Text>
             {result().phase === "error"
-              ? <Retry small quiet label="Retry" press={() => retry.update((n) => n + 1)} />
+              ? <Retry small quiet label={t("Retry")} press={() => retry.update((n) => n + 1)} />
               : null}
           </View>
         )
@@ -359,9 +384,14 @@ export function BuildMix() {
         {(choice) => (
           <Tap
             id={"mix-seed-" + choice().seed.kind + "-" + choice().id}
-            label={(journey()
-              ? origin() ? "Play a journey to " : "Start from "
-              : "Start a mix from ") + choice().title + (choice().note ? ", " + choice().note : "")}
+            label={[
+              journey()
+                ? origin()
+                  ? t("Play a journey to {title}", { title: choice().title })
+                  : t("Start from {title}", { title: choice().title })
+                : t("Start a mix from {title}", { title: choice().title }),
+              choice().note,
+            ].filter(Boolean).join(", ")}
             disabled={!!busy() || origin()?.id === choice().id}
             press={() => start(choice())}
             style={[row, {

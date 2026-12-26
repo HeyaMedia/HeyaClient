@@ -1,8 +1,8 @@
 // Named lists ("All lists"): overview, list detail page with virtualized grid
 // and load-more, create/rename form modal, and the
 // compact links shown on My list and Profile.
-import { plural } from "./admin/format";
 import { batch, cleanup, computed, effect, List, Scroll, signal, Text, untracked, View } from "nsh";
+import { capitals, plural, said, t } from "../i18n";
 import { Path, type PathPart, sectionPart } from "../components/Path";
 
 import { ApiError } from "../api/client";
@@ -82,17 +82,21 @@ const deletion = (
   done?: () => void,
 ): void =>
   ask.ask({
-    title: "Delete “" + list.name + "”",
-    text: "Delete the list “" + list.name + "” (" + plural(list.count, "title") +
-      ")? The titles stay in your library.",
-    action: "Delete list",
+    title: t("Delete “{name}”", { name: list.name }),
+    text: plural(
+      list.count,
+      "Delete the list “{name}” ({n} title)? The titles stay in your library.",
+      "Delete the list “{name}” ({n} titles)? The titles stay in your library.",
+      { name: list.name },
+    ),
+    action: t("Delete list"),
     run: async () => {
       const res = await deleteList(list.id);
       if (res.ok) return done?.();
       // After another device's change, the question names the list as it is now.
       const next = untracked(now);
       if (next) deletion(ask, next, now, done);
-      throw refusal(res.error || "Could not delete the list.");
+      throw refusal(res.error || t("Could not delete the list."));
     },
   });
 
@@ -145,7 +149,7 @@ export function ListFormModal(p: {
       const result = unsure?.name === typed ? await unsure.again() : await p.onSubmit(typed);
       unsure = result.again ? { name: typed, again: result.again } : undefined;
       if (result.ok) p.close();
-      else serverError.set(result.error || "Could not save the list.");
+      else serverError.set(result.error || t("Could not save the list."));
     } finally {
       busy.set(false);
     }
@@ -156,7 +160,7 @@ export function ListFormModal(p: {
       form
       label={p.title}
       title={p.title}
-      eyebrow="All lists"
+      eyebrow={t("All lists")}
       closeId="close-list-form"
       close={p.close}
       width={460}
@@ -164,25 +168,31 @@ export function ListFormModal(p: {
       <View style={{ gap: 16 }}>
         <NameField
           id="list-name-input"
-          label="List name"
+          label={t("List name")}
           value={name}
           change={(v) => {
             name.set(v);
             if (serverError()) serverError.set("");
           }}
-          placeholder="For example, Weekend movies"
+          placeholder={t("For example, Weekend movies")}
           error={() => serverError() || (checked() ? validation() : "")}
-          hint="Give each list its own name."
+          hint={t("Give each list its own name.")}
           errorId="list-form-error"
           disabled={busy}
           submit={() => void submit()}
         />
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
-          <Button id="list-form-cancel" quiet label="Cancel" press={p.close} disabled={busy()} />
+          <Button
+            id="list-form-cancel"
+            quiet
+            label={t("Cancel")}
+            press={p.close}
+            disabled={busy()}
+          />
           <Button
             id="list-form-save"
             primary
-            label={busy() ? "Saving…" : p.submitLabel}
+            label={busy() ? t("Saving…") : p.submitLabel}
             disabled={busy()}
             press={() => void submit()}
           />
@@ -200,14 +210,14 @@ function ListActions(p: { list: NamedList }) {
         ? (
           <Action
             icon="filters"
-            label="Edit rules"
+            label={t("Edit rules")}
             run={() => openList("smart:" + p.list.id)}
           />
         )
         : null}
       <Action
         icon="home"
-        label={p.list.pinned == null ? "Show on Home" : "Take off Home"}
+        label={p.list.pinned == null ? t("Show on Home") : t("Take off Home")}
         run={() => void pinList(p.list, p.list.pinned == null)}
       />
     </>
@@ -218,7 +228,7 @@ function ListActions(p: { list: NamedList }) {
 /** Movies > All lists. The lists belong to the account when no section led to them. */
 export const listPath = (page: Entry): PathPart[] => [
   sectionPart(listSection(page) ?? "Profile"),
-  { id: "all-lists", label: "All lists", open: () => openList(":overview") },
+  { id: "all-lists", label: t("All lists"), open: () => openList(":overview") },
 ];
 export const listRoom = (page: Entry) => () => (listSection(page) ? mainWidth() : roomWidth());
 
@@ -232,7 +242,8 @@ export function ListsOverview() {
   const page = untracked(current);
   const room = listRoom(page);
   const cards = useListDirectory(saved, page.libraryScope, page);
-  const savedLabel = () => cards.savedCount() == null ? "" : plural(cards.savedCount()!, "title");
+  const savedLabel = () =>
+    cards.savedCount() == null ? "" : plural(cards.savedCount()!, "{n} title", "{n} titles");
   const count = computed(() => columns(room() - inset() * 2, compact() ? 156 : 196));
   const size = computed(() => tileWidth(room() - inset() * 2, count()));
   const totalLists = cards.count;
@@ -242,13 +253,13 @@ export function ListsOverview() {
     <>
       <Action
         icon="info"
-        label="Open"
+        label={t("Open")}
         run={() => openList(l().id, cards.destination(l().id))}
       />
       <ListActions list={l()} />
       <Divider />
-      <Action icon="settings" label="Rename…" run={() => renaming.set(l())} />
-      <Action danger icon="close" label="Delete…" run={() => confirmDelete(l())} />
+      <Action icon="settings" label={t("Rename…")} run={() => renaming.set(l())} />
+      <Action danger icon="close" label={t("Delete…")} run={() => confirmDelete(l())} />
     </>
   );
 
@@ -262,7 +273,7 @@ export function ListsOverview() {
               role="header"
               style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}
             >
-              All lists
+              {t("All lists")}
             </Text>
             <Text style={type.mono}>
               {totalLists() == null ? "" : totalLists() + (totalLists() === 1 ? " LIST" : " LISTS")}
@@ -271,14 +282,14 @@ export function ListsOverview() {
           <Button
             id="new-smart-list"
             icon="filters"
-            label="New smart list"
+            label={t("New smart list")}
             press={() => openList("smart:")}
           />
           <Button
             id="new-list"
             primary
             icon="plus"
-            label="New list"
+            label={t("New list")}
             press={() => creating.set(true)}
           />
         </View>
@@ -288,13 +299,13 @@ export function ListsOverview() {
             <Notice
               id="lists-error"
               tone="poor"
-              text={"Could not load your lists. " + listsStatus().error}
+              text={t("Could not load your lists. {error}", { error: listsStatus().error })}
               action={
                 <Retry
                   small
                   id="lists-retry"
                   icon="restart"
-                  label="Retry"
+                  label={t("Retry")}
                   press={() => void refreshLists()}
                 />
               }
@@ -303,7 +314,7 @@ export function ListsOverview() {
           : !listsStatus().loaded
           ? (
             <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-              LOADING LISTS…
+              {capitals(t("Loading lists…"))}
             </Text>
           )
           : null}
@@ -313,15 +324,16 @@ export function ListsOverview() {
             <Notice
               tone="poor"
               text={cards.directory.problem()}
-              action={<Retry small label="Retry" press={cards.directory.retry} />}
+              action={<Retry small label={t("Retry")} press={cards.directory.retry} />}
             />
           )
           : null}
         {listsStatus().loaded && !namedLists().length
           ? (
             <Text testID="lists-hint" style={type.body}>
-              Make a list with New list. To add a movie or show, right-click it and choose Add to
-              list.
+              {t(
+                "Make a list with New list. To add a movie or show, right-click it and choose Add to list.",
+              )}
             </Text>
           )
           : null}
@@ -337,13 +349,13 @@ export function ListsOverview() {
           <View style={{ width: size(), gap: 2 }}>
             <Card
               id="list-card-saved"
-              title="My list"
+              title={t("My list")}
               subtitle={cards.savedCount() === 0
-                ? "Default  ·  Empty"
+                ? t("Default  ·  Empty")
                 : savedLabel()
-                ? "Default  ·  " + savedLabel()
-                : "Default"}
-              label={"My list, default list, " + savedLabel()}
+                ? t("Default  ·  {savedLabel}", { savedLabel: savedLabel() })
+                : t("Default")}
+              label={t("My list, default list, {savedLabel}", { savedLabel: savedLabel() })}
               shape="square"
               src={cards.art()}
               icon="bookmark"
@@ -360,11 +372,13 @@ export function ListsOverview() {
                       id={"list-card-" + l().id}
                       title={l().name}
                       subtitle={[
-                        l().rules ? "Smart" : "",
-                        l().count === 0 ? "Empty" : plural(l().count, "title"),
-                        l().pinned == null ? "" : "On Home",
+                        l().rules ? t("Smart") : "",
+                        l().count === 0 ? t("Empty") : plural(l().count, "{n} title", "{n} titles"),
+                        l().pinned == null ? "" : t("On Home"),
                       ].filter(Boolean).join("  ·  ")}
-                      label={l().name + ", " + plural(l().count, "title")}
+                      label={plural(l().count, "{name}, {n} title", "{name}, {n} titles", {
+                        name: l().name,
+                      })}
                       shape="square"
                       src={cards.art(l())}
                       icon="queue"
@@ -375,7 +389,10 @@ export function ListsOverview() {
                   {entries(l)}
                 </Actions>
                 <View style={[row, { justifyContent: "flex-end", minHeight: 44 }]}>
-                  <MoreActions id={"list-more-" + l().id} label={"Actions for " + l().name}>
+                  <MoreActions
+                    id={"list-more-" + l().id}
+                    label={t("Actions for {name}", { name: l().name })}
+                  >
                     {entries(l)}
                   </MoreActions>
                 </View>
@@ -387,7 +404,7 @@ export function ListsOverview() {
           ? (
             cards.directory.failed() ? <ListEnd state={cards.directory} /> : (
               <Button
-                label="More lists"
+                label={t("More lists")}
                 press={cards.directory.loadMore}
                 disabled={cards.directory.more()}
               />
@@ -399,8 +416,8 @@ export function ListsOverview() {
       {creating()
         ? (
           <ListFormModal
-            title="New list"
-            submitLabel="Create list"
+            title={t("New list")}
+            submitLabel={t("Create list")}
             close={() => creating.set(false)}
             onSubmit={(name) => createList(name)}
           />
@@ -409,9 +426,9 @@ export function ListsOverview() {
       {renaming()
         ? (
           <ListFormModal
-            title="Rename list"
+            title={t("Rename list")}
             initial={renaming()!.name}
-            submitLabel="Save"
+            submitLabel={t("Save")}
             close={() => renaming.set(null)}
             onSubmit={(name) => renameList(renaming()!.id, name)}
           />
@@ -459,7 +476,7 @@ function SavedTile(p: { row: SavedRow; list?: NamedList; posters?: boolean }) {
             small
             quiet
             icon="close"
-            label="Remove"
+            label={t("Remove")}
             about={savedName(p.row)}
             id={"remove-item-" + p.row.id}
             press={remove}
@@ -524,7 +541,7 @@ export function SavedPage(p: { listKey?: string }) {
   const options = () =>
     (layout()?.filters ?? []).map((g) => ({ id: g.id!, title: g.title + " · " + g.total }));
   const choices = () => layout()?.sorts ?? [];
-  const selectedSort = () => choices().find((o) => o.id === sort())?.label ?? "";
+  const selectedSort = () => said(choices().find((o) => o.id === sort())?.label) ?? "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(timer));
   effect(() => {
@@ -545,7 +562,7 @@ export function SavedPage(p: { listKey?: string }) {
     // Keep an optimistic removal hidden until the profile operation settles.
     if (!key || !list() || smart()) return rows;
     const visible = new Set(list()!.items);
-    return rows.slice().filter((t) => visible.has(t.id));
+    return rows.slice().filter((subject) => visible.has(subject.id));
   });
 
   const count = computed(() =>
@@ -589,13 +606,13 @@ export function SavedPage(p: { listKey?: string }) {
             <Notice
               id="lists-error"
               tone="poor"
-              text={"Could not load this list. " + listsStatus().error}
+              text={t("Could not load this list. {error}", { error: listsStatus().error })}
               action={
                 <Retry
                   small
                   id="lists-retry"
                   icon="restart"
-                  label="Retry"
+                  label={t("Retry")}
                   press={() => void refreshLists()}
                 />
               }
@@ -607,7 +624,7 @@ export function SavedPage(p: { listKey?: string }) {
           <View style={{ paddingHorizontal: inset(), paddingTop: 26, gap: 16 }}>
             {backLink}
             <Text accessibilityState={{ busy: true }} style={[type.mono, { color: ink.accent }]}>
-              LOADING LIST…
+              {capitals(t("Loading list…"))}
             </Text>
           </View>
         )
@@ -616,9 +633,9 @@ export function SavedPage(p: { listKey?: string }) {
           <View style={{ flex: 1, paddingHorizontal: inset(), paddingTop: 26 }}>
             {backLink}
             <Empty
-              title="List not found"
-              text="This list was deleted or is no longer available."
-              action="View all lists"
+              title={t("List not found")}
+              text={t("This list was deleted or is no longer available.")}
+              action={t("View all lists")}
               press={() => openList(":overview")}
             />
           </View>
@@ -632,7 +649,7 @@ export function SavedPage(p: { listKey?: string }) {
                   role="header"
                   style={[compact() ? type.page : type.display, { fontSize: compact() ? 28 : 40 }]}
                 >
-                  {list()?.name ?? layout()?.title ?? "My list"}
+                  {list()?.name ?? layout()?.title ?? t("My list")}
                 </Text>
                 {!key ? <MyListsStrip count={savedTotal()} scope={scope} /> : null}
               </View>
@@ -643,7 +660,9 @@ export function SavedPage(p: { listKey?: string }) {
                 {choices().length
                   ? (
                     <MenuButton
-                      accessibilityLabel={"Sort by " + selectedSort()}
+                      accessibilityLabel={t("Sort by {selectedSort}", {
+                        selectedSort: selectedSort(),
+                      })}
                       testID="sort"
                       items={choices().map((o) => ({ ...o, checked: o.id === sort() }))}
                       onSelect={(e) => {
@@ -668,14 +687,14 @@ export function SavedPage(p: { listKey?: string }) {
                     >
                       <Icon name="sort" size={15} color={ink.secondary} />
                       <Text style={[type.mono, { color: ink.text }]}>
-                        {selectedSort().toUpperCase()}
+                        {capitals(selectedSort())}
                       </Text>
                     </MenuButton>
                   )
                   : null}
                 <Circle
                   id="density"
-                  label={compactGrid() ? "Larger posters" : "Smaller posters"}
+                  label={compactGrid() ? t("Larger posters") : t("Smaller posters")}
                   icon="grid"
                   size={17}
                   selected={compactGrid()}
@@ -690,7 +709,7 @@ export function SavedPage(p: { listKey?: string }) {
                             small
                             id="edit-rules"
                             icon="filters"
-                            label="Edit rules"
+                            label={t("Edit rules")}
                             press={() => openList("smart:" + key)}
                           />
                         )
@@ -700,7 +719,7 @@ export function SavedPage(p: { listKey?: string }) {
                           small
                           id="pin-list"
                           icon="home"
-                          label={list()!.pinned == null ? "Show on Home" : "Take off Home"}
+                          label={list()!.pinned == null ? t("Show on Home") : t("Take off Home")}
                           press={() => void pinList(list()!, list()!.pinned == null)}
                         />
                       )}
@@ -708,14 +727,14 @@ export function SavedPage(p: { listKey?: string }) {
                         small
                         id="rename-list"
                         icon="settings"
-                        label="Rename"
+                        label={t("Rename")}
                         press={() => renaming.set(true)}
                       />
                       <Button
                         small
                         id="delete-list"
                         icon="close"
-                        label="Delete"
+                        label={t("Delete")}
                         press={confirmDelete}
                       />
                     </>
@@ -747,7 +766,7 @@ export function SavedPage(p: { listKey?: string }) {
                 <List
                   testID="results"
                   each={result()}
-                  keyExtractor={(t) => t.id}
+                  keyExtractor={(subject) => subject.id}
                   numColumns={count()}
                   style={{ flex: 1, minHeight: 0, maskImage: softEnds(false) }}
                   estimatedItemSize={smart() ? size() * 1.5 : size() + (key ? 40 : 0)}
@@ -773,29 +792,29 @@ export function SavedPage(p: { listKey?: string }) {
               : empty() === "no_grants"
               ? (
                 <Empty
-                  {...noLibrary(undefined, server.reload, "Try again")}
+                  {...noLibrary(undefined, server.reload, t("Try again"))}
                 />
               )
               : empty() === "no_matches"
               ? (
                 <Empty
-                  title="No matching titles"
-                  text="Switch back to All to see the rest of this list."
-                  action="Show all"
+                  title={t("No matching titles")}
+                  text={t("Switch back to All to see the rest of this list.")}
+                  action={t("Show all")}
                   press={() => choose(all)}
                 />
               )
               : (
                 <Empty
                   title={smart()
-                    ? "Nothing matches now"
+                    ? t("Nothing matches now")
                     : key
-                    ? "This list is empty"
-                    : "Your list is empty"}
-                  text={smart()
-                    ? "Titles appear here as soon as they match the rules."
-                    : "Save movies, shows, music, books, or audiobooks from their page to find them here."}
-                  action="Browse movies"
+                    ? t("This list is empty")
+                    : t("Your list is empty")}
+                  text={smart() ? t("Titles appear here as soon as they match the rules.") : t(
+                    "Save movies, shows, music, books, or audiobooks from their page to find them here.",
+                  )}
+                  action={t("Browse movies")}
                   press={() => openSection("Movies")}
                 />
               )}
@@ -805,9 +824,9 @@ export function SavedPage(p: { listKey?: string }) {
       {renaming() && list()
         ? (
           <ListFormModal
-            title="Rename list"
+            title={t("Rename list")}
             initial={list()!.name}
-            submitLabel="Save"
+            submitLabel={t("Save")}
             close={() => renaming.set(false)}
             onSubmit={(name) => renameList(list()!.id, name)}
           />
@@ -838,7 +857,9 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
       >
         <Tap
           id="list-chip-saved"
-          label={p.count == null ? "My list" : "My list, " + plural(p.count, "title")}
+          label={p.count == null
+            ? t("My list")
+            : plural(p.count, "My list, {n} title", "My list, {n} titles")}
           selected
           press={() => {}}
           style={[
@@ -854,7 +875,7 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
           ]}
         >
           <Icon name="bookmark" size={14} color={ink.accent} />
-          <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>My list</Text>
+          <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>{t("My list")}</Text>
           <Text style={[type.meta, { fontSize: 12, color: ink.accent }]}>
             {p.count == null ? "" : String(p.count)}
           </Text>
@@ -863,7 +884,9 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
           {(l) => (
             <Tap
               id={"list-chip-" + l().id}
-              label={l().name + ", " + plural(l().count, "title")}
+              label={plural(l().count, "{name}, {n} title", "{name}, {n} titles", {
+                name: l().name,
+              })}
               press={() => openList(l().id, cards.destination(l().id))}
               style={[
                 row,
@@ -884,7 +907,7 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
         </Each>
         <Tap
           id="all-lists"
-          label="All lists"
+          label={t("All lists")}
           press={() => openList(":overview")}
           style={[
             row,
@@ -898,12 +921,12 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
             },
           ]}
         >
-          <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>All lists</Text>
+          <Text style={[type.label, { fontSize: 13, color: ink.secondary }]}>{t("All lists")}</Text>
           <Icon name="right" size={13} color={ink.muted} />
         </Tap>
         <Tap
           id="new-list"
-          label="New list"
+          label={t("New list")}
           press={() => creating.set(true)}
           style={[
             row,
@@ -918,14 +941,14 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
           ]}
         >
           <Icon name="plus" size={14} color={ink.accent} />
-          <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>New list</Text>
+          <Text style={[type.label, { fontSize: 13, color: ink.accent }]}>{t("New list")}</Text>
         </Tap>
       </Scroll>
       {creating()
         ? (
           <ListFormModal
-            title="New list"
-            submitLabel="Create list"
+            title={t("New list")}
+            submitLabel={t("Create list")}
             close={() => creating.set(false)}
             onSubmit={(name) => createList(name)}
           />
@@ -939,13 +962,14 @@ function MyListsStrip(p: { count?: number; scope?: string }) {
 export function ProfileLists() {
   void ensureLists();
   const cards = useListDirectory(saved);
-  const savedLabel = () => cards.savedCount() == null ? "" : plural(cards.savedCount()!, "title");
+  const savedLabel = () =>
+    cards.savedCount() == null ? "" : plural(cards.savedCount()!, "{n} title", "{n} titles");
   return (
     <View style={{ gap: 14 }}>
-      <Group title="Lists" note={String(cards.count() ?? "")}>
+      <Group title={t("Lists")} note={String(cards.count() ?? "")}>
         <Tap
           id="profile-list-saved"
-          label={"My list, " + savedLabel()}
+          label={t("My list, {savedLabel}", { savedLabel: savedLabel() })}
           press={() => openSection("My list")}
           style={[row, {
             gap: 14,
@@ -957,8 +981,8 @@ export function ProfileLists() {
         >
           <Icon name="bookmark" size={16} color={ink.accent} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={[type.title, { fontSize: 15, numberOfLines: 1 }]}>My list</Text>
-            <Text style={[type.meta, { fontSize: 12 }]}>Default list</Text>
+            <Text style={[type.title, { fontSize: 15, numberOfLines: 1 }]}>{t("My list")}</Text>
+            <Text style={[type.meta, { fontSize: 12 }]}>{t("Default list")}</Text>
           </View>
           <Value text={savedLabel()} />
           <Icon name="right" size={14} color={ink.muted} />
@@ -967,7 +991,9 @@ export function ProfileLists() {
           {(l) => (
             <Tap
               id={"profile-list-" + l().id}
-              label={l().name + ", " + plural(l().count, "title")}
+              label={plural(l().count, "{name}, {n} title", "{name}, {n} titles", {
+                name: l().name,
+              })}
               press={() => openSection("My list", l().id)}
               style={[row, {
                 gap: 14,
@@ -981,7 +1007,7 @@ export function ProfileLists() {
               <Text style={[type.title, { flex: 1, fontSize: 15, numberOfLines: 1 }]}>
                 {l().name}
               </Text>
-              <Value text={plural(l().count, "title")} />
+              <Value text={plural(l().count, "{n} title", "{n} titles")} />
               <Icon name="right" size={14} color={ink.muted} />
             </Tap>
           )}
@@ -992,7 +1018,7 @@ export function ProfileLists() {
           <Notice
             tone="fair"
             text={cards.directory.problem()}
-            action={<Retry small label="Retry" press={cards.directory.retry} />}
+            action={<Retry small label={t("Retry")} press={cards.directory.retry} />}
           />
         )
         : null}
@@ -1001,13 +1027,13 @@ export function ProfileLists() {
           <Notice
             id="profile-lists-error"
             tone="fair"
-            text={"Could not load your named lists. " + listsStatus().error}
+            text={t("Could not load your named lists. {error}", { error: listsStatus().error })}
             action={
               <Retry
                 small
                 id="profile-lists-retry"
                 icon="restart"
-                label="Retry"
+                label={t("Retry")}
                 press={() => void refreshLists()}
               />
             }
@@ -1016,14 +1042,16 @@ export function ProfileLists() {
         : null}
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Button
-          label={cards.savedCount() == null ? "My list" : "My list (" + cards.savedCount() + ")"}
+          label={cards.savedCount() == null
+            ? t("My list")
+            : t("My list ({savedCount})", { savedCount: cards.savedCount()! })}
           icon="bookmark"
           id="my-list"
           primary
           press={() => openSection("My list")}
         />
         <Button
-          label="All lists"
+          label={t("All lists")}
           icon="queue"
           id="all-lists"
           press={() => openSection("My list", ":overview")}

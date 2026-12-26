@@ -1,4 +1,5 @@
 // The metadata editor as a page: every library as a tree, with a search and filters.
+import { count } from "../../library";
 import { cleanup, computed, effect, signal, Text, untracked, View, windowSize } from "nsh";
 import { plural, t } from "../../i18n";
 import * as admin from "../../api/admin";
@@ -185,7 +186,7 @@ function Workspace(p: {
               {error() || (busy() && !rows().length
                 ? t("Searching…")
                 : total() !== undefined
-                ? plural(total()!, "{n} found", "{n} found")
+                ? plural([total()!, count(total()!)], "{n} found", "{n} found")
                 : rows().length
                 ? t("Many found")
                 : t("Nothing found"))}
@@ -302,7 +303,7 @@ function Workspace(p: {
         ? (
           <Text style={type.meta}>
             {plural(
-              waiting(),
+              [waiting(), count(waiting())],
               "{n} items have changes that are not saved.",
               "{n} items have changes that are not saved.",
             )}

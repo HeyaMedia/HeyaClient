@@ -1,4 +1,5 @@
 import { computed, type JSX, signal, Text, untracked, View } from "nsh";
+import { capitals, inside, later, plural, t } from "../i18n";
 import { time } from "../library";
 import type { Station } from "../model";
 import {
@@ -74,15 +75,28 @@ import { ListenStatus } from "../components/ListenStatus";
 
 // Stations browse by three facets. Each value is a sidebar link and an
 // area of the Radio tab.
-const facets: {
+const facets = (): {
   name: string;
+  label: string;
   one: string;
   icon: SymbolName;
   of: (s: Station) => string | undefined;
-}[] = [
-  { name: "Genres", one: "Genre", icon: "music", of: (s) => s.genre },
-  { name: "Countries", one: "Country", icon: "globe", of: (s) => s.country },
-  { name: "Languages", one: "Language", icon: "captions", of: (s) => s.language },
+}[] => [
+  { name: "Genres", label: t("Genres"), one: t("Genre"), icon: "music", of: (s) => s.genre },
+  {
+    name: "Countries",
+    label: t("Countries"),
+    one: t("Country"),
+    icon: "globe",
+    of: (s) => s.country,
+  },
+  {
+    name: "Languages",
+    label: t("Languages"),
+    one: t("Language"),
+    icon: "captions",
+    of: (s) => s.language,
+  },
 ];
 /** The signed-in account's stations, favorites first. */
 const all = () => serverStations();
@@ -94,7 +108,7 @@ const stationIndex = computed(() => new Map(all().map((s) => [s.id, s])));
 const byId = (ids: string[]) => ids.flatMap((id) => stationIndex().get(id) ?? []);
 const recentlyPlayed = () => recentStations();
 /** Facets with at least one value. The server groups the genres of its stations itself. */
-const shownFacets = () => facets.filter((f) => (f !== facets[0]) && values(f.of).length);
+const shownFacets = () => facets().filter((f) => f.name !== "Genres" && values(f.of).length);
 const genres = () => (radioBrowse()?.genres ?? []).map((g) => g.title);
 const genreStations = (name: string) =>
   byId(radioBrowse()?.genres.find((g) => g.title === name)?.ids ?? []);
@@ -105,9 +119,9 @@ const available = (s: Station) => stationAction(s.id)?.listen ?? !!s.stream;
 /** Adds or removes a favorite. A server saves it; a failure puts it back and offers a retry. */
 function favorite(s: Station) {
   void setFavoriteStation(s, !untracked(() => isFavoriteStation(s))).catch((e) =>
-    notify("Could not save the favorite. " + listenProblem(e), {
+    notify(t("Could not save the favorite. {listenProblem}", { listenProblem: listenProblem(e) }), {
       tone: "poor",
-      action: { label: "Retry", run: () => favorite(s) },
+      action: { label: t("Retry"), run: () => favorite(s) },
     })
   );
 }
@@ -118,10 +132,15 @@ function groups(): SideGroup[] {
   return [
     {
       links: [
-        { name: "Browse", icon: "home" },
-        { name: "Favorites", icon: "heart", count: favoriteIds().length },
-        { name: "Recently played", icon: "restart", count: recentlyPlayed().length },
-        { name: "Discover", icon: "globe" as const },
+        { name: "Browse", label: t("Browse"), icon: "home" },
+        { name: "Favorites", label: t("Favorites"), icon: "heart", count: favoriteIds().length },
+        {
+          name: "Recently played",
+          label: t("Recently played"),
+          icon: "restart",
+          count: recentlyPlayed().length,
+        },
+        { name: "Discover", label: t("Discover"), icon: "globe" as const },
       ],
     },
     ...(directoryGroups()),
@@ -157,13 +176,13 @@ function AddStation(p: { close: () => void }) {
   const checked = signal(false);
   const problems = () => ({
     title: !title().trim()
-      ? "Enter the station's name."
+      ? t("Enter the station's name.")
       : title().trim().length > 240
-      ? "Use at most 240 characters."
+      ? t("Use at most 240 characters.")
       : "",
     url: addressProblem(url(), true),
-    genre: genre().trim().length > 120 ? "Use at most 120 characters." : "",
-    description: description().trim().length > 4000 ? "Use at most 4000 characters." : "",
+    genre: genre().trim().length > 120 ? t("Use at most 120 characters.") : "",
+    description: description().trim().length > 4000 ? t("Use at most 4000 characters.") : "",
   });
   async function save() {
     if (untracked(busy)) return;
@@ -179,7 +198,9 @@ function AddStation(p: { close: () => void }) {
         ...(untracked(description).trim() ? { description: untracked(description).trim() } : {}),
       });
       p.close();
-      notify("Added " + (made?.title ?? untracked(title).trim()) + ".", { tone: "good" });
+      notify(t("Added {title}.", { title: made?.title ?? untracked(title).trim() }), {
+        tone: "good",
+      });
     } catch (e) {
       error.set(listenProblem(e));
     } finally {
@@ -189,9 +210,9 @@ function AddStation(p: { close: () => void }) {
   return (
     <Modal
       form
-      label="Add station"
-      title="Add station"
-      eyebrow="Internet radio"
+      label={t("Add station")}
+      title={t("Add station")}
+      eyebrow={t("Internet radio")}
       closeId="close-add-station"
       close={p.close}
       width={560}
@@ -199,7 +220,7 @@ function AddStation(p: { close: () => void }) {
       <View style={{ gap: 14 }}>
         <Field
           id="station-title"
-          label="Name"
+          label={t("Name")}
           value={title()}
           change={(v) => title.set(v)}
           error={checked() ? problems().title : ""}
@@ -208,18 +229,18 @@ function AddStation(p: { close: () => void }) {
         />
         <Field
           id="station-url"
-          label="Stream address"
+          label={t("Stream address")}
           value={url()}
           change={(v) => url.set(v)}
           placeholder="https://"
           autoComplete="url"
           error={checked() ? problems().url : ""}
-          hint="The public address of the audio stream, not the station's website."
+          hint={t("The public address of the audio stream, not the station's website.")}
           submit={() => void save()}
         />
         <Field
           id="station-genre"
-          label="Genre (optional)"
+          label={t("Genre (optional)")}
           value={genre()}
           change={(v) => genre.set(v)}
           error={checked() ? problems().genre : ""}
@@ -228,7 +249,7 @@ function AddStation(p: { close: () => void }) {
         />
         <Field
           id="station-description"
-          label="Description (optional)"
+          label={t("Description (optional)")}
           value={description()}
           change={(v) => description.set(v)}
           error={checked() ? problems().description : ""}
@@ -237,12 +258,12 @@ function AddStation(p: { close: () => void }) {
         />
         {error() ? <Notice id="add-station-error" tone="poor" text={error()} /> : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label="Cancel" press={p.close} />
+          <Button quiet label={t("Cancel")} press={p.close} />
           <Button
             id="add-station-save"
             primary
             icon="plus"
-            label={busy() ? "Adding…" : "Add station"}
+            label={busy() ? t("Adding…") : t("Add station")}
             disabled={busy()}
             press={() => void save()}
           />
@@ -288,7 +309,7 @@ function StationTile(p: { station: Station; id?: string }) {
         shape="square"
         icon="radio"
         src={s.cover || undefined}
-        badge={on() ? "On air" : undefined}
+        badge={on() ? t("On air") : undefined}
         press={() => {
           if (available(s)) tuneIn(s);
         }}
@@ -296,7 +317,7 @@ function StationTile(p: { station: Station; id?: string }) {
       <View style={[row, { gap: 4 }]}>
         <Tap
           id={"open-" + (p.id ?? s.id)}
-          label={"Open " + s.title}
+          label={t("Open {title}", { title: s.title })}
           press={() => openStation(s)}
           style={[row, {
             flex: 1,
@@ -328,8 +349,8 @@ function StationTile(p: { station: Station; id?: string }) {
         <Circle
           id={"favorite-" + (p.id ?? s.id)}
           label={liked()
-            ? "Remove " + s.title + " from favorites"
-            : "Add " + s.title + " to favorites"}
+            ? t("Remove {title} from favorites", { title: s.title })
+            : t("Add {title} to favorites", { title: s.title })}
           icon={liked() ? "heartFilled" : "heart"}
           size={16}
           selected={liked()}
@@ -382,7 +403,7 @@ const addButton = () => (
     primary
     small={compact()}
     icon="plus"
-    label="Add station"
+    label={t("Add station")}
     press={() => adding.set(true)}
   />
 );
@@ -394,9 +415,9 @@ function Browse() {
   const loved = computed(() => byId(favoriteIds()));
   const recent = computed(recentlyPlayed);
   const cells = (): Cell[] => [
-    { label: "Stations", value: String(stationCount()), note: "Saved to your account" },
-    { label: "Favorites", value: String(favoriteIds().length), color: ink.accent },
-    { label: "Genres", value: String(genres().length) },
+    { label: t("Stations"), value: String(stationCount()), note: t("Saved to your account") },
+    { label: t("Favorites"), value: String(favoriteIds().length), color: ink.accent },
+    { label: t("Genres"), value: String(genres().length) },
   ];
   const tile = () => cardWidth(mainWidth(), true);
   const none = () => radioStatus().loaded && !stationCount();
@@ -407,15 +428,17 @@ function Browse() {
       <Heading
         eyebrow={"LIBRARY  ·  " + stationCount() +
           (stationCount() === 1 ? " STATION" : " STATIONS")}
-        title="Internet radio"
+        title={t("Internet radio")}
         action={addButton()}
       />
       <ServerStatus />
       {none()
         ? (
           <Welcome
-            title="No saved stations yet"
-            text="Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know."
+            title={t("No saved stations yet")}
+            text={t(
+              "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.",
+            )}
           />
         )
         : null}
@@ -423,14 +446,14 @@ function Browse() {
       {loved().length
         ? (
           <Rail
-            title="Favorites"
+            title={t("Favorites")}
             id="favorite-stations"
             note={String(loved().length)}
             more={() => openSection("Radio", "Favorites")}
             extra={
               <SeeAll
                 id="see-all-favorites"
-                label="favorites"
+                label={t("favorites")}
                 press={() => openSection("Radio", "Favorites")}
               />
             }
@@ -444,14 +467,14 @@ function Browse() {
       {recent().length
         ? (
           <Rail
-            title="Recently played"
+            title={t("Recently played")}
             id="recent-stations"
             note={String(recent().length)}
             more={() => openSection("Radio", "Recently played")}
             extra={
               <SeeAll
                 id="see-all-recent-stations"
-                label="recently played"
+                label={t("recently played")}
                 press={() => openSection("Radio", "Recently played")}
               />
             }
@@ -465,20 +488,20 @@ function Browse() {
       {all().length
         ? (
           <View style={{ marginTop: 28 }}>
-            <Section title="All stations" count={matches().length}>
+            <Section title={t("All stations")} count={matches().length}>
               <View style={{ gap: 14 }}>
                 <View style={{ marginLeft: -5 }}>
                   <FilterBar
-                    items={["All", ...genres()]}
+                    items={[later("All"), ...genres()]}
                     active={filter()}
                     choose={(genre) => selectFilter(genre, "All")}
                   />
                 </View>
                 {matches().length ? <Grid items={matches()} /> : (
                   <Empty
-                    title="No matching stations"
-                    text="Clear the genre filter to see every station."
-                    action="Show all stations"
+                    title={t("No matching stations")}
+                    text={t("Clear the genre filter to see every station.")}
+                    action={t("Show all stations")}
                     press={() => selectFilter("All", "All")}
                   />
                 )}
@@ -488,17 +511,25 @@ function Browse() {
         )
         : null}
       <View
-        style={{ marginTop: shownFacets().some((f) => f !== facets[0]) ? 28 : 0, gap: 28 }}
+        style={{ marginTop: shownFacets().some((f) => f.name !== "Genres") ? 28 : 0, gap: 28 }}
       >
-        <Each of={shownFacets().filter((f) => f !== facets[0])}>
+        <Each of={shownFacets().filter((f) => f.name !== "Genres")}>
           {(f) => (
-            <Section title={"By " + f().one.toLowerCase()} count={values(f().of).length}>
+            <Section
+              title={t("By {one}", { one: inside(f().one) })}
+              count={values(f().of).length}
+            >
               <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
                 <Each of={values(f().of)}>
                   {(v) => (
                     <Tap
                       id={"facet-" + v()}
-                      label={v() + ", " + counted(f().of, v()) + " stations"}
+                      label={plural(
+                        counted(f().of, v()),
+                        "{value}, {n} stations",
+                        "{value}, {n} stations",
+                        { value: v() },
+                      )}
                       press={() => openSection("Radio", v())}
                       style={[
                         row,
@@ -533,19 +564,21 @@ export function Radio() {
   const active = page.area || "Browse";
   // These two are lists of their own. On a server, any other name is a genre.
   const kept = active === "Favorites" || active === "Recently played";
-  const facet = kept ? undefined : facets.find((f) => values(f.of).includes(active)) ??
-    facets[0];
+  const facet = kept ? undefined : facets().find((f) => values(f.of).includes(active)) ??
+    facets()[0];
   const list = active === "Favorites"
     ? () => byId(favoriteIds())
     : active === "Recently played"
     ? recentlyPlayed
     : () =>
-      facet === facets[0] ? genreStations(active) : all().filter((s) => facet?.of(s) === active);
+      facet?.name === "Genres"
+        ? genreStations(active)
+        : all().filter((s) => facet?.of(s) === active);
   const eyebrow = () =>
-    (facet ? facet.one : "Radio").toUpperCase() +
-    "  ·  " +
-    list().length +
-    (list().length === 1 ? " STATION" : " STATIONS");
+    capitals(
+      (facet ? facet.one : t("Radio")) + "  ·  " +
+        plural(list().length, "{n} station", "{n} stations"),
+    );
   const directory = parseArea(active);
   return (
     <RadioFrame active={active} art={(list()[0] ?? all()[0])?.cover || undefined}>
@@ -563,17 +596,17 @@ export function Radio() {
               {list().length ? <Grid items={list()} /> : active === "Favorites"
                 ? (
                   <Empty
-                    title="No favorite stations"
-                    text="Press the heart under a station to keep it here."
-                    action="Browse stations"
+                    title={t("No favorite stations")}
+                    text={t("Press the heart under a station to keep it here.")}
+                    action={t("Browse stations")}
                     press={() => openSection("Radio")}
                   />
                 )
                 : (
                   <Empty
-                    title="Nothing played yet"
-                    text="Stations you tune in to appear here, newest first."
-                    action="Browse stations"
+                    title={t("Nothing played yet")}
+                    text={t("Stations you tune in to appear here, newest first.")}
+                    action={t("Browse stations")}
                     press={() => openSection("Radio")}
                   />
                 )}
@@ -590,7 +623,7 @@ function LiveBadge() {
   return (
     <View
       accessible
-      accessibilityLabel="Live"
+      accessibilityLabel={t("Live")}
       style={[row, {
         gap: 6,
         height: 24,
@@ -601,7 +634,7 @@ function LiveBadge() {
       }]}
     >
       <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: ink.poor }} />
-      <Text style={[type.mono, { color: ink.poor, fontSize: 10 }]}>LIVE</Text>
+      <Text style={[type.mono, { color: ink.poor, fontSize: 10 }]}>{capitals(t("Live"))}</Text>
     </View>
   );
 }
@@ -611,14 +644,14 @@ function NowPlayingCard(p: { station: Station }) {
   const on = () => playing()?.id === s.id;
   const song = () => (on() ? songOnAir(s) : undefined);
   const status = () => {
-    if (!on()) return "Tune in to hear what is on air.";
-    if (paused()) return "Paused.";
-    if (streamState() === "connecting") return "Connecting to the stream.";
+    if (!on()) return t("Tune in to hear what is on air.");
+    if (paused()) return t("Paused.");
+    if (streamState() === "connecting") return t("Connecting to the stream.");
     if (streamState() === "failed") {
-      return "The stream is unavailable. Check the station's address or try again later.";
+      return t("The stream is unavailable. Check the station's address or try again later.");
     }
-    if (streamState() === "playing") return "Streaming live.";
-    return "Connecting to the stream.";
+    if (streamState() === "playing") return t("Streaming live.");
+    return t("Connecting to the stream.");
   };
   return (
     <View
@@ -641,7 +674,7 @@ function NowPlayingCard(p: { station: Station }) {
       <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
         <View style={[row, { gap: 10 }]}>
           <Text style={[type.mono, { color: ink.accent }]}>
-            {on() ? "ON AIR" : "STREAM"}
+            {on() ? capitals(t("On air")) : capitals(t("Stream"))}
           </Text>
           {on() && !paused() ? <LiveBadge /> : null}
           {on() ? <Text style={[type.time, { color: ink.muted }]}>{time(position())}</Text> : null}
@@ -664,14 +697,14 @@ function NowPlayingCard(p: { station: Station }) {
                 small
                 id="station-stream-retry"
                 icon="restart"
-                label="Retry"
+                label={t("Retry")}
                 press={retryStream}
               />
             </View>
           )
           : null}
         {on() && !song()
-          ? <Text style={type.meta}>This station does not say which song is on.</Text>
+          ? <Text style={type.meta}>{t("This station does not say which song is on.")}</Text>
           : null}
       </View>
     </View>
@@ -685,19 +718,19 @@ export function StationPage(p: { station: Station }) {
   const on = () => playing()?.id === s.id;
   const liked = () => isFavoriteStation(s);
   const listen = () => (on() ? togglePause() : tuneIn(s));
-  const label = () => (on() ? (paused() ? "Resume" : "Pause") : "Listen live");
+  const label = () => (on() ? (paused() ? t("Resume") : t("Pause")) : t("Listen live"));
   const format = s.codec
-    ? s.codec + (s.bitrate ? "  ·  " + s.bitrate + " kbit/s" : "")
-    : "Live stream";
+    ? s.codec + (s.bitrate ? ("  ·  " + t("{bitrate} kbit/s", { bitrate: s.bitrate })) : "")
+    : t("Live stream");
   const similar = () => byId(stationAction(saved()?.id ?? s.id)?.related ?? []);
   const cells = (): Cell[] => [
-    ...(s.genre ? [{ label: "Genre", value: s.genre || "None" }] : []),
-    ...(s.country ? [{ label: "Country", value: s.country }] : []),
-    { label: "Format", value: format },
+    ...(s.genre ? [{ label: t("Genre"), value: s.genre || t("None") }] : []),
+    ...(s.country ? [{ label: t("Country"), value: s.country }] : []),
+    { label: t("Format"), value: format },
     {
-      label: "Playback",
-      value: s.stream ? "Stream" : "Preview",
-      note: s.stream ? ("Public stream") : "No stream",
+      label: t("Playback"),
+      value: s.stream ? t("Stream") : t("Preview"),
+      note: s.stream ? (t("Public stream")) : t("No stream"),
       color: s.stream ? ink.accent : undefined,
     },
   ];
@@ -705,22 +738,30 @@ export function StationPage(p: { station: Station }) {
   const ask = confirmation();
   const remove = () =>
     ask.ask({
-      title: "Remove " + s.title,
-      text: "Remove " + s.title + " from your stations? You can undo this right after.",
-      action: "Remove station",
+      title: t("Remove {title}", { title: s.title }),
+      text: t("Remove {title} from your stations? You can undo this right after.", {
+        title: s.title,
+      }),
+      action: t("Remove station"),
       run: async () => {
         const old = await removeStation(untracked(saved)?.id ?? s.id);
         if (playing()?.id === s.id) stop();
         back();
-        notify("Removed " + s.title + ".", {
+        notify(t("Removed {title}.", { title: s.title }), {
           action: old
             ? {
-              label: "Undo",
+              label: t("Undo"),
               run: () =>
                 void restoreStation(old).catch((e) =>
-                  notify("Could not add " + s.title + " again. " + listenProblem(e), {
-                    tone: "poor",
-                  })
+                  notify(
+                    t("Could not add {title} again. {listenProblem}", {
+                      title: s.title,
+                      listenProblem: listenProblem(e),
+                    }),
+                    {
+                      tone: "poor",
+                    },
+                  )
                 ),
             }
             : undefined,
@@ -748,7 +789,7 @@ export function StationPage(p: { station: Station }) {
             <PathBar parts={path()} note={nowLine(s)} art={s.cover} shape="square" />
             <Circle
               id="bar-favorite"
-              label={liked() ? "Remove from favorites" : "Add to favorites"}
+              label={liked() ? t("Remove from favorites") : t("Add to favorites")}
               icon={liked() ? "heartFilled" : "heart"}
               size={16}
               selected={liked()}
@@ -785,8 +826,11 @@ export function StationPage(p: { station: Station }) {
             <Path parts={path().slice(0, -1)} accent={ink.accent} />
             <View style={[row, within, { gap: 10, flexWrap: "wrap" }]}>
               <Text style={[type.mono, within, { color: ink.accent, flexShrink: 1 }]}>
-                {["Live radio", s.genre, compact() ? "" : s.country].filter(Boolean).join("  ·  ")
-                  .toUpperCase()}
+                {capitals(
+                  [t("Live radio"), s.genre, compact() ? "" : s.country].filter(Boolean).join(
+                    "  ·  ",
+                  ),
+                )}
               </Text>
               {on() && !paused() ? <LiveBadge /> : null}
             </View>
@@ -812,7 +856,7 @@ export function StationPage(p: { station: Station }) {
                 small={compact()}
                 quiet={!liked()}
                 icon={liked() ? "heartFilled" : "heart"}
-                label={liked() ? "Remove from favorites" : "Add to favorites"}
+                label={liked() ? t("Remove from favorites") : t("Add to favorites")}
                 selected={liked()}
                 press={() => favorite(s)}
               />
@@ -822,7 +866,7 @@ export function StationPage(p: { station: Station }) {
                     id="station-add"
                     small={compact()}
                     icon="plus"
-                    label={keeping(s) ? "Adding…" : "Add to your stations"}
+                    label={keeping(s) ? t("Adding…") : t("Add to your stations")}
                     disabled={keeping(s)}
                     press={() => void keepStation(s)}
                   />
@@ -833,7 +877,7 @@ export function StationPage(p: { station: Station }) {
                     small={compact()}
                     quiet
                     icon="close"
-                    label="Remove station"
+                    label={t("Remove station")}
                     press={remove}
                   />
                 )}
@@ -850,22 +894,22 @@ export function StationPage(p: { station: Station }) {
           : null}
         <Ledger cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          <Section title="Now playing">
+          <Section title={t("Now playing")}>
             <NowPlayingCard station={s} />
           </Section>
-          <Section title="About">
+          <Section title={t("About")}>
             <View style={{ gap: 18 }}>
               <Facts
                 rows={[
-                  ["Genre", s.genre],
-                  ["Stream", s.stream ?? ""],
-                  ["Playback", "Opens the public stream directly, without your Heya session"],
+                  [t("Genre"), s.genre],
+                  [t("Stream"), s.stream ?? ""],
+                  [t("Playback"), t("Opens the public stream directly, without your Heya session")],
                 ]}
               />
               {s.website
                 ? (
                   <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                    <LinkChip name="Station website" url={s.website} />
+                    <LinkChip name={t("Station website")} url={s.website} />
                   </View>
                 )
                 : null}
@@ -875,9 +919,9 @@ export function StationPage(p: { station: Station }) {
             ? (
               <View style={{ marginTop: -20 }}>
                 <Rail
-                  title={"More " + s.genre.toLowerCase()}
+                  title={t("More {genre}", { genre: inside(s.genre) })}
                   id="similar-stations"
-                  note={similar().length + (similar().length === 1 ? " station" : " stations")}
+                  note={plural(similar().length, "{n} station", "{n} stations")}
                   more={() => openSection("Radio", s.genre)}
                   extra={
                     <SeeAll

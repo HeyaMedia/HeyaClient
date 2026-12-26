@@ -172,7 +172,7 @@ export function EpubReader(
 
   const panel = () => {
     switch (tab()) {
-      case t("Contents"):
+      case "Contents":
         return (
           <View style={{ flex: 1, minHeight: 0, gap: 10, paddingTop: 10 }}>
             <Ledger
@@ -208,7 +208,7 @@ export function EpubReader(
             </List>
           </View>
         );
-      case t("Bookmarks"):
+      case "Bookmarks":
         return (
           <View style={{ gap: 8, paddingTop: 14, paddingHorizontal: 6 }}>
             <View style={{ paddingHorizontal: 8 }}>

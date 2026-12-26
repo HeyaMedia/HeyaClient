@@ -1,6 +1,7 @@
 // The public directory from the Radio sidebar: countries, genres and languages as
 // folding groups, and one of them as a page of stations.
 import { signal, untracked, View } from "nsh";
+import { plural, t } from "../../i18n";
 import {
   ensureCountries,
   homeCountry,
@@ -27,7 +28,7 @@ export const parseArea = (area: string) => {
 };
 
 export const radioPath = (...rest: PathPart[]): PathPart[] => [
-  { id: "go-to-radio", label: "Radio", open: () => openSection("Radio") },
+  { id: "go-to-radio", label: t("Radio"), open: () => openSection("Radio") },
   ...rest,
 ];
 
@@ -45,7 +46,7 @@ function cut(heading: string, rows: (SideLink & { key: string })[], first: numbe
   if (rows.length <= first + 3) return rows;
   if (whole().includes(heading)) return [...rows].sort((a, b) => a.name.localeCompare(b.name));
   return [...rows.slice(0, first), {
-    name: "Show all " + rows.length,
+    name: t("Show all {rows}", { rows: rows.length }),
     key: "all:" + heading,
     id: "side-all-" + heading,
   }];
@@ -76,7 +77,7 @@ const CountrySearch = () => (
     <SearchField
       narrow
       id="country-search"
-      label="Find a country"
+      label={t("Find a country")}
       value={countrySearch()}
       change={(words) =>
         countrySearch.set(words)}
@@ -100,6 +101,7 @@ export function directoryGroups(): SideGroup[] {
     ...(radioCountries().length
       ? [{
         heading: "Countries",
+        label: t("Countries"),
         icon: "globe" as const,
         tools: CountrySearch,
         links: countryLinks(),
@@ -108,6 +110,7 @@ export function directoryGroups(): SideGroup[] {
     ...(radioGenres.items().length
       ? [{
         heading: "Genres",
+        label: t("Genres"),
         icon: "music" as const,
         folded: true,
         links: cut(
@@ -120,6 +123,7 @@ export function directoryGroups(): SideGroup[] {
     ...(radioLanguages.items().length
       ? [{
         heading: "Languages",
+        label: t("Languages"),
         icon: "captions" as const,
         folded: true,
         links: cut(
@@ -132,10 +136,10 @@ export function directoryGroups(): SideGroup[] {
   ];
 }
 
-const orders: { id: StationOrder; label: string }[] = [
-  { id: "popular", label: "Most played" },
-  { id: "votes", label: "Most votes" },
-  { id: "name", label: "Name" },
+const orders = (): { id: StationOrder; label: string }[] => [
+  { id: "popular", label: t("Most played") },
+  { id: "votes", label: t("Most votes") },
+  { id: "name", label: t("Name") },
 ];
 
 export const listTitle = (by: StationFacet, value: string) =>
@@ -148,8 +152,8 @@ export function StationListPage(p: { by: StationFacet; value: string }) {
   list.ensure();
   const count = () => {
     const total = list.total();
-    if (total === undefined) return "Stations from the public directory.";
-    return total.toLocaleString("en-US") + (total === 1 ? " station." : " stations.");
+    if (total === undefined) return t("Stations from the public directory.");
+    return plural(total, "{n} station.", "{n} stations.");
   };
   return (
     <Directory
@@ -160,16 +164,16 @@ export function StationListPage(p: { by: StationFacet; value: string }) {
         <>
           <SearchField
             id="list-search"
-            label="Search in this list"
+            label={t("Search in this list")}
             value={list.query().q}
             change={(q) => list.set({ q }, true)}
             submit={list.submit}
           />
           <Pick
             id="station-order"
-            label="Sort"
+            label={t("Sort")}
             value={list.query().order}
-            items={orders}
+            items={orders()}
             choose={(order) => list.set({ order: order as StationOrder })}
           />
         </>

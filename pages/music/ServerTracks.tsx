@@ -1,6 +1,7 @@
 // The list of songs of a playlist, a genre or the library, with its search and its order.
 import { hoursOf } from "../../library";
 import { cleanup, computed, effect, List, signal, Storage, Text, untracked, View } from "nsh";
+import { capitals, t } from "../../i18n";
 import { Rows, useBrowseList } from "../../api/browseList";
 import {
   type BrowseQuery,
@@ -51,8 +52,10 @@ export function ProfileProblem(p: { problem: string; retry: () => void }) {
     <Notice
       id="music-profile-error"
       tone="poor"
-      text={"Could not load your playlists. " + p.problem}
-      action={<Retry small id="music-profile-retry" icon="restart" label="Retry" press={p.retry} />}
+      text={t("Could not load your playlists. {problem}", { problem: p.problem })}
+      action={
+        <Retry small id="music-profile-retry" icon="restart" label={t("Retry")} press={p.retry} />
+      }
     />
   );
 }
@@ -298,12 +301,12 @@ export function ServerTracks(p: {
             about={own()?.description}
             tags={own()?.tags}
             eyebrow={p.loved
-              ? "LOVED SONGS"
+              ? capitals(t("Loved songs"))
               : p.auto
-              ? p.auto.text.toUpperCase()
+              ? capitals(p.auto.text)
               : smart()
-              ? "SMART PLAYLIST"
-              : "PLAYLIST"}
+              ? capitals(t("Smart playlist"))
+              : capitals(t("Playlist"))}
             art={
               <PlaylistArt
                 id={artKey()}
@@ -315,10 +318,10 @@ export function ServerTracks(p: {
               />
             }
             facts={[
-              { label: "SONGS", value: known() ? size().toLocaleString() : "…" },
-              ...(runtime() ? [{ label: "RUNTIME", value: hoursOf(runtime()!) }] : []),
+              { label: capitals(t("Songs")), value: known() ? size().toLocaleString() : "…" },
+              ...(runtime() ? [{ label: capitals(t("Runtime")), value: hoursOf(runtime()!) }] : []),
               ...(missing()
-                ? [{ label: "NOT IN YOUR LIBRARY", value: missing().toLocaleString() }]
+                ? [{ label: capitals(t("Not in your library")), value: missing().toLocaleString() }]
                 : []),
             ]}
             query={typed()}
@@ -331,13 +334,13 @@ export function ServerTracks(p: {
                       <Button
                         primary
                         icon="play"
-                        label="Play"
+                        label={t("Play")}
                         disabled={!items().length}
                         press={() => play(0)}
                       />
                       <Button
                         icon="shuffle"
-                        label="Shuffle"
+                        label={t("Shuffle")}
                         disabled={!!busy()}
                         press={() =>
                           ruled()
@@ -353,11 +356,11 @@ export function ServerTracks(p: {
                       <Button
                         id="playlist-radio"
                         icon="radio"
-                        label="Radio"
+                        label={t("Radio")}
                         disabled={!!busy() || !songIds().length}
                         press={() =>
                           playlistRadio(songIds(), {
-                            name: p.title + " radio",
+                            name: t("{title} radio", { title: p.title }),
                             open: source().open,
                           })}
                       />
@@ -369,7 +372,7 @@ export function ServerTracks(p: {
                     <Button
                       id="use-rules"
                       icon="equalizer"
-                      label="Make a smart playlist"
+                      label={t("Make a smart playlist")}
                       press={() => startSmart((p.auto as SoundList).rules)}
                     />
                   )
@@ -379,7 +382,7 @@ export function ServerTracks(p: {
                     <Button
                       id="edit-rules"
                       icon="equalizer"
-                      label="Edit rules"
+                      label={t("Edit rules")}
                       press={() => openSection("Music", smartArea(own()!.id))}
                     />
                   )
@@ -407,16 +410,16 @@ export function ServerTracks(p: {
             ? (
               <Text style={[type.body, { paddingTop: 16 }]}>
                 {words()
-                  ? "No songs match this search."
+                  ? t("No songs match this search.")
                   : p.auto && "rules" in p.auto
-                  ? "No songs have this sound now."
+                  ? t("No songs have this sound now.")
                   : p.auto
-                  ? "Nothing here yet. This list fills itself as you listen."
+                  ? t("Nothing here yet. This list fills itself as you listen.")
                   : smart()
-                  ? "No songs match these rules now."
+                  ? t("No songs match these rules now.")
                   : p.loved
-                  ? "Songs that you love appear here. Press the heart beside a song."
-                  : "This playlist has no songs on this server yet."}
+                  ? t("Songs that you love appear here. Press the heart beside a song.")
+                  : t("This playlist has no songs on this server yet.")}
               </Text>
             )
             : <ListEnd state={state} />}

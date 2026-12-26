@@ -2,6 +2,7 @@
 // backdrop, the actions, a strip of facts and a search field.
 import { createAnimatedValue, type JSX, Text, View } from "nsh";
 import { Input } from "nsh/base";
+import { t } from "../../i18n";
 import { useBackdrop } from "../../components/Backdrop";
 import { Circle } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
@@ -108,7 +109,7 @@ export function PlaylistHero(p: {
             {p.tags?.length
               ? (
                 <Text testID="playlist-tag-line" style={[type.meta, { numberOfLines: 1 }]}>
-                  {p.tags.map((t) => "#" + t).join("  ")}
+                  {p.tags.map((item) => "#" + item).join("  ")}
                 </Text>
               )
               : null}
@@ -140,10 +141,10 @@ export function PlaylistHero(p: {
           <Icon name="search" size={15} color={ink.muted} />
           <Input
             testID="playlist-search"
-            accessibilityLabel={"Search in " + p.title}
+            accessibilityLabel={t("Search in {title}", { title: p.title })}
             value={p.query}
             onChange={(e) => p.search(e.value.slice(0, 200))}
-            placeholder={"Search in " + (p.kind ?? "playlist")}
+            placeholder={t("Search in {kind}", { kind: p.kind ?? t("playlist") })}
             style={{
               flex: 1,
               minWidth: 0,
@@ -157,7 +158,7 @@ export function PlaylistHero(p: {
             ? (
               <Circle
                 id="playlist-search-clear"
-                label="Clear search"
+                label={t("Clear search")}
                 icon="close"
                 size={14}
                 press={() => p.search("")}

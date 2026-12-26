@@ -2,6 +2,7 @@
 // countries and GET /v1/podcasts/directory. The server asks the directory, so
 // this client sends its search to no one else. The last search stays for the
 // session, and going back to the page shows it again.
+import { later } from "../i18n";
 import { batch, computed, locale, signal, untracked } from "nsh";
 import { type ApiError, failure, onLibraryChange, request, type Schema } from "./client";
 import { usualCountry } from "./countries";
@@ -42,24 +43,24 @@ export const stationTags = [
   "Christmas",
 ];
 export const podcastCategories: { id: PodcastCategory; label: string }[] = [
-  { id: "news", label: "News" },
-  { id: "true_crime", label: "True crime" },
-  { id: "comedy", label: "Comedy" },
-  { id: "history", label: "History" },
-  { id: "society", label: "Society" },
-  { id: "science", label: "Science" },
-  { id: "technology", label: "Technology" },
-  { id: "business", label: "Business" },
-  { id: "music", label: "Music" },
-  { id: "tv_and_film", label: "TV and film" },
-  { id: "arts", label: "Arts" },
-  { id: "sports", label: "Sports" },
-  { id: "health", label: "Health" },
-  { id: "education", label: "Education" },
-  { id: "fiction", label: "Fiction" },
-  { id: "kids", label: "Kids" },
-  { id: "leisure", label: "Leisure" },
-  { id: "religion", label: "Religion" },
+  { id: "news", label: later("News") },
+  { id: "true_crime", label: later("True crime") },
+  { id: "comedy", label: later("Comedy") },
+  { id: "history", label: later("History") },
+  { id: "society", label: later("Society") },
+  { id: "science", label: later("Science") },
+  { id: "technology", label: later("Technology") },
+  { id: "business", label: later("Business") },
+  { id: "music", label: later("Music") },
+  { id: "tv_and_film", label: later("TV and film") },
+  { id: "arts", label: later("Arts") },
+  { id: "sports", label: later("Sports") },
+  { id: "health", label: later("Health") },
+  { id: "education", label: later("Education") },
+  { id: "fiction", label: later("Fiction") },
+  { id: "kids", label: later("Kids") },
+  { id: "leisure", label: later("Leisure") },
+  { id: "religion", label: later("Religion") },
 ];
 
 /** The country of this device's region, such as "DK", or "" when it names none. */

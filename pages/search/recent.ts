@@ -1,6 +1,7 @@
 // What was searched for on this device, newest first: the title, person or
 // album that a search led to, or its words when it led nowhere.
 import { signal, Storage, untracked } from "nsh";
+import { later, said, t } from "../../i18n";
 import { hydrate } from "../../api/catalog";
 import { server as serverAddress, username } from "../../api/client";
 import { cover, landscape } from "../../library";
@@ -80,25 +81,25 @@ export const forget = (gone: Recent) => save(untracked(recents).filter((r) => !s
 export const forgetAll = () => save([]);
 
 export const kinds = {
-  movie: "Movie",
-  tv: "Series",
-  anime: "Anime",
-  artist: "Artist",
-  book: "Book",
-  podcast: "Podcast",
+  movie: later("Movie"),
+  tv: later("Series"),
+  anime: later("Anime"),
+  artist: later("Artist"),
+  book: later("Book"),
+  podcast: later("Podcast"),
 };
 /** The page that a search led to, as an entry of the list. */
 export function hitOf(route: Route): RecentHit | undefined {
   switch (route.page) {
     case "detail": {
-      const t = route.title;
+      const item = route.title;
       return {
         kind: "title",
-        id: t.id,
-        title: t.title,
-        note: kinds[t.kind],
-        image: cover(t),
-        round: t.kind === "artist",
+        id: item.id,
+        title: item.title,
+        note: said(kinds[item.kind]),
+        image: cover(item),
+        round: item.kind === "artist",
       };
     }
     case "album":
@@ -106,7 +107,7 @@ export function hitOf(route: Route): RecentHit | undefined {
         kind: "album",
         id: route.album.id,
         title: route.album.title,
-        note: "Album",
+        note: t("Album"),
         image: route.album.cover,
       };
     case "episode":
@@ -122,7 +123,7 @@ export function hitOf(route: Route): RecentHit | undefined {
         kind: "audiobook",
         id: route.book.id,
         title: route.book.title,
-        note: "Audiobook",
+        note: t("Audiobook"),
         image: route.book.cover,
       };
   }

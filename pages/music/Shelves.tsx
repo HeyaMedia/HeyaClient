@@ -1,6 +1,6 @@
 // Every artist or album of the library, of one genre, or of a shelf on Home.
 import { batch, computed, List, type ListRef, signal, Text, untracked, View } from "nsh";
-import { said } from "../../i18n";
+import { plural, said, t } from "../../i18n";
 import { type PageModel } from "../../api/catalog";
 import { pageSize, useBrowseWindow } from "../../api/browseWindow";
 import {
@@ -37,19 +37,19 @@ export function musicShelf(
 ): ShelfItem[] {
   return group === "albums"
     ? model.albumsOn(shelf)
-    : model.titlesOn(shelf).flatMap((t) => t.kind === "artist" ? [{ artist: t }] : []);
+    : model.titlesOn(shelf).flatMap((entry) => entry.kind === "artist" ? [{ artist: entry }] : []);
 }
 
-const shelfOptions = [
-  { id: "latest_releases", label: "Latest releases" },
-  { id: "recently_played", label: "Recently played" },
-  { id: "on_this_day", label: "On this day" },
-  { id: "not_lately", label: "You haven't played in a while" },
+const shelfOptions = () => [
+  { id: "latest_releases", label: t("Latest releases") },
+  { id: "recently_played", label: t("Recently played") },
+  { id: "on_this_day", label: t("On this day") },
+  { id: "not_lately", label: t("You haven't played in a while") },
   // The server words these with the month, artist, genre or label.
-  { id: "most_played", label: "Most played" },
-  { id: "more_by", label: "More by this artist" },
-  { id: "more_in_genre", label: "More in this genre" },
-  { id: "more_from_label", label: "More from this label" },
+  { id: "most_played", label: t("Most played") },
+  { id: "more_by", label: t("More by this artist") },
+  { id: "more_in_genre", label: t("More in this genre") },
+  { id: "more_from_label", label: t("More from this label") },
 ];
 export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   const page = untracked(current);
@@ -61,7 +61,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   };
   const settings = useMusicLibrary(p.group, p.genre, toTop);
   // See all of a shelf on Home shows that shelf in its own order, until another is chosen.
-  const known = shelfOptions.find((option) => option.id === page.browse?.sort);
+  const known = shelfOptions().find((option) => option.id === page.browse?.sort);
   const shelf = signal(known && { ...known, label: page.browse?.sort_label ?? known.label });
   const state = useBrowseWindow<ShelfItem>({
     query: () => {
@@ -115,7 +115,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
   const height = () => (lines() ? musicRowHeight : grid().height);
   const total = () => state.first()?.total;
   const none = computed(() => total() === 0);
-  const label = isAlbums ? "Albums" : "Artists";
+  const label = isAlbums ? t("Albums") : t("Artists");
   let list: ListRef | undefined;
 
   function jump(letter: Letter) {
@@ -147,8 +147,9 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
           {total() != null
             ? (
               <Text style={type.mono}>
-                {total()!.toLocaleString("en-US")}{" "}
-                {total() === 1 ? label.toLowerCase().slice(0, -1) : label.toLowerCase()}
+                {isAlbums
+                  ? plural(total()!, "{n} album", "{n} albums")
+                  : plural(total()!, "{n} artist", "{n} artists")}
               </Text>
             )
             : null}
@@ -195,8 +196,10 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
               ? (
                 <Text style={[type.body, { padding: inset() }]}>
                   {!shelf() && isFiltered(settings.query())
-                    ? "No " + label.toLowerCase() + " match this filter."
-                    : "No " + label.toLowerCase() + " to show."}
+                    ? (isAlbums
+                      ? t("No albums match this filter.")
+                      : t("No artists match this filter."))
+                    : (isAlbums ? t("No albums to show.") : t("No artists to show."))}
                 </Text>
               )
               : (

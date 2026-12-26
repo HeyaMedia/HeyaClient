@@ -1,4 +1,5 @@
 import { Image, Text, View } from "nsh";
+import { t } from "../i18n";
 import mark from "../assets/mark.svg";
 import { Page } from "../components/Layout";
 import { firstAccount, SignInForm } from "./admin/Server";
@@ -23,10 +24,13 @@ export function Connect() {
       >
         <View style={{ flex: narrow() ? undefined : 1, gap: 16 }}>
           <Image src={mark} style={{ width: 62, height: 54 }} />
-          <Text style={[type.display, { fontSize: narrow() ? 32 : 46 }]}>Connect to Heya</Text>
+          <Text style={[type.display, { fontSize: narrow() ? 32 : 46 }]}>
+            {t("Connect to Heya")}
+          </Text>
           <Text style={[type.body, { color: ink.secondary, maxWidth: 410, lineHeight: 24 }]}>
-            Sign in with your server account to browse your libraries and pick up where you left
-            off.
+            {t(
+              "Sign in with your server account to browse your libraries and pick up where you left off.",
+            )}
           </Text>
         </View>
         <View
@@ -39,7 +43,7 @@ export function Connect() {
           }}
         >
           <Text style={type.section}>
-            {firstAccount() ? "Create the administrator" : "Sign in"}
+            {firstAccount() ? t("Create the administrator") : t("Sign in")}
           </Text>
           <SignInForm />
         </View>

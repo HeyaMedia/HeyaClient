@@ -4,6 +4,7 @@ import { saveSongs } from "../../components/Cards";
 import { softEnds } from "../../components/Layout";
 import { busy, playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, effect, List, type Signal, signal, Text, untracked, View } from "nsh";
+import { plural, t } from "../../i18n";
 import { useBrowseList } from "../../api/browseList";
 import { hydrate, songPage } from "../../api/catalog";
 import { describe } from "../../api/client";
@@ -40,48 +41,54 @@ const moods = [
   "electronic",
   "instrumental",
 ].map((id) => ({ id, label: soundList("mood", id).name }));
-const fields: RuleField[] = [
-  { id: "similar", label: "Sound", kind: "seed", is: "is like", not: "is not like" },
+const fields = (): RuleField[] => [
+  { id: "similar", label: t("Sound"), kind: "seed", is: t("is like"), not: t("is not like") },
   {
     id: "describe",
-    label: "Description",
+    label: t("Description"),
     kind: "text",
-    is: "matches",
-    not: "does not match",
-    hint: "rainy night drive, under 100 BPM",
+    is: t("matches"),
+    not: t("does not match"),
+    hint: t("rainy night drive, under 100 BPM"),
   },
-  { id: "mood", label: "Mood", kind: "choice", is: "is", not: "is not", choices: moods },
-  { id: "tempo", label: "BPM", kind: "range", is: "between", not: "not between" },
-  { id: "genre", label: "Genre", kind: "text", is: "is", not: "is not", hint: "Jazz" },
+  { id: "mood", label: t("Mood"), kind: "choice", is: t("is"), not: t("is not"), choices: moods },
+  { id: "tempo", label: t("BPM"), kind: "range", is: t("between"), not: t("not between") },
+  { id: "genre", label: t("Genre"), kind: "text", is: t("is"), not: t("is not"), hint: t("Jazz") },
   {
     id: "text",
-    label: "Title, album or artist",
+    label: t("Title, album or artist"),
     kind: "text",
-    is: "contains",
-    not: "does not contain",
-    hint: "Live",
+    is: t("contains"),
+    not: t("does not contain"),
+    hint: t("Live"),
   },
-  { id: "loved", label: "Loved", kind: "flag", is: "yes", not: "no" },
-  { id: "favorite", label: "Favorite", kind: "flag", is: "yes", not: "no" },
-  { id: "played", label: "Last played", kind: "days", is: "in the last", not: "not in the last" },
-  { id: "plays", label: "Plays", kind: "range", is: "between", not: "not between" },
-  { id: "added", label: "Added", kind: "days", is: "in the last", not: "not in the last" },
-  { id: "year", label: "Year", kind: "range", is: "between", not: "not between" },
-  { id: "length", label: "Minutes", kind: "range", is: "between", not: "not between" },
+  { id: "loved", label: t("Loved"), kind: "flag", is: t("yes"), not: t("no") },
+  { id: "favorite", label: t("Favorite"), kind: "flag", is: t("yes"), not: t("no") },
+  {
+    id: "played",
+    label: t("Last played"),
+    kind: "days",
+    is: t("in the last"),
+    not: t("not in the last"),
+  },
+  { id: "plays", label: t("Plays"), kind: "range", is: t("between"), not: t("not between") },
+  { id: "added", label: t("Added"), kind: "days", is: t("in the last"), not: t("not in the last") },
+  { id: "year", label: t("Year"), kind: "range", is: t("between"), not: t("not between") },
+  { id: "length", label: t("Minutes"), kind: "range", is: t("between"), not: t("not between") },
 ];
-const sorts: RuleKit["sorts"] = [
-  { id: "closest", label: "Closest sound" },
-  { id: "random", label: "New order daily" },
-  { id: "added", label: "Newest in the library" },
-  { id: "played", label: "Last played" },
-  { id: "plays", label: "Most played" },
-  { id: "year", label: "Newest release" },
-  { id: "title", label: "Title" },
+const sorts = (): RuleKit["sorts"] => [
+  { id: "closest", label: t("Closest sound") },
+  { id: "random", label: t("New order daily") },
+  { id: "added", label: t("Newest in the library") },
+  { id: "played", label: t("Last played") },
+  { id: "plays", label: t("Most played") },
+  { id: "year", label: t("Newest release") },
+  { id: "title", label: t("Title") },
 ];
-const starters: RuleKit["starters"] = [
+const starters = (): RuleKit["starters"] => [
   {
     id: "forgotten",
-    label: "Forgotten favorites",
+    label: t("Forgotten favorites"),
     make: () => ({
       rules: [blank("favorite"), blank("played", { not: true, days: "90" })],
       sort: "random",
@@ -89,15 +96,18 @@ const starters: RuleKit["starters"] = [
   },
   {
     id: "calm",
-    label: "Calm evening",
+    label: t("Calm evening"),
     make: () => ({
-      rules: [blank("describe", { text: "calm acoustic evening" }), blank("length", { to: "8" })],
+      rules: [
+        blank("describe", { text: "calm acoustic evening" }),
+        blank("length", { to: "8" }),
+      ],
       sort: "closest",
     }),
   },
   {
     id: "workout",
-    label: "Workout",
+    label: t("Workout"),
     make: () => ({
       rules: [blank("describe", { text: "energetic workout music between 120 and 150 bpm" })],
       sort: "closest",
@@ -105,26 +115,26 @@ const starters: RuleKit["starters"] = [
   },
   {
     id: "unheard",
-    label: "Never played",
+    label: t("Never played"),
     make: () => ({ rules: [blank("plays", { from: "0", to: "0" })], sort: "random" }),
   },
 ];
 
-const kit: RuleKit = {
+const kit = (): RuleKit => ({
   noun: "songs",
-  fields,
-  sorts,
+  fields: fields(),
+  sorts: sorts(),
   // A new playlist starts with 100.
   limits: [25, 50, 100, 200, 500],
-  starters,
-};
+  starters: starters(),
+});
 
 // A new smart playlist keeps its rules while the app runs, until it is saved.
 const empty = (): RulePage => ({ match: "all", rules: [], sort: "random", limit: 100 });
 const unsaved = signal<RulePage>(empty());
 /** Opens a new smart playlist that starts with these rules. */
 export function startSmart(rules: SmartRules) {
-  unsaved.set({ ...pageOf(kit, rules), limit: 100 });
+  unsaved.set({ ...pageOf(kit(), rules), limit: 100 });
   openSection("Music", "Smart playlist");
 }
 
@@ -142,7 +152,10 @@ async function nameSeeds(draft: Signal<RulePage>) {
       rule.seed?.title === "…"
         ? {
           ...rule,
-          seed: { id: rule.seed.id, title: titles.get(rule.seed.id) ?? "No longer in the library" },
+          seed: {
+            id: rule.seed.id,
+            title: titles.get(rule.seed.id) ?? t("No longer in the library"),
+          },
         }
         : rule
     ),
@@ -152,13 +165,13 @@ async function nameSeeds(draft: Signal<RulePage>) {
 /** Makes a smart playlist, or edits the rules of `list`. */
 export function SmartPlaylists(p: { list?: Playlist }) {
   const list = p.list;
-  const draft = list?.rules ? signal(pageOf(kit, list.rules)) : unsaved;
+  const draft = list?.rules ? signal(pageOf(kit(), list.rules)) : unsaved;
   if (list) void nameSeeds(draft);
   // Typing settles before the server picks again.
-  const settled = signal(untracked(() => JSON.stringify(rulesOf(kit, draft()) ?? null)));
+  const settled = signal(untracked(() => JSON.stringify(rulesOf(kit(), draft()) ?? null)));
   let timer: ReturnType<typeof setTimeout> | undefined;
   effect(() => {
-    const next = JSON.stringify(rulesOf(kit, draft()) ?? null);
+    const next = JSON.stringify(rulesOf(kit(), draft()) ?? null);
     clearTimeout(timer);
     timer = setTimeout(() => settled.set(next), 300);
   });
@@ -171,7 +184,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
   const rows = computed(() => (query() ? state.rows().slice() : []));
   const naming = signal<"" | "rules" | "songs">("");
   const saving = signal(false);
-  const source = (): QueueSource => ({ name: "Smart playlist", open: () => {} });
+  const source = (): QueueSource => ({ name: t("Smart playlist"), open: () => {} });
   const all = () => collectTracks(untracked(query)!);
   const play = (id?: string) =>
     void playFrom(
@@ -186,23 +199,23 @@ export function SmartPlaylists(p: { list?: Playlist }) {
     const first = query() ? state.first() : undefined;
     if (!first?.total) return "";
     const length = first.page?.duration_ms;
-    return [first.total + (first.total === 1 ? " song" : " songs"), length ? hoursOf(length) : ""]
+    return [plural(first.total, "{n} song", "{n} songs"), length ? hoursOf(length) : ""]
       .filter(Boolean).join("  ·  ");
   };
   /** The rules on the page, once each has its value. */
   const complete = () => {
-    const rules = rulesOf(kit, draft());
+    const rules = rulesOf(kit(), draft());
     return rules?.rules?.length === draft().rules.length ? rules : undefined;
   };
   const saveRules = async (name: string) => {
     const rules = untracked(complete);
-    if (!rules) return { text: "Finish each rule first." };
+    if (!rules) return { text: t("Finish each rule first.") };
     const made = await createPlaylist(name, [], rules);
     if (made.failure) return made.failure;
     loadPreview(made.id!);
     unsaved.set(empty());
     openPlaylist(made.id!);
-    notify("Saved " + made.name + ". It updates by itself.", { tone: "good" });
+    notify(t("Saved {name}. It updates by itself.", { name: made.name! }), { tone: "good" });
     return null;
   };
   const update = async () => {
@@ -211,10 +224,12 @@ export function SmartPlaylists(p: { list?: Playlist }) {
     saving.set(true);
     const failed = await setPlaylistRules(list.id, rules);
     saving.set(false);
-    if (failed) return notify("Could not save the rules. " + failed.text, { tone: "poor" });
+    if (failed) {
+      return notify(t("Could not save the rules. {text}", { text: failed.text }), { tone: "poor" });
+    }
     loadPreview(list.id);
     openPlaylist(list.id);
-    notify("Saved the rules of " + list.name, { tone: "good" });
+    notify(t("Saved the rules of {name}", { name: list.name }), { tone: "good" });
   };
   const save = async (name: string) => {
     let songs;
@@ -238,13 +253,14 @@ export function SmartPlaylists(p: { list?: Playlist }) {
         header={
           <View style={{ paddingHorizontal: inset(), paddingTop: compact() ? 20 : 26, gap: 18 }}>
             <View style={{ gap: 6 }}>
-              <Text role="header" style={type.page}>{list?.name ?? "Smart playlist"}</Text>
+              <Text role="header" style={type.page}>{list?.name ?? t("Smart playlist")}</Text>
               <Text style={type.body}>
-                Choose rules, and the server picks the songs. A saved smart playlist updates by
-                itself as you listen and add music.
+                {t(
+                  "Choose rules, and the server picks the songs. A saved smart playlist updates by itself as you listen and add music.",
+                )}
               </Text>
             </View>
-            <RuleBuilder kit={kit} draft={draft} />
+            <RuleBuilder kit={kit()} draft={draft} />
             {draft().rules.length
               ? (
                 <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
@@ -255,7 +271,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
                         small
                         id="smart-update"
                         icon="check"
-                        label="Save rules"
+                        label={t("Save rules")}
                         disabled={!complete() || saving()}
                         press={() => void update()}
                       />
@@ -266,7 +282,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
                         small
                         id="smart-save"
                         icon="plus"
-                        label="Save smart playlist"
+                        label={t("Save smart playlist")}
                         disabled={!complete()}
                         press={() => naming.set("rules")}
                       />
@@ -280,14 +296,14 @@ export function SmartPlaylists(p: { list?: Playlist }) {
                   <Button
                     small
                     icon="play"
-                    label="Play"
+                    label={t("Play")}
                     disabled={!!busy()}
                     press={() => play()}
                   />
                   <Button
                     small
                     icon="shuffle"
-                    label="Shuffle"
+                    label={t("Shuffle")}
                     disabled={!!busy()}
                     press={() =>
                       void playFrom("smart", all, (songs) => shuffle(songs, source()))}
@@ -297,7 +313,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
                     quiet
                     id="smart-copy"
                     icon="queue"
-                    label="Copy to a playlist"
+                    label={t("Copy to a playlist")}
                     press={() => naming.set("songs")}
                   />
                   <Text testID="smart-facts" style={type.meta}>{facts()}</Text>
@@ -310,11 +326,11 @@ export function SmartPlaylists(p: { list?: Playlist }) {
         footer={
           <View style={{ paddingHorizontal: inset(), paddingTop: 16 }}>
             {!query()
-              ? <Text style={type.body}>Add a rule, or start from one of the examples.</Text>
+              ? <Text style={type.body}>{t("Add a rule, or start from one of the examples.")}</Text>
               : !state.first()
               ? <PageStatus state={state} />
               : !rows().length
-              ? <Text style={type.body}>No songs match these rules.</Text>
+              ? <Text style={type.body}>{t("No songs match these rules.")}</Text>
               : <ListEnd state={state} />}
           </View>
         }
@@ -334,8 +350,10 @@ export function SmartPlaylists(p: { list?: Playlist }) {
       {naming()
         ? (
           <PlaylistName
-            title={naming() === "rules" ? "Save smart playlist" : "Copy these songs to a playlist"}
-            action="Save playlist"
+            title={naming() === "rules"
+              ? t("Save smart playlist")
+              : t("Copy these songs to a playlist")}
+            action={t("Save playlist")}
             initial=""
             close={() => naming.set("")}
             save={untracked(naming) === "rules" ? saveRules : save}

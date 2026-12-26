@@ -1,4 +1,5 @@
 import { cleanup, computed, signal, Text, untracked, View } from "nsh";
+import { plural, t } from "../../i18n";
 import { useBrowseList } from "../../api/browseList";
 import { type MusicGenre, musicGenres } from "../../api/music";
 import { usePages } from "../../api/people";
@@ -73,10 +74,10 @@ export function GenreLinks(p: { mono?: boolean }) {
   return (
     <View style={{ gap: 12 }}>
       <View style={[row, { justifyContent: "space-between" }]}>
-        <Heading title="Genres" mono={!!p.mono} />
+        <Heading title={t("Genres")} mono={!!p.mono} />
         <SeeAll
           id="music-all-genres"
-          label="Genres"
+          label={t("Genres")}
           press={() => openSection("Music", "Genres")}
         />
       </View>
@@ -104,11 +105,11 @@ export function Genres() {
   return (
     <Page id="music-genres" restoreAfterLayout>
       <View style={{ gap: 20 }}>
-        <Text role="header" style={type.page}>Genres</Text>
+        <Text role="header" style={type.page}>{t("Genres")}</Text>
         <View style={row}>
           <SearchField
             id="genre-search"
-            label="Search genres"
+            label={t("Search genres")}
             value={text()}
             change={(value) => {
               searches.set(page, value);
@@ -138,21 +139,23 @@ function GenreState(p: { list: ReturnType<typeof useGenres>; asked?: string; who
         ? (
           <Notice
             text={p.list.problem()}
-            action={<Retry small label="Try again" press={p.list.load} />}
+            action={<Retry small label={t("Try again")} press={p.list.load} />}
           />
         )
         : p.list.loading() || !p.list.first()
-        ? <Text style={type.meta}>Loading genres…</Text>
+        ? <Text style={type.meta}>{t("Loading genres…")}</Text>
         : empty()
         ? (
           <Text style={type.body}>
-            {p.asked ? "Nothing matches “" + p.asked + "”." : "No genres in your music library."}
+            {p.asked
+              ? t("Nothing matches “{asked}”.", { asked: p.asked })
+              : t("No genres in your music library.")}
           </Text>
         )
         : p.whole && p.list.more()
         ? (
           <View style={row}>
-            <Button small id="genres-more" label="Show more" press={p.list.load} />
+            <Button small id="genres-more" label={t("Show more")} press={p.list.load} />
           </View>
         )
         : null}
@@ -196,17 +199,16 @@ export function Genre(p: { genre: string }) {
       >
         <View style={{ flex: 1, gap: 10, alignItems: "flex-start" }}>
           <Text role="header" style={type.page}>{p.genre}</Text>
-          <Button small label="Browse songs" press={inspect("songs")} />
+          <Button small label={t("Browse songs")} press={inspect("songs")} />
         </View>
         {albumTotal() != null && artistTotal() != null
           ? (
             <View style={{ gap: 4, alignItems: "flex-end" }}>
               <Text style={type.meta}>
-                {albumTotal()!.toLocaleString("en-US")} {albumTotal() === 1 ? "album" : "albums"}
+                {plural(albumTotal()!, "{n} album", "{n} albums")}
               </Text>
               <Text style={type.meta}>
-                {artistTotal()!.toLocaleString("en-US")}{" "}
-                {artistTotal() === 1 ? "artist" : "artists"}
+                {plural(artistTotal()!, "{n} artist", "{n} artists")}
               </Text>
             </View>
           )
@@ -216,11 +218,11 @@ export function Genre(p: { genre: string }) {
         ? (
           <Rail
             id="genre-albums"
-            title="Albums"
+            title={t("Albums")}
             items={releases.rows().slice()}
             keyOf={(item) => item.album!.id}
             itemWidth={width()}
-            extra={<SeeAll id="genre-all-albums" label="Albums" press={inspect("albums")} />}
+            extra={<SeeAll id="genre-all-albums" label={t("Albums")} press={inspect("albums")} />}
             cell={(item) => <AlbumCard artist={item.artist} album={item.album!} credits />}
           />
         )
@@ -229,11 +231,11 @@ export function Genre(p: { genre: string }) {
         ? (
           <Rail
             id="genre-artists"
-            title="Artists"
+            title={t("Artists")}
             items={performers.rows().slice().map((item) => item.artist)}
             keyOf={(artist) => artist.id}
             itemWidth={width()}
-            extra={<SeeAll id="genre-all-artists" label="Artists" press={inspect("music")} />}
+            extra={<SeeAll id="genre-all-artists" label={t("Artists")} press={inspect("music")} />}
             cell={(artist) => <ArtistTile artist={artist} />}
           />
         )
@@ -242,13 +244,13 @@ export function Genre(p: { genre: string }) {
         ? (
           <View style={{ padding: inset(), gap: 12, alignItems: "flex-start" }}>
             <Text style={type.body}>
-              {problem() || (pending() ? "Loading music…" : "No music in this genre.")}
+              {problem() || (pending() ? t("Loading music…") : t("No music in this genre."))}
             </Text>
             {problem()
               ? (
                 <Retry
                   small
-                  label="Try again"
+                  label={t("Try again")}
                   press={() => {
                     releases.retry();
                     performers.retry();

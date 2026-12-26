@@ -1,6 +1,8 @@
 // What the listener played: totals, when, and the artists, titles and sounds
 // behind them. Settings shows everything; Music shows only music.
 import { batch, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
+import { capitals, later, plural, said, t } from "../i18n";
+import { fullDate, monthYear, shortWeekday, weekdayShort } from "../i18n/dates";
 import { hydrate, type PageModel } from "../api/catalog";
 import { describe, sessionVersion } from "../api/client";
 import { type PlayStats, playStats, type StatsGroup, type StatsPeriod } from "../api/stats";
@@ -20,39 +22,40 @@ import { Retry } from "../components/Retry";
 type Top = PlayStats["top"][number];
 type Label = PlayStats["labels"][number];
 
-const periods = [
-  { name: "7 days", days: 7, before: "the 7 days before" },
-  { name: "30 days", days: 30, before: "the 30 days before" },
-  { name: "12 months", days: 365, before: "the 12 months before" },
-  { name: "All time", days: undefined, before: "" },
+const periods = () => [
+  { name: t("7 days"), days: 7, before: t("the 7 days before") },
+  { name: t("30 days"), days: 30, before: t("the 30 days before") },
+  { name: t("12 months"), days: 365, before: t("the 12 months before") },
+  { name: t("All time"), days: undefined, before: "" },
 ];
 /** Colors stay with their kind. Checked for color blindness on the card. */
-const groups: { id: StatsGroup; name: string; color: string }[] = [
-  { id: "music", name: "Music", color: "#9085e9" },
-  { id: "movies", name: "Movies", color: "#c98500" },
+const groups = (): { id: StatsGroup; name: string; color: string }[] => [
+  { id: "music", name: t("Music"), color: "#9085e9" },
+  { id: "movies", name: t("Movies"), color: "#c98500" },
   { id: "tv", name: "TV", color: "#199e70" },
-  { id: "audiobooks", name: "Audiobooks", color: "#d55181" },
+  { id: "audiobooks", name: t("Audiobooks"), color: "#d55181" },
 ];
-const tops: { kind: Top["kind"]; title: string; icon: SymbolName }[] = [
-  { kind: "artist", title: "Top artists", icon: "user" },
-  { kind: "album", title: "Top albums", icon: "music" },
-  { kind: "track", title: "Top songs", icon: "music" },
-  { kind: "movie", title: "Top movies", icon: "movie" },
-  { kind: "series", title: "Top series", icon: "tv" },
-  { kind: "audiobook", title: "Top audiobooks", icon: "headphones" },
+const tops = (): { kind: Top["kind"]; title: string; icon: SymbolName }[] => [
+  { kind: "artist", title: t("Top artists"), icon: "user" },
+  { kind: "album", title: t("Top albums"), icon: "music" },
+  { kind: "track", title: t("Top songs"), icon: "music" },
+  { kind: "movie", title: t("Top movies"), icon: "movie" },
+  { kind: "series", title: t("Top series"), icon: "tv" },
+  { kind: "audiobook", title: t("Top audiobooks"), icon: "headphones" },
 ];
 const moods: Record<string, string> = {
-  mood_happy: "Happy",
-  mood_sad: "Melancholy",
-  mood_aggressive: "Aggressive",
-  mood_relaxed: "Relaxed",
-  mood_party: "Party",
-  mood_electronic: "Electronic",
-  mood_acoustic: "Acoustic",
-  danceability: "Danceable",
-  voice: "Vocals",
+  mood_happy: later("Happy"),
+  mood_sad: later("Melancholy"),
+  mood_aggressive: later("Aggressive"),
+  mood_relaxed: later("Relaxed"),
+  mood_party: later("Party"),
+  mood_electronic: later("Electronic"),
+  mood_acoustic: later("Acoustic"),
+  danceability: later("Danceable"),
+  voice: later("Vocals"),
 };
-const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const weekdays = () => [1, 2, 3, 4, 5, 6, 0].map((day) => shortWeekday(day));
+const sinceDate = (at: Date) => fullDate(at.getFullYear(), at.getMonth(), at.getDate());
 const clock = (hour: number) => String(hour % 24).padStart(2, "0") + ":00";
 const sum = (values: number[]) => values.reduce((n, x) => n + x, 0);
 
@@ -60,8 +63,8 @@ const sum = (values: number[]) => values.reduce((n, x) => n + x, 0);
 const period = signal(2);
 /** One year in place of the period. */
 const year = signal<number | undefined>(undefined);
-const asked = (): StatsPeriod => year() ? { year: year() } : { days: periods[period()].days };
-const before = () => year() ? String(year()! - 1) : periods[period()].before;
+const asked = (): StatsPeriod => year() ? { year: year()! } : { days: periods()[period()].days };
+const before = () => year() ? String(year()! - 1) : periods()[period()].before;
 /** Until a period is chosen, one with nothing in it gives way to all time. */
 let picked = false;
 const chosen = signal<StatsGroup | "">("");
@@ -70,7 +73,13 @@ const chosen = signal<StatsGroup | "">("");
 function change(now: number, before: number, than: string) {
   if (!than || !before) return undefined;
   const percent = Math.round((now / before - 1) * 100);
-  return percent ? (percent > 0 ? "+" : "−") + Math.abs(percent) + "% on " + than : "Like " + than;
+  return percent
+    ? t("{value}{percent}% on {than}", {
+      value: percent > 0 ? "+" : "−",
+      percent: Math.abs(percent),
+      than,
+    })
+    : t("Like {than}", { than });
 }
 
 /** Every day or month of the period, with nothing played as zero. */
@@ -131,7 +140,7 @@ function Panel(
           role="header"
           style={[type.mono, { fontSize: 10.5, color: ink.secondary }]}
         >
-          {p.title.toUpperCase()}
+          {capitals(p.title)}
         </Text>
         {p.note
           ? (
@@ -164,17 +173,14 @@ function Timeline(
   /** A gap would leave nothing of the bars. */
   const tight = () => p.list.length * 3 > mainWidth() - inset() * 2 - 34;
   const name = (date: Date) =>
-    date.toLocaleDateString(
-      undefined,
-      p.daily
-        ? { weekday: "short", day: "numeric", month: "short" }
-        : { month: "long", year: "numeric" },
-    );
+    p.daily ? weekdayShort(date) : monthYear(date.getMonth(), date.getFullYear());
   const best = () => p.list.reduce((a, b) => (b.ms > a.ms ? b : a), p.list[0]);
   const read = () => {
     const at = over() === null ? undefined : p.list[over()!];
     if (at) return name(at.date) + "  ·  " + (at.ms ? hoursOf(at.ms) : "nothing");
-    return best()?.ms ? "Most: " + name(best().date) + "  ·  " + hoursOf(best().ms) : "";
+    return best()?.ms
+      ? t("Most: {date}  ·  {ms}", { date: name(best().date), ms: hoursOf(best().ms) })
+      : "";
   };
   /** Where each year begins, as far apart as their names need. */
   const years = () => {
@@ -193,12 +199,14 @@ function Timeline(
     <Panel
       id="stats-timeline"
       wide
-      title={p.daily ? "Time per day" : "Time per month"}
+      title={p.daily ? t("Time per day") : t("Time per month")}
       note={read()}
     >
       <View
         accessible
-        accessibilityLabel={"Time per " + (p.daily ? "day" : "month") + ". " + read()}
+        accessibilityLabel={p.daily
+          ? t("Time per day. {read}", { read: read() })
+          : t("Time per month. {read}", { read: read() })}
         onMouseLeave={() => over.set(null)}
         style={[row, {
           height: 130,
@@ -252,7 +260,7 @@ function Timeline(
               {p.list[0] ? name(p.list[0].date) : ""}
             </Text>
             <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
-              {p.ended ? name(p.list.at(-1)!.date) : p.daily ? "Today" : "This month"}
+              {p.ended ? name(p.list.at(-1)!.date) : p.daily ? t("Today") : t("This month")}
             </Text>
           </View>
         )}
@@ -267,7 +275,7 @@ function Week(p: { hours: PlayStats["hours"] }) {
   const top = () => Math.max(1, ...p.hours.map((h) => h.played_ms));
   const words = (key: string) => {
     const [day, hour] = key.split(":").map(Number);
-    return weekdays[day - 1] + " " + clock(hour) + "–" + clock(hour + 1);
+    return weekdays()[day - 1] + " " + clock(hour) + "–" + clock(hour + 1);
   };
   const best = () => p.hours.reduce((a, b) => (b.played_ms > a.played_ms ? b : a), p.hours[0]);
   const read = () => {
@@ -278,14 +286,14 @@ function Week(p: { hours: PlayStats["hours"] }) {
   };
   const hours = Array.from({ length: 24 }, (_, i) => i);
   return (
-    <Panel id="stats-week" title="When you play" note={read()}>
+    <Panel id="stats-week" title={t("When you play")} note={read()}>
       <View
         accessible
-        accessibilityLabel={"When you play. " + read()}
+        accessibilityLabel={t("When you play. {read}", { read: read() })}
         onMouseLeave={() => over.set(null)}
         style={{ gap: 3 }}
       >
-        <Each of={weekdays}>
+        <Each of={weekdays()}>
           {(day, d) => (
             <View style={[row, { gap: 3 }]}>
               <Text style={[type.time, { width: 30, fontSize: 10.5, color: ink.muted }]}>
@@ -401,12 +409,12 @@ function entries(rows: Top[], model?: PageModel): Entry[] {
       return [{
         row,
         title: row.title ?? "",
-        subtitle: [row.artist_title, "Not in your library"].filter(Boolean).join("  ·  "),
+        subtitle: [row.artist_title, t("Not in your library")].filter(Boolean).join("  ·  "),
       }];
     }
     if (!model) return [];
     if (row.kind === "track") {
-      const song = model.tracksOn("results").find((t) => t.serverAudio?.id === row.id);
+      const song = model.tracksOn("results").find((entry) => entry.serverAudio?.id === row.id);
       return song
         ? [{
           row,
@@ -459,7 +467,7 @@ function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: 
           {(e, i) => {
             const figures = () =>
               e().row.plays
-                ? count(e().row.plays) + (e().row.plays === 1 ? " play" : " plays")
+                ? plural(e().row.plays, "{n} play", "{n} plays")
                 : hoursOf(e().row.played_ms);
             const line = [row, {
               gap: 12,
@@ -514,7 +522,9 @@ function Ranking(p: { kind: Top["kind"]; title: string; icon: SymbolName; list: 
               ? (
                 <Tap
                   id={"stats-" + p.kind + "-" + e().row.id}
-                  label={(p.kind === "track" ? "Play " : "") + e().title + ", " + figures()}
+                  label={(p.kind === "track"
+                    ? t("Play {title}", { title: e().title })
+                    : e().title) + ", " + figures()}
                   press={() => e().open?.()}
                   hover={{ backgroundColor: ink.hover }}
                   style={line}
@@ -549,9 +559,9 @@ function SoundBars(p: { all: Label[] }) {
     .sort((a, b) => a.at - b.at)
     .map(({ at, value }) => ({
       name: at === 60
-        ? "Under 80 BPM"
+        ? t("Under 80 BPM")
         : at === 180
-        ? "Over 180 BPM"
+        ? t("Over 180 BPM")
         : at + "–" + (at + 20) + " BPM",
       value,
     }));
@@ -562,24 +572,27 @@ function SoundBars(p: { all: Label[] }) {
     <View>
       {styles.length || mood.length || tempos.length
         ? (
-          <Section title="Your sound" note="FROM THE MUSIC ANALYSIS">
+          <Section title={t("Your sound")} note={capitals(t("From the music analysis"))}>
             <View style={[cells, { alignItems: "flex-start" }]}>
               {styles.length
-                ? <Bars id="stats-styles" title="Styles" rows={styles} say={hoursOf} />
+                ? <Bars id="stats-styles" title={t("Styles")} rows={styles} say={hoursOf} />
                 : null}
               {mood.length
                 ? (
                   <Bars
                     id="stats-moods"
-                    title="Moods"
-                    rows={mood.map((m) => ({ name: moods[m.name] ?? m.name, value: m.value }))}
+                    title={t("Moods")}
+                    rows={mood.map((m) => ({
+                      name: said(moods[m.name]) ?? m.name,
+                      value: m.value,
+                    }))}
                     say={(v) => Math.round(v * 100) + "%"}
                     top={1}
                   />
                 )
                 : null}
               {tempos.length
-                ? <Bars id="stats-tempo" title="Tempo" rows={tempos} say={hoursOf} />
+                ? <Bars id="stats-tempo" title={t("Tempo")} rows={tempos} say={hoursOf} />
                 : null}
             </View>
           </Section>
@@ -587,9 +600,9 @@ function SoundBars(p: { all: Label[] }) {
         : null}
       {genres.length
         ? (
-          <Section title="Movie and TV genres">
+          <Section title={t("Movie and TV genres")}>
             <View style={cells}>
-              <Bars id="stats-genres" title="Genres" rows={genres} say={hoursOf} />
+              <Bars id="stats-genres" title={t("Genres")} rows={genres} say={hoursOf} />
             </View>
           </Section>
         )
@@ -603,46 +616,46 @@ function Report(
 ) {
   const shownPeriod = untracked(asked);
   const than = untracked(before);
-  const outside = sum(p.stats.totals.map((t) => t.plays_outside));
+  const outside = sum(p.stats.totals.map((entry) => entry.plays_outside));
   const { stats } = p;
-  const time = sum(stats.totals.map((t) => t.played_ms));
-  const plays = sum(stats.totals.map((t) => t.plays));
-  const earlier = sum(stats.totals.map((t) => t.previous_ms));
-  const earlierPlays = sum(stats.totals.map((t) => t.previous_plays));
-  const parts = groups.flatMap((g) => {
-    const total = stats.totals.find((t) => t.group === g.id);
+  const time = sum(stats.totals.map((entry) => entry.played_ms));
+  const plays = sum(stats.totals.map((entry) => entry.plays));
+  const earlier = sum(stats.totals.map((entry) => entry.previous_ms));
+  const earlierPlays = sum(stats.totals.map((entry) => entry.previous_plays));
+  const parts = groups().flatMap((g) => {
+    const total = stats.totals.find((entry) => entry.group === g.id);
     return total?.played_ms ? [{ name: g.name, value: total.played_ms, color: g.color }] : [];
   });
   const list = spans(stats, shownPeriod);
-  const ranked = tops.map((t) => ({
-    ...t,
-    list: entries(stats.top.filter((x) => x.kind === t.kind), p.model),
-  })).filter((t) => t.list.length);
+  const ranked = tops().map((entry) => ({
+    ...entry,
+    list: entries(stats.top.filter((x) => x.kind === entry.kind), p.model),
+  })).filter((entry) => entry.list.length);
   const devices = stats.labels.filter((l) => l.kind === "device");
   return (
     <View style={{ gap: 28 }}>
       <Ledger
         cells={[
-          { label: "Time", value: hoursOf(time), note: change(time, earlier, than) },
+          { label: t("Time"), value: hoursOf(time), note: change(time, earlier, than) },
           {
-            label: "Plays",
+            label: t("Plays"),
             value: count(plays),
             note: [
               change(plays, earlierPlays, than),
-              outside ? count(outside) + " not in your library" : "",
+              outside ? plural(outside, "{n} not in your library", "{n} not in your library") : "",
             ].filter(Boolean).join("  ·  ") || undefined,
           },
           {
-            label: "Different titles",
-            value: count(sum(stats.totals.map((t) => t.titles))),
+            label: t("Different titles"),
+            value: count(sum(stats.totals.map((entry) => entry.titles))),
           },
           {
-            label: "Days in a row",
+            label: t("Days in a row"),
             value: count(stats.streak),
             note: stats.longest_streak > stats.streak
-              ? "Longest: " + stats.longest_streak
+              ? t("Longest: {longestStreak}", { longestStreak: stats.longest_streak })
               : stats.streak > 1
-              ? "Your longest yet"
+              ? t("Your longest yet")
               : undefined,
           },
         ]}
@@ -657,8 +670,8 @@ function Report(
           <Week hours={stats.hours} />
           {parts.length > 1
             ? (
-              <Panel id="stats-kinds" title="What you play">
-                <Split label="Time by kind" slices={parts} total={time} say={hoursOf} />
+              <Panel id="stats-kinds" title={t("What you play")}>
+                <Split label={t("Time by kind")} slices={parts} total={time} say={hoursOf} />
               </Panel>
             )
             : null}
@@ -666,7 +679,7 @@ function Report(
             ? (
               <Bars
                 id="stats-devices"
-                title="Where you play"
+                title={t("Where you play")}
                 rows={devices}
                 say={hoursOf}
               />
@@ -676,11 +689,16 @@ function Report(
       </View>
       {ranked.length
         ? (
-          <Section title="Most played">
+          <Section title={t("Most played")}>
             <View style={[cells, { alignItems: "flex-start" }]}>
-              <Each of={ranked} key={(t) => t.kind}>
-                {(t) => (
-                  <Ranking kind={t().kind} title={t().title} icon={t().icon} list={t().list} />
+              <Each of={ranked} key={(entry) => entry.kind}>
+                {(entry) => (
+                  <Ranking
+                    kind={entry().kind}
+                    title={entry().title}
+                    icon={entry().icon}
+                    list={entry().list}
+                  />
                 )}
               </Each>
             </View>
@@ -691,9 +709,12 @@ function Report(
       {stats.since
         ? (
           <Text style={[type.meta, { paddingHorizontal: inset() }]}>
-            {"On record since " +
-              new Date(stats.since).toLocaleDateString(undefined, { dateStyle: "long" }) +
-              ". Songs count after half or four minutes, other titles when you finish them."}
+            {t(
+              "On record since {date}. Songs count after half or four minutes, other titles when you finish them.",
+              {
+                date: sinceDate(new Date(stats.since)),
+              },
+            )}
           </Text>
         )
         : null}
@@ -729,12 +750,12 @@ export function StatsPanel(p: { only?: StatsGroup }) {
         const stats = await playStats(wanted, untracked(group), "numbers");
         if (!live) return;
         years.set(stats.years);
-        if (!picked && stats.since && !stats.totals.some((t) => t.plays)) {
+        if (!picked && stats.since && !stats.totals.some((entry) => entry.plays)) {
           picked = true;
-          period.set(periods.length - 1);
+          period.set(periods().length - 1);
           return;
         }
-        const ids = stats.top.flatMap((t) => t.id ?? []);
+        const ids = stats.top.flatMap((entry) => entry.id ?? []);
         // The figures stand on their own when the titles cannot be read.
         const model = ids.length ? await hydrate(ids).catch(() => undefined) : undefined;
         if (!live) return;
@@ -755,7 +776,7 @@ export function StatsPanel(p: { only?: StatsGroup }) {
   const problem = computed(() => shown()?.problem);
   const never = computed(() => !!shown()?.stats && !shown()!.stats!.since);
   const quiet = computed(() =>
-    !!shown()?.stats && !shown()!.stats!.totals.some((t) => t.played_ms)
+    !!shown()?.stats && !shown()!.stats!.totals.some((entry) => entry.played_ms)
   );
   return (
     <View style={{ gap: 18 }}>
@@ -763,8 +784,8 @@ export function StatsPanel(p: { only?: StatsGroup }) {
         style={[row, { flexWrap: "wrap", gap: 8, paddingHorizontal: inset() - 5 }]}
       >
         <FilterBar
-          items={periods.map((x) => x.name)}
-          keys={periods.map((_, i) => "period-" + i)}
+          items={periods().map((x) => x.name)}
+          keys={periods().map((_, i) => "period-" + i)}
           active={year() ? "" : "period-" + period()}
           choose={(id) => {
             picked = true;
@@ -778,13 +799,13 @@ export function StatsPanel(p: { only?: StatsGroup }) {
           ? (
             <FilterMenu
               id="stats-year"
-              label={year() ? String(year()) : "Pick a year"}
-              about={year() ? "Year: " + year() : "Pick a year"}
+              label={year() ? String(year()) : t("Pick a year")}
+              about={year() ? t("Year: {year}", { year: year()! }) : t("Pick a year")}
               on={!!year()}
               items={years().map((y) => ({
                 id: String(y.year),
                 label: String(y.year),
-                note: count(y.plays) + (y.plays === 1 ? " play" : " plays"),
+                note: plural(y.plays, "{n} play", "{n} plays"),
                 checked: year() === y.year,
               }))}
               choose={(id) => {
@@ -796,8 +817,8 @@ export function StatsPanel(p: { only?: StatsGroup }) {
           : null}
         {p.only ? null : (
           <FilterBar
-            items={["Everything", ...groups.map((g) => g.name)]}
-            keys={["kind-", ...groups.map((g) => "kind-" + g.id)]}
+            items={[t("Everything"), ...groups().map((g) => g.name)]}
+            keys={["kind-", ...groups().map((g) => "kind-" + g.id)]}
             active={"kind-" + chosen()}
             choose={(id) => chosen.set(id.slice("kind-".length) as StatsGroup | "")}
           />
@@ -807,24 +828,24 @@ export function StatsPanel(p: { only?: StatsGroup }) {
         ? (
           <View style={{ gap: 12, paddingHorizontal: inset(), alignItems: "flex-start" }}>
             <Text style={type.body}>{problem()}</Text>
-            <Retry small label="Try again" press={() => again.update((n) => n + 1)} />
+            <Retry small label={t("Try again")} press={() => again.update((n) => n + 1)} />
           </View>
         )
         : !shown()
-        ? <Text style={[type.body, { paddingHorizontal: inset() }]}>Adding up…</Text>
+        ? <Text style={[type.body, { paddingHorizontal: inset() }]}>{t("Adding up…")}</Text>
         : never()
         ? (
           <Empty
-            title="Nothing on record yet"
-            text="Heya now remembers what you play. Play something and this page fills in."
-            action="Go to Home"
+            title={t("Nothing on record yet")}
+            text={t("Heya now remembers what you play. Play something and this page fills in.")}
+            action={t("Go to Home")}
             press={() => openSection("Home")}
           />
         )
         : quiet()
         ? (
           <Text testID="stats-quiet" style={[type.body, { paddingHorizontal: inset() }]}>
-            Nothing played in this period.
+            {t("Nothing played in this period.")}
           </Text>
         )
         : (
@@ -848,10 +869,12 @@ export function MusicStats() {
           gap: 8,
         }}
       >
-        <Text style={[type.mono, { color: ink.accent }]}>YOUR LIBRARY</Text>
-        <Text role="header" style={[type.display, compact() && { fontSize: 34 }]}>My sound</Text>
+        <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Your library"))}</Text>
+        <Text role="header" style={[type.display, compact() && { fontSize: 34 }]}>
+          {t("My sound")}
+        </Text>
         <Text style={[type.meta, { fontSize: 14, lineHeight: 20 }]}>
-          What you listened to, and how it sounds.
+          {t("What you listened to, and how it sounds.")}
         </Text>
       </View>
       <StatsPanel only="music" />

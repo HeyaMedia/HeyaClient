@@ -1,6 +1,7 @@
 // A mix: the card that opens it, and its page with the songs that Play plays.
 import { hoursOf } from "../../library";
 import { cleanup, computed, List, signal, Text, untracked, View } from "nsh";
+import { capitals, later, said, t } from "../../i18n";
 import { mixSongs } from "../../api/catalog";
 import { describe, type Schema, sessionVersion } from "../../api/client";
 import { lift, motion, saveSongs } from "../../components/Cards";
@@ -37,18 +38,18 @@ export interface MixEntry {
 }
 
 const eyebrows: Record<Schema["MixKind"], string> = {
-  daily: "Today",
-  favorites: "Your favorites",
-  rediscover: "Rediscover",
-  discovery: "New to you",
-  genre: "Genre",
-  mood: "Mood",
-  decade: "Decade",
-  artist: "Artist",
-  sound: "Sounds alike",
-  unplayed: "Not played yet",
-  fresh: "Just added",
-  surprise: "Surprise",
+  daily: later("Today"),
+  favorites: later("Your favorites"),
+  rediscover: later("Rediscover"),
+  discovery: later("New to you"),
+  genre: later("Genre"),
+  mood: later("Mood"),
+  decade: later("Decade"),
+  artist: later("Artist"),
+  sound: later("Sounds alike"),
+  unplayed: later("Not played yet"),
+  fresh: later("Just added"),
+  surprise: later("Surprise"),
 };
 
 // The songs of a mix stay as they were first read, until the day turns or the
@@ -73,7 +74,7 @@ export function serverMix(mix: Schema["MixOption"]): MixEntry {
   return {
     id: mix.id,
     title: mix.title,
-    eyebrow: eyebrows[mix.kind],
+    eyebrow: said(eyebrows[mix.kind]),
     about: mix.description || undefined,
     available: mix.available,
     picture: artist ? path(artist.item_id, artist.role, 640) : undefined,
@@ -96,7 +97,7 @@ const sourceOf = (mix: MixEntry): QueueSource => ({
   },
 });
 
-const missing = "Not enough music for this mix yet";
+const missing = later("Not enough music for this mix yet");
 
 /** What stands on the card of a mix: its art and its name. */
 function MixFace(p: { mix: MixEntry; look: MixLook; over?: boolean }) {
@@ -127,7 +128,7 @@ function MixFace(p: { mix: MixEntry; look: MixLook; over?: boolean }) {
             numberOfLines: 1,
           }]}
         >
-          {p.mix.eyebrow.toUpperCase()}
+          {capitals(p.mix.eyebrow)}
         </Text>
         <Text
           style={{
@@ -144,7 +145,7 @@ function MixFace(p: { mix: MixEntry; look: MixLook; over?: boolean }) {
           ? null
           : (
             <Text style={[type.meta, { color: ink.onArt, fontSize: 12, numberOfLines: 2 }]}>
-              {missing}
+              {said(missing)}
             </Text>
           )}
       </View>
@@ -188,7 +189,9 @@ export function MixCard(p: { mix: MixEntry; look: MixLook }) {
             </Tap>
             <Tap
               id={"play-" + key()}
-              label={(working(key()) ? "Starting " : "Play ") + p.mix.title}
+              label={working(key())
+                ? t("Starting {title}", { title: p.mix.title })
+                : t("Play {title}", { title: p.mix.title })}
               press={play}
               hover={{ transform: "scale(1.1)" }}
               style={[motion, {
@@ -207,7 +210,7 @@ export function MixCard(p: { mix: MixEntry; look: MixLook }) {
           <View
             accessible
             testID={key()}
-            accessibilityLabel={p.mix.title + ". " + missing}
+            accessibilityLabel={p.mix.title + ". " + said(missing)}
             accessibilityState={{ disabled: true }}
             style={card()}
           >
@@ -240,7 +243,8 @@ export function MixPage(p: {
     failed.set("");
     untracked(() => p.mix.songs()).then(
       (list) => alive && songs.set(list),
-      (e) => alive && failed.set("Could not load the songs. " + describe(e)),
+      (e) =>
+        alive && failed.set(t("Could not load the songs. {describe}", { describe: describe(e) })),
     );
   };
   queueMicrotask(load);
@@ -282,7 +286,7 @@ export function MixPage(p: {
           <View>
             <PlaylistHero
               title={p.mix.title}
-              eyebrow={"MIX  ·  " + p.mix.eyebrow.toUpperCase()}
+              eyebrow={capitals(t("Mix")) + "  ·  " + capitals(p.mix.eyebrow)}
               about={p.mix.about}
               art={
                 <View
@@ -305,10 +309,13 @@ export function MixPage(p: {
                 </View>
               }
               facts={[
-                { label: "SONGS", value: songs() ? all().length.toLocaleString() : "…" },
-                ...(length() ? [{ label: "RUNTIME", value: hoursOf(length()) }] : []),
+                {
+                  label: capitals(t("Songs")),
+                  value: songs() ? all().length.toLocaleString() : "…",
+                },
+                ...(length() ? [{ label: capitals(t("Runtime")), value: hoursOf(length()) }] : []),
               ]}
-              kind="this mix"
+              kind={t("this mix")}
               query={typed()}
               search={(text) => typed.set(text)}
               actions={
@@ -317,21 +324,21 @@ export function MixPage(p: {
                     primary
                     id="mix-play"
                     icon="play"
-                    label="Play"
+                    label={t("Play")}
                     disabled={!some()}
                     press={() => play()}
                   />
                   <Button
                     id="mix-shuffle"
                     icon="shuffle"
-                    label="Shuffle"
+                    label={t("Shuffle")}
                     disabled={!some()}
                     press={() => p.shuffle(untracked(all), source())}
                   />
                   <Button
                     id="mix-save"
                     icon="plus"
-                    label="Save as playlist"
+                    label={t("Save as playlist")}
                     disabled={!some()}
                     press={() => naming.set(true)}
                   />
@@ -355,7 +362,7 @@ export function MixPage(p: {
               ? (
                 <View style={{ gap: 10, alignItems: "flex-start" }}>
                   <Text style={type.body}>{failed()}</Text>
-                  <Button small label="Retry" press={load} />
+                  <Button small label={t("Retry")} press={load} />
                 </View>
               )
               : !songs()
@@ -364,13 +371,13 @@ export function MixPage(p: {
                   accessibilityState={{ busy: true }}
                   style={[type.mono, { color: ink.accent }]}
                 >
-                  LOADING SONGS…
+                  {capitals(t("Loading songs…"))}
                 </Text>
               )
               : !found()
               ? (
                 <Text style={type.body}>
-                  {some() ? "No songs match this search." : missing + "."}
+                  {some() ? t("No songs match this search.") : said(missing) + "."}
                 </Text>
               )
               : null}
@@ -393,8 +400,8 @@ export function MixPage(p: {
       {naming()
         ? (
           <PlaylistName
-            title="Save this mix as a playlist"
-            action="Save playlist"
+            title={t("Save this mix as a playlist")}
+            action={t("Save playlist")}
             initial={untracked(() => p.mix.title)}
             close={() => naming.set(false)}
             save={save}

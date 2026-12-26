@@ -1,5 +1,6 @@
 // The cards of an album and an artist, and a rail of releases.
 import { Text, View } from "nsh";
+import { capitals, plural, t } from "../../i18n";
 import {
   Action,
   Actions,
@@ -32,11 +33,8 @@ import {
   trackId,
 } from "../../store";
 import { cardWidth, compact, fill, ink, radius, row, type } from "../../theme";
-import { count as digits } from "../admin/format";
 import { MusicRow } from "./Row";
 import { artistQueue, artistSongs, releasesOf, serverShuffle, shuffle, tracksIn } from "./play";
-
-export const count = (n: number, noun: string) => digits(n) + " " + noun + (n === 1 ? "" : "s");
 
 // Music cards keep the title on the art, as the old client did, with the
 // release type flagged in the corner when it is not an album. A secondary
@@ -53,7 +51,9 @@ export function AlbumCard(
   const playbackSource = (): QueueSource => {
     const page = current();
     if (page.route.page === "section" && page.route.name === "Search") {
-      return queueSourceForPage(page.query ? `Search for “${page.query}”` : "Search");
+      return queueSourceForPage(
+        page.query ? t("Search for “{query}”", { query: page.query }) : t("Search"),
+      );
     }
     const { artist, album } = p;
     return { name: album.title, open: () => openAlbum(artist, album) };
@@ -72,7 +72,7 @@ export function AlbumCard(
           : p.artist.title}
         facts={[
           { id: "type", text: p.album.type === "Album" ? "" : p.album.type, width: 52 },
-          { id: "songs", text: count(tracksIn(p.album), "song"), width: 76 },
+          { id: "songs", text: plural(tracksIn(p.album), "{n} song", "{n} songs"), width: 76 },
           { id: "year", text: String(p.album.year || ""), width: 44 },
           { id: "added", text: added() ? shortDate(added()!) : "", width: 104 },
         ]}
@@ -118,7 +118,7 @@ export function AlbumCard(
                   },
                 ]}
               >
-                {p.album.type.toUpperCase()}
+                {capitals(p.album.type)}
               </Text>
             )
             : <View />}
@@ -138,7 +138,9 @@ export function AlbumCard(
               >
                 {p.credits
                   ? p.artist.title
-                  : [p.album.year, count(tracksIn(p.album), "song")].filter(Boolean).join("  ·  ")}
+                  : [p.album.year, plural(tracksIn(p.album), "{n} song", "{n} songs")].filter(
+                    Boolean,
+                  ).join("  ·  ")}
               </Text>
               {p.credits && p.album.year
                 ? (
@@ -156,7 +158,7 @@ export function AlbumCard(
     <Actions trigger={card}>
       <Action
         icon="play"
-        label="Play"
+        label={t("Play")}
         run={() => {
           const source = playbackSource();
           songs((items) => start(items, 0, true, { album: p.album.id, source }));
@@ -164,25 +166,25 @@ export function AlbumCard(
       />
       <Action
         icon="shuffle"
-        label="Shuffle"
+        label={t("Shuffle")}
         run={() => {
           const source = playbackSource();
           songs((items) => shuffle(items, source));
         }}
       />
-      <Action icon="radio" label="Album radio" run={() => seedRadio(p.album.id)} />
-      <Action icon="playNext" label="Play next" run={() => songs(addNext)} />
-      <Action icon="queue" label="Add to queue" run={() => songs(addToQueue)} />
+      <Action icon="radio" label={t("Album radio")} run={() => seedRadio(p.album.id)} />
+      <Action icon="playNext" label={t("Play next")} run={() => songs(addNext)} />
+      <Action icon="queue" label={t("Add to queue")} run={() => songs(addToQueue)} />
       <PlaylistActions add={(list) => songs((items) => void addSongs(list, items.map(trackId)))} />
       <Action
         icon={isLovedAlbum(p.album.id) ? "heartFilled" : "heart"}
-        label={isLovedAlbum(p.album.id) ? "Remove from loved albums" : "Love album"}
+        label={isLovedAlbum(p.album.id) ? t("Remove from loved albums") : t("Love album")}
         run={() => void toggleLovedAlbum(p.album.id).then((failed) => tell(failed))}
       />
       <Divider />
-      <Action icon="music" label="Open" run={() => openAlbum(p.artist, p.album)} />
+      <Action icon="music" label={t("Open")} run={() => openAlbum(p.artist, p.album)} />
       {!onPage(p.artist.id)
-        ? <Action icon="user" label="Go to artist" run={() => openTitle(p.artist)} />
+        ? <Action icon="user" label={t("Go to artist")} run={() => openTitle(p.artist)} />
         : null}
     </Actions>
   );
@@ -207,8 +209,8 @@ export function ReleaseRail(p: {
       more={p.more ?? (p.credits ? () => openSection("Music", "Albums") : undefined)}
       items={p.items}
       itemWidth={cardWidth(p.available, true)}
-      keyOf={(t) => t.album.id}
-      cell={(t) => <AlbumCard album={t.album} artist={t.artist} credits={p.credits} />}
+      keyOf={(item) => item.album.id}
+      cell={(item) => <AlbumCard album={item.album} artist={item.artist} credits={p.credits} />}
     />
   );
 }
@@ -228,10 +230,10 @@ export function ArtistTile(
     void playFrom(key, () => artistQueue(p.artist.id), then);
   const about = () =>
     p.played
-      ? count(p.artist.server?.play_count ?? 0, "play")
+      ? plural(p.artist.server?.play_count ?? 0, "{n} play", "{n} plays")
       : releasesOf(p.artist)
-      ? count(releasesOf(p.artist), "release")
-      : "Guest on songs";
+      ? plural(releasesOf(p.artist), "{n} release", "{n} releases")
+      : t("Guest on songs");
   const tile = p.line
     ? (
       <MusicRow
@@ -278,7 +280,7 @@ export function ArtistTile(
     <ArtistActions artist={p.artist} trigger={tile} songs={songs}>
       <Action
         icon="shuffle"
-        label="Shuffle"
+        label={t("Shuffle")}
         run={() => {
           const artist = p.artist;
           const source = { name: artist.title, open: () => openTitle(artist) };

@@ -1,4 +1,5 @@
 import { computed, type JSX, List, signal, Text, untracked, View } from "nsh";
+import { capitals, later, plural, t } from "../i18n";
 import type { Art, Episode, Season, Series } from "../model";
 import { landscape, longDate, type Playable, seasonName, time } from "../library";
 import {
@@ -122,7 +123,7 @@ const started = (item: Playable) => resumeAt(item) > 0;
 
 function toggleEpisodeWatched(item: Playable) {
   const on = !watched(item);
-  watchedNotice(on ? "Marked watched" : "Marked unwatched", markItemWatched(item, on));
+  watchedNotice(on ? t("Marked watched") : t("Marked unwatched"), markItemWatched(item, on));
 }
 function aired(episodes: Episode[]) {
   const dates = episodes.map((e) => e.aired).filter(Boolean) as string[];
@@ -161,12 +162,12 @@ export function EpisodeRows(p: {
             <>
               <Action
                 icon="play"
-                label={isStarted() ? "Resume" : "Play"}
+                label={isStarted() ? t("Resume") : t("Play")}
                 run={() => playVideo(p.series, item(), false, p.context)}
               />
               <Action
                 icon="restart"
-                label="Play from start"
+                label={t("Play from start")}
                 run={() => playVideo(p.series, item(), true, p.context)}
               />
               <Divider />
@@ -175,17 +176,17 @@ export function EpisodeRows(p: {
           : null}
         <Action
           icon="info"
-          label="Open"
+          label={t("Open")}
           run={() => openEpisode(p.series, ep())}
         />
         <Divider />
         <Action
           icon="check"
-          label={isWatched() ? "Mark as unwatched" : "Mark as watched"}
+          label={isWatched() ? t("Mark as unwatched") : t("Mark as watched")}
           run={() => toggleEpisodeWatched(item())}
         />
         {ep().server && mayEdit()
-          ? <Action icon="edit" label="Edit" run={() => editing.set(ep())} />
+          ? <Action icon="edit" label={t("Edit")} run={() => editing.set(ep())} />
           : null}
       </>
     );
@@ -220,10 +221,10 @@ export function EpisodeRows(p: {
           : null}
         <Tap
           id={"episode-" + ep().id}
-          label={(isUpNext() ? "Up next: " : "") +
-            "Open " +
-            item().subtitle +
-            (isWatched() ? ", watched" : "")}
+          label={(isUpNext()
+            ? t("Up next: Open {subtitle}", { subtitle: item().subtitle })
+            : t("Open {subtitle}", { subtitle: item().subtitle })) +
+            (isWatched() ? ", " + t("watched") : "")}
           press={() => openEpisode(p.series, ep())}
           style={[
             row,
@@ -312,7 +313,7 @@ export function EpisodeRows(p: {
                         { fontSize: 10, color: ink.onPrimary, letterSpacing: 1 },
                       ]}
                     >
-                      UP NEXT
+                      {capitals(t("Up next"))}
                     </Text>
                   </View>
                 )
@@ -321,8 +322,8 @@ export function EpisodeRows(p: {
             <Text style={type.meta}>
               {[
                 ep().aired ? longDate(ep().aired!) : "",
-                ep().minutes ? ep().minutes + " min" : "",
-                isStarted() ? timeLeft(item()) : isWatched() ? "Watched" : "",
+                ep().minutes ? t("{n} min", { n: ep().minutes }) : "",
+                isStarted() ? timeLeft(item()) : isWatched() ? t("Watched") : "",
               ]
                 .filter(Boolean)
                 // A narrow row breaks between the facts, not inside "49 min".
@@ -343,7 +344,9 @@ export function EpisodeRows(p: {
             ? (
               <Circle
                 id={"play-" + ep().id}
-                label={(isStarted() ? "Resume " : "Play ") + item().subtitle}
+                label={isStarted()
+                  ? t("Resume {subtitle}", { subtitle: item().subtitle })
+                  : t("Play {subtitle}", { subtitle: item().subtitle })}
                 icon="play"
                 filled={isUpNext()}
                 color={accent()}
@@ -361,7 +364,9 @@ export function EpisodeRows(p: {
           >
             <Circle
               id={"watch-" + ep().id}
-              label={(isWatched() ? "Mark as unwatched: " : "Mark as watched: ") + item().subtitle}
+              label={isWatched()
+                ? t("Mark as unwatched: {subtitle}", { subtitle: item().subtitle })
+                : t("Mark as watched: {subtitle}", { subtitle: item().subtitle })}
               icon="check"
               size={18}
               color={isWatched() ? ink.good : ink.muted}
@@ -370,7 +375,7 @@ export function EpisodeRows(p: {
           </View>
           <MoreActions
             id={"episode-more-" + ep().id}
-            label={"More actions for " + item().subtitle}
+            label={t("More actions for {subtitle}", { subtitle: item().subtitle })}
           >
             {menuActions()}
           </MoreActions>
@@ -393,9 +398,9 @@ export function EpisodeRows(p: {
       {!episodes().length
         ? (
           <Empty
-            title="No episodes yet"
-            text="This season has no episodes in your library yet."
-            action="Browse TV shows"
+            title={t("No episodes yet")}
+            text={t("This season has no episodes in your library yet.")}
+            action={t("Browse TV shows")}
             press={() => openSection("TV")}
           />
         )
@@ -426,7 +431,7 @@ export function SeasonGrid(
   return (
     <Section
       flush
-      title={p.title ?? "Seasons"}
+      title={p.title ?? t("Seasons")}
       count={p.count ?? p.series.total?.seasons ?? p.series.seasons.length}
     >
       <View style={[row, { flexWrap: "wrap", gap: 18, rowGap: 24, alignItems: "flex-start" }]}>
@@ -437,8 +442,11 @@ export function SeasonGrid(
               const counted = record(s().server);
               const available = counted?.total_count ?? s().episodes.length;
               const total = counted ? available : Math.max(available, s().count ?? 0);
-              return (total > available ? available + " of " + total : available) +
-                (total === 1 ? " episode" : " episodes");
+              return (total > available
+                ? plural(total, "{available} of {n} episode", "{available} of {n} episodes", {
+                  available,
+                })
+                : plural(total, "{available} episode", "{available} episodes", { available }));
             };
             return (
               <View style={{ width: size() }}>
@@ -528,7 +536,7 @@ function pathOf(series: Series, season: Season, episode?: Episode): PathPart[] {
     {
       id: "go-to-season",
       label: name,
-      what: "season",
+      what: later("season"),
       open: episode ? () => openSeason(series, series.seasons.indexOf(season)) : undefined,
       places: seasons.map((s) => ({
         id: s.id,
@@ -585,11 +593,16 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
     const begun = counts()?.started_count ?? items().filter(started).length;
     const all = Math.max(available(), season().count ?? 0);
     return [
-      (all > available() ? available() + " of " + all : available()) +
-      (all === 1 ? " episode" : " episodes"),
-      seen ? (seen >= available() ? "all watched" : seen + " watched") : "",
-      begun ? begun + " in progress" : "",
-      duration() ? "about " + duration() + " min each" : "",
+      all > available()
+        ? plural(all, "{available} of {n} episode", "{available} of {n} episodes", {
+          available: available(),
+        })
+        : plural(all, "{available} episode", "{available} episodes", { available: available() }),
+      seen
+        ? (seen >= available() ? t("all watched") : plural(seen, "{n} watched", "{n} watched"))
+        : "",
+      begun ? plural(begun, "{n} in progress", "{n} in progress") : "",
+      duration() ? t("about {duration} min each", { duration: duration() }) : "",
       dates() || season().year,
     ].filter(Boolean).join("  ·  ");
   };
@@ -632,7 +645,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
                 primary
                 icon="play"
                 disabled={!playable()}
-                label={!playable() ? "Unavailable" : started(next()) ? "Resume" : "Play"}
+                label={!playable() ? t("Unavailable") : started(next()) ? t("Resume") : t("Play")}
                 press={() => playVideo(series(), next(), false, season())}
               />
             )
@@ -641,7 +654,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
             ? (
               <Circle
                 id="bar-season-watched"
-                label={allWatched() ? "Mark season as unwatched" : "Mark season as watched"}
+                label={allWatched() ? t("Mark season as unwatched") : t("Mark season as watched")}
                 icon="check"
                 selected={allWatched()}
                 filled
@@ -666,7 +679,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
               ? (
                 <Circle
                   id="previous-season"
-                  label="Previous season"
+                  label={t("Previous season")}
                   icon="left"
                   press={() => openSeasonOf(series(), previous()!)}
                 />
@@ -676,7 +689,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
               ? (
                 <Circle
                   id="next-season"
-                  label="Next season"
+                  label={t("Next season")}
                   icon="right"
                   press={() => openSeasonOf(series(), following()!)}
                 />
@@ -716,11 +729,11 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
                 icon="play"
                 disabled={!playable()}
                 label={!playable()
-                  ? "Unavailable"
+                  ? t("Unavailable")
                   : started(next())
-                  ? "Resume at " + time(at(next()))
-                  : ("Play " + episodeLabel(next())).trim()}
-                detail={!playable() ? episodeLabel(next()).toUpperCase() || undefined : undefined}
+                  ? t("Resume at {next}", { next: time(at(next())) })
+                  : (t("Play {next}", { next: episodeLabel(next()) })).trim()}
+                detail={!playable() ? capitals(episodeLabel(next())) || undefined : undefined}
                 press={() => playVideo(series(), next(), false, season())}
               />
             )
@@ -730,7 +743,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
               <Button
                 quiet
                 icon="restart"
-                label="Play from start"
+                label={t("Play from start")}
                 press={() => action()?.restart?.()}
               />
             )
@@ -739,7 +752,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
               <Button
                 quiet
                 icon="restart"
-                label="Play from start"
+                label={t("Play from start")}
                 press={() => playVideo(series(), next(), true, season())}
               />
             )
@@ -748,7 +761,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
             ? (
               <Circle
                 id="season-watched"
-                label={allWatched() ? "Mark season as unwatched" : "Mark season as watched"}
+                label={allWatched() ? t("Mark season as unwatched") : t("Mark season as watched")}
                 icon="check"
                 selected={allWatched()}
                 filled
@@ -781,7 +794,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
             </Each>
           )
           : (
-            <Section flush title="Episodes" count={season().episodes.length}>
+            <Section flush title={t("Episodes")} count={season().episodes.length}>
               <EpisodeRows series={series()} season={season()} context={season()} />
             </Section>
           )}
@@ -821,18 +834,21 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
   if (series.server) void loadLanguageRules();
   const tracks = useTracks(episode.server?.id, version.chosen);
   const cells = computed((): PlayCell[] => [
-    ...(episode.aired ? [{ label: "Aired", value: longDate(episode.aired) }] : []),
+    ...(episode.aired ? [{ label: t("Aired"), value: longDate(episode.aired) }] : []),
     ...(episode.minutes
       ? [{
-        label: "Runtime",
-        value: episode.minutes + " min",
+        label: t("Runtime"),
+        value: t("{n} min", { n: episode.minutes }),
         note: started(item()) ? timeLeft(item()) : undefined,
       }]
       : []),
     {
-      label: "Season",
+      label: t("Season"),
       value: seasonName(season.number),
-      note: "Episode " + episode.number + " of " + (season.count ?? season.episodes.length),
+      note: t("Episode {number} of {count}", {
+        number: episode.number,
+        count: season.count ?? season.episodes.length,
+      }),
       ...(season.episodes.length > 1
         ? {
           id: "bar-episodes",
@@ -840,7 +856,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             id: e.id,
             lead: "E" + pad(e.number),
             label: e.title,
-            note: watched(videoItem(series, e)) ? "Watched" : undefined,
+            note: watched(videoItem(series, e)) ? t("Watched") : undefined,
             checked: e.id === episode.id,
           })),
           choose: (id: string) => {
@@ -900,14 +916,14 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
                 small
                 primary
                 icon="play"
-                label={started(item()) ? "Resume" : "Play"}
+                label={started(item()) ? t("Resume") : t("Play")}
                 press={() => playVideo(series, item())}
               />
             )
             : null}
           <Circle
             id="bar-episode-watched"
-            label={watched(item()) ? "Mark as unwatched" : "Mark as watched"}
+            label={watched(item()) ? t("Mark as unwatched") : t("Mark as watched")}
             icon="check"
             selected={watched(item())}
             filled
@@ -925,7 +941,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
         title={episode.title}
         meta={[
           episode.aired ? longDate(episode.aired) : "",
-          episode.minutes ? episode.minutes + " min" : "",
+          episode.minutes ? t("{n} min", { n: episode.minutes }) : "",
         ].filter(Boolean).join("  ·  ")}
         summary={episode.summary}
       >
@@ -953,7 +969,9 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
                 id="hero-play"
                 primary
                 icon="play"
-                label={started(item()) ? "Resume at " + time(at(item())) : "Play episode"}
+                label={started(item())
+                  ? t("Resume at {item}", { item: time(at(item())) })
+                  : t("Play episode")}
                 press={() => playVideo(series, item())}
               />
             )
@@ -962,7 +980,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             ? (
               <Button
                 quiet
-                label="Play from start"
+                label={t("Play from start")}
                 icon="restart"
                 press={() => action()?.restart?.()}
               />
@@ -971,7 +989,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             ? (
               <Button
                 quiet
-                label="Play from start"
+                label={t("Play from start")}
                 icon="restart"
                 press={() => playVideo(series, item(), true)}
               />
@@ -979,7 +997,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             : null}
           <Circle
             id="episode-watched"
-            label={watched(item()) ? "Mark as unwatched" : "Mark as watched"}
+            label={watched(item()) ? t("Mark as unwatched") : t("Mark as watched")}
             icon="check"
             selected={watched(item())}
             filled
@@ -998,7 +1016,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
               <Button
                 id="previous-episode"
                 quiet
-                label="Previous episode"
+                label={t("Previous episode")}
                 detail={previous.number ? "E" + pad(previous.number) : undefined}
                 icon="left"
                 press={() => openEpisode(series, previous)}
@@ -1010,7 +1028,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
               <Button
                 id="next-episode"
                 quiet
-                label="Next episode"
+                label={t("Next episode")}
                 detail={following.number ? "E" + pad(following.number) : undefined}
                 icon="right"
                 press={() => openEpisode(series, following)}
@@ -1023,9 +1041,8 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
       <View style={{ paddingTop: 12, gap: 14 }}>
         <Rail
           id="season-episodes"
-          title={"More from " + seasonName(season.number)}
-          note={season.episodes.length +
-            (season.episodes.length === 1 ? " episode" : " episodes")}
+          title={t("More from {number}", { number: seasonName(season.number) })}
+          note={plural(season.episodes.length, "{n} episode", "{n} episodes")}
           extra={
             <SeeAll
               id="see-all-season"
@@ -1040,7 +1057,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
           cell={(e) => (
             <Tap
               id={"strip-" + e.id}
-              label={"Open episode " + e.number + ", " + e.title}
+              label={t("Open episode {number}, {title}", { number: e.number, title: e.title })}
               selected={e.id === episode.id}
               press={() => {
                 if (e.id !== episode.id) openEpisode(series, e);
@@ -1073,7 +1090,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
                       }]}
                     >
                       <Text style={[type.mono, { color: ink.onArt, fontSize: 10 }]}>
-                        NOW VIEWING
+                        {capitals(t("Now viewing"))}
                       </Text>
                     </View>
                   )
@@ -1092,7 +1109,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
           ? (
             <Rail
               id="episode-cast"
-              title="Cast and guests"
+              title={t("Cast and guests")}
               note={String(people().length)}
               items={people()}
               itemWidth={compact() ? 104 : 128}
