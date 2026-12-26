@@ -14,6 +14,7 @@ import {
   type PageModel,
   rememberedPage,
 } from "./catalog";
+import { keptRuns } from "./kept";
 
 /** Rows per page when the query names no `limit`. */
 export const pageSize = 60;
@@ -118,21 +119,13 @@ const blank = <T>(key: string, version: number, query: BrowseQuery, content: num
 
 // A history entry keeps its rows, so Back shows the same rows at the same
 // place without reading them again. Only the latest few lists stay.
-const kept = new WeakMap<object, Run<unknown>>();
-const keptOrder: object[] = [];
-function keep(place: object, run: Run<unknown>) {
-  kept.set(place, run);
-  const at = keptOrder.indexOf(place);
-  if (at >= 0) keptOrder.splice(at, 1);
-  keptOrder.push(place);
-  if (keptOrder.length > 6) kept.delete(keptOrder.shift()!);
-}
+const kept = keptRuns<Run<unknown>>();
 
 /** Gives another history entry the rows of `from`: the same list in another look. */
 export function handOn(from: object, to: object) {
   const run = kept.get(from);
   if (!run?.first || from === to) return;
-  keep(to, {
+  kept.keep(to, {
     ...run,
     pages: new Map(run.pages),
     stale: new Set(run.stale),
@@ -317,7 +310,7 @@ export function useBrowseWindow<T>(p: BrowseWindowOptions<T>) {
     }
     const r = blank<T>(key, version, input, untracked(() => browseRevision(input)));
     run = r;
-    if (p.place) keep(p.place, r);
+    if (p.place) kept.keep(p.place, r);
     // The answer from the last visit shows until the new one is there.
     const last = rememberedPage(input);
     if (last) {

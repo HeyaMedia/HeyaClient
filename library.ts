@@ -49,7 +49,16 @@ export function time(seconds: number) {
   return (h ? h + ":" + pad((seconds / 60) % 60) : String(Math.floor(seconds / 60))) + ":" +
     pad(seconds % 60);
 }
-const months = [
+export const weekdays = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+export const months = [
   "January",
   "February",
   "March",
@@ -63,6 +72,8 @@ const months = [
   "November",
   "December",
 ];
+/** "Jan" to "Dec". */
+export const shortMonths = months.map((month) => month.slice(0, 3));
 /** "Dec 22, 2026", for table columns. */
 export function shortDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -243,6 +254,9 @@ export interface Playable {
   /** Radio: the station a live stream belongs to. */
   station?: Station;
 }
+/** How long the items play in all. */
+export const runtime = (items: Playable[]) =>
+  minutes(Math.round(items.reduce((s, t) => s + t.duration, 0) / 60));
 export function movieItem(
   title: ScreenTitle,
   episode?: Episode,

@@ -1,9 +1,10 @@
 // Display text for server figures, times and codes in the settings panels.
 import type { Attempt } from "../../api/admin";
 
+import { shortMonths, weekdays } from "../../library";
+
 export { bytes } from "../../library";
 const pad = (n: number) => String(n).padStart(2, "0");
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Read UTC timestamps and the earlier database and schedule formats. */
 export function stamp(text?: string | null): number | undefined {
@@ -24,7 +25,7 @@ export function when(text?: string | null) {
   const ms = stamp(text);
   if (ms === undefined) return "—";
   const d = new Date(ms);
-  return months[d.getMonth()] + " " + d.getDate() + ", " + pad(d.getHours()) + ":" +
+  return shortMonths[d.getMonth()] + " " + d.getDate() + ", " + pad(d.getHours()) + ":" +
     pad(d.getMinutes());
 }
 /** "4 min ago" from milliseconds since the epoch. */
@@ -405,15 +406,7 @@ export function cron(t: Timing, ahead = zone()): string | undefined {
   if (t.every === "week") return at + " * * " + wrap(t.weekday + shift, 7);
   return shift ? undefined : at + " " + t.day + " * *";
 }
-export const weekdays = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+export { weekdays };
 const field = (text: string) => (/^\d+$/.test(text) ? Number(text) : undefined);
 /**
  * A UTC cron expression in words and local time: "Every hour at :17", "Every

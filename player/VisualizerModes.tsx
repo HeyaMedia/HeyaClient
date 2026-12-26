@@ -14,6 +14,7 @@ import {
 import { currentWindow, isAvailable } from "nsh/desktop";
 import { Audio, type AudioLevels } from "heya-native";
 import { artPalette } from "../api/artwork";
+import { shaderColor } from "../components/KindArt";
 import { paused, playing } from "../store";
 import { ink, reduceMotion } from "../theme";
 import { isMusic, nativeActive } from "./engine";
@@ -421,12 +422,6 @@ function bassEnergy(rms: number) {
   return (0.3 * ((bands[0] ?? 0) + (bands[1] ?? 0) + (bands[2] ?? 0))) / 3;
 }
 
-/** `#rrggbb` as a shader's straight sRGB color. */
-const rgba = (css: string) => {
-  const n = parseInt(css.slice(1, 7), 16);
-  return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1];
-};
-
 /**
  * The same starfield on the GPU. Each star flies out along its own line from
  * the center, so a point checks only the stars whose lines pass near it: one
@@ -592,7 +587,7 @@ export function Starfield(p: {
       drawTick();
       const colors = visualizerPalette().stars.slice(0, 10);
       return {
-        colors: Array.from({ length: 10 }, (_, i) => rgba(colors[i] ?? WHITE)),
+        colors: Array.from({ length: 10 }, (_, i) => shaderColor(colors[i] ?? WHITE)),
         count: colors.length,
         travel,
         // Trails about four frames long once the stars move fast enough.

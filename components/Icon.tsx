@@ -164,3 +164,14 @@ export function Icon(props: { name: SymbolName; size?: number; color?: string })
     />
   );
 }
+
+/** The sign of each section of the app. */
+export const sectionIcons = {
+  Home: "home",
+  Movies: "movie",
+  TV: "tv",
+  Music: "music",
+  Books: "book",
+  Podcasts: "podcast",
+  Radio: "radio",
+} satisfies Record<string, SymbolName>;

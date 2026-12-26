@@ -20,6 +20,7 @@ import { current, openLibrary, openSection } from "../../store";
 import {
   cardWidth,
   center,
+  channels,
   columns,
   compact,
   fill,
@@ -236,15 +237,14 @@ function RecentCard(p: { recent: Recent }) {
   );
 }
 
-const rgb = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 /** The ground of a tile: the first clear color of its picture, or one that stays with its
  * name where the picture has none. It is dark enough for white text. */
 export function tileGround(colors: readonly string[], name: string) {
   const clear = colors.find((color) => {
-    const parts = rgb(color), top = Math.max(...parts);
+    const parts = channels(color), top = Math.max(...parts);
     return top > 60 && (top - Math.min(...parts)) / top > 0.35;
   });
-  const parts = rgb(clear ?? mixPalettes[hash(name) % mixPalettes.length].main);
+  const parts = channels(clear ?? mixPalettes[hash(name) % mixPalettes.length].main);
   const linear = (part: number) => Math.pow(part / 255, 2.2);
   const light = 0.2126 * linear(parts[0]) + 0.7152 * linear(parts[1]) + 0.0722 * linear(parts[2]);
   // White text has a contrast of 4.5 to 1 up to this lightness.

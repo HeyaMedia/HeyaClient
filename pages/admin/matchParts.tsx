@@ -1,10 +1,17 @@
 // What the review queue and its lists share: an item beside its record, in words.
 import { Text, View } from "nsh";
 import type * as matching from "../../api/matching";
-import { type } from "../../theme";
+import { ink, radius, type } from "../../theme";
 import { count, plural } from "./format";
 import { narrow } from "./parts";
 
+export const card = {
+  borderRadius: radius.card,
+  borderWidth: 1,
+  borderColor: ink.rule,
+  backgroundColor: ink.surface,
+  overflow: "hidden" as const,
+};
 export const facts = (list: (string | number | null | undefined | false)[]) =>
   list.filter(Boolean).join("  ·  ");
 /**

@@ -1,7 +1,7 @@
 import { playFrom, seedRadio, working } from "../components/PlayFrom";
 import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View } from "nsh";
-import { albumQueue, count, longDate, minutes, type Playable, trackQuality } from "../library";
+import { albumQueue, count, longDate, type Playable, runtime, trackQuality } from "../library";
 import type { Album, Artist, Rating } from "../model";
 import { artists, hydrate, hydrateAll } from "../api/catalog";
 import { describe, failure, sessionVersion } from "../api/client";
@@ -68,8 +68,6 @@ import { ReleaseGrid, SimilarArtists } from "./music/ArtistShelves";
 import { Retry } from "../components/Retry";
 
 const fiveStar = (r: Rating) => r.value.toFixed(1) + " / 5";
-const runtime = (items: Playable[]) =>
-  minutes(Math.round(items.reduce((s, t) => s + t.duration, 0) / 60));
 
 // The artist's popular songs and releases, matched to the library, with the
 // owned ones ready to play or open.

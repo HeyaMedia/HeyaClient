@@ -15,6 +15,7 @@ import {
   type PageModel,
   refresh,
 } from "./catalog";
+import { keptRuns } from "./kept";
 
 /** Items in each page after the first. */
 export const sectionPage = 24;
@@ -38,16 +39,9 @@ interface Run<T> {
 
 // A history entry keeps its rails' rows, so Back shows them at the same
 // place without reading them again. Only the latest few entries keep theirs.
-const kept = new WeakMap<object, Map<string, Run<unknown>>>();
-const keptOrder: object[] = [];
+const kept = keptRuns<Map<string, Run<unknown>>>();
 function keep(place: object, run: Run<unknown>) {
-  const runs = kept.get(place) ?? new Map<string, Run<unknown>>();
-  runs.set(run.key, run);
-  kept.set(place, runs);
-  const at = keptOrder.indexOf(place);
-  if (at >= 0) keptOrder.splice(at, 1);
-  keptOrder.push(place);
-  if (keptOrder.length > 6) kept.delete(keptOrder.shift()!);
+  kept.keep(place, (kept.get(place) ?? new Map<string, Run<unknown>>()).set(run.key, run));
 }
 // The newer revision Home was last asked to read, so many rails ask once.
 let nudged: string | undefined;

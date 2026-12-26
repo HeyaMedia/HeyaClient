@@ -36,16 +36,7 @@ import { PartyButton } from "../party/Menu";
 import { ServerActivity } from "./ServerActivity";
 import { NewBadge } from "../components/NewBadge";
 
-import { Icon, type SymbolName } from "../components/Icon";
-const symbols: Record<Tab, SymbolName> = {
-  Home: "home",
-  Movies: "movie",
-  TV: "tv",
-  Music: "music",
-  Books: "book",
-  Podcasts: "podcast",
-  Radio: "radio",
-};
+import { Icon, sectionIcons } from "../components/Icon";
 // Now playing covers the page it was opened from, so what plays names the section.
 const shownSection = computed(() => {
   if (!nowOpen()) return activeSection();
@@ -85,7 +76,7 @@ function Links() {
             ]}
           >
             <Icon
-              name={symbols[tab()]}
+              name={sectionIcons[tab()]}
               size={width() < 650 ? 16 : 17}
               color={active(tab()) ? ink.accent : ink.secondary}
             />
@@ -152,7 +143,7 @@ export function TabBar() {
               }]}
             >
               <Icon
-                name={symbols[tab()]}
+                name={sectionIcons[tab()]}
                 size={20}
                 color={active(tab()) ? ink.accent : ink.secondary}
               />

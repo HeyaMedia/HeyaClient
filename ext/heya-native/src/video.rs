@@ -17,12 +17,9 @@
 //! On the web, in tests and without libmpv, `Video.available()` is false and
 //! the app keeps its still image.
 
-use std::{
-    path::{Path, PathBuf},
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
 };
 
 use nsh_core::{JsonValue, fake::Fake, prelude::*};
@@ -358,17 +355,6 @@ impl Video {
             return Some("test run (set HEYA_NATIVE_VIDEO_TESTS=1 to play)".into());
         }
         session::unavailable()
-    }
-
-    /// The path of the example video when it exists, else null.
-    /// `scripts/sample-video.sh` makes it; `HEYA_SAMPLE_VIDEO` names another.
-    pub fn sample_path() -> Option<String> {
-        let path = std::env::var_os("HEYA_SAMPLE_VIDEO").map_or_else(
-            || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/media/heya-sample.mkv"),
-            PathBuf::from,
-        );
-        let path = path.canonicalize().ok().filter(|p| p.is_file())?;
-        Some(path.to_string_lossy().into_owned())
     }
 
     /// Starts a session, stopping any other, and returns its ID; null when

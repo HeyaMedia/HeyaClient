@@ -18,7 +18,6 @@ use super::engine::{Engine, Track, Update};
 use super::envelope::FADE_MS;
 use super::loudness;
 use super::types::EngineState;
-use super::waveform;
 
 const RATE: u32 = 44100;
 const BLOCK: usize = 512;
@@ -353,19 +352,12 @@ fn a_wav_decodes_with_its_duration_and_replay_gain_falls_back() {
 }
 
 #[test]
-fn waveform_and_loudness_follow_the_file() {
-    let dir = Dir::new("waveform");
+fn loudness_follows_the_file() {
+    let dir = Dir::new("loudness");
     let path = dir.file("w.wav");
     let mut samples = sine(440.0, 0.05, 0, RATE as usize * 2);
     samples.extend(sine(440.0, 0.5, RATE as usize * 2, RATE as usize * 4));
     write_wav(&path, RATE, 2, &samples);
-    let peaks = waveform::analyze(&path, 64, || true).unwrap();
-    assert_eq!(peaks.len(), 64);
-    assert!(
-        peaks[10] < peaks[50] && peaks[50] > 0.99,
-        "{:?}",
-        &peaks[..]
-    );
     // A 0.5 sine is about -9 dBFS RMS (-9 LUFS-ish); the gain brings it down.
     let gain = loudness::analyze_file(&path, || true).unwrap();
     assert!(gain < -3.0 && gain > -20.0, "gain {gain}");

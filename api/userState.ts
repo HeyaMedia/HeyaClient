@@ -497,7 +497,8 @@ export function keepProfile() {
       return;
     }
     if (selectingAudio() || !saved || saved.items[saved.index] !== trackId(current)) return;
-    if (current.serverAudio.kind === "track") shuffled.set(!!saved.shuffled);
+    const mixed = !!saved.shuffled;
+    if (current.serverAudio.kind === "track" && untracked(shuffled) !== mixed) shuffled.set(mixed);
     if (parked()) return;
     if (!saved.has_more_songs || (repeat() === "one" && !fillingQueue())) return;
     if (!fillingQueue() && saved.items.length - saved.index > 6) return;

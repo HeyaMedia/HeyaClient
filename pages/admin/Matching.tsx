@@ -10,16 +10,7 @@ import { Modal } from "../../components/Modal";
 import { ink, radius, row, type } from "../../theme";
 import { plural } from "./format";
 import { Badge, Choices, Field, More, Notice, outcome, Part, Pending, TickBox } from "./parts";
-
-const card = {
-  borderRadius: radius.card,
-  borderWidth: 1,
-  borderColor: ink.rule,
-  backgroundColor: ink.surface,
-  overflow: "hidden" as const,
-};
-const facts = (list: (string | number | null | undefined | false)[]) =>
-  list.filter(Boolean).join("  ·  ");
+import { card, facts } from "./matchParts";
 
 const length = (ms: number) => {
   const all = Math.round(ms / 1000);

@@ -1,12 +1,12 @@
 //! Native music playback with the audio engine of Hibiki (Michael's music
 //! client), ported to `src/audio/`: local files decoded with Symphonia,
 //! two decks mixed for gapless playback and crossfades, a ten-band
-//! equalizer, bass enhancement, loudness normalization, waveform peaks and
-//! spectrum frames for visualizers. cpal plays it on macOS, Windows, and Linux.
+//! equalizer, bass enhancement, loudness normalization and spectrum frames
+//! for visualizers. cpal plays it on macOS, Windows, and Linux.
 //!
 //! TSX controls the engine with the `Audio` module, hears it with
 //! `AudioEvents`, and pulls visualizer data (`Audio.spectrum`,
-//! `Audio.scope`, `Audio.levels`, `Audio.waveform`):
+//! `Audio.scope`, `Audio.levels`):
 //!
 //! ```tsx
 //! if (Audio.available()) Audio.play({ path, id: item.id }, 0);
@@ -14,11 +14,10 @@
 //! ```
 //!
 //! In headless tests, test windows, the web and other platforms,
-//! `Audio.available()` is false and the app keeps its fixture clock.
+//! `Audio.available()` is false.
 
 use std::{
-    collections::HashMap,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -79,8 +78,6 @@ mod stretch;
 mod tests;
 #[cfg(not(target_arch = "wasm32"))]
 mod types;
-#[cfg(not(target_arch = "wasm32"))]
-mod waveform;
 
 /// Registers the module, the events component and the headless stand-in.
 pub fn register(registry: &mut Registry) {
@@ -294,20 +291,6 @@ mod live {
     }
 }
 
-/// The audio files `scripts/sample-audio.sh` fetched, sorted by name.
-fn sample_dir() -> PathBuf {
-    std::env::var_os("HEYA_SAMPLE_MUSIC").map_or_else(
-        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/media/music"),
-        PathBuf::from,
-    )
-}
-
-const AUDIO_EXTENSIONS: [&str; 11] = [
-    "flac", "mp3", "ogg", "oga", "opus", "wav", "m4a", "aiff", "aif", "caf", "mka",
-];
-
-static WAVEFORMS: Mutex<Option<HashMap<(String, u32), Vec<f64>>>> = Mutex::new(None);
-
 /// Recent stereo amplitudes, measured before the playback volume.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
 pub struct AudioLevels {
@@ -345,28 +328,6 @@ impl Audio {
         {
             Some("native audio needs the desktop app".into())
         }
-    }
-
-    /// The sample music files (`scripts/sample-audio.sh` fetches them into
-    /// `fixtures/media/music`; `HEYA_SAMPLE_MUSIC` names another folder),
-    /// sorted by name. Empty when there are none.
-    pub fn sample_paths() -> Vec<String> {
-        let Ok(entries) = std::fs::read_dir(sample_dir()) else {
-            return Vec::new();
-        };
-        let mut paths: Vec<String> = entries
-            .filter_map(|e| e.ok().map(|e| e.path()))
-            .filter(|p| {
-                p.is_file()
-                    && p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
-                        AUDIO_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str())
-                    })
-            })
-            .filter_map(|p| p.canonicalize().ok())
-            .map(|p| p.to_string_lossy().into_owned())
-            .collect();
-        paths.sort();
-        paths
     }
 
     /// Plays `track` from `start` seconds, replacing what plays. Starts the
@@ -637,40 +598,6 @@ impl Audio {
         )))]
         {
             Vec::new()
-        }
-    }
-
-    /// The waveform of the file at `path`: `points` (up to 1024) bar heights
-    /// from 0 to 1. Decodes the whole file once, off the UI thread; cached.
-    pub async fn waveform(path: String, points: u32) -> Result<Vec<f64>, String> {
-        let key = (path.clone(), points);
-        if let Some(cached) = WAVEFORMS
-            .lock()
-            .ok()
-            .and_then(|w| w.as_ref().and_then(|w| w.get(&key).cloned()))
-        {
-            return Ok(cached);
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let levels =
-                blocking(move || waveform::analyze(Path::new(&path), points as usize, || true))
-                    .await
-                    .map_err(|e| e.to_string())??;
-            let levels: Vec<f64> = levels.into_iter().map(f64::from).collect();
-            if let Ok(mut cache) = WAVEFORMS.lock() {
-                let cache = cache.get_or_insert_with(HashMap::new);
-                if cache.len() > 64 {
-                    cache.clear();
-                }
-                cache.insert(key, levels.clone());
-            }
-            Ok(levels)
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            let _ = path;
-            Err("Waveforms need the desktop app".into())
         }
     }
 }

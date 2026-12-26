@@ -79,7 +79,7 @@ export function remember(term: string, hit?: RecentHit) {
 export const forget = (gone: Recent) => save(untracked(recents).filter((r) => !same(r, gone)));
 export const forgetAll = () => save([]);
 
-const kinds = {
+export const kinds = {
   movie: "Movie",
   tv: "Series",
   anime: "Anime",

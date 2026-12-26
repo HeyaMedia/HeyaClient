@@ -28,6 +28,7 @@ import { compact, fill, ink, popupGlass, radius, row, type } from "../theme";
 import { AlbumCard } from "./music/Cards";
 import { artistQueue, artistSongs } from "./music/play";
 import { AudiobookCard } from "./podcasts/Cards";
+import { kinds } from "./search/recent";
 
 type ShelfRow<K extends "titlesOn" | "albumsOn" | "tracksOn" | "episodesOn"> = ReturnType<
   PageModel[K]
@@ -96,15 +97,6 @@ export function topHit(model: PageModel): SearchHit | undefined {
 /** The groups of a search, the one with the best hit first. */
 export const byBestHit = (sections: SearchSection[]) =>
   [...sections].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
-
-const kinds = {
-  movie: "Movie",
-  tv: "Series",
-  anime: "Anime",
-  artist: "Artist",
-  book: "Book",
-  podcast: "Podcast",
-};
 
 function facts(hit: SearchHit): { kind: string; title: string; note?: string | number; art?: Art } {
   switch (hit.kind) {

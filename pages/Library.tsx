@@ -95,6 +95,7 @@ import {
   topHit,
   TopResult,
 } from "./SearchResults";
+import { shortMonths } from "../library";
 import { type Direction, focusTarget, moveFocus } from "../shell/focus";
 import { hitOf, loadRecents, type RecentHit, remember } from "./search/recent";
 import { SearchStart } from "./search/Start";
@@ -108,12 +109,11 @@ const sorts = [
 /** The server puts the best match first, and the newest of equal ones. */
 const serverSorts = [{ id: "newest", label: "Best match" }, ...sorts.slice(1)];
 const letterKeys = [..."abcdefghijklmnopqrstuvwxyz0123456789"];
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** The server's `added_at` as "Dec 20, 2026". */
 function addedOn(item: Title) {
   const at = item.kind !== "podcast" ? item.server?.added_at : undefined;
   const [y, m, d] = (at ?? "").slice(0, 10).split("-").map(Number);
-  return y && m && d ? months[m - 1] + " " + d + ", " + y : undefined;
+  return y && m && d ? shortMonths[m - 1] + " " + d + ", " + y : undefined;
 }
 // A movie plays at once. A series or book opens its page, where the next
 // episode or the saved place waits.

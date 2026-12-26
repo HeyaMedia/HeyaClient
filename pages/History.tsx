@@ -19,7 +19,7 @@ import { openAlbum, openAudiobook, openSeason, openSection, openTitle } from "..
 import { compact, ink, inset, radius, row, type } from "../theme";
 import { count } from "./admin/format";
 import { Choices, confirmation, Field, More, outcome } from "./admin/parts";
-import { hoursOf } from "../library";
+import { hoursOf, months, weekdays } from "../library";
 
 const kinds: { id: PlayKind; name: string }[] = [
   { id: "all", name: "Everything" },
@@ -27,21 +27,6 @@ const kinds: { id: PlayKind; name: string }[] = [
   { id: "music", name: "Music" },
 ];
 const pad = (n: number) => String(n).padStart(2, "0");
-const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const months = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 /** "Today", "Yesterday", "Friday, December 19", with the year once it is over. */
 function dayName(time: string) {

@@ -10,15 +10,9 @@ import { playFile } from "../../store";
 import { ink, radius, row, type } from "../../theme";
 import { plural } from "./format";
 import { confirmation, More, narrow, Notice, outcome, Part, Pending, TickBox } from "./parts";
+import { card } from "./matchParts";
 
 type Slot = Pick<matching.NumberedEpisode, "season" | "number">;
-const card = {
-  borderRadius: radius.card,
-  borderWidth: 1,
-  borderColor: ink.rule,
-  backgroundColor: ink.surface,
-  overflow: "hidden" as const,
-};
 const code = (e: Slot) => "S" + e.season + " E" + (e.number ?? "?");
 const minutes = (ms?: number | null) => ms ? Math.round(ms / 60_000) + " min" : "";
 /** The library must list the episode under the number that is sent. */

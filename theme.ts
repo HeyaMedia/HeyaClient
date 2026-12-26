@@ -243,7 +243,9 @@ function live<T extends object>(read: () => T): T {
   return tokens;
 }
 
-const channels = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+/** The three parts of `#rrggbb`, 0 to 255. */
+export const channels = (color: string) =>
+  [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 /** Quieter text gains contrast as panes get clearer, so that it can still be read there. */
 function mutedOf(tone: { muted: string; secondary: string }) {
   const to = channels(tone.secondary);

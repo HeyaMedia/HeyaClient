@@ -509,101 +509,53 @@ function ClipGroups(p: { clips: Clip[]; accent: string; title?: string; count?: 
         {toggle}
       </View>
       <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
-      {open()
-        ? (
-          <View style={{ gap: 22 }}>
-            <Each of={groups} key={(g) => g.label}>
-              {(group) => (
-                <View testID={"clip-group-" + slug(group().label)} style={{ gap: 10 }}>
-                  <View style={[row, { gap: 8 }]}>
-                    <Text
-                      style={[type.mono, {
-                        fontSize: 11,
-                        letterSpacing: 1.4,
-                        color: ink.secondary,
-                      }]}
-                    >
-                      {group().label.toUpperCase()}
-                    </Text>
-                    <Text style={[type.mono, { fontSize: 11, letterSpacing: 1, color: p.accent }]}>
-                      {String(group().items.length)}
-                    </Text>
-                  </View>
-                  <Scroll
-                    {...scrollGuard()}
-                    horizontal
-                    scrollbar={false}
-                    contentStyle={{
-                      flexDirection: "row",
-                      gap: 16,
-                      paddingVertical: 2,
-                      alignItems: "flex-start",
-                    }}
-                  >
-                    <Each of={group().items} key={(c) => c.id}>
-                      {(c) => (
-                        <View style={{ width: compact() ? 220 : 254 }}>
-                          <ClipCard clip={c()} />
-                        </View>
+      <View style={{ gap: open() ? 22 : 14 }}>
+        <Each of={groups} key={(g) => g.label}>
+          {(group) => (
+            <View testID={"clip-group-" + slug(group().label)} style={{ gap: 10 }}>
+              <View style={[row, { gap: 8 }]}>
+                <Text
+                  style={[type.mono, { fontSize: 11, letterSpacing: 1.4, color: ink.secondary }]}
+                >
+                  {group().label.toUpperCase()}
+                </Text>
+                <Text style={[type.mono, { fontSize: 11, letterSpacing: 1, color: p.accent }]}>
+                  {String(group().items.length)}
+                </Text>
+              </View>
+              <Scroll
+                {...scrollGuard()}
+                horizontal
+                scrollbar={false}
+                contentStyle={{
+                  flexDirection: "row",
+                  gap: open() ? 16 : 10,
+                  paddingVertical: 2,
+                  alignItems: "flex-start",
+                }}
+              >
+                <Each of={group().items} key={(c) => c.id}>
+                  {(c) => (
+                    <View style={{ width: !open() ? 250 : compact() ? 220 : 254 }}>
+                      {open() ? <ClipCard clip={c()} /> : (
+                        <SlimItem
+                          id={"clip-" + c().id}
+                          label={"Watch " + c().title + " on YouTube"}
+                          title={c().title}
+                          note={c().kind}
+                          art={c().thumb}
+                          shape="wide"
+                          press={() => void openUrl(watchUrl(c()))}
+                        />
                       )}
-                    </Each>
-                  </Scroll>
-                </View>
-              )}
-            </Each>
-          </View>
-        )
-        : (
-          <View style={{ gap: 14 }}>
-            <Each of={groups} key={(g) => g.label}>
-              {(group) => (
-                <View testID={"clip-group-" + slug(group().label)} style={{ gap: 10 }}>
-                  <View style={[row, { gap: 8 }]}>
-                    <Text
-                      style={[type.mono, {
-                        fontSize: 11,
-                        letterSpacing: 1.4,
-                        color: ink.secondary,
-                      }]}
-                    >
-                      {group().label.toUpperCase()}
-                    </Text>
-                    <Text style={[type.mono, { fontSize: 11, letterSpacing: 1, color: p.accent }]}>
-                      {String(group().items.length)}
-                    </Text>
-                  </View>
-                  <Scroll
-                    {...scrollGuard()}
-                    horizontal
-                    scrollbar={false}
-                    contentStyle={{
-                      flexDirection: "row",
-                      gap: 10,
-                      paddingVertical: 2,
-                      alignItems: "flex-start",
-                    }}
-                  >
-                    <Each of={group().items} key={(c) => c.id}>
-                      {(c) => (
-                        <View style={{ width: 250 }}>
-                          <SlimItem
-                            id={"clip-" + c().id}
-                            label={"Watch " + c().title + " on YouTube"}
-                            title={c().title}
-                            note={c().kind}
-                            art={c().thumb}
-                            shape="wide"
-                            press={() => void openUrl(watchUrl(c()))}
-                          />
-                        </View>
-                      )}
-                    </Each>
-                  </Scroll>
-                </View>
-              )}
-            </Each>
-          </View>
-        )}
+                    </View>
+                  )}
+                </Each>
+              </Scroll>
+            </View>
+          )}
+        </Each>
+      </View>
     </View>
   );
 }

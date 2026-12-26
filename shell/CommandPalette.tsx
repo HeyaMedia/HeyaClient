@@ -14,7 +14,7 @@ import * as catalog from "../api/catalog";
 import { sessionVersion, signedIn } from "../api/client";
 import { ArtView } from "../components/Controls";
 import { onEscape } from "../components/Escape";
-import { Icon, type SymbolName } from "../components/Icon";
+import { Icon, sectionIcons, type SymbolName } from "../components/Icon";
 import { playFrom, seedRadio } from "../components/PlayFrom";
 import { toggleList, toggleWatched } from "../components/Cards";
 import { namedLists } from "../api/lists";
@@ -173,15 +173,6 @@ function searchEntry(hit: SearchHit, group: string): Entry {
   }
 }
 
-const pageIcons: Record<string, SymbolName> = {
-  Home: "home",
-  Movies: "movie",
-  TV: "tv",
-  Music: "music",
-  Books: "book",
-  Podcasts: "podcast",
-  Radio: "radio",
-};
 const libraryIcons: Record<string, SymbolName> = {
   movies: "movie",
   tv: "tv",
@@ -283,7 +274,7 @@ function commands(): Entry[] {
     ...actions,
     ...tabs.map((tab) => ({
       ...entry("Pages", "page:" + tab, tab, navigate(() => openSection(tab)), undefined, {
-        icon: pageIcons[tab] ?? "grid",
+        icon: (sectionIcons as Record<string, SymbolName>)[tab] ?? "grid",
       }),
       keywords: tab === "Home" ? ["continue watching resume"] : undefined,
     })),

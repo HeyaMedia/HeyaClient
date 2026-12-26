@@ -25,7 +25,8 @@ fn shade(uv: vec2f) -> vec4f {
 }
 `;
 
-const channels = (css: string) => {
+/** `#rrggbb` as a shader's straight sRGB color. */
+export const shaderColor = (css: string) => {
   const n = parseInt(css.slice(1, 7), 16);
   return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1];
 };
@@ -40,7 +41,7 @@ export function KindArt(p: { tint: TintName; id: string; moves?: boolean }) {
       <Shader
         source={drift}
         paused={!p.moves || reduceMotion() || lifecycle() === "background"}
-        uniforms={{ color: channels(color()), seed: seed(p.id) }}
+        uniforms={{ color: shaderColor(color()), seed: seed(p.id) }}
         style={[fill, { pointerEvents: "none" }]}
       />
     )

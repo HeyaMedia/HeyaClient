@@ -1,3 +1,4 @@
+import { weekdays } from "../library";
 import { cleanup, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
 import { useBrowsePart, useBrowseRecords } from "../api/browseList";
 import { hydrate, type PageModel, total } from "../api/catalog";
@@ -625,8 +626,7 @@ function MusicHome(p: { model?: PageModel }) {
   if (!untracked(lovedSection.ready)) void lovedSection.load();
   loadAutoLists();
   const now = new Date();
-  const day =
-    ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.getDay()];
+  const day = weekdays[now.getDay()];
   const period = now.getHours() < 12 ? "morning" : now.getHours() < 18 ? "afternoon" : "evening";
   const none = computed(() => !summary().artists && !summary().songs);
   const mixed = computed(() => !none() && !!(mixCount() || summary().songs));

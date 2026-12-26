@@ -14,6 +14,7 @@ import {
   type PageModel,
   rememberedPage,
 } from "./catalog";
+import { keptRuns } from "./kept";
 
 /** Loaded rows as an append-only snapshot. A page adds rows without copying
  * the earlier ones, and a List reads only the rows it shows. */
@@ -74,15 +75,7 @@ const blank = <T>(key: string, version: number, query: BrowseQuery, content: num
 
 // A history entry keeps its rows, so Back shows the same rows at the same
 // place without reading them again. Only the latest few lists stay.
-const kept = new WeakMap<object, Run<unknown>>();
-const keptOrder: object[] = [];
-function keep(place: object, run: Run<unknown>) {
-  kept.set(place, run);
-  const at = keptOrder.indexOf(place);
-  if (at >= 0) keptOrder.splice(at, 1);
-  keptOrder.push(place);
-  if (keptOrder.length > 6) kept.delete(keptOrder.shift()!);
-}
+const kept = keptRuns<Run<unknown>>();
 // How far each place had loaded, for when its rows were let go. A reload
 // stops at ten pages.
 const reached = new WeakMap<object, { key: string; until: number }>();
@@ -208,7 +201,7 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
     }
     if (!live(r, token)) return;
     run = fresh;
-    if (p.place) keep(p.place, fresh);
+    if (p.place) kept.keep(p.place, fresh);
     publish(fresh);
   }
   const reloads: { run?: Run<T>; target: number; again: boolean } = { target: 0, again: false };
@@ -257,7 +250,7 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
       r.until = Math.min(mark.until, (Number(input.limit) || 60) * 10);
     }
     run = r;
-    if (p.place) keep(p.place, r);
+    if (p.place) kept.keep(p.place, r);
     // The answer from the last visit shows until the new one is there.
     const last = r.until ? undefined : rememberedPage(input);
     if (last) {
@@ -277,10 +270,8 @@ export function useBrowseList<T>(p: BrowseListOptions<T>) {
     run = undefined;
     shown = undefined;
     if (p.place) {
-      kept.delete(p.place);
+      kept.forget(p.place);
       reached.delete(p.place);
-      const at = keptOrder.indexOf(p.place);
-      if (at >= 0) keptOrder.splice(at, 1);
     }
     batch(() => {
       rows.set(new Rows<T>());

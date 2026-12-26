@@ -10,7 +10,7 @@ import {
 } from "../../api/podcasts";
 import { listenProblem } from "../../api/radio";
 import { notify } from "../../components/Toast";
-import { chapterQueue, episodeQueue, minutes, type Playable } from "../../library";
+import { chapterQueue, episodeQueue, type Playable } from "../../library";
 import { type Podcast } from "../../model";
 import {
   heard as storeHeard,
@@ -49,9 +49,6 @@ export function setPlayed(items: Playable[], value: boolean) {
     );
   }
 }
-
-export const runtime = (items: Playable[]) =>
-  minutes(Math.round(items.reduce((s, t) => s + t.duration, 0) / 60));
 
 /** Minutes left of an item at the chosen speed. */
 export const minutesLeft = (item: Playable) =>

@@ -25,27 +25,11 @@ import { Section } from "../components/Details";
 import { Icon } from "../components/Icon";
 import { Page, Rail } from "../components/Layout";
 import { missingLines, missingTotal } from "../components/MissingEpisodes";
-import { landscape } from "../library";
+import { landscape, months, weekdays } from "../library";
 import { openSection, openTitle } from "../store";
 import { compact, fill, ink, inset, mainWidth, radius, row, type } from "../theme";
 import { Choices, Notice } from "./admin/parts";
 import { Retry } from "../components/Retry";
-
-const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const months = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 function dayName(key: string) {
   const d = localDay(key);
