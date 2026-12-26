@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The matching page of a library shows its items before it has counted them, with server 0.1.8.
 - A long list of movies, shows or music shows its titles at once. Its count and letters follow a moment later, with server 0.1.8.
 - A library folder leads with its path on the server. The network share is an extra address below it. **Watch folders** works for such a folder with server 0.1.8.
 - After a restart, the song in the player goes on where it was, also past its middle. If the app was away for a moment only, such as for an update, the music goes on by itself.

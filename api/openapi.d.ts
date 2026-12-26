@@ -12857,10 +12857,14 @@ export interface components {
             group?: string | null;
             /** @description artist, album, track, movie, series, season, episode, book or audiobook. */
             kind?: string | null;
+            /** @description The rows may come without the counts. The page then says `counts_pending`. */
+            later?: boolean | null;
             /** Format: int64 */
             limit?: number | null;
             /** Format: int64 */
             offset?: number | null;
+            /** @description `counts`: the counts without any row, after a page with `counts_pending`. */
+            part?: string | null;
             /** @description Local item UUID, or text in the title of the item, its parent or its series or artist. */
             q?: string | null;
             scope?: string | null;
@@ -12882,7 +12886,10 @@ export interface components {
              * @description With `accepted`, send this to the library's undo to take rows back.
              */
             batch?: string | null;
-            counts: components["schemas"]["ReviewCounts"];
+            /** @description Null while `counts_pending`. */
+            counts?: components["schemas"]["ReviewCounts"] | null;
+            /** @description The rows came first: ask for the counts with `part=counts`. */
+            counts_pending?: boolean | null;
             rows: components["schemas"]["ReviewRow"][];
         };
         ReviewRow: {
@@ -30685,8 +30692,12 @@ export interface operations {
                 group?: string;
                 /** @description artist, album, track, movie, series, season, episode, book or audiobook. */
                 kind?: string;
+                /** @description The rows may come without the counts. The page then says `counts_pending`. */
+                later?: boolean;
                 limit?: number;
                 offset?: number;
+                /** @description `counts`: the counts without any row, after a page with `counts_pending`. */
+                part?: string;
                 /** @description Local item UUID, or text in the title of the item, its parent or its series or artist. */
                 q?: string;
                 scope?: string;

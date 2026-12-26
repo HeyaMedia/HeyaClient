@@ -498,7 +498,10 @@ export function MatchQueue(p: {
 }) {
   const size = p.all ? 3 : pageSize;
   const rows = signal<ReviewRow[]>([]);
-  const total = signal(0);
+  /** How many items the server has for this choice. Undefined while it still counts them. */
+  const total = signal<number | undefined>(0);
+  /** The last page was full, so there may be more also before the count is known. */
+  const full = signal(false);
   const gone = signal<ReadonlySet<string>>(new Set());
   const picked = signal<ReadonlySet<string>>(new Set());
   const ordered = !!p.music && !p.all;
@@ -538,7 +541,8 @@ export function MatchQueue(p: {
   });
 
   const waiting = computed(() => rows().filter((r) => !gone().has(r.id)));
-  const left = () => Math.max(0, total() - gone().size);
+  const left = () => total() == null ? waiting().length : Math.max(0, total()! - gone().size);
+  const known = computed(() => total() != null);
   const sifted = () => kind() !== "all" || group() !== "all";
   /** How many of a group or kind still wait. A choice counts at once. */
   const waits = (
@@ -624,13 +628,23 @@ export function MatchQueue(p: {
       return [...all.map((r) => fresh.get(r.id) ?? r), ...page.filter((r) => !known.has(r.id))];
     });
   }
+  const sieve = () => ({
+    kind: untracked(kind) === "all" ? undefined : untracked(kind),
+    group: untracked(group) === "all" ? undefined : untracked(group),
+  });
   const read = (offset: number) =>
-    matching.undecided(p.library, {
-      offset,
-      limit: size,
-      kind: untracked(kind) === "all" ? undefined : untracked(kind),
-      group: untracked(group) === "all" ? undefined : untracked(group),
+    matching.undecided(p.library, { offset, limit: size, ...sieve() });
+  /** Asks for the counts of rows that came without them. */
+  async function tally(asked: number) {
+    const sizes = await matching.undecidedCounts(p.library, sieve()).catch((e) => {
+      if (alive && asked === turn) result.say(describe(e), "poor");
     });
+    if (!alive || asked !== turn || !sizes) return;
+    batch(() => {
+      counts.set(sizes);
+      total.set(sizes.total);
+    });
+  }
   // The rows arrive before the server has read every record, so ask a few more times.
   function again(offset: number, page: ReviewRow[], asks: number) {
     if (!alive || asks >= 6) return;
@@ -648,6 +662,8 @@ export function MatchQueue(p: {
   // An answer for an earlier choice of kind or group is too late.
   let turn = 0;
   let moved = false;
+  /** The choice of kind and group that `total` belongs to. */
+  let counted = "";
   async function load() {
     const asked = ++turn;
     let page = await read(0);
@@ -661,12 +677,20 @@ export function MatchQueue(p: {
       page = await read(0);
       if (!alive || asked !== turn) return page;
     }
+    const choice = JSON.stringify(sieve());
+    const before = counted === choice && untracked(known) ? untracked(left) : undefined;
+    counted = choice;
     batch(() => {
       rows.set(page.rows);
-      total.set(page.counts?.total ?? page.rows.length);
-      counts.set(page.counts);
+      full.set(page.rows.length >= size);
+      if (page.counts_pending) total.set(before);
+      else {
+        total.set(page.counts?.total ?? page.rows.length);
+        counts.set(page.counts ?? undefined);
+      }
       gone.set(new Set());
     });
+    if (page.counts_pending) void tally(asked);
     clearTimeout(timer);
     again(0, page.rows, 0);
     if (p.start && !cursor && page.rows.length) {
@@ -691,7 +715,7 @@ export function MatchQueue(p: {
       result.say(describe(e), "poor");
     }
   }
-  const more = () => !p.all && left() > waiting().length;
+  const more = () => !p.all && (known() ? left() > waiting().length : full());
   async function next() {
     if (untracked(paging) || !untracked(more)) return;
     paging.set(true);
@@ -703,7 +727,8 @@ export function MatchQueue(p: {
       if (!alive || asked !== turn) return;
       batch(() => {
         merge(page.rows);
-        total.set((page.counts?.total ?? 0) + untracked(gone).size);
+        full.set(page.rows.length >= size);
+        if (page.counts) total.set(page.counts.total + untracked(gone).size);
       });
       clearTimeout(timer);
       again(offset, page.rows, 0);
@@ -965,13 +990,13 @@ export function MatchQueue(p: {
           <Part
             id={"queue-" + p.library}
             title={p.all ? p.name : "Waiting for your choice"}
-            note={left() ? count(left()) : undefined}
+            note={known() && left() ? count(left()) : undefined}
             extra={p.all
               ? !left() ? undefined : (
                 <Button
                   small
                   id={"queue-all-" + p.library}
-                  label={"Review all " + count(left())}
+                  label={known() ? "Review all " + count(left()) : "Review all"}
                   about={p.name}
                   press={p.all}
                 />
@@ -1157,7 +1182,7 @@ export function MatchQueue(p: {
                   id={"queue-more-" + p.library}
                   more
                   busy={paging()}
-                  label={"Show more of " + count(left())}
+                  label={known() ? "Show more of " + count(left()) : "Show more"}
                   press={() => void next()}
                 />
               )

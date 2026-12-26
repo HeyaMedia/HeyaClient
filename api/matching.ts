@@ -11,14 +11,21 @@ export type MatchPart = Schema["MatchPart"];
 
 const slow = { timeout: 60_000 };
 /** Items with candidates, where none was certain enough. */
+type Choice = { kind?: string; group?: string };
+/** With `counts_pending` the rows came before their counts: `undecidedCounts` has those. */
 export const undecided = (
   library: string,
-  page: { offset?: number; limit?: number; kind?: string; group?: string } = {},
+  page: Choice & { offset?: number; limit?: number } = {},
 ) =>
   request("GET", "/v1/admin/libraries/{id}/review", {
     path: { id: library },
-    query: { scope: "ambiguous", ...page },
+    query: { scope: "ambiguous", later: true, ...page },
   });
+export const undecidedCounts = async (library: string, of: Choice) =>
+  (await request("GET", "/v1/admin/libraries/{id}/review", {
+    path: { id: library },
+    query: { scope: "ambiguous", part: "counts", ...of },
+  })).counts ?? undefined;
 /** Albums that the server accepted by itself, newest first. `batch` takes them back. */
 export const automatic = (library: string, page: { offset?: number; limit?: number }) =>
   request("GET", "/v1/admin/libraries/{id}/review", {

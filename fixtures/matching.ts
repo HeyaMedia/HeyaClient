@@ -170,8 +170,12 @@ export function reviewQueue(artists = 3252, albums = 870, songs = 898) {
       const offset = Number(url.searchParams.get("offset") ?? 0);
       const limit = Math.min(50, Number(url.searchParams.get("limit") ?? 25));
       const ambiguous = url.searchParams.get("scope") === "ambiguous";
+      const shown = ambiguous ? list.slice(offset, offset + limit) : [];
+      if (url.searchParams.get("later") === "true" && shown.length === limit) {
+        return { rows: shown, counts: null, counts_pending: true };
+      }
       return {
-        rows: ambiguous ? list.slice(offset, offset + limit) : [],
+        rows: url.searchParams.get("part") === "counts" ? [] : shown,
         counts: {
           pending: all.length,
           matched: 0,
