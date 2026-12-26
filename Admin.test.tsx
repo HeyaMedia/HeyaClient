@@ -42,6 +42,7 @@ async function libraries(before?: (shows: Shows, smb: Shows["paths"][number]) =>
 
 const adminLibraries = "/v1/admin/libraries";
 const cleanUp = "/v1/admin/clean-up";
+const addresses = "/v1/admin/network/addresses";
 const showsShare = { storage: "smb", host: "nas.local", port: 445, share: "media" } as const;
 
 async function enterShare(app: App, field: string, folder: string) {
@@ -1119,6 +1120,85 @@ test("Network says where you are, and takes home networks and proxies", async ()
   await app.waitFor("text:Saved. It counts from the next request on.");
   expect(state.engine.network).toMatchObject({ home: [], proxies: ["10.0.0.7/32"], revision: 10 });
   expect(app.enabled("id:network-save")).toBe(false);
+});
+
+test("Server addresses takes the one that somebody types, for home or outside", async () => {
+  const state = serverState();
+  Object.assign(state.engine.addresses, { found: [], container: true });
+  const { app } = await admin("Server addresses", state);
+  await app.waitUntil(() => shown(app, "The server runs in a container"));
+  await app.type("id:address-new", "heya.example.com");
+  await press(app, "address-add");
+  await app.waitUntil(() => shown(app, "heya.example.com is not an address."));
+  expect(sent(app, "PUT", addresses)).toEqual([]);
+  await app.clear("id:address-new");
+  await app.type("id:address-new", "https://Heya.Example.com:443/");
+  await press(app, "address-add");
+  await app.waitFor("text:Added https://heya.example.com.");
+  expect(state.engine.addresses.own).toEqual([
+    { url: "https://heya.example.com", place: "outside" },
+  ]);
+  expect(app.shows("id:addresses-container")).toBe(false);
+  // An address of the home network is one for home, without a choice.
+  await app.type("id:address-new", "http://192.168.1.10:3070");
+  await press(app, "address-add");
+  await app.waitFor("text:Added http://192.168.1.10:3070.");
+  expect(state.engine.addresses.own[1].place).toBe("home");
+  await app.type("id:address-new", "https://heya.example.com");
+  await press(app, "address-add");
+  await app.waitFor("text:https://heya.example.com is in the list already.");
+  // Somebody else changed the list: nothing is written over.
+  state.engine.addresses.revision = 9;
+  await press(app, "remove-https://heya.example.com");
+  await app.waitUntil(() => shown(app, "Somebody else changed the addresses."));
+  expect(state.engine.addresses.own.length).toBe(2);
+  await press(app, "remove-https://heya.example.com");
+  await app.waitFor("text:Removed https://heya.example.com.");
+  expect(state.engine.addresses.own.length).toBe(1);
+});
+
+test("Server addresses says what a try from outside found, and what it cannot know", async () => {
+  const state = serverState();
+  state.engine.addresses.own = [{ url: "https://heya.example.com", place: "outside" }];
+  const { app } = await admin("Server addresses", state);
+  await app.waitFor("id:reach-try");
+  const answer = async (reach: typeof state.engine.reach, text: string) => {
+    state.engine.reach = reach;
+    await press(app, "reach-try");
+    await app.waitUntil(() => shown(app, text));
+  };
+  const address = "203.0.113.7";
+  await answer(
+    { address, open: null, same_address: false },
+    "Heya cannot tell from here. Port 443 speaks TLS, which this check does not.",
+  );
+  await app.clear("id:reach-port");
+  await app.type("id:reach-port", "81");
+  await press(app, "reach-try");
+  await app.waitUntil(() => shown(app, "Only port 80, port 443"));
+  await app.clear("id:reach-port");
+  await app.type("id:reach-port", "3070");
+  await answer(
+    { address, open: true, same_address: false },
+    "Port 3070 leads to this server from outside.",
+  );
+  await answer(
+    { address, open: true, same_address: true },
+    "The router forwards port 3070 to this server.",
+  );
+  await answer(
+    { address, open: false, same_address: false },
+    "Nothing answered at port 3070. Your public address is 203.0.113.7.",
+  );
+  await answer([502, "check_unavailable"], "heya.media does not answer.");
+  expect(app.shows("id:reach-result")).toBe(false);
+  expect(sent(app, "POST", "/v1/admin/network/reach").map((r) => r.port)).toEqual([
+    443,
+    3070,
+    3070,
+    3070,
+    3070,
+  ]);
 });
 
 test("Network never offers to trust a sender from the internet", async () => {

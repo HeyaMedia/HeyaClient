@@ -363,6 +363,16 @@ function engineState() {
       ],
       libraries: [{ library_id: music, name: "Music", tracks: 9021, with_text_embedding: 3120 }],
     } as Schema["MusicAnalysis"],
+    addresses: {
+      found: [{ url: "http://192.168.1.10:3070", place: "home" }],
+      container: false,
+      own: [],
+      revision: 1,
+    } as Schema["ServerAddresses"],
+    /** What heya.media finds, or the status and code that a check gets instead. */
+    reach: { address: "203.0.113.7", open: true, same_address: false } as
+      | Schema["Reach"]
+      | [number, string],
     cleanUp: cleanUpState(),
     questions: [] as Schema["CleanUpQuestion"][],
     /** The code that a start or an answer of the clean-up gets instead. */
@@ -1804,6 +1814,22 @@ function upkeep(
       };
       return { body: e.network };
     }
+    case "GET admin/network/addresses":
+      return { body: e.addresses };
+    case "PUT admin/network/addresses": {
+      const { own, revision } = body as unknown as Schema["SetServerAddresses"];
+      if (revision !== e.addresses.revision) return problem(409, "changed_meanwhile");
+      const value = own.find((a) => !/^https?:\/\/[^/\s]+\/?$/.test(a.url))?.url;
+      if (value) return { status: 400, body: { code: "invalid_address", value } };
+      e.addresses = {
+        ...e.addresses,
+        own: own.map((a) => ({ ...a, url: new URL(a.url).origin })),
+        revision: revision + 1,
+      };
+      return { body: e.addresses };
+    }
+    case "POST admin/network/reach":
+      return Array.isArray(e.reach) ? problem(...e.reach) : { body: e.reach };
     case "GET admin/clean-up":
       return { body: e.cleanUp };
     case "GET admin/clean-up/questions":

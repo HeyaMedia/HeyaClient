@@ -45,6 +45,7 @@ import { LogsPanel } from "./admin/Logs";
 import { StoragePanel } from "./admin/Storage";
 import { TrafficPanel } from "./admin/Traffic";
 import { NetworkPanel } from "./admin/Network";
+import { ServerAddressesPanel } from "./admin/ServerAddresses";
 import { Blocked } from "./admin/parts";
 import {
   AppearanceSettings,
@@ -84,6 +85,7 @@ const administration = [
   "Accounts",
   "Storage",
   "Network",
+  "Server addresses",
   "Traffic",
   "System",
   "Logs",
@@ -151,6 +153,7 @@ const together: SideLink[][] = [
     { name: later("Keyboard"), icon: "keyboard" },
     { name: later("About"), icon: "info" },
   ],
+  [{ name: later("Network"), icon: "globe" }, { name: later("Server addresses"), icon: "server" }],
   [
     { name: later("Diagnostics"), icon: "activity" },
     { name: later("System"), icon: "gauge" },
@@ -202,6 +205,7 @@ const descriptions: Record<string, string> = {
   "Skip intro/credits": later("Where the times behind the skip buttons come from."),
   Storage: later("Free space, library sizes and the server's own data."),
   Network: later("How devices and other apps reach this server."),
+  "Server addresses": later("Where devices reach this server, at home and outside."),
   Traffic: later("How fast the server answers, who is connected and which sign-ins failed."),
   System: later("The computer that Heya runs on, and what each part of the server uses."),
   Database: later("How large the database is, what is slow in it, and its upkeep."),
@@ -308,6 +312,8 @@ function Administration(p: { area: string }) {
       ? <StoragePanel />
       : p.area === "Network"
       ? <NetworkPanel />
+      : p.area === "Server addresses"
+      ? <ServerAddressesPanel />
       : p.area === "Traffic"
       ? <TrafficPanel />
       : p.area === "Database"

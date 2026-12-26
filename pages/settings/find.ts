@@ -278,6 +278,16 @@ const pages: Record<string, Entry[]> = {
       later("other music apps compatible", "other words people search for"),
     ],
   ],
+  "Server addresses": [
+    [
+      later("Server addresses"),
+      later("url domain remote access outside home", "other words people search for"),
+    ],
+    [
+      later("Port at the router"),
+      later("forward open remote access reachable", "other words people search for"),
+    ],
+  ],
   Traffic: [
     [later("Slow answers"), later("speed latency", "other words people search for")],
     [later("Server errors")],
