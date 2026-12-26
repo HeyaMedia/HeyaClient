@@ -4,11 +4,13 @@
 import { batch, cleanup, computed, keymap, List, Scroll, signal, Text, untracked, View } from "nsh";
 import type { ViewRef } from "nsh";
 import { inside, later, plural, said, t } from "../../i18n";
+import { fromServer } from "../../i18n/server";
 import { describe } from "../../api/client";
 import { decide, type ReviewRow } from "../../api/libraryReview";
 import { live } from "../../api/live";
 import * as admin from "../../api/admin";
 import * as matching from "../../api/matching";
+import { mostItems, removals } from "../../api/trash";
 import { ArtView, Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
@@ -30,6 +32,7 @@ import {
   Pending,
   TickBox,
 } from "./parts";
+import { MoveToTrash, outcomeOf } from "./Trash";
 
 /** The most rows that the server sends at once. */
 const pageSize = 50;
@@ -64,7 +67,7 @@ const vague = later("Several records could fit, or the only one is not certain. 
 export function suggestion(item: ReviewRow): matching.Candidate | undefined {
   return item.candidates[0];
 }
-const why = (c: matching.Candidate) => [...compared(c), ...c.why].join(" ");
+const why = (c: matching.Candidate) => [...compared(c), ...c.why.map(fromServer)].join(" ");
 const about = (c: matching.Candidate) =>
   facts([
     c.artist,
@@ -126,6 +129,8 @@ function Waiting(p: {
   item: ReviewRow;
   open: boolean;
   picked: boolean;
+  /** A row without a suggestion can be picked too, to remove its files. */
+  removable: boolean;
   toggle: () => void;
   pick: () => void;
   choose: (candidate: matching.Candidate) => void;
@@ -156,7 +161,7 @@ function Waiting(p: {
             ? t("Deselect {title}", { title: p.item.title })
             : t("Select {title}", { title: p.item.title })}
           selected={p.picked}
-          disabled={!best() || !p.item.enabled}
+          disabled={!(best() || p.removable) || !p.item.enabled}
           press={p.pick}
           style={[center, { width: 36, height: 44, borderRadius: radius.button }]}
         >
@@ -185,7 +190,7 @@ function Waiting(p: {
               {p.item.reason_text && !(best()?.why.length && p.item.reason_text === vague)
                 ? (
                   <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>
-                    {p.item.reason_text}
+                    {fromServer(p.item.reason_text)}
                   </Text>
                 )
                 : null}
@@ -318,7 +323,10 @@ function Aside(p: {
   kind?: string;
   size: number;
   open: (item: ReviewRow) => void;
+  /** Asks to remove the files of these items, when the server has a trash. */
+  remove?: (ids: string[], done: () => void) => void;
 }) {
+  const picked = signal<ReadonlySet<string>>(new Set());
   const extra = signal<ReviewRow[]>([]);
   const busy = signal(false);
   const error = signal("");
@@ -331,6 +339,18 @@ function Aside(p: {
     })).rows;
   const state = live(() => read(0));
   const rows = () => [...(state.data() ?? []), ...extra()];
+  const chosen = () => rows().filter((r) => picked().has(r.id)).map((r) => r.id);
+  const pick = (id: string) =>
+    picked.update((all) => {
+      const set = new Set(all);
+      if (!set.delete(id)) set.add(id);
+      return set;
+    });
+  const removed = () => {
+    picked.set(new Set());
+    extra.set([]);
+    void state.refresh();
+  };
   async function next() {
     if (untracked(busy)) return;
     busy.set(true);
@@ -347,6 +367,35 @@ function Aside(p: {
   return (
     <View style={{ gap: 6 }}>
       <Pending live={state} id={"queue-" + p.group} what={t("these items")} />
+      {p.remove && rows().length
+        ? (
+          <View style={[row, { gap: 10, flexWrap: "wrap", minHeight: 40 }]}>
+            <Button
+              small
+              quiet
+              id={"aside-pick-all-" + p.group}
+              label={chosen().length === rows().length
+                ? t("Deselect all")
+                : plural(rows().length, "Select the {n} shown", "Select the {n} shown")}
+              press={() =>
+                picked.set(
+                  chosen().length === rows().length ? new Set() : new Set(rows().map((r) => r.id)),
+                )}
+            />
+            {chosen().length
+              ? (
+                <Button
+                  small
+                  id={"aside-trash-" + p.group}
+                  label={plural(chosen().length, "Remove {n} item…", "Remove {n} items…")}
+                  disabled={chosen().length > mostItems}
+                  press={() => p.remove?.(chosen(), removed)}
+                />
+              )
+              : null}
+          </View>
+        )
+        : null}
       <List
         each={rows()}
         viewport="parent"
@@ -355,6 +404,21 @@ function Aside(p: {
       >
         {(r) => (
           <View style={[row, { gap: 12, minHeight: 48, paddingHorizontal: 8 }]}>
+            {p.remove
+              ? (
+                <Tap
+                  id={"aside-pick-" + r().id}
+                  label={picked().has(r().id)
+                    ? t("Deselect {title}", { title: r().title })
+                    : t("Select {title}", { title: r().title })}
+                  selected={picked().has(r().id)}
+                  press={() => pick(untracked(r).id)}
+                  style={[center, { width: 36, height: 44, borderRadius: radius.button }]}
+                >
+                  <TickBox on={picked().has(r().id)} />
+                </Tap>
+              )
+              : null}
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={[type.label, { numberOfLines: 1 }]}>{r().title}</Text>
               <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>
@@ -362,7 +426,7 @@ function Aside(p: {
                   named(r().kind),
                   r().context,
                   r().year,
-                  r().settles ? said(settling[r().settles!]) : r().reason_text,
+                  r().settles ? said(settling[r().settles!]) : fromServer(r().reason_text),
                 ])}
               </Text>
             </View>
@@ -540,6 +604,11 @@ export function MatchQueue(p: {
   const confirm = confirmation();
   /** One item after the other, over the page. */
   const running = signal(false);
+  /** Older servers have no trash. */
+  const bin = p.all ? undefined : live(() => removals());
+  const removable = () => !!bin?.data();
+  /** The items whose files somebody wants to remove. */
+  const removing = signal<{ ids: string[]; done: () => void } | null>(null);
   const said = signal("");
   const say = (text: string, tone?: "poor") => {
     said.set(text);
@@ -643,7 +712,8 @@ export function MatchQueue(p: {
     ]);
   };
   const groupTabs = computed(() => tabs(groups(), counts()?.groups, (r) => r.group, group()));
-  const chosen = computed(() => waiting().filter((r) => picked().has(r.id) && suggestion(r)));
+  const marked = computed(() => waiting().filter((r) => picked().has(r.id)));
+  const chosen = computed(() => marked().filter((r) => suggestion(r)));
 
   function merge(page: ReviewRow[]) {
     const fresh = new Map(page.map((r) => [r.id, r]));
@@ -980,8 +1050,8 @@ export function MatchQueue(p: {
   const toggle = (id: string) => opened.set(untracked(opened) === id ? "" : id);
   const pick = (id: string) =>
     picked.update((all) => all.has(id) ? without(all, [id]) : new Set([...all, id]));
-  const pickable = () => waiting().filter((r) => r.enabled && suggestion(r));
-  const allPicked = () => pickable().length > 0 && chosen().length === pickable().length;
+  const pickable = () => waiting().filter((r) => r.enabled && (removable() || suggestion(r)));
+  const allPicked = () => pickable().length > 0 && marked().length === pickable().length;
   const move = (by: number) => () => {
     const list = untracked(waiting);
     const at = list.findIndex((r) => r.id === cursor);
@@ -1000,7 +1070,7 @@ export function MatchQueue(p: {
     up: move(-1),
     j: move(1),
     k: move(-1),
-    x: here((r) => suggestion(r) && r.enabled && pick(r.id)),
+    x: here((r) => (untracked(removable) || suggestion(r)) && r.enabled && pick(r.id)),
     a: here((r) => {
       const best = suggestion(r);
       if (best) void choose(r, best);
@@ -1174,6 +1244,20 @@ export function MatchQueue(p: {
                         />
                       )
                       : null}
+                    {removable() && marked().length
+                      ? (
+                        <Button
+                          small
+                          id={"queue-trash-" + p.library}
+                          label={plural(marked().length, "Remove {n} item…", "Remove {n} items…")}
+                          disabled={sending() || marked().length > mostItems}
+                          press={() => {
+                            const ids = untracked(marked).map((r) => r.id);
+                            removing.set({ ids, done: () => leave(ids) });
+                          }}
+                        />
+                      )
+                      : null}
                     <Text style={[type.meta, { fontSize: 12, flexShrink: 1 }]}>
                       {narrow() ? "" : t(
                         "In the list: ↑ ↓ move, Enter opens, A accepts, 1–9 choose, X selects, S searches, U undoes.",
@@ -1201,6 +1285,7 @@ export function MatchQueue(p: {
                     item={r()}
                     open={opened() === r().id}
                     picked={picked().has(r().id)}
+                    removable={removable()}
                     toggle={() => toggle(r().id)}
                     pick={() => pick(r().id)}
                     choose={(c) => void choose(r(), c)}
@@ -1270,6 +1355,9 @@ export function MatchQueue(p: {
                     kind={untracked(kind) === "all" ? undefined : untracked(kind)}
                     size={a().size}
                     open={p.open}
+                    remove={untracked(a).id === "not_found" && removable()
+                      ? (ids, done) => removing.set({ ids, done })
+                      : undefined}
                   />
                 </Fold>
               )}
@@ -1311,6 +1399,24 @@ export function MatchQueue(p: {
         )
         : null}
       {confirm.view()}
+      {removing()
+        ? (
+          <MoveToTrash
+            items={removing()!.ids}
+            close={() => removing.set(null)}
+            done={(outcome) => {
+              const { done } = untracked(removing)!;
+              removing.set(null);
+              result.say(outcomeOf(outcome), outcome.failed.length ? "poor" : "good");
+              // A file that stayed keeps its item here.
+              if (outcome.failed.length) picked.set(new Set());
+              else done();
+              void state.refresh();
+              p.changed?.();
+            }}
+          />
+        )
+        : null}
       {clear()
         ? <ClearOnes rows={clear()!} close={() => clear.set(null)} accept={acceptClear} />
         : null}

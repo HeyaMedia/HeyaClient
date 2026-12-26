@@ -3631,6 +3631,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the removals that can be put back */
+        get: operations["adminTrash"];
+        put?: never;
+        /**
+         * Move files into the trash of their library folder
+         * @description Needs the count and size that the preview gave. The files move to `.heya-trash` in their library folder, their titles leave the library, and plays, marks and playlists stay. Heya never deletes them there.
+         */
+        post: operations["adminTrashFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/trash/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show what a removal would move, and who uses it
+         * @description Changes nothing.
+         */
+        post: operations["adminPreviewTrash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/trash/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move the files of a removal back to where they were
+         * @description A file whose place is taken stays in the trash and is reported.
+         */
+        post: operations["adminRestoreFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/services": {
         parameters: {
             query?: never;
@@ -6676,6 +6737,19 @@ export interface components {
         ChooseServiceServer: {
             machine_id: string;
         };
+        Chosen: {
+            /**
+             * @description Single media files.
+             * @default []
+             */
+            files?: string[];
+            /**
+             * @description Songs, albums, artists, films, episodes, seasons or series. All their
+             *     files are meant.
+             * @default []
+             */
+            items?: string[];
+        };
         ClearQuery: {
             /**
              * Format: date-time
@@ -6818,6 +6892,26 @@ export interface components {
              * @description Apps that are signed in now.
              */
             sign_ins: number;
+        };
+        Confirmed: {
+            /**
+             * Format: int64
+             * @description The numbers of the preview. Others mean that the files have changed.
+             */
+            count: number;
+            /**
+             * @description Single media files.
+             * @default []
+             */
+            files?: string[];
+            /**
+             * @description Songs, albums, artists, films, episodes, seasons or series. All their
+             *     files are meant.
+             * @default []
+             */
+            items?: string[];
+            /** Format: int64 */
+            size_bytes: number;
         };
         ConflictBody: components["schemas"]["OperationConflict"] | components["schemas"]["TimedProblem"];
         ConnectLastFm: {
@@ -10866,6 +10960,15 @@ export interface components {
             stats: components["schemas"]["Stats"];
             /** @description Counters for the HTTP process serving this request. */
             traffic: components["schemas"]["Traffic"];
+        };
+        Page: {
+            /**
+             * Format: int64
+             * @description Defaults to 50. Maximum 200.
+             */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
         };
         PageQuery: {
             /** Format: uuid */
@@ -14978,6 +15081,106 @@ export interface components {
              *     itself is never returned.
              */
             state: string;
+        };
+        /** @description Why nothing can be moved in a library folder now. */
+        TrashBlocked: {
+            /** Format: uuid */
+            library_path_id: string;
+            reason: string;
+        };
+        /** @description A file that stayed where it was. */
+        TrashFailure: {
+            path: string;
+            reason: string;
+        };
+        TrashFile: {
+            /** @description `primary`, `extra`, `sidecar` or `artwork`. */
+            class: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            library_path_id: string;
+            /** @description Within the library folder. */
+            path: string;
+            /** Format: int64 */
+            size_bytes: number;
+        };
+        TrashPreview: {
+            /**
+             * @description Library folders where nothing can be moved now. Then a removal of these
+             *     files is refused.
+             */
+            blocked: components["schemas"]["TrashBlocked"][];
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: int32
+             * @description After so many days the list calls the removal old. Nothing is deleted.
+             */
+            days: number;
+            /**
+             * @description Every file that would move, with the subtitles, pictures and details
+             *     that go along.
+             */
+            files: components["schemas"]["TrashFile"][];
+            /** @description The folder in each library folder that would hold them. */
+            folder: string;
+            /** Format: int64 */
+            size_bytes: number;
+            titles: components["schemas"]["TrashTitle"][];
+        };
+        /** @description One removal that can be put back. */
+        TrashRemoval: {
+            /** @description The first old paths. */
+            examples: string[];
+            /** Format: int64 */
+            files: number;
+            /** @description The folder that holds the files, one for each library folder. */
+            folders: string[];
+            /** Format: uuid */
+            id: string;
+            /** @description More than 30 days ago. Heya still keeps the files. */
+            old: boolean;
+            /** Format: date-time */
+            removed_at: string;
+            /** @description The administrator who removed the files. */
+            removed_by?: string | null;
+            /** Format: int64 */
+            size_bytes: number;
+        };
+        TrashResult: {
+            failed: components["schemas"]["TrashFailure"][];
+            /** Format: uint64 */
+            files: number;
+            /**
+             * Format: uuid
+             * @description Names the removal, to put it back.
+             */
+            id: string;
+        };
+        /** @description A title that these files play. */
+        TrashTitle: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /**
+             * Format: int64
+             * @description Accounts that love or like it.
+             */
+            loved: number;
+            /**
+             * Format: int64
+             * @description Playlists and lists that hold it.
+             */
+            playlists: number;
+            /**
+             * Format: int64
+             * @description Plays by all accounts.
+             */
+            plays: number;
+            /** @description Another file of it stays, so it can still be played. */
+            stays: boolean;
+            title: string;
         };
         /** @description The numbers that an item has. Each kind has its own. */
         TreeNumber: {
@@ -32370,6 +32573,287 @@ export interface operations {
             };
             /** @description Problem codes include admin_required. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminTrash: {
+        parameters: {
+            query?: {
+                /** @description Defaults to 50. Maximum 200. */
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description Number of filtered records before paging. Request with include_total=true. */
+                    "X-Total-Count"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashRemoval"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminTrashFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Confirmed"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashResult"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include list_changed, scan_active, trash_unavailable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminPreviewTrash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Chosen"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashPreview"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRestoreFiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashResult"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include scan_active, trash_unavailable. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

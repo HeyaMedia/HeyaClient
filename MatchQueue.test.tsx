@@ -51,7 +51,73 @@ function fixes() {
   };
 }
 
-async function queue(fix?: ReturnType<typeof fixes>) {
+/** A server with a trash. It refuses the first move, as when a file changed meanwhile. */
+function bin() {
+  const sent: { count?: number; items: string[] }[] = [];
+  let removed: string[] = [];
+  const at = new Date().toISOString();
+  return {
+    sent,
+    restored: false,
+    answer(method: string, path: string, body: { count?: number; items: string[] }) {
+      if (path.endsWith("/restore")) {
+        this.restored = true;
+        const files = removed.length;
+        removed = [];
+        return { body: { id: id(8000), files, failed: [] } };
+      }
+      if (method === "GET") {
+        return {
+          body: removed.length
+            ? [{
+              id: id(8000),
+              files: removed.length,
+              size_bytes: 3000,
+              removed_at: at,
+              removed_by: "Ada",
+              old: false,
+              examples: ["Unsorted/noise.flac"],
+              folders: ["/media/music/.heya-trash/2026-12-26"],
+            }]
+            : [],
+        };
+      }
+      if (path.endsWith("/preview")) {
+        return {
+          body: {
+            count: body.items.length,
+            size_bytes: 3000,
+            files: body.items.map((item, n) => ({
+              id: item,
+              library_path_id: id(1),
+              path: "Unsorted/" + n + ".flac",
+              class: "primary",
+              size_bytes: 1000,
+            })),
+            titles: body.items.map((item, n) => ({
+              id: item,
+              title: "Noise " + n,
+              kind: "track",
+              plays: n === 1 ? 4 : 0,
+              loved: 0,
+              playlists: 0,
+              stays: false,
+            })),
+            blocked: [],
+            folder: ".heya-trash",
+            days: 30,
+          },
+        };
+      }
+      sent.push(body);
+      if (sent.length === 1) return { status: 409, body: { code: "list_changed" } };
+      removed = body.items;
+      return { body: { id: id(8000), files: removed.length, failed: [] } };
+    },
+  };
+}
+
+async function queue(fix?: ReturnType<typeof fixes>, trash?: ReturnType<typeof bin>) {
   const state = serverState();
   const library = state.libraries.find((l) => l.kind === "music")!;
   library.enrich = true;
@@ -68,6 +134,9 @@ async function queue(fix?: ReturnType<typeof fixes>) {
         const path = url.pathname;
         const body = () => JSON.parse(r.body ?? "null");
         if (fix && path.endsWith("/review/fix")) return { body: fix.answer(r.method, body()) };
+        if (trash && path.startsWith("/v1/admin/trash")) {
+          return trash.answer(r.method, path, body());
+        }
         if (fix && path.endsWith("/review/undo")) return { body: fix.undo() };
         if (path.endsWith("/sample")) {
           return {
@@ -375,4 +444,43 @@ test("Heya looks first, fixes after a yes, and takes it back", async () => {
   expect(fix.sent[1]).toEqual({ dry_run: false, run });
   await app.press("id:guess-undo");
   await app.waitUntil(() => !app.shows("id:guess-undo"));
+});
+
+test("files that make no sense go to the trash after a look, and come back", async () => {
+  const trash = bin();
+  const { app, library } = await queue(undefined, trash);
+  await app.waitFor("id:undecided-" + album(0));
+  await app.waitUntil(() => app.accessibility("id:pick-" + album(0))?.disabled !== true);
+  await app.press("id:pick-" + album(0));
+  await app.press("id:pick-" + album(1));
+  await app.press("id:queue-trash-" + library);
+  await app.waitFor("text:Move 2 files to the trash?");
+  // Nothing moved yet, and what somebody played stands first.
+  expect(trash.sent).toHaveLength(0);
+  expect(app.shows("id:trash-used")).toBe(true);
+  const texts = app.texts();
+  expect(texts.indexOf("Noise 1")).toBeLessThan(texts.indexOf("Noise 0"));
+
+  await app.press("id:trash-move");
+  await app.waitFor("id:trash-error");
+  await app.waitUntil(() => app.accessibility("id:trash-move")?.disabled !== true);
+  await app.press("id:trash-move");
+  await app.waitUntil(() => app.texts().includes("Moved 2 files to the trash."));
+  expect(trash.sent.at(-1)).toMatchObject({ count: 2, items: [album(0), album(1)] });
+
+  await app.press("id:side-Libraries");
+  await app.waitFor("id:put-back-" + id(8000));
+  await app.press("id:put-back-" + id(8000));
+  await app.press("id:confirm-action");
+  await app.waitUntil(() => app.texts().includes("Put 2 files back."));
+  expect(trash.restored).toBe(true);
+  expect(app.shows("id:put-back-" + id(8000))).toBe(false);
+});
+
+test("a server without a trash offers no removal", async () => {
+  const { app, library } = await queue();
+  await app.waitFor("id:undecided-" + album(0));
+  await app.press("id:pick-" + album(0));
+  await app.waitFor("id:queue-accept-" + library);
+  expect(app.shows("id:queue-trash-" + library)).toBe(false);
 });

@@ -17,6 +17,7 @@ import { byKind, EditLibrary, LibraryCard, LibraryTotals, summary } from "./Libr
 import { LibraryDetail } from "./LibraryDetail";
 import { pathDraft, PathFields, pathProblem, readPath } from "./Smb";
 import { AnalyzeMusic } from "./Sonic";
+import { TrashPanel } from "./Trash";
 import { count, named } from "./format";
 
 function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => void }) {
@@ -418,6 +419,7 @@ export function LibrariesPanel() {
           </Part>
         )
         : null}
+      <TrashPanel changed={refresh} />
       <If when={dialog()?.kind === "add"}>
         <AddLibrary roots={approved} close={closeDialog} added={refresh} />
       </If>
