@@ -3,6 +3,9 @@ description: >
   Restores or saves what NSH and Cargo built for this platform. Tags only
   restore. Only runs on main save, so every tag can read the result.
 inputs:
+  name:
+    description: "'release' or 'tests'. The tests also start from what a release built."
+    default: release
   save:
     description: "'true' saves. Otherwise the action restores."
     default: 'false'
@@ -26,8 +29,10 @@ runs:
           .nsh/rust
           .nsh/rust-describe
           target/heya-presets
-        key: release-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-${{ hashFiles('ext/heya-native/**') }}
-        restore-keys: release-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-
+        key: ${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-${{ hashFiles('ext/heya-native/**') }}
+        restore-keys: |
+          ${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-
+          release-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-
     # Cargo compares file times, and a checkout makes every file new. The key
     # holds the content of these files, so an exact hit was built from them.
     # After any other hit the times stay, and Cargo builds the extension again.
@@ -45,4 +50,4 @@ runs:
           .nsh/rust
           .nsh/rust-describe
           target/heya-presets
-        key: release-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-${{ hashFiles('ext/heya-native/**') }}
+        key: ${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('nsh.lock', 'ext/heya-native/Cargo.lock', 'scripts/nsh', 'packaging/linux/*.yml') }}-${{ hashFiles('ext/heya-native/**') }}

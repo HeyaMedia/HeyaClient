@@ -30,8 +30,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The release workflow fills this cache on main. This one only reads it.
-      - uses: ./.github/actions/build-cache
+      - id: cache
+        uses: ./.github/actions/build-cache
+        with:
+          name: tests
       - name: Install build tools
         run: |
           sudo apt-get update
@@ -41,6 +43,17 @@ jobs:
       - name: Check types
         if: matrix.part == 0
         run: scripts/nsh check
+      # Without a cache this takes ten minutes, far longer than the tests. It is
+      # saved before they run, so a failed or cancelled run leaves it for the next.
+      - name: Build the test runner
+        if: matrix.part != 0
+        run: scripts/nsh test Discord.test.tsx
+      - name: Save the build cache
+        if: matrix.part == 1 && github.ref == 'refs/heads/main' && steps.cache.outputs.hit != 'true'
+        uses: ./.github/actions/build-cache
+        with:
+          name: tests
+          save: 'true'
       - name: Test
         if: matrix.part != 0
         run: scripts/test-part ${{ matrix.part }} 4
