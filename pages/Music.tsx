@@ -161,6 +161,7 @@ export const sections = (model?: PageModel): SideGroup[] =>
       {
         heading: "Library",
         page: true,
+        folded: true,
         icon: "music",
         links: [
           { name: "Artists", icon: "user", count: totals(model).artists },

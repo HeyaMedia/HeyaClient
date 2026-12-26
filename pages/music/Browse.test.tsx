@@ -111,3 +111,23 @@ for (
     expect(Math.abs(cover.width - cover.height)).toBeLessThan(2);
   }, 60000);
 }
+
+test("the links of Library start closed and stay as the viewer left them", async () => {
+  const app = await openMusic({ ...window, storage: { "heya.sidebar.closed": "{}" } });
+  await app.press("id:tab-Music");
+  await app.waitFor("id:side-Library");
+  expect(app.shows("id:side-Artists")).toBe(false);
+  expect(app.shows("id:side-Playlists")).toBe(true);
+  await app.press("id:group-Library");
+  await app.press("id:side-Artists");
+  expect(app.accessibility("id:side-Library")?.selected).toBe(false);
+  // Closed over the open page, the heading stands for it.
+  await app.press("id:group-Library");
+  expect(app.shows("id:side-Artists")).toBe(false);
+  expect(app.accessibility("id:side-Library")?.selected).toBe(true);
+
+  await app.press("id:group-Library");
+  const again = await openMusic({ ...window, storage: app.storage() });
+  await again.press("id:tab-Music");
+  await again.waitFor("id:side-Artists");
+}, 60000);

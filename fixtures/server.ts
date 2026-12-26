@@ -2046,4 +2046,6 @@ export const signedInStorage = {
   "heya.server": origin,
   "heya.token": testToken,
   "heya.username": "owner",
+  // The tests press the links of Music's Library, which starts closed.
+  "heya.sidebar.closed": '{"Library":false}',
 };

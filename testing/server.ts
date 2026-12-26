@@ -191,6 +191,8 @@ export async function serverApp(
     ...options,
     network: "live",
     storage: {
+      // The tests press the links of Music's Library, which starts closed.
+      "heya.sidebar.closed": '{"Library":false}',
       ...storage,
       "heya.server": serverUrl(),
       "heya.token": token,
