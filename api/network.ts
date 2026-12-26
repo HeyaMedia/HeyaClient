@@ -8,3 +8,17 @@ export const setNetwork = (body: Schema["SetNetwork"]) =>
   request("PUT", "/v1/admin/network", { body });
 /** The entries of a text with one address or network per line. */
 export const entries = (text: string) => text.split(/[\s,;]+/).filter(Boolean);
+/**
+ * Whether an address can only belong to a private network. Anybody on the internet can send
+ * forwarding headers, so a public sender must never be offered as a proxy to trust.
+ */
+export function privateAddress(address: string) {
+  const text = address.toLowerCase().replace(/^::ffff:(?=\d+\.)/, "");
+  const parts = text.split(".");
+  if (parts.length === 4 && parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) < 256)) {
+    const [a, b] = parts.map(Number);
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b < 32) ||
+      (a === 192 && b === 168) || (a === 100 && b >= 64 && b < 128);
+  }
+  return text === "::1" || /^f[cd][0-9a-f]{2}:[0-9a-f:]*$/.test(text);
+}

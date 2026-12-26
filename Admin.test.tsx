@@ -3,6 +3,7 @@ import { network, origin, serverState, signedInStorage } from "./fixtures/server
 import { oneMovie, openSignedIn } from "./fixtures/signedIn";
 import { cadence, cron, serverClock, timeOfDay, timing } from "./pages/admin/format";
 import { openArea } from "./testing/settings";
+import { privateAddress } from "./api/network";
 import { choose } from "./testing/menu";
 
 type App = Awaited<ReturnType<typeof open>>;
@@ -1037,7 +1038,9 @@ test("Network says where you are, and takes home networks and proxies", async ()
   expect(app.enabled("id:network-save")).toBe(false);
   // The proxy that Heya does not believe yet is one press away.
   await press(app, "network-trust");
-  expect(app.shows("id:network-stranger")).toBe(false);
+  expect(app.shows("id:network-stranger")).toBe(true);
+  await press(app, "confirm-action");
+  await app.waitUntil(() => !app.shows("id:network-stranger"));
   await app.type("id:network-home", "192.168.1.0/24\nmy house");
   await press(app, "network-save");
   await app.waitUntil(() => sent(app, "PUT", "/v1/admin/network").length === 1);
@@ -1055,6 +1058,26 @@ test("Network says where you are, and takes home networks and proxies", async ()
   await app.waitFor("text:Saved. It counts from the next request on.");
   expect(state.engine.network).toMatchObject({ home: [], proxies: ["10.0.0.7/32"], revision: 10 });
   expect(app.enabled("id:network-save")).toBe(false);
+});
+
+test("Network never offers to trust a sender from the internet", async () => {
+  const state = serverState();
+  state.engine.network.ignored_proxy = { address: "203.0.113.9", at: "2026-12-19T20:00:00Z" };
+  const { app } = await admin("Network", state);
+  await app.waitFor("id:network-stranger");
+  expect(app.shows("id:network-trust")).toBe(false);
+  for (const address of ["10.1.2.3", "172.31.0.1", "192.168.1.1", "100.64.0.1", "127.0.0.1"]) {
+    expect(privateAddress(address)).toBe(true);
+  }
+  for (const address of ["::1", "fd00::7", "::ffff:10.0.0.7"]) {
+    expect(privateAddress(address)).toBe(true);
+  }
+  for (const address of ["172.32.0.1", "100.128.0.1", "192.169.1.1", "11.0.0.1", "10.0.0.7.evil"]) {
+    expect(privateAddress(address)).toBe(false);
+  }
+  for (const address of ["2001:db8::1", "::ffff:203.0.113.9", "fe80::1", "fc", ""]) {
+    expect(privateAddress(address)).toBe(false);
+  }
 });
 
 test("a library saves beside the media, where the server can", async () => {

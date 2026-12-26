@@ -3,17 +3,18 @@ import { computed, signal, Text, untracked, View } from "nsh";
 import { t } from "../../i18n";
 import { describe, failure } from "../../api/client";
 import { live, onNews } from "../../api/live";
-import { entries, readNetwork, setNetwork } from "../../api/network";
+import { entries, privateAddress, readNetwork, setNetwork } from "../../api/network";
 import { Button } from "../../components/Controls";
 import { row, type } from "../../theme";
 import { when } from "./format";
-import { Field, Notice, outcome, Part, Pending } from "./parts";
+import { confirmation, Field, Notice, outcome, Part, Pending } from "./parts";
 
 const lines = (list: string[]) => list.join("\n");
 type Side = "home" | "proxies";
 
 export function HomeNetwork() {
   const say = outcome();
+  const confirm = confirmation();
   const state = live(readNetwork, onNews);
   /** What somebody typed. Without it, the field follows the server. */
   const drafts = {
@@ -94,8 +95,25 @@ export function HomeNetwork() {
     const sender = state.data()?.ignored_proxy;
     return sender && !entries(shown("proxies")).includes(sender.address) ? sender : undefined;
   });
+  const near = () => privateAddress(stranger()!.address);
+  function trust() {
+    const { address } = untracked(stranger)!;
+    confirm.ask({
+      title: t("Trust {address}?", { address }),
+      text: t(
+        "Add it only if this is your reverse proxy. Heya then believes what it says about the address of every device. It counts after you press Save.",
+      ),
+      action: t("Add it"),
+      cancel: t("Cancel"),
+      run: () => {
+        change("proxies")(lines([...entries(untracked(() => shown("proxies"))), address]));
+        return Promise.resolve();
+      },
+    });
+  }
   return (
     <>
+      {confirm.view()}
       {missing() ? null : <Pending live={state} id="network" what={t("the network settings")} />}
       {say.view("network-result")}
       {state.data()
@@ -132,24 +150,26 @@ export function HomeNetwork() {
                 <Notice
                   id="network-stranger"
                   tone="fair"
-                  text={t(
-                    "{address} passes on requests for others, last {at}. Heya does not trust it, so these devices count as outside. Is it your reverse proxy?",
-                    { address: stranger()!.address, at: when(stranger()!.at) },
-                  )}
-                  action={
-                    <Button
-                      small
-                      id="network-trust"
-                      label={t("Add it")}
-                      about={stranger()!.address}
-                      press={() => {
-                        const { address } = untracked(stranger)!;
-                        change("proxies")(
-                          lines([...entries(untracked(() => shown("proxies"))), address]),
-                        );
-                      }}
-                    />
-                  }
+                  text={near()
+                    ? t(
+                      "Requests with proxy headers came from {address}, last {at}. Heya does not trust it, so these devices count as outside. Is it your reverse proxy?",
+                      { address: stranger()!.address, at: when(stranger()!.at) },
+                    )
+                    : t(
+                      "Requests with proxy headers came from {address}, last {at}. If that is not your own proxy, do nothing.",
+                      { address: stranger()!.address, at: when(stranger()!.at) },
+                    )}
+                  action={near()
+                    ? (
+                      <Button
+                        small
+                        id="network-trust"
+                        label={t("Add it")}
+                        about={stranger()!.address}
+                        press={trust}
+                      />
+                    )
+                    : undefined}
                 />
               )
               : null}
