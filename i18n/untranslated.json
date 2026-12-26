@@ -322,6 +322,7 @@
       "ISRC"
     ],
     "pages/admin/Overview.tsx": [
+      "active scans",
       "running jobs"
     ],
     "pages/admin/Processes.tsx": [

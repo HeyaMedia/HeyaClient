@@ -11,6 +11,7 @@ import { bytes } from "../../library";
 import { ink, radius, row, type } from "../../theme";
 import { count, named, when } from "./format";
 import { facts } from "./matchParts";
+import { deletedOf, DeleteTrash } from "./DeleteTrash";
 import { confirmation, Fold, More, narrow, Notice, outcome, Part } from "./parts";
 
 function refusal(e: unknown) {
@@ -110,7 +111,7 @@ export function MoveToTrash(p: {
       <Scroll style={{ flex: 1 }} contentStyle={{ padding: 20, gap: 18 }}>
         <Text testID="trash-about" style={[type.body, { color: ink.text }]}>
           {t(
-            "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room, and Heya never deletes them.",
+            "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room until you delete them for good under Libraries.",
             { folder: seen()?.folder ?? ".heya-trash" },
           )}
         </Text>
@@ -231,6 +232,7 @@ export function TrashPanel(p: { changed: () => void }) {
   const more = signal(false);
   const paging = signal(false);
   const working = signal("");
+  const deleting = signal<trash.DeleteChoice | undefined>(undefined);
   const say = outcome();
   const confirm = confirmation();
   const all = computed(() => {
@@ -284,9 +286,22 @@ export function TrashPanel(p: { changed: () => void }) {
           <Part id="trash" title={t("Trash")}>
             <Text style={type.meta}>
               {t(
-                "Files that left the library. They still take room, and Heya never deletes them. To free the room, delete the folder yourself.",
+                "Files that left the library. They still take room. Heya never deletes them by itself.",
               )}
             </Text>
+            {all().some((r) => r.old) || further()
+              ? (
+                <View style={row}>
+                  <Button
+                    small
+                    id="delete-old"
+                    label={t("Delete everything older than 30 days…")}
+                    disabled={!!working()}
+                    press={() => deleting.set({ older_than_days: 30 })}
+                  />
+                </View>
+              )
+              : null}
             <Each of={all()} key={(r) => r.id}>
               {(r) => (
                 <View
@@ -332,6 +347,15 @@ export function TrashPanel(p: { changed: () => void }) {
                   </View>
                   <Button
                     small
+                    quiet
+                    id={"delete-" + r().id}
+                    label={t("Delete for good…")}
+                    about={r().examples[0]}
+                    disabled={!!working()}
+                    press={() => deleting.set({ removals: [untracked(r).id] })}
+                  />
+                  <Button
+                    small
                     id={"put-back-" + r().id}
                     icon="restart"
                     label={working() === r().id ? t("Putting back…") : t("Put back")}
@@ -357,6 +381,21 @@ export function TrashPanel(p: { changed: () => void }) {
         )
         : null}
       {confirm.view()}
+      {deleting()
+        ? (
+          <DeleteTrash
+            choice={deleting()!}
+            close={() => deleting.set(undefined)}
+            done={(result) => {
+              deleting.set(undefined);
+              say.say(deletedOf(result), result.failed.length ? "poor" : "good");
+              extra.set([]);
+              void state.refresh();
+              p.changed();
+            }}
+          />
+        )
+        : null}
     </>
   );
 }

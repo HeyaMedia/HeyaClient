@@ -45,7 +45,7 @@ export const whileWork = (ms: number) => () => adminActivity().length ? ms : Inf
 
 /** What the server can send while a page shows it. Figures are read when their page opens. */
 const lookable =
-  /^\/v1\/admin\/(?:work|queues|jobs|runs|libraries(?:\/[^/?]+\/(?:missing(?:\/held)?|unread))?|playback|sessions|conversions|video-cache|hardware|overview|previews|markers|library-cards|sonic|music-analysis|logs(?:\/summary)?)(?:\?|$)/;
+  /^\/v1\/admin\/(?:work|queues|jobs|runs|scans|libraries(?:\/[^/?]+\/(?:missing(?:\/held)?|unread))?|playback|sessions|conversions|video-cache|hardware|overview|previews|markers|library-cards|sonic|music-analysis|logs(?:\/summary)?)(?:\?|$)/;
 export const canBeSent = (path: string) => lookable.test(path);
 /** Whether a write to `of` can change the answer of `path`. */
 function touches(of: string, path: string) {

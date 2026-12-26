@@ -54,10 +54,12 @@ function fixes() {
 /** A server with a trash. It refuses the first move, as when a file changed meanwhile. */
 function bin() {
   const sent: { count?: number; items: string[] }[] = [];
+  const deleted: object[] = [];
   let removed: string[] = [];
   const at = new Date().toISOString();
   return {
     sent,
+    deleted,
     restored: false,
     answer(method: string, path: string, body: { count?: number; items: string[] }) {
       if (path.endsWith("/restore")) {
@@ -65,6 +67,28 @@ function bin() {
         const files = removed.length;
         removed = [];
         return { body: { id: id(8000), files, failed: [] } };
+      }
+      if (path.endsWith("/delete/preview")) {
+        return {
+          body: {
+            removals: [id(8000)],
+            count: removed.length,
+            size_bytes: 3000,
+            files: removed.map((_, n) => ({
+              removal_id: id(8000),
+              library_path_id: id(1),
+              path: "Unsorted/" + n + ".flac",
+              size_bytes: 1000,
+            })),
+          },
+        };
+      }
+      if (path.endsWith("/delete")) {
+        deleted.push(body);
+        if (deleted.length === 1) return { status: 409, body: { code: "list_changed" } };
+        const files = removed.length;
+        removed = [];
+        return { body: { files, size_bytes: 3000, failed: [] } };
       }
       if (method === "GET") {
         return {
@@ -475,6 +499,45 @@ test("files that make no sense go to the trash after a look, and come back", asy
   await app.waitUntil(() => app.texts().includes("Put 2 files back."));
   expect(trash.restored).toBe(true);
   expect(app.shows("id:put-back-" + id(8000))).toBe(false);
+});
+
+test("files leave the trash for good only after a list and a second question", async () => {
+  const trash = bin();
+  const { app, library } = await queue(undefined, trash);
+  await app.waitFor("id:undecided-" + album(0));
+  await app.waitUntil(() => app.accessibility("id:pick-" + album(0))?.disabled !== true);
+  await app.press("id:pick-" + album(0));
+  await app.press("id:pick-" + album(1));
+  await app.press("id:queue-trash-" + library);
+  await app.waitFor("text:Move 2 files to the trash?");
+  await app.press("id:trash-move");
+  await app.waitFor("id:trash-error");
+  await app.waitUntil(() => app.accessibility("id:trash-move")?.disabled !== true);
+  await app.press("id:trash-move");
+  await app.waitUntil(() => app.texts().includes("Moved 2 files to the trash."));
+
+  await app.press("id:side-Libraries");
+  await app.waitFor("id:delete-" + id(8000));
+  // Nothing is old yet.
+  expect(app.shows("id:delete-old")).toBe(false);
+  await app.press("id:delete-" + id(8000));
+  await app.waitFor("text:Delete 2 files for good?");
+  expect(app.texts()).toContain("Unsorted/1.flac");
+  expect(app.shows("id:delete-yes")).toBe(false);
+  await app.press("id:delete-next");
+  await app.waitFor("id:delete-sure");
+  expect(trash.deleted).toHaveLength(0);
+
+  // Other files than the ones shown: a new look and a new answer.
+  await app.press("id:delete-yes");
+  await app.waitFor("id:delete-error");
+  await app.waitUntil(() => app.accessibility("id:delete-next")?.disabled !== true);
+  expect(app.shows("id:delete-yes")).toBe(false);
+  await app.press("id:delete-next");
+  await app.press("id:delete-yes");
+  await app.waitUntil(() => app.texts().some((t) => t.startsWith("Deleted 2 files for good.")));
+  expect(trash.deleted.at(-1)).toEqual({ removals: [id(8000)], count: 2, size_bytes: 3000 });
+  expect(app.shows("id:delete-" + id(8000))).toBe(false);
 });
 
 test("a server without a trash offers no removal", async () => {

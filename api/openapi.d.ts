@@ -3714,6 +3714,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/trash/delete/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show what would be deleted from the trash for good
+         * @description Changes nothing.
+         */
+        post: operations["adminPreviewTrashDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/trash/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete the files of removals from the trash for good
+         * @description This cannot be undone. Needs the removals, the count and the size that the preview gave. A file that was changed in the trash stays there and is reported.
+         */
+        post: operations["adminDeleteTrash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/trash/{id}/restore": {
         parameters: {
             query?: never;
@@ -7271,6 +7311,28 @@ export interface components {
              * @default null
              */
             limit?: number | null;
+        };
+        DeleteChoice: {
+            /**
+             * Format: int32
+             * @description Every removal from before so many days.
+             */
+            older_than_days?: number | null;
+            /**
+             * @description Removals of the list. Leave it out when you give `older_than_days`.
+             * @default []
+             */
+            removals?: string[];
+        };
+        DeleteConfirmed: {
+            /**
+             * Format: int64
+             * @description The numbers of the preview. Others mean that the files have changed.
+             */
+            count: number;
+            removals: string[];
+            /** Format: int64 */
+            size_bytes: number;
         };
         Delivery: {
             /** Format: int64 */
@@ -15167,6 +15229,26 @@ export interface components {
             library_path_id: string;
             reason: string;
         };
+        TrashDeletePreview: {
+            /** Format: int64 */
+            count: number;
+            files: components["schemas"]["TrashedFile"][];
+            /** @description The removals that are meant. The deletion needs them. */
+            removals: string[];
+            /** Format: int64 */
+            size_bytes: number;
+        };
+        TrashDeleted: {
+            /** @description What stays in the trash. */
+            failed: components["schemas"]["TrashFailure"][];
+            /** Format: uint64 */
+            files: number;
+            /**
+             * Format: int64
+             * @description The room that these files took.
+             */
+            size_bytes: number;
+        };
         /** @description A file that stayed where it was. */
         TrashFailure: {
             path: string;
@@ -15261,6 +15343,16 @@ export interface components {
             /** @description Another file of it stays, so it can still be played. */
             stays: boolean;
             title: string;
+        };
+        TrashedFile: {
+            /** Format: uuid */
+            library_path_id: string;
+            /** @description The old path within the library folder. */
+            path: string;
+            /** Format: uuid */
+            removal_id: string;
+            /** Format: int64 */
+            size_bytes: number;
         };
         /** @description The numbers that an item has. Each kind has its own. */
         TreeNumber: {
@@ -33131,6 +33223,151 @@ export interface operations {
             };
             /** @description Problem codes include admin_required. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminPreviewTrashDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteChoice"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashDeletePreview"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminDeleteTrash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteConfirmed"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrashDeleted"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include list_changed, scan_active, trash_unavailable. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

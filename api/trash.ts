@@ -4,6 +4,9 @@ import { request, type Schema } from "./client";
 export type TrashPreview = Schema["TrashPreview"];
 export type TrashRemoval = Schema["TrashRemoval"];
 export type TrashResult = Schema["TrashResult"];
+export type DeleteChoice = Schema["DeleteChoice"];
+export type TrashDeletePreview = Schema["TrashDeletePreview"];
+export type TrashDeleted = Schema["TrashDeleted"];
 export const removalPage = 50;
 /** The most items that one removal takes. */
 export const mostItems = 1000;
@@ -22,3 +25,9 @@ export const moveToTrash = (items: string[], seen: TrashPreview) =>
   });
 export const putBack = (id: string) =>
   request("POST", "/v1/admin/trash/{id}/restore", { path: { id }, ...slow });
+/** Shows what would be deleted from the trash for good. Changes nothing. */
+export const previewDelete = (body: DeleteChoice) =>
+  request("POST", "/v1/admin/trash/delete/preview", { body, ...slow });
+/** Deletes what the preview showed. It cannot be undone, and the server refuses other files. */
+export const deleteForGood = ({ removals, count, size_bytes }: TrashDeletePreview) =>
+  request("POST", "/v1/admin/trash/delete", { body: { removals, count, size_bytes }, ...slow });

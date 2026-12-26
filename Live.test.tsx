@@ -134,7 +134,8 @@ test("a scan that changes many titles does not make the app read everything each
 });
 
 test("the app asks the server to send only what it can send", () => {
-  const sent = "work runs?limit=50 jobs?state=running overview hardware video-cache sessions " +
+  const sent =
+    "work scans?active=true runs?limit=50 jobs?state=running overview hardware video-cache sessions " +
     "logs?limit=9 logs/summary?level=warn libraries libraries/a-1/missing " +
     "libraries/a-1/missing/held?limit=20 libraries/a-1/unread";
   for (const path of sent.split(" ")) {
