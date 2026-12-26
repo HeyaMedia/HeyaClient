@@ -180,7 +180,8 @@ export function MixArt(p: {
     const timer = setTimeout(() => settled.set(src), 300);
     return () => clearTimeout(timer);
   });
-  const resting = () => (p.still || reduceMotion()) && settled() === picture();
+  const ready = () => settled() === picture();
+  const resting = () => (p.still || reduceMotion()) && ready();
   return (
     <View style={fill}>
       {!drawn()
@@ -199,7 +200,11 @@ export function MixArt(p: {
             }}
             style={[fill, { pointerEvents: "none" }]}
           >
-            <View style={[fill, { overflow: "hidden" }]}>
+            {
+              /* A moving shader keeps its first look at the picture, which can be too early. It looks
+                again when what it draws changes, so that happens once, by a trace. */
+            }
+            <View style={[fill, { overflow: "hidden", opacity: ready() ? 1 : 0.996 }]}>
               <Image
                 src={picture()}
                 onLoadEnd={() => loaded.set(untracked(picture))}
