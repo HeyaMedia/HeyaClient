@@ -1,5 +1,6 @@
 import { effect, signal, untracked, View } from "nsh";
 import { t } from "../../i18n";
+import { fromSay } from "../../i18n/say";
 import { Button } from "../../components/Controls";
 import { row } from "../../theme";
 import {
@@ -55,7 +56,7 @@ export function shareNote(path: LibraryPath) {
       ? t("Also reachable as {path} (stored sign-in)", { path: pathLabel(path) })
       : t("Also reachable as {path} (guest)", { path: pathLabel(path) }));
   }
-  const why = path.local.reason?.trim().replace(/\.?$/, ".");
+  const why = fromSay(path.local.reason_say, path.local.reason)?.trim().replace(/\.?$/, ".");
   return (why
     ? t("Heya can't use this path. {why} It reads {path} until then.", {
       why,

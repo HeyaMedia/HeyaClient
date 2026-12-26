@@ -2,6 +2,7 @@
 // season: move the ticked files, or say that the numbers are right.
 import { computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { capitals, plural, t } from "../../i18n";
+import { disagreement, seasonReason } from "../../i18n/say";
 import { describe } from "../../api/client";
 import { live } from "../../api/live";
 import * as matching from "../../api/matching";
@@ -236,7 +237,13 @@ function SeasonFiles(p: {
                       )
                       : null}
                   </View>
-                  {f().disagrees ? <Text style={type.meta}>{f().reason}</Text> : null}
+                  {f().disagrees
+                    ? (
+                      <Text style={type.meta}>
+                        {f().reason_say ? disagreement(f().reason_say!) : f().reason}
+                      </Text>
+                    )
+                    : null}
                   {clues(f()) ? <Text style={type.meta}>{clues(f())}</Text> : null}
                   {f().disagrees && !movable(f())
                     ? (
@@ -358,7 +365,9 @@ export function SeasonQueue(p: { library: string; changed?: () => void }) {
                         seasonNumber: s().season_number,
                       })}
                     </Text>
-                    <Text style={[type.meta, { numberOfLines: 3 }]}>{s().reason}</Text>
+                    <Text style={[type.meta, { numberOfLines: 3 }]}>
+                      {s().reason_say ? seasonReason(s().reason_say!) : s().reason}
+                    </Text>
                     <Text style={[type.mono, { fontSize: 11 }]}>{strength(s())}</Text>
                   </View>
                   <Button

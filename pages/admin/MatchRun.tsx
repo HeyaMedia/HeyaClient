@@ -13,7 +13,7 @@ import {
   View,
 } from "nsh";
 import { capitals, plural, t } from "../../i18n";
-import { fromServer } from "../../i18n/server";
+import { fromSay } from "../../i18n/say";
 import { hydrate } from "../../api/catalog";
 import type { ReviewRow } from "../../api/libraryReview";
 import * as matching from "../../api/matching";
@@ -24,14 +24,23 @@ import { cover } from "../../library";
 import type { Art } from "../../model";
 import { center, ink, rounding, row, type } from "../../theme";
 import { count, named } from "./format";
-import { compared, facts, songTime } from "./matchParts";
+import { compared, facts, lengthDiffers, songTime } from "./matchParts";
 import { narrow } from "./parts";
 import { type Samples, samples } from "./sample";
 
 const square = (kind: string) =>
   ["album", "release", "release_group", "artist", "recording", "track"].includes(kind);
-/** The words of the server that speak against a candidate. */
-const against = (text: string) => /differs|, not \d|have this title/.test(text);
+/** The facts of the server about a candidate, and which of them speak against it. */
+const factsOf = (hit: matching.Candidate) => [
+  ...compared(hit).map((text, i) => ({ text, against: !i && lengthDiffers(hit) })),
+  ...hit.why.map((text, i) => {
+    const say = hit.why_say?.[i];
+    return {
+      text: fromSay(say, text),
+      against: say?.agrees === false || say?.code === "same_title",
+    };
+  }),
+];
 
 /** The picture that Heya shows for the item now, from its files or folder. */
 async function pictureOf(item: ReviewRow): Promise<Art | undefined> {
@@ -432,16 +441,16 @@ function Half(p: {
 function Reasons(p: { hit: matching.Candidate }) {
   return (
     <View style={{ gap: 4 }}>
-      <Each of={[...compared(p.hit), ...p.hit.why]} key={(text) => text}>
-        {(text) => (
+      <Each of={factsOf(p.hit)} key={(fact) => fact.text}>
+        {(fact) => (
           <Text
             style={[type.meta, {
               fontSize: 13,
               lineHeight: 19,
-              color: against(text()) ? ink.fair : ink.secondary,
+              color: fact().against ? ink.fair : ink.secondary,
             }]}
           >
-            {fromServer(text())}
+            {fact().text}
           </Text>
         )}
       </Each>

@@ -14,6 +14,7 @@ import {
   tx,
 } from "./i18n";
 import { bestLanguage, languages } from "./i18n/rules";
+import { disagreement, fromSay, fromSays, scanned, seasonReason } from "./i18n/say";
 import { fromServer, rowTitle } from "./i18n/server";
 
 test("English is the text in the code", () => {
@@ -71,7 +72,6 @@ test("fixed labels of the server are translated, and names stay as they are", as
   await showLanguage("pseudo");
   expect(fromServer("Top rated")).toBe("[!!! Töp ráťéd ~~~~ !!!]");
   expect(fromServer("Season 12")?.includes("12")).toBe(true);
-  expect(fromServer("The year is 1999, not 2001.")?.startsWith("[!!!")).toBe(true);
   expect(fromServer("Season of the Witch")).toBe("Season of the Witch");
   expect(
     rowTitle({ title: "Road trip", title_say: { code: "name", values: { name: "Road trip" } } }),
@@ -96,4 +96,45 @@ test("countries have the names of the language, and the device keeps its region"
   expect(country("DE", "Germany")).toBe("Germany");
   await new Promise((done) => setTimeout(done, 50));
   expect(systemTag()).toBe(home);
+});
+
+test("the codes of the server give the sentences that it writes itself", async () => {
+  const says: { code: string; values: Record<string, string> }[] = [
+    { code: "song_not_listed", values: { album: "Blue" } },
+    { code: "suggestions_none", values: {} },
+  ];
+  const text = "“Blue” is matched, but it lists no song with this title and length. " +
+    "The search found nothing to choose from.";
+  expect(fromSays(says, "")).toBe(text);
+  expect(fromSay({ code: "decade_mix", values: { decade: 1990 } }, "")).toBe("90s mix");
+  expect(fromSay({ code: "decade_mix", values: { decade: 2000 } }, "")).toBe("2000s mix");
+  expect(fromSay({ code: "not known here", values: {} }, "A new text")).toBe("A new text");
+  expect(fromSay({ code: "year_differs", values: { theirs: 1999, ours: 2001 } }, ""))
+    .toBe("The year is 1999, not 2001.");
+  const named = [5, 6].map((number) => ({ season: 2, number, title: "Part " + number }));
+  const example = {
+    evidence: "both",
+    season: 1,
+    episodes: [4],
+    video_title: "Part 5",
+    named,
+    id_says: null,
+  };
+  const both =
+    'The title in the video and the ID both say that episode 4 is season 2, episodes 5 and 6, "Part 5" and "Part 6".';
+  expect(disagreement(example)).toBe(both);
+  expect(seasonReason({ disagreeing: 2, files: 8, example }))
+    .toBe("2 of 8 files disagree. For example: " + both);
+  expect(disagreement({ ...example, evidence: "video_title", id_says: "current", named: [] }))
+    .toBe(
+      'The title in the video of episode 4 says "Part 5", which does not point to one episode. The ID says episode 4.',
+    );
+  const counts = { files: 9, awaiting: 0, folders_left: 2, missing_held: 0, unread: 0 };
+  expect(scanned({ ...counts, absent_folders: 0 }))
+    .toBe("9 files observed, 0 awaiting processing, 2 folders left as they were");
+  await showLanguage("pseudo");
+  expect(fromSays(says, text).startsWith("[!!!")).toBe(true);
+  expect(fromSays([...says, { code: "not known here", values: {} }], "A new text"))
+    .toBe("A new text");
+  await showLanguage("en");
 });

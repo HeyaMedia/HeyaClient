@@ -2,6 +2,7 @@
 // Shapes and rules: notes/ROOMS-API.md.
 import { batch, untracked } from "nsh";
 import { ApiError, failure, request, type Schema, server, sessionVersion } from "../api/client";
+import { fromSay } from "../i18n/say";
 import { onRoomEvent, type RoomEvent } from "../api/events";
 import { type ServerItem, serverItem } from "../api/itemRecords";
 import {
@@ -110,7 +111,7 @@ function stateFrom(s: Schema["RoomState"]): RoomState {
 }
 export const roomFrom = (r: Sent): Room => ({
   id: r.id,
-  name: r.name,
+  name: fromSay(r.name_say, r.name),
   host_id: r.host_id ?? null,
   manager_id: r.manager_id ?? null,
   revision: r.revision,
@@ -120,7 +121,7 @@ export const roomFrom = (r: Sent): Room => ({
 });
 const invitationFrom = (i: Schema["RoomInvitation"]): Invitation => ({
   room_id: i.room_id,
-  name: i.name,
+  name: fromSay(i.name_say, i.name),
   by: i.by ? { ...i.by, image_url: i.by.image_url ?? null } : null,
   people: i.people.map((p) => ({ ...p, image_url: p.image_url ?? null })),
 });

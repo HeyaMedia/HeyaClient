@@ -3,6 +3,7 @@
 // state.
 import { computed, signal, Text, untracked, View } from "nsh";
 import { inside, plural, sentences, t } from "../../i18n";
+import { failure } from "../../i18n/say";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { current, pushView, selectView } from "../../store";
@@ -309,7 +310,8 @@ export function JobList(
                       {j.reason
                         ? (
                           <Text style={[type.meta, { color: ink.poor, numberOfLines: 3 }]}>
-                            {j.reason.replace(/^\w+ failed: /, "")}
+                            {(j.reason_code && failure(j.reason_code)) ||
+                              j.reason.replace(/^\w+ failed: /, "")}
                           </Text>
                         )
                         : null}

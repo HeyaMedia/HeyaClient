@@ -30,6 +30,7 @@
   "A chosen picture counts at once.": "Das ausgewählte Bild wird sofort übernommen.",
   "A familiar favorite, a new release, or something made for you.": "Ein Lieblingssong, eine Neuerscheinung oder ein Mix für dich.",
   "A file belongs somewhere else…": "Datei anders zuordnen …",
+  "A file cannot be read.": "Eine Datei ist nicht lesbar.",
   "A folder here is also read by {sharesFoldersWith}. Its files count twice. Remove the folder from one of the libraries.": "Ein Ordner ist noch in weiteren Mediatheken eingebunden: {sharesFoldersWith}. Seine Dateien werden doppelt gezählt. Entferne den Ordner aus einer der Mediatheken.",
   "A folder of this library cannot be reached.": "Ein Ordner dieser Mediathek ist nicht erreichbar.",
   "A folder of this library is empty, so its disk may not be connected. Nothing was removed.": "Ein Ordner dieser Mediathek ist leer. Vielleicht ist sein Datenträger nicht verbunden. Es wurde nichts entfernt.",
@@ -540,11 +541,16 @@
   "Bass": "Bass",
   "Bass boost": "Bassverstärkung",
   "Beat the slump": "Raus aus dem Tief",
-  "Because much of what you play sounds {word}": "Weil du häufig Musik mit dieser Stimmung hörst: {word}",
+  "Because much of what you play sounds acoustic": "Weil du viel akustische Musik hörst",
+  "Because much of what you play sounds intense": "Weil du viel intensive Musik hörst",
+  "Because much of what you play sounds made for a party": "Weil du viel Partymusik hörst",
+  "Because much of what you play sounds melancholy": "Weil du viel melancholische Musik hörst",
+  "Because much of what you play sounds relaxed": "Weil du viel entspannte Musik hörst",
+  "Because much of what you play sounds upbeat": "Weil du viel fröhliche Musik hörst",
   "Because of {reasons}": "Grund: {reasons}",
   "Because you play a lot from the {decade}s": "Weil du viel Musik aus den {decade}ern hörst",
   "Because you play a lot of {genre}": "Weil du viel {genre} hörst",
-  "Because you play {name} a lot": "Weil du oft {name} hörst",
+  "Because you play {artist} a lot": "Weil du oft {artist} hörst",
   "Because you watched": "Weil du diese Titel angesehen hast",
   "Because you watched {title}": "Weil du „{title}“ angesehen hast",
   "Behind the scenes": "Hinter den Kulissen",
@@ -599,7 +605,7 @@
   "Budget": "Budget",
   "Buffering…": "Wird gepuffert …",
   "Build a mix": "Mix erstellen",
-  "Built around {name} from your library": "Ein Mix rund um {name} aus deiner Mediathek",
+  "Built around {artist} from your library": "Ein Mix rund um {artist} aus deiner Mediathek",
   "Bulgaria": "Bulgarien",
   "Bulgarian": "Bulgarisch",
   "Busiest": "Meiste Anfragen",
@@ -2013,6 +2019,7 @@
   "It knows the way.": "Der Rhythmus kennt den Weg.",
   "It may have been deleted on another device.": "Vielleicht wurde sie auf einem anderen Gerät gelöscht.",
   "It shows on the screen of {s} for a minute.": "Sie erscheint eine Minute lang auf dem Bildschirm von {s}.",
+  "It took too long, so the server stopped it.": "Es hat zu lange gedauert, deshalb hat der Server abgebrochen.",
   "It's Friday": "Es ist Freitag",
   "Italian": "Italienisch",
   "Italy": "Italien",
@@ -3071,6 +3078,7 @@
   "Oct @ short month": "Okt.",
   "October @ month alone": "Oktober",
   "October @ month beside a day": "Oktober",
+  "Of {saved} saved files {same} are there unchanged and {different} are different.": "Von {saved} gespeicherten Dateien sind {same} unverändert vorhanden und {different} anders.",
   "Off": "Aus",
   "Off ends every session of this account. Its progress and lists stay.": "Beim Ausschalten enden alle Sitzungen dieses Kontos. Fortschritt und Listen bleiben erhalten.",
   "Off with a new age limit. Save first, then you can turn it on.": "Bei einer neuen Altersbeschränkung ist die Funktion aus. Nach dem Speichern kannst du sie einschalten.",
@@ -3115,6 +3123,8 @@
   "Only for a reverse proxy in front of Heya, such as Caddy, nginx or Traefik. Heya then sees the real address of each device. Never enter an address that other people can use.": "Nur für einen Reverse-Proxy vor Heya, etwa Caddy, nginx oder Traefik. Heya erkennt dann die tatsächliche Adresse jedes Geräts. Gib niemals eine Adresse ein, die andere Personen verwenden können.",
   "Only shorter": "Kürzere Version",
   "Only shorter {shorter}": "Kürzere Version {shorter}",
+  "Only the ID says that {episodes} are {place}, {titles}.": "Nur laut ID: {episodes} sind {place}, {titles}.",
+  "Only the ID says that {episodes} is {place}, {titles}.": "Nur laut ID: {episodes} ist {place}, {titles}.",
   "Only the first {n} files are listed. Open an album or a season for the rest. | Only the first {n} files are listed. Open an album or a season for the rest.": {
     "one": "Nur {n} Datei wird angezeigt. Weitere Dateien findest du beim Album oder bei der Staffel.",
     "other": "Nur die ersten {n} Dateien werden angezeigt. Weitere Dateien findest du beim Album oder bei der Staffel."
@@ -4371,17 +4381,22 @@
   "Songs cannot be recognized by sound until the metadata service is updated.": "Songs lassen sich erst am Klang erkennen, wenn der Metadatendienst aktualisiert wurde.",
   "Songs cannot be recognized by sound: AcoustID refused the metadata service's key.": "Songs können nicht am Klang erkannt werden. AcoustID hat den Schlüssel des Metadatendienstes abgelehnt.",
   "Songs cannot be recognized by sound: the metadata service has no AcoustID key.": "Songs können nicht am Klang erkannt werden. Dem Metadatendienst fehlt ein AcoustID-Schlüssel.",
-  "Songs from your library that sound like {like}": "Songs aus deiner Mediathek mit ähnlichem Klang wie {like}",
+  "Songs from your library that sound like {artist}": "Songs aus deiner Mediathek mit ähnlichem Klang wie {artist}",
+  "Songs from your library that sound like {artist} and {second}": "Songs aus deiner Mediathek mit ähnlichem Klang wie {artist} und {second}",
   "Songs matched by sound": "Am Klang erkannte Songs",
   "Songs shorter than their record": "Songs, die kürzer sind als im Katalog",
   "Songs that change in Plex change here. Nothing is written to Plex.": "Änderungen an Songs werden von Plex nach Heya übernommen. Heya überträgt nichts an Plex.",
   "Songs that match": "Passende Songs",
+  "Songs that sound acoustic": "Akustische Songs",
   "Songs that sound calm": "Ruhige Songs",
   "Songs that sound cheerful": "Fröhliche Songs",
   "Songs that sound intense": "Intensive Songs",
   "Songs that sound like a party": "Songs zum Feiern",
+  "Songs that sound made for a party": "Songs für die Party",
+  "Songs that sound melancholy": "Melancholische Songs",
+  "Songs that sound relaxed": "Entspannte Songs",
+  "Songs that sound upbeat": "Fröhliche Songs",
   "Songs that sound wistful": "Wehmütige Songs",
-  "Songs that sound {word}": "Songs nach Stimmung: {word}",
   "Songs that you add, remove or move here will change in Plex too, starting with the changes below. Heya first keeps the Plex playlist as it is now, so you can put it back.": "Plex übernimmt Songs, die du hier hinzufügst, entfernst oder verschiebst. Die folgende Vorschau zeigt die ersten Änderungen. Vor der Übertragung sichert Heya die Plex-Playlist, damit du sie wiederherstellen kannst.",
   "Songs that you love appear here. Press the heart beside a song.": "Wähle das Herz neben einem Song, um ihn hier als Lieblingssong zu speichern.",
   "Songs to load ahead": "Songs vorab laden",
@@ -4407,7 +4422,8 @@
   "Sound and listeners": "Klang und Hörer",
   "Sound check": "Soundcheck",
   "Sounds alike": "Ähnlicher Klang",
-  "Sounds like the {like} you play": "Ähnlich wie Musik, die du hörst: {like}",
+  "Sounds like the {artist} and {second} you play": "Klingt wie {artist} und {second}, die du hörst",
+  "Sounds like the {artist} you play": "Klingt wie die Songs von {artist}, die du hörst",
   "Source audio": "Audioquelle",
   "Source range": "Dynamikumfang der Quelle",
   "Source video": "Quellvideo",
@@ -4632,7 +4648,9 @@
   "The API account of this server, so that people can connect their own profile.": "Das API-Konto dieses Servers, über das Benutzer ihr eigenes Profil verbinden können.",
   "The AutoEQ download is too large.": "Der AutoEQ-Download ist zu groß.",
   "The Heya server this app connects to.": "Der Heya-Server, mit dem sich diese App verbindet.",
+  "The ID does not confirm it.": "Die ID bestätigt das nicht.",
   "The ID of a record in Heya Metadata.": "Die ID eines Datensatzes in Heya Metadata.",
+  "The ID says {episodes}.": "Laut ID: {episodes}.",
   "The Last.fm API account is removed.": "Das Last.fm-API-Konto wurde entfernt.",
   "The MusicBrainz ID in the file names a recording that does not agree with it.": "Die MusicBrainz-ID in der Datei verweist auf eine Aufnahme, die nicht zur Datei passt.",
   "The NFO file and the file or folder name say different things.": "Die NFO-Datei und der Datei- oder Ordnername enthalten widersprüchliche Angaben.",
@@ -4659,11 +4677,15 @@
   "The artist differs.": "Der Interpret weicht ab.",
   "The artist is the same.": "Der Interpret stimmt überein.",
   "The artists you return to": "Interpreten, die du immer wieder hörst",
+  "The audio cannot be read.": "Der Ton ist nicht lesbar.",
   "The audio file changed on the server. Try again once the library has been scanned.": "Die Audiodatei wurde auf dem Server geändert. Versuch es erneut, sobald die Mediathek gescannt wurde.",
   "The audio file for this title is missing.": "Die Audiodatei zu diesem Titel fehlt.",
+  "The audio is shorter than half a second.": "Der Ton ist kürzer als eine halbe Sekunde.",
   "The band is ready": "Die Band ist bereit",
   "The best seat in the house is yours.": "Der beste Platz gehört dir.",
   "The best songs come out after dark.": "Die besten Songs kommen nach Einbruch der Dunkelheit.",
+  "The best suggestion is “{title}” by {artist}.": "Der beste Vorschlag ist „{title}“ von {artist}.",
+  "The best suggestion is “{title}”.": "Der beste Vorschlag ist „{title}“.",
   "The book has no chapter {n}.": "Das Buch hat kein Kapitel {n}.",
   "The book has no chapters.": "Das Buch enthält keine Kapitel.",
   "The book has no package document.": "Dem Buch fehlt die Paketdatei.",
@@ -4680,6 +4702,10 @@
   "The clipboard refused the report.": "Der Bericht konnte nicht in die Zwischenablage kopiert werden.",
   "The clipboard refused the text. Select it and copy it by hand.": "Der Text konnte nicht in die Zwischenablage kopiert werden. Markiere und kopiere ihn von Hand.",
   "The clipboard refused the token. Select it and copy it by hand.": "Der Token konnte nicht in die Zwischenablage kopiert werden. Markiere und kopiere ihn von Hand.",
+  "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
+    "one": "Am nächsten kommt „{title}“: {fitting} von {n} Song passt.",
+    "other": "Am nächsten kommt „{title}“: {fitting} von {n} Songs passen."
+  },
   "The code is no longer valid. Get a new one.": "Der Code ist nicht mehr gültig. Fordere einen neuen an.",
   "The code is not right. Copy the newest one from the server log.": "Der Code stimmt nicht. Kopiere den neuesten Code aus dem Serverprotokoll.",
   "The comic has no page {n}.": "Der Comic hat keine Seite {n}.",
@@ -4714,11 +4740,13 @@
   "The feed lists no playable episodes. Check it again later.": "Der Feed enthält keine abspielbaren Folgen. Prüf ihn später erneut.",
   "The feed took longer than eight seconds to answer. Try again later (HTTP 504).": "Der Feed hat länger als acht Sekunden für die Antwort gebraucht. Versuch es später erneut (HTTP 504).",
   "The file becomes this movie. Your choice stays through later scans.": "Die Datei wird diesem Film zugeordnet. Deine Auswahl bleibt bei späteren Scans erhalten.",
+  "The file cannot be played.": "Die Datei lässt sich nicht abspielen.",
   "The file changed on the server. Try again once the library has been scanned.": "Die Datei wurde auf dem Server geändert. Versuch es erneut, sobald die Mediathek gescannt wurde.",
   "The file changed while it was read.": "Die Datei wurde während des Lesens geändert.",
   "The file could not be read (HTTP {status}).": "Die Datei konnte nicht gelesen werden (HTTP {status}).",
   "The file could not be read as media.": "Die Datei konnte nicht als Mediendatei gelesen werden.",
   "The file for this title is missing.": "Die Datei zu diesem Titel fehlt.",
+  "The file has no video.": "Die Datei enthält kein Video.",
   "The file is not a ZIP archive.": "Die Datei ist kein ZIP-Archiv.",
   "The file is not a readable PDF.": "Die Datei ist kein lesbares PDF.",
   "The file name says": "Dateiname",
@@ -4731,7 +4759,9 @@
   "The first sample arrives 15 seconds after the server starts.": "Der erste Messwert erscheint 15 Sekunden nach dem Serverstart.",
   "The first song sets the tone for the day.": "Der erste Song gibt den Ton für den Tag an.",
   "The first year is after the last one.": "Das Startjahr liegt nach dem Endjahr.",
+  "The folder cannot be read.": "Der Ordner ist nicht lesbar.",
   "The folder did not answer in time. Its disk may be asleep.": "Der Zugriff auf den Ordner hat zu lange gedauert. Vielleicht ist sein Datenträger im Ruhezustand.",
+  "The folder does not answer.": "Der Ordner antwortet nicht.",
   "The folder has indexed files or an unfinished scan. You can update its SMB sign-in without moving it.": "Der Ordner hat erfasste Dateien oder einen offenen Scan. Du kannst seine SMB-Zugangsdaten ändern, ohne ihn zu verschieben.",
   "The folder on the server is not the one that was scanned, so nothing is watched. Scheduled scans go on.": "Der Serverordner weicht vom gescannten Ordner ab. Daher wird nichts überwacht. Geplante Scans laufen weiter.",
   "The folder on the server must be inside one of the server's approved folders.": "Der Ordner auf dem Server muss in einem der erlaubten Serverordner liegen.",
@@ -4840,7 +4870,7 @@
   "The rows of Home and their order.": "Rubriken auf der Startseite und ihre Reihenfolge.",
   "The runtime agrees: {minutes} minutes.": "Die Laufzeit stimmt überein: {minutes} Min.",
   "The runtime is not known yet.": "Die Laufzeit ist noch unbekannt.",
-  "The runtime is {minutes} minutes, the file is {local}.": "Laufzeit laut Anbieter: {minutes} Min. Laufzeit der Datei: {local} Min.",
+  "The runtime is {theirs} minutes, the file is {ours}.": "Die Laufzeit beträgt {theirs} Minuten, die der Datei {ours}.",
   "The same folder as an SMB share. Players can open it there, and Heya reads the share if the folder on the server is not available.": "Derselbe Ordner als SMB-Freigabe. Player können ihn dort öffnen. Heya liest die Freigabe, falls der Ordner auf dem Server nicht verfügbar ist.",
   "The same folder in Heya": "Derselbe Ordner in Heya",
   "The same length, {durationHere}.": "Gleiche Laufzeit: {durationHere}.",
@@ -4978,6 +5008,11 @@
   "The tidy-up is queued. You can keep using Heya while it runs.": "Die Bereinigung steht in der Warteschlange. Du kannst Heya währenddessen weiter nutzen.",
   "The title differs": "Der Titel weicht ab",
   "The title differs.": "Der Titel weicht ab.",
+  "The title in the video and the ID both say that {episodes} are {place}, {titles}.": "Laut Titel im Video und ID: {episodes} sind {place}, {titles}.",
+  "The title in the video and the ID both say that {episodes} is {place}, {titles}.": "Laut Titel im Video und ID: {episodes} ist {place}, {titles}.",
+  "The title in the video of {episodes} says \"{title}\", which does not point to one episode.": "Der Titel im Video ({episodes}) lautet „{title}“ und passt zu keiner einzelnen Folge.",
+  "The title in the video says that {episodes} are {place}, {titles}.": "Laut Titel im Video: {episodes} sind {place}, {titles}.",
+  "The title in the video says that {episodes} is {place}, {titles}.": "Laut Titel im Video: {episodes} ist {place}, {titles}.",
   "The title is the same.": "Der Titel stimmt überein.",
   "The titles agree.": "Die Titel stimmen überein.",
   "The titles that Home shows large at the top.": "Auswahl der Titel für das Banner oben auf der Startseite.",
@@ -5716,11 +5751,13 @@
   "about {duration} min each": "je etwa {duration} Min.",
   "about {time} left": "noch etwa {time}",
   "accounts": "Konten",
+  "acoustic @ how music sounds": "akustisch",
   "active scans": "aktive Scans",
   "added {n} play | added {n} plays": {
     "one": "{n} Wiedergabe hinzugefügt",
     "other": "{n} Wiedergaben hinzugefügt"
   },
+  "aggressive @ how music sounds": "aggressiv",
   "ahead of time @ other words people search for": "im voraus hintergrund vorschaubilder erstellen",
   "album": "Album",
   "album | albums": {
@@ -5805,6 +5842,7 @@
   "cpu ram load history chart graph @ other words people search for": "cpu ram auslastungsverlauf diagramm verlauf",
   "credits @ other words people search for": "abspann vorschau überspringen",
   "cron times nightly tasks @ other words people search for": "cron uhrzeiten zeitplan nachts aufgaben",
+  "danceability @ how music sounds": "tanzbar",
   "dark light black midnight dim background surface @ other words people search for": "dunkelmodus hellmodus nachtmodus schwarz mitternacht dunkelgrau hintergrund dark mode",
   "database cache @ other words people search for": "datenbank cache speicher mediengröße",
   "days": "Tage",
@@ -5818,10 +5856,13 @@
   "does not contain": "enthält nicht",
   "does not have": "hat nicht",
   "does not match": "passt nicht zu",
+  "electronic @ how music sounds": "elektronisch",
+  "episode {number}": "Folge {number}",
   "episode | episodes": {
     "one": "Folge",
     "other": "Folgen"
   },
+  "episodes {numbers}": "Folgen {numbers}",
   "episodes | episodes": {
     "one": "Folge",
     "other": "Folgen"
@@ -5847,6 +5888,7 @@
   "from {from}": "Quelle: {from}",
   "gapless music @ other words people search for": "lückenlos gapless musik überblenden",
   "glass blur reduce solid see-through accessibility @ other words people search for": "glaseffekt milchglas unschärfe transparenz reduzieren deckend transparent barrierefreiheit",
+  "happy @ how music sounds": "fröhlich",
   "hardware": "Hardware",
   "hardware encoder | hardware encoders": {
     "one": "Hardware-Encoder",
@@ -5867,6 +5909,7 @@
     "one": "in {n} Playlist",
     "other": "in {n} Playlists"
   },
+  "instrumental @ how music sounds": "instrumental",
   "ip failed sign-ins security @ other words people search for": "ip fehlgeschlagene anmeldungen sicherheit login",
   "is": "ist",
   "is like": "ähnelt",
@@ -5877,6 +5920,7 @@
   "it does not answer this server for a while": "der Anbieter antwortet diesem Server vorübergehend nicht",
   "it got too many requests": "zu viele Anfragen",
   "it refused several requests in a row": "mehrere Anfragen hintereinander wurden abgelehnt",
+  "its album": "das zugehörige Album",
   "job {id}": "Auftrag {id}",
   "jobs": "Aufträge",
   "jobs @ other words people search for": "aufträge jobs hintergrund warteschlange",
@@ -5938,6 +5982,7 @@
   "outside services": "externe Dienste",
   "outside services connect keys sign in @ other words people search for": "externe dienste verbinden schlüssel anmelden integration",
   "page": "Seite",
+  "party @ how music sounds": "Party",
   "party parties together friends @ other words people search for": "watch party watchparty gruppenabend gemeinsam schauen zusammen hören freunde einladung",
   "path smb nas share @ other words people search for": "pfad smb nas netzwerkfreigabe",
   "play pause playback resume": "abspielen pause wiedergabe fortsetzen",
@@ -5958,6 +6003,7 @@
   "recently added": "kürzlich hinzugefügt",
   "recently played": "zuletzt abgespielt",
   "recording ID": "Aufnahme-ID",
+  "relaxed @ how music sounds": "entspannt",
   "request times": "Antwortzeiten",
   "requests": "Anfragen",
   "resampled to {rate}": "Abtastrate auf {rate} umgerechnet",
@@ -5968,10 +6014,13 @@
   "run history": "Ausführungsverlauf",
   "running jobs": "laufende Aufträge",
   "s ahead": "s vorausgepuffert",
+  "sad @ how music sounds": "traurig",
   "same length": "gleiche Laufzeit",
   "scan history": "Scanverlauf",
   "scroll pages @ other words people search for": "scrollen blättern seiten umblättern buchlayout",
   "season": "Staffel",
+  "season {season}, episode {number}": "Staffel {season}, Folge {number}",
+  "season {season}, episodes {numbers}": "Staffel {season}, Folgen {numbers}",
   "server sign in login connection @ other words people search for": "server anmeldung login verbindung konto",
   "sessions": "Sitzungen",
   "sessions sign out log out @ other words people search for": "sitzungen abmelden logout angemeldete geräte überall abmelden",
@@ -6002,6 +6051,7 @@
   "stations @ other words people search for": "sender radio webradio livestream",
   "status problems @ other words people search for": "status probleme zustand diagnose",
   "streams who stop message sessions @ other words people search for": "streams wer schaut stoppen nachricht sitzungen",
+  "submitted by {name}": "eingereicht von {name}",
   "subsonic password phone app @ other words people search for": "subsonic app-passwort app passwort handy musik-app musikplayer",
   "subtitle account": "Untertitelkonto",
   "television code quick connect @ other words people search for": "fernseher tv code quick connect geräteanmeldung",
@@ -6077,6 +6127,7 @@
   "until tomorrow": "bis morgen",
   "until {time}": "bis {time}",
   "up to ": "bis zu ",
+  "up to {to} BPM": "bis {to} BPM",
   "update @ other words people search for": "update aktualisierung version",
   "user children kids rating parental @ other words people search for": "benutzer kinder altersfreigabe jugendschutz fsk",
   "user new @ other words people search for": "benutzer konto neu anlegen",
@@ -6086,6 +6137,7 @@
   "version": "Version",
   "video codec": "Videocodec",
   "video sound @ other words people search for": "video ton trailer vorschau lautlos",
+  "voice @ how music sounds": "Gesang",
   "waiting · {n} running | waiting · {n} running": {
     "one": "wartend · {n} läuft",
     "other": "wartend · {n} laufen"
@@ -6111,6 +6163,7 @@
     "one": "{analyzed} von {n} Song",
     "other": "{analyzed} von {n} Songs"
   },
+  "{artist} and more": "{artist} und mehr",
   "{attempt} of {maxAttempts}": "{attempt} von {maxAttempts}",
   "{available} episode | {available} episodes": {
     "one": "{available} Folge",
@@ -6143,6 +6196,7 @@
   },
   "{database} · migration {migration}": "{database} · Migration {migration}",
   "{decade}s": "{decade}er",
+  "{decade}s mix": "{decade}er-Mix",
   "{decoder} (hardware)": "{decoder} (Hardware)",
   "{delivered} sent": "{delivered} gesendet",
   "{done} finished {parse}": "Abgeschlossen: {done} ({parse})",
@@ -6166,6 +6220,9 @@
   "{files} files · {needsReview} need review": "{files} Dateien · {needsReview} zu prüfen",
   "{findIndex} of {tracks}": "{findIndex} von {tracks}",
   "{from} BPM and over": "Ab {from} BPM",
+  "{from}+ BPM": "ab {from} BPM",
+  "{from}–{to} BPM": "{from}–{to} BPM",
+  "{genre} mix": "{genre}-Mix",
   "{genre} songs": "Songs aus dem Genre {genre}",
   "{held} of {episodes}": "{held} von {episodes}",
   "{hereRemoved} from the playlist here": "{hereRemoved} aus der Playlist in Heya",
@@ -6220,6 +6277,7 @@
   "{library} scan": "Scan: {library}",
   "{library} scan in progress": "Scan läuft: {library}",
   "{library} skip markers": "Zeitmarken zum Überspringen: {library}",
+  "{list} and {next}": "{list} und {next}",
   "{list} now belongs to {title}. | {list} now belong to {title}.": {
     "one": "{list} gehört jetzt zu „{title}“.",
     "other": "{list} gehören jetzt zu „{title}“."
@@ -6285,6 +6343,7 @@
   "{name} was removed": "{name} wurde entfernt",
   "{name} went on without waiting": "{name} hat weitergemacht, ohne zu warten",
   "{name} went to {time}": "{name} ist zu {time} gesprungen",
+  "{name}'s party": "Party von {name}",
   "{name}, videos with times": "{name}, Videos mit Zeitmarken",
   "{name}, {label} preset": "{name} · Voreinstellung ({label})",
   "{name}, {n} title | {name}, {n} titles": {
@@ -6334,6 +6393,10 @@
     "one": "{n} Hörbuch",
     "other": "{n} Hörbücher"
   },
+  "{n} awaiting processing | {n} awaiting processing": {
+    "one": "{n} wartet auf Verarbeitung",
+    "other": "{n} warten auf Verarbeitung"
+  },
   "{n} beside your files | {n} beside your files": {
     "one": "{n} im Medienordner",
     "other": "{n} in Medienordnern"
@@ -6354,6 +6417,10 @@
   "{n} call | {n} calls": {
     "one": "{n} Aufruf",
     "other": "{n} Aufrufe"
+  },
+  "{n} candidate has this title. | {n} candidates have this title.": {
+    "one": "{n} Vorschlag hat diesen Titel.",
+    "other": "{n} Vorschläge haben diesen Titel."
   },
   "{n} candidate | {n} candidates": {
     "one": "{n} Vorschlag",
@@ -6497,6 +6564,14 @@
     "one": "{n} Datei fehlt oder ist nicht lesbar",
     "other": "{n} Dateien fehlen oder sind nicht lesbar"
   },
+  "{n} file not found and not marked | {n} files not found and not marked": {
+    "one": "{n} Datei nicht gefunden und nicht markiert",
+    "other": "{n} Dateien nicht gefunden und nicht markiert"
+  },
+  "{n} file observed | {n} files observed": {
+    "one": "{n} Datei erfasst",
+    "other": "{n} Dateien erfasst"
+  },
   "{n} file of recent streams stay until those streams end. | {n} files of recent streams stay until those streams end.": {
     "one": "{n} Datei bleibt erhalten, bis der zugehörige Stream endet.",
     "other": "{n} Dateien bleiben erhalten, bis die zugehörigen Streams enden."
@@ -6540,6 +6615,18 @@
   "{n} films | {n} films": {
     "one": "{n} Film",
     "other": "{n} Filme"
+  },
+  "{n} folder has media on the storage and none in the library | {n} folders have media on the storage and none in the library": {
+    "one": "{n} Ordner hat Medien im Speicher, aber keine in der Mediathek",
+    "other": "{n} Ordner haben Medien im Speicher, aber keine in der Mediathek"
+  },
+  "{n} folder left as it was | {n} folders left as they were": {
+    "one": "{n} Ordner unverändert gelassen",
+    "other": "{n} Ordner unverändert gelassen"
+  },
+  "{n} folder or file could not be read | {n} folders or files could not be read": {
+    "one": "{n} Ordner oder Datei nicht lesbar",
+    "other": "{n} Ordner oder Dateien nicht lesbar"
   },
   "{n} found | {n} found": {
     "one": "{n} gefunden",
@@ -7043,6 +7130,7 @@
     "one": "Erneut zur Auswahl: {one}.",
     "other": "Erneut zur Auswahl: {one}."
   },
+  "{ours} songs here, {theirs} on the record: probably several singles in one album.": "Hier sind es {ours} Songs, laut Datensatz {theirs}: vermutlich mehrere Singles in einem Album.",
   "{owned} of {n} films here | {owned} of {n} films here": {
     "one": "{owned} von {n} Film in deiner Mediathek",
     "other": "{owned} von {n} Filmen in deiner Mediathek"
@@ -7054,6 +7142,10 @@
   "{problems}. Show problems": "{problems}. Probleme anzeigen",
   "{problem} Showing data from {time}.": "{problem} Datenstand: {time}.",
   "{program} is missing. The server cannot read or convert video.": "{program} fehlt. Der Server kann keine Videos lesen oder konvertieren.",
+  "{queued} of {n} song or album is still to be looked up. Their credits can settle this artist. | {queued} of {n} songs and albums are still to be looked up. Their credits can settle this artist.": {
+    "one": "{queued} von {n} Song oder Album muss noch gesucht werden. Die Mitwirkenden können diesen Interpreten klären.",
+    "other": "{queued} von {n} Songs und Alben müssen noch gesucht werden. Die Mitwirkenden können diesen Interpreten klären."
+  },
   "{ready} of {n} ready | {ready} of {n} ready": {
     "one": "{ready} von {n} bereit",
     "other": "{ready} von {n} bereit"
@@ -7160,10 +7252,18 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday}, {day}. {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday}, {day}. {month} {year}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} von {tracks}",
+  "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
+    "one": "{wrong} von {n} Datei passt nicht. Beispiel: {example}",
+    "other": "{wrong} von {n} Dateien passen nicht. Beispiel: {example}"
+  },
   "{yearHere} here, {yearThere} there.": "Hier {yearHere}, dort {yearThere}.",
   "× SDR white": "× SDR-Weiß",
   "× SDR white before display mapping": "× SDR-Weiß vor der Anpassung an den Bildschirm",
   "“Ends early” stops while the music is still loud, so the file may be cut off. “Only shorter” fades out or ends in silence, and is often another version of the song. Heya does not change these files.": "Bei „Endet zu früh“ bricht die Musik hörbar ab. Möglicherweise ist die Datei abgeschnitten. Bei „Kürzere Version“ klingt der Song aus oder endet in Stille. Oft ist es eine andere Version desselben Songs. Heya ändert diese Dateien nicht.",
+  "“{album}” is matched, but it lists no song with this title and length.": "„{album}“ ist zugeordnet, enthält aber keinen Song mit diesem Titel und dieser Länge.",
+  "“{album}” lists it as another version, such as live or instrumental.": "„{album}“ führt den Song als andere Version auf, zum Beispiel live oder instrumental.",
+  "“{album}” lists several recordings with this title and length.": "„{album}“ enthält mehrere Aufnahmen mit diesem Titel und dieser Länge.",
+  "“{album}” waits for a match too. Settle it first.": "„{album}“ wartet ebenfalls auf eine Zuordnung. Kläre das zuerst.",
   "“{title}” is no longer in the library.": "„{title}“ ist nicht mehr in der Mediathek.",
   "“{title}” waits for a decision again.": "Für „{title}“ ist wieder eine Entscheidung nötig.",
   "↑ ↓  Move": "↑ ↓  Wechseln"

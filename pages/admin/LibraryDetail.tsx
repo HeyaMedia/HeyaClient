@@ -1,5 +1,6 @@
 import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { later, plural, said, sentences, t } from "../../i18n";
+import { scanned } from "../../i18n/say";
 import { compact, ink, raised, rounding, row, slab, type } from "../../theme";
 import { Page } from "../../components/Layout";
 import { Path } from "../../components/Path";
@@ -345,7 +346,11 @@ function ScanResult(p: { scan: Attempt }) {
         ? (
           p.scan.outcome === "failed"
             ? <Notice tone="poor" text={problem(p.scan.summary)} />
-            : <Text style={type.meta}>{p.scan.summary}</Text>
+            : (
+              <Text style={type.meta}>
+                {p.scan.summary_counts ? scanned(p.scan.summary_counts) : p.scan.summary}
+              </Text>
+            )
         )
         : null}
     </View>

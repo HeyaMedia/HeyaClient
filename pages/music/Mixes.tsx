@@ -2,6 +2,7 @@
 import { computed, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { capitals, plural, t } from "../../i18n";
+import { partsFrom } from "../../i18n/say";
 import { fromServer } from "../../i18n/server";
 import { alsoAhead, hydrate } from "../../api/catalog";
 import { describe, failure, request, type Schema, sessionVersion } from "../../api/client";
@@ -164,7 +165,10 @@ export function DiscoverMusic() {
           reason: fromServer(matches[0]?.reason) ?? t("Similar sound"),
           approximate: matches[0]?.approximate,
         }
-        : await findMusic(text);
+        : await findMusic(text).then((found) => ({
+          ...found,
+          reason: partsFrom(found.reason_say, found.reason),
+        }));
       if (!current()) return;
       items = response.ids.length ? tracksOf(await hydrate(response.ids)) : [];
       explanation = [

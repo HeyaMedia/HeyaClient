@@ -34,7 +34,7 @@ import { Icon } from "../components/Icon";
 import { DisplayTools } from "../components/LibraryToolbar";
 import { posterGeometry } from "../components/LibraryViews";
 import { Path, PathBar, sectionPart } from "../components/Path";
-import { minutes } from "../library";
+import { minutes, seasonName } from "../library";
 import type { Art, ScreenTitle, Series } from "../model";
 import {
   compactGrid,
@@ -422,8 +422,8 @@ function WatchOrder(
             primary
             icon="play"
             label={next()!.watched
-              ? t("Continue {title}", { title: next()!.title })
-              : t("Play {title}", { title: next()!.title })}
+              ? t("Continue {title}", { title: nameOf(next()!) })
+              : t("Play {title}", { title: nameOf(next()!) })}
             press={() => play(next()!)}
           />
         )
@@ -555,7 +555,7 @@ function WatchOrder(
 function openItem(item: Item, title?: ScreenTitle) {
   if (!title) return;
   if (item.kind !== "season") return openTitle(title);
-  const number = Number(/(\d+)\s*$/.exec(item.title)?.[1] ?? 0);
+  const number = item.season_number ?? Number(/(\d+)\s*$/.exec(item.title)?.[1] ?? 0);
   openSeason({
     ...(title as Series),
     seasons: [{ id: item.item_id!, number, episodes: [] }],
@@ -573,6 +573,15 @@ const lineNote = (item: Item) =>
       : "",
   ].filter(Boolean).join("  ·  ");
 
+/** "Season 2" or "Specials", for a season in the order. */
+const seasonOf = (item: Item) =>
+  item.kind === "season" && item.show_title && item.season_number != null
+    ? seasonName(item.season_number)
+    : undefined;
+/** The title, with the season after the show. */
+const nameOf = (item: Item) =>
+  seasonOf(item) ? item.show_title + ": " + seasonOf(item) : item.title;
+
 /** A title as a row of the list. */
 function Line(p: { item: Item; title?: ScreenTitle; number: number }) {
   const tone = toneScope();
@@ -582,9 +591,9 @@ function Line(p: { item: Item; title?: ScreenTitle; number: number }) {
       id={"order-" + p.number}
       label={[
         p.number,
-        p.item.title,
+        nameOf(p.item),
         lineNote(p.item).replaceAll("  ·  ", ", "),
-        finished(p.item) && "watched",
+        finished(p.item) && t("watched"),
       ].filter(Boolean).join(", ")}
       disabled={missing()}
       press={() => openItem(p.item, p.title)}
@@ -609,7 +618,7 @@ function Line(p: { item: Item; title?: ScreenTitle; number: number }) {
         />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={[text.title, { fontSize: 15, numberOfLines: 1 }]}>{p.item.title}</Text>
+        <Text style={[text.title, { fontSize: 15, numberOfLines: 1 }]}>{nameOf(p.item)}</Text>
         <Text style={[text.meta, { fontSize: 12, numberOfLines: 1 }]}>{lineNote(p.item)}</Text>
       </View>
       {finished(p.item) ? <Icon name="check" size={17} color={tone().accent} /> : null}
@@ -635,21 +644,19 @@ function Entry(
   const progress = () =>
     p.item.watched && !finished(p.item) ? p.item.watched / p.item.parts : undefined;
   // The season moves below the show, where a long name cannot push it out.
-  const parts = () =>
-    /^(.+): (Season \d+|Specials)$/.exec(p.item.kind === "season" ? p.item.title : "");
   const subtitle = () =>
     [
-      parts()?.[2] ?? p.item.year,
+      seasonOf(p.item) ?? p.item.year,
       episodes(p.item, true),
       progress() && t("{watched} of {parts}", { watched: p.item.watched, parts: p.item.parts }),
     ].filter(Boolean).join("  ·  ");
   return (
     <Card
       id={"order-" + p.number}
-      title={parts()?.[1] ?? p.item.title}
+      title={(seasonOf(p.item) && p.item.show_title) || p.item.title}
       subtitle={subtitle()}
-      label={p.number + ", " + p.item.title + (episodes(p.item) && ", " + episodes(p.item)) +
-        (finished(p.item) ? ", watched" : "")}
+      label={p.number + ", " + nameOf(p.item) + (episodes(p.item) && ", " + episodes(p.item)) +
+        (finished(p.item) ? ", " + t("watched") : "")}
       src={p.item.poster ?? p.title?.poster}
       badge={String(p.number)}
       watched={finished(p.item)}

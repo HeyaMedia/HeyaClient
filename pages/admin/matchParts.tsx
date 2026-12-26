@@ -26,15 +26,18 @@ export const songTime = (ms: number) => {
   const s = Math.round(ms / 1000);
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 };
+export const lengthDiffers = (c: matching.Candidate) =>
+  c.duration_here_ms != null && c.duration_ms != null &&
+  Math.abs(c.duration_here_ms - c.duration_ms) > 5000;
 /**
- * What the numbers say: "12 songs here, 14 there." Empty while one side is not known.
+ * What the numbers say, the length first: "12 songs here, 14 there." Empty while one side is not known.
  * The editions of one album can differ: "12 songs here, 10 to 14 there."
  */
 export const compared = (c: matching.Candidate) =>
   [
     c.duration_here_ms == null || c.duration_ms == null
       ? ""
-      : Math.abs(c.duration_here_ms - c.duration_ms) > 5000
+      : lengthDiffers(c)
       ? t("The length differs: {durationHere} here, {duration} there.", {
         durationHere: songTime(c.duration_here_ms),
         duration: songTime(c.duration_ms),

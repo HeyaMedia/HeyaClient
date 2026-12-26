@@ -2,7 +2,7 @@
 // which title it is. The words for its state and its reason are here too.
 import { Text, View } from "nsh";
 import { later, said, t } from "../../i18n";
-import { fromServer } from "../../i18n/server";
+import { fromSay, fromSays } from "../../i18n/say";
 import type { MatchAssessment, ReviewRow } from "../../api/libraryReview";
 import type { Schema } from "../../api/client";
 import { ArtView, Button } from "../../components/Controls";
@@ -48,9 +48,8 @@ const reasons: Record<string, string> = {
   invalid_sidecar: later("Heya could not read the NFO file."),
 };
 export const why = (item: ReviewRow) =>
-  item.reason === "ready"
-    ? ""
-    : said(reasons[item.reason]) ?? (fromServer(item.reason_text) || problem(item.reason));
+  item.reason === "ready" ? "" : said(reasons[item.reason]) ??
+    (fromSays(item.reason_say, item.reason_text) || problem(item.reason));
 
 /** The counters above the list: what there is to do, and only where there is something. */
 export const tallies = (counts: Schema["ReviewCounts"]) =>
@@ -188,7 +187,11 @@ export function Suggestion(p: {
             {[named(hit.kind), hit.year, hit.artist, hit.note].filter(Boolean).join("  ·  ")}
           </Text>
           {hit.why.length
-            ? <Text style={type.meta}>{hit.why.map(fromServer).join(" ")}</Text>
+            ? (
+              <Text style={type.meta}>
+                {hit.why.map((text, i) => fromSay(hit.why_say?.[i], text)).join(" ")}
+              </Text>
+            )
             : null}
         </View>
         <Button

@@ -2,7 +2,7 @@
 import { hoursOf } from "../../library";
 import { cleanup, computed, List, signal, Text, untracked, View } from "nsh";
 import { capitals, later, number, said, t } from "../../i18n";
-import { fromServer } from "../../i18n/server";
+import { fromSay } from "../../i18n/say";
 import { mixSongs } from "../../api/catalog";
 import { describe, type Schema, sessionVersion } from "../../api/client";
 import { lift, motion, saveSongs } from "../../components/Cards";
@@ -84,9 +84,9 @@ export function serverMix(mix: Schema["MixOption"]): MixEntry {
   const { artist } = mix;
   return {
     id: mix.id,
-    title: fromServer(mix.title),
+    title: fromSay(mix.title_say, mix.title),
     eyebrow: said(eyebrows[mix.kind]),
-    about: fromServer(mix.description) || undefined,
+    about: fromSay(mix.description_say, mix.description) || undefined,
     available: mix.available,
     picture: artist ? path(artist.item_id, artist.role, 640) : undefined,
     backdrop: artist ? path(artist.item_id, "backdrop", 1920) : undefined,
@@ -102,7 +102,7 @@ export const mixIn = (page: string) =>
   page.startsWith(area) ? decodeURIComponent(page.slice(area.length)) : undefined;
 const openMix = (id: string) => openSection("Music", mixArea(id));
 const sourceOf = (mix: MixEntry): QueueSource => ({
-  name: fromServer(mix.title),
+  name: mix.title,
   open: () => {
     if (untracked(current).area !== mixArea(mix.id)) openMix(mix.id);
   },

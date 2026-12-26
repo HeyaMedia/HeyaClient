@@ -4,7 +4,7 @@
 import { batch, cleanup, computed, keymap, List, Scroll, signal, Text, untracked, View } from "nsh";
 import type { ViewRef } from "nsh";
 import { inside, later, plural, said, t } from "../../i18n";
-import { fromServer } from "../../i18n/server";
+import { fromSay, fromSays } from "../../i18n/say";
 import { describe } from "../../api/client";
 import { decide, type ReviewRow } from "../../api/libraryReview";
 import { live } from "../../api/live";
@@ -67,7 +67,8 @@ const vague = later("Several records could fit, or the only one is not certain. 
 export function suggestion(item: ReviewRow): matching.Candidate | undefined {
   return item.candidates[0];
 }
-const why = (c: matching.Candidate) => [...compared(c), ...c.why.map(fromServer)].join(" ");
+const why = (c: matching.Candidate) =>
+  [...compared(c), ...c.why.map((text, i) => fromSay(c.why_say?.[i], text))].join(" ");
 const about = (c: matching.Candidate) =>
   facts([
     c.artist,
@@ -191,7 +192,7 @@ function Waiting(p: {
               {p.item.reason_text && !(best()?.why.length && p.item.reason_text === vague)
                 ? (
                   <Text style={[type.meta, { fontSize: 12, numberOfLines: 2 }]}>
-                    {fromServer(p.item.reason_text)}
+                    {fromSays(p.item.reason_say, p.item.reason_text)}
                   </Text>
                 )
                 : null}
@@ -427,7 +428,9 @@ function Aside(p: {
                   named(r().kind),
                   r().context,
                   r().year,
-                  r().settles ? said(settling[r().settles!]) : fromServer(r().reason_text),
+                  r().settles
+                    ? said(settling[r().settles!])
+                    : fromSays(r().reason_say, r().reason_text),
                 ])}
               </Text>
             </View>

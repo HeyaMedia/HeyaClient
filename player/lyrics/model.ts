@@ -1,6 +1,7 @@
 // The lyrics of a song as the view reads them: lines, and where the server has them,
 // the times of their words. Nothing here is guessed: a line without word times stays whole.
 import type { components } from "../../api/openapi";
+import { fromSay } from "../../i18n/say";
 
 export interface Word {
   at_ms: number;
@@ -95,6 +96,10 @@ function romanized(value: unknown, until: number | null): Romanized | null {
   return { text, words: kept };
 }
 
+/** What a line of the credit says, in the chosen language. */
+const creditText = (credit: Record<string, unknown>) =>
+  fromSay(credit.say as components["schemas"]["Say"] | null | undefined, string(credit.text));
+
 /** Reads the server's answer: a list of lines, or a sheet with its lines and credit. */
 export function read(data: unknown): Sheet {
   const whole = raw(data);
@@ -126,7 +131,7 @@ export function read(data: unknown): Sheet {
     instrumental: whole.timing === "instrumental",
     lines: timed ? lines : lines.map((line) => ({ ...line, at_ms: null, words: [] })),
     credit: list(whole.credit).map((item) => ({
-      text: string(raw(item).text),
+      text: creditText(raw(item)),
       url: /^https?:\/\//.test(string(raw(item).url)) ? string(raw(item).url) : "",
     })).filter((c) => c.text),
     language: string(whole.language),
