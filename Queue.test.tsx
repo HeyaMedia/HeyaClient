@@ -468,7 +468,7 @@ test("an opened page takes the focus: Tab goes into it, Space still pauses", asy
   await app.keyboard.press("tab");
   await app.keyboard.press("enter");
   expect(app.shows("id:album-play")).toBe(false);
-  expect(app.texts().some((t) => /^Good /.test(t))).toBe(true);
+  expect(app.accessibility("id:side-Home")?.selected).toBe(true);
 });
 
 test("a pinned queue leaves the rows of a library as close together as before", async () => {
