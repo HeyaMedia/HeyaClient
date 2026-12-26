@@ -67,9 +67,8 @@ void Storage.getItem(closedKey).catch(() => null).then((saved) => {
 });
 /** Rows are as tall as a finger needs, and closer together where a pointer picks them. */
 const pointed = platform.desktop || platform.os === "web";
-const rowHeight = () => (tv() ? 56 : pointed ? 32 : 44);
-const linkHeight = () => (tv() ? 56 : pointed ? 28 : 38);
-const coverSize = () => (tv() || !pointed ? 34 : 28);
+const rowHeight = () => (tv() ? 56 : pointed ? 38 : 44);
+const linkHeight = () => (tv() ? 56 : pointed ? 33 : 38);
 // Each page draws its own sidebar. A section's sidebars share one scroll place,
 // so the links stay where they are while the page beside them changes.
 const places: Partial<Record<Tab, Record<string, number>>> = {};
@@ -130,7 +129,7 @@ function PageHeading(p: {
                 position: "absolute",
                 left: 0,
                 width: 3,
-                height: 18,
+                height: 22,
                 backgroundColor: ink.accent,
                 borderRadius: 2,
               }}
@@ -205,7 +204,7 @@ export function Sidebar(p: {
         : (
           <View testID="side-column" style={{ backgroundColor: ink.frame, width: sideWidth() }}>
             <Page id="sidebar" flush places={places[p.tab] ??= {}}>
-              <View style={{ paddingHorizontal: 13, paddingVertical: 10, gap: pointed ? 10 : 18 }}>
+              <View style={{ padding: 13, gap: pointed ? 14 : 18 }}>
                 {p.top ?? null}
                 {/* By position, so a field in a group keeps its focus while links change. */}
                 <Each of={p.groups} key="index">
@@ -213,7 +212,7 @@ export function Sidebar(p: {
                     // A yes or no keeps a group's field, and its focus, while the links change.
                     const tools = computed(() => !!group().tools && !shut(group()));
                     return (
-                      <View style={{ gap: 1 }}>
+                      <View style={{ gap: 2 }}>
                         {group().heading && group().icon && group().page
                           ? (
                             <PageHeading
@@ -263,7 +262,7 @@ export function Sidebar(p: {
                             <View
                               style={[row, {
                                 paddingHorizontal: 12,
-                                paddingVertical: pointed ? 5 : 9,
+                                paddingVertical: pointed ? 7 : 9,
                               }]}
                             >
                               <Text style={[type.eyebrow, { flex: 1, color: ink.muted }]}>
@@ -325,7 +324,7 @@ export function Sidebar(p: {
                                       paddingLeft: group().icon ? (slim() ? 32 : 43) : 12,
                                       paddingRight: 12,
                                       minHeight: group().icon ? linkHeight() : rowHeight(),
-                                      paddingVertical: pointed ? 3 : 6,
+                                      paddingVertical: pointed ? 5 : 6,
                                       borderRadius: radius.button,
                                       backgroundColor: selected() ? ink.selected : ink.clear,
                                     },
@@ -338,7 +337,7 @@ export function Sidebar(p: {
                                           position: "absolute",
                                           left: 0,
                                           width: 3,
-                                          height: 18,
+                                          height: 22,
                                           backgroundColor: ink.accent,
                                           borderRadius: 2,
                                         }}
@@ -349,8 +348,8 @@ export function Sidebar(p: {
                                     ? (
                                       <View
                                         style={{
-                                          height: coverSize(),
-                                          width: coverSize(),
+                                          height: 34,
+                                          width: 34,
                                           borderRadius: 6,
                                           overflow: "hidden",
                                         }}
@@ -366,7 +365,7 @@ export function Sidebar(p: {
                                     )
                                     : link().cover
                                     ? (
-                                      <View style={{ height: coverSize(), width: coverSize() }}>
+                                      <View style={{ height: 34, width: 34 }}>
                                         <ArtView src={link().cover} radius={6} />
                                       </View>
                                     )
@@ -383,7 +382,7 @@ export function Sidebar(p: {
                                         <KindIcon
                                           name={link().icon!}
                                           tint={link().tint!}
-                                          size={pointed ? 24 : 27}
+                                          size={27}
                                         />
                                       </View>
                                     )
@@ -399,7 +398,7 @@ export function Sidebar(p: {
                                       />
                                     )
                                     : <View style={{ width: 19 }} />}
-                                  <View style={{ flex: 1, gap: pointed ? 1 : 3 }}>
+                                  <View style={{ flex: 1, gap: pointed ? 2 : 3 }}>
                                     <Text
                                       style={[
                                         type.label,
