@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- An artist's page shows all albums, singles and EPs at once.
+- Music's own search page is gone. The search at the top finds everything, now with your playlists.
 - The side menu has a new look: icons on tiles, a glow behind the page you are on, and a line that holds a group's links together. Its rows stand closer together. In Music, the links of Library start closed, and each group stays open or closed as you leave it.
 - Artists, Albums and Songs have the toolbar of Movies and TV: filter by genre, year or decade, choose the order, the size of the covers, and covers or a list. Songs also keep their table with columns. Each page remembers its own choices.
 - With the queue open beside a page, the rows of a library stand as close together as without it, and the cards keep their size.

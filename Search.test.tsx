@@ -134,3 +134,23 @@ test("a tile's ground is a clear color, dark enough for white text", () => {
     expect(light(tileGround([color], "x"))).toBeLessThan(0.184);
   }
 });
+
+test("a search finds the listener's playlists, also where nothing else fits", async () => {
+  const catalog = {
+    libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+    items: [film("a", "Alien", 1979)],
+  } as unknown as Catalog;
+  const app = await open("./App.tsx", {
+    width: 1360,
+    height: 890,
+    storage: signedInStorage,
+    network: browseNetwork(catalog),
+  });
+  await app.waitFor("id:search");
+  await app.press("id:search");
+  await app.type("id:query", "recently pl");
+  await app.waitFor("id:playlist-Recently Played");
+  expect(app.shows("id:playlist-Recently Added")).toBe(false);
+  await app.press("id:playlist-Recently Played");
+  await app.waitUntil(() => app.accessibility("id:tab-Music")?.selected === true);
+});

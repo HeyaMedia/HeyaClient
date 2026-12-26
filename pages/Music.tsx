@@ -59,7 +59,6 @@ import {
 } from "./music/Mixes";
 import { Moods } from "./music/Moods";
 import { People, PersonPage, WorkPage } from "./music/People";
-import { MusicSearch } from "./music/Search";
 import { ProfileProblem, ServerTracks } from "./music/ServerTracks";
 import { MusicShelf, musicShelf, type ShelfItem } from "./music/Shelves";
 import { smartArea, SmartPlaylists } from "./music/Smart";
@@ -75,7 +74,6 @@ const totals = (model?: PageModel) =>
 /** Music's own pages, which a playlist's name never replaces. */
 const pages = [
   "Home",
-  "Search",
   "Artists",
   "Albums",
   "Songs",
@@ -157,7 +155,7 @@ const sidePlaylists = () =>
 export const sections = (model?: PageModel): SideGroup[] =>
   (
     [
-      { links: [{ name: "Home", icon: "home" }, { name: "Search", icon: "search" }] },
+      { links: [{ name: "Home", icon: "home" }] },
       {
         heading: "Library",
         page: true,
@@ -783,8 +781,6 @@ export function Music() {
         )
         : active === "Home"
         ? <MusicHome model={dashboard.model()} />
-        : active === "Search"
-        ? <MusicSearch />
         : active === "Genres"
         ? <Genres />
         : active === "Moods"

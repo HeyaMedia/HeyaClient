@@ -218,9 +218,9 @@ test("keyboard only: Settings and the bar's sections put the focus in the page",
   const app = await openHome();
   await keys(app, "mod+,", "tab", "enter");
   expect(selected(app, "side-Playback")).toBe(true);
-  // Music opens on Home. Tab through Search, Library and its fold button to Artists.
+  // Music opens on Home. Tab through Library and its fold button to Artists.
   await app.press("id:tab-Music");
-  await keys(app, ...tabs(4), "enter");
+  await keys(app, ...tabs(3), "enter");
   expect(selected(app, "tab-Music")).toBe(true);
   expect(selected(app, "side-Artists")).toBe(true);
 });

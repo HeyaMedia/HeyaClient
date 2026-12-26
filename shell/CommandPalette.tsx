@@ -410,7 +410,7 @@ function named(query: string): Entry[] {
   // The sidebar's links. The other lists of the palette hold the rest.
   const areas = sections().filter((group) => group.heading !== "Playlists")
     .flatMap((group) => group.links.map((link) => link.name))
-    .filter((name) => !["Home", "Search", "Loved songs", "Create playlist"].includes(name));
+    .filter((name) => !["Home", "Loved songs", "Create playlist"].includes(name));
   return [
     ...areas.map((area) =>
       entry("Pages", "music:" + area, area, navigate(() => openSection("Music", area)), "Music", {

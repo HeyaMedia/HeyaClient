@@ -358,22 +358,13 @@ export function YourLibraryHub() {
       open={open}
       ledger
       extra={
-        <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-          <Button
-            small
-            id="find-in-library"
-            icon="search"
-            label="Find something in your library"
-            press={() => open("Search")}
-          />
-          <Button
-            small
-            id="new-playlist"
-            icon="plus"
-            label="New playlist"
-            press={() => void newPlaylist()}
-          />
-        </View>
+        <Button
+          small
+          id="new-playlist"
+          icon="plus"
+          label="New playlist"
+          press={() => void newPlaylist()}
+        />
       }
     >
       {lists().length

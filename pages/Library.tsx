@@ -95,7 +95,10 @@ import {
   topHit,
   TopResult,
 } from "./SearchResults";
+import { playlistSection } from "../api/playlists";
+import { autoListsRead, loadAutoLists } from "../api/smart";
 import { shortMonths } from "../library";
+import { PlaylistCard, shelfPlaylists } from "./music/shelf";
 import { type Direction, focusTarget, moveFocus } from "../shell/focus";
 import { hitOf, loadRecents, type RecentHit, remember } from "./search/recent";
 import { SearchStart } from "./search/Start";
@@ -108,6 +111,8 @@ const sorts = [
 ];
 /** The server puts the best match first, and the newest of equal ones. */
 const serverSorts = [{ id: "newest", label: "Best match" }, ...sorts.slice(1)];
+/** Without case and accents. */
+const plain = (text: string) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
 const letterKeys = [..."abcdefghijklmnopqrstuvwxyz0123456789"];
 /** The server's `added_at` as "Dec 20, 2026". */
 function addedOn(item: Title) {
@@ -467,6 +472,8 @@ function SearchPage() {
   let input: InputRef | undefined;
   {
     loadRecents();
+    // Playlists are found by name, also before Music was open.
+    if (!untracked(autoListsRead) || !untracked(playlistSection.ready)) loadAutoLists();
     const focusSearch = () => {
       if (!expanded() && !overlayOpen()) input?.focus();
     };
@@ -573,13 +580,23 @@ function SearchPage() {
       searchDestination.set(place, next);
     });
   }
+  /** The listener's playlists by name. The app holds them, so they need no answer. */
+  const lists = computed(() => {
+    const words = plain(term()).split(/\s+/).filter(Boolean);
+    if (!words.length || filter() !== all) return [];
+    return shelfPlaylists().filter((list) => {
+      const name = plain(list.name);
+      return words.every((word) => name.includes(word));
+    });
+  });
+  const listed = computed(() => lists().length > 0);
   const count = computed(() =>
     columns(roomWidth() - inset() * 2, compactGrid() ? 119 : compact() ? 136 : 164)
   );
   const size = computed(() => tileWidth(roomWidth() - inset() * 2, count()));
   const searchCount = computed(() => {
     const view = searchView();
-    if (!term() || !view) return "";
+    if (!term() || !view || (!view.total && listed())) return "";
     return found(view) + (view.total === 1 ? " match" : " matches");
   });
   const section = computed(() => searchView()?.sections[0]);
@@ -702,7 +719,7 @@ function SearchPage() {
               const top = best() ?? hits.rows().at(0) ??
                 previews().find((preview) => preview.rows.length)?.rows[0];
               if (top) openSearchHit(top);
-              return;
+              else if (listed()) openSection("Music", lists()[0].area);
             }}
             style={{
               flex: 1,
@@ -794,7 +811,7 @@ function SearchPage() {
         )
         : !hits.ready()
         ? <BrowseLoadState state={hits} kind="grid" columns={count()} tileWidth={size()} />
-        : !answered()
+        : !answered() && !listed()
         ? (
           <Empty
             title="No results"
@@ -803,7 +820,7 @@ function SearchPage() {
             press={filter() === all ? clear : () => choose(all)}
           />
         )
-        : everyGroup()
+        : everyGroup() || !answered()
         ? (
           <Scroll
             testID="results"
@@ -824,6 +841,26 @@ function SearchPage() {
             <Each of={best() ? [best()!] : []} key={(hit) => hit.id}>
               {(hit) => <TopResult hit={hit()} />}
             </Each>
+            {listed()
+              ? (
+                <View testID="search-section-playlists" style={{ gap: 10 }}>
+                  <SearchHeading title="Playlists" total={String(lists().length)} />
+                  <View style={{ height: 1, backgroundColor: ink.rule, marginTop: -6 }} />
+                  <View style={[row, { flexWrap: "wrap", columnGap: gap(), rowGap: 26 }]}>
+                    <Each
+                      of={lists()}
+                      key={(list) => list.area}
+                    >
+                      {(list) => (
+                        <View style={{ width: size() }}>
+                          <PlaylistCard list={list()} />
+                        </View>
+                      )}
+                    </Each>
+                  </View>
+                </View>
+              )
+              : null}
             <Each of={previews()} key={(preview) => preview.section.id}>
               {(preview) => (
                 <View testID={"search-section-" + preview().section.id} style={{ gap: 10 }}>

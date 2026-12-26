@@ -1,10 +1,8 @@
 import { browserSongs } from "./browserSongs";
 import { failure, request, type Schema, server, sessionVersion } from "./client";
-import { noteItem, type PageModel } from "./catalog";
+import { noteItem } from "./catalog";
 import { type FacetPage, loadFacets } from "./facets";
 import type { FacetValue } from "./libraryQuery";
-import type { Playable } from "../library";
-import type { Album, Art, Artist } from "../model";
 import { checkPlayback, endPlayback, playbackUrls } from "./files";
 import { type ChapterRecord, chapterRecord, type ServerItem, serverItem } from "./itemRecords";
 import { saveChapterProgress, saveProgress } from "./library";
@@ -61,58 +59,6 @@ export const previewMix = (body: Schema["MixPreviewRequest"]) =>
 export type MusicLabelKind = Schema["MusicLabelKind"];
 export const musicSeedOptions = (kind: MusicLabelKind, q?: string, limit?: number) =>
   request("GET", "/v1/music/seeds", { query: { kind, q, limit } });
-
-export type MusicSearchGroup = "songs" | "albums" | "music" | "playlists";
-export type MusicPlaylistHit = {
-  id: string;
-  name: string;
-  count: number;
-  /** Rules pick its songs. */
-  smart?: boolean;
-  cover?: Art;
-};
-export type MusicHit =
-  & { id: string }
-  & (
-    | { kind: "songs"; song: Playable }
-    | { kind: "albums"; artist: Artist; album: Album }
-    | { kind: "music"; artist: Artist }
-    | { kind: "playlists"; playlist: MusicPlaylistHit }
-  );
-
-export function musicHits(model: PageModel, group: MusicSearchGroup): MusicHit[] {
-  const shelf = model.page?.search?.sections.find((section) => section.id === group)?.shelf;
-  if (group === "playlists") {
-    return (model.page?.search?.playlists?.items ?? []).map((
-      { id, name, count, smart, cover_item_id },
-    ) => ({
-      kind: "playlists",
-      id,
-      playlist: {
-        id,
-        name,
-        count,
-        smart,
-        cover: cover_item_id ? "/v1/items/" + cover_item_id + "/artwork/cover?w=320" : undefined,
-      },
-    }));
-  }
-  if (!shelf) return [];
-  if (group === "songs") {
-    return model.tracksOn(shelf).map((song) => ({ kind: "songs", id: song.id, song }));
-  }
-  if (group === "albums") {
-    return model.albumsOn(shelf).map(({ artist, album }) => ({
-      kind: "albums",
-      id: album.id,
-      artist,
-      album,
-    }));
-  }
-  return model.titlesOn(shelf).flatMap((artist) =>
-    artist.kind === "artist" ? [{ kind: "music", id: artist.id, artist }] : []
-  );
-}
 
 /** Include album tags that the catalog does not also attach to an artist. */
 export interface MusicGenre extends FacetValue {
