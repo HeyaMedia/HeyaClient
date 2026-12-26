@@ -4,6 +4,8 @@ Heya downloads headphone equalization profiles from AutoEQ. AutoEQ is copyright 
 
 The browser player draws ASS and SSA subtitles with [JavascriptSubtitlesOctopus](https://github.com/jellyfin/JavascriptSubtitlesOctopus), from the npm package `@jellyfin/libass-wasm` 4.2.4. It is unmodified in `player/ass/vendor/`. The package is LGPL-2.1-or-later and contains libass, FreeType, FriBidi, HarfBuzz, Fontconfig, Expat, Brotli and the Liberation Sans font. Liberation Sans is under the [SIL Open Font License 1.1](https://openfontlicense.org/). Their notices and license texts are in [COPYRIGHT](player/ass/vendor/COPYRIGHT) and [LICENSE](player/ass/vendor/LICENSE).
 
+The app keeps answers of the server with [TanStack Query](https://github.com/TanStack/query), from the npm package `@tanstack/query-core` 5.108.10. It is unmodified in `api/vendor/query-core/`, without its source maps and CommonJS files. The package is under the [MIT license](api/vendor/query-core/LICENSE).
+
 ## Libraries in the packages
 
 Heya loads [mpv](https://mpv.io/)'s libmpv at run time to play video. libmpv uses [FFmpeg](https://ffmpeg.org/), [libass](https://github.com/libass/libass), [libplacebo](https://code.videolan.org/videolan/libplacebo) and other libraries. Heya does not change their source.

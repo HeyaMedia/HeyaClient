@@ -17,13 +17,16 @@ const job = {
 
 async function launch() {
   const said: string[] = [];
+  let answers = 0;
   const app = await open("./testing/LiveApp.tsx", {
     platform: "macos",
     clock: {},
     storage: signedInStorage,
     network: {
       ["GET " + origin + "/*"]: (r) =>
-        /\/v1\/admin\/(discovery|storage|queues)$/.test(new URL(r.url).pathname)
+        r.url.endsWith("/v1/admin/sonic")
+          ? { body: { kind: "answer " + ++answers } }
+          : /\/v1\/admin\/(discovery|storage|queues)$/.test(new URL(r.url).pathname)
           ? { body: {} }
           : { status: 404, body: { code: "not_found" } },
       ["GET " + lines]: () => ({ body: said.join("\n") }),
@@ -118,6 +121,12 @@ test("a closed page is no longer looked at, and a lost connection asks again", a
   await app.press("id:toggle");
   await pass(1);
   expect(looks().at(-1)).toEqual({ type: "look", at: [] });
+  // The next visit looks at once, so the server sends what changed meanwhile.
+  const read = asked("queues");
+  await app.press("id:toggle");
+  await pass(1);
+  expect(looks().at(-1)?.at).toHaveLength(1);
+  expect(asked("queues")).toBe(read);
 });
 
 test("a scan that changes many titles does not make the app read everything each time", async () => {
@@ -147,4 +156,72 @@ test("the app asks the server to send only what it can send", () => {
   for (const path of read.split(" ")) {
     expect([path, canBeSent("/v1/admin/" + path)]).toEqual([path, false]);
   }
+});
+
+test("parts that read the same share one request, and a second visit starts with the answer", async () => {
+  const { app, pass, say, asked } = await launch();
+  await app.press("id:twice");
+  await app.waitFor("text:1 answer 1, 2 answer 1");
+  expect(asked("sonic")).toBe(1);
+
+  // Soon again: the answer is there, and nobody asks.
+  await app.press("id:twice");
+  await app.press("id:twice");
+  expect(app.shows("text:1 answer 1, 2 answer 1")).toBe(true);
+  expect(asked("sonic")).toBe(1);
+
+  // Later nobody told of a change, but nobody promised to tell either: one request behind it.
+  await app.press("id:twice");
+  await pass(40);
+  await app.press("id:twice");
+  await app.waitFor("text:1 answer 2, 2 answer 2");
+  expect(asked("sonic")).toBe(2);
+
+  // Somebody wrote to it while the page was closed.
+  await app.press("id:twice");
+  await say({ type: "changed", of: ["/v1/admin/sonic"] });
+  expect(asked("sonic")).toBe(2);
+  await app.press("id:twice");
+  await app.waitFor("text:1 answer 3, 2 answer 3");
+  expect(asked("sonic")).toBe(3);
+});
+
+test("with a server that tells of changes, an answer does not get old by the clock", async () => {
+  const { app, pass, say, asked } = await launch();
+  await say({ type: "resync", reason: "connected", tells: ["look", "changed"] });
+  await app.press("id:twice");
+  await pass(5);
+  const before = asked("sonic");
+  await app.press("id:twice");
+  await pass(45);
+  await app.press("id:twice");
+  await pass(5);
+  expect(asked("sonic")).toBe(before);
+  // Another setting can show on this page too, so the next visit asks.
+  await app.press("id:twice");
+  await say({ type: "changed", of: ["/v1/admin/libraries"] });
+  await app.press("id:twice");
+  await pass(5);
+  expect(asked("sonic")).toBe(before + 1);
+});
+
+test("what may have changed unheard is read again once", async () => {
+  const { app, pass, say, asked } = await launch();
+  await say({ type: "resync", reason: "connected", tells: ["look", "changed"] });
+  await app.press("id:twice");
+  await pass(5);
+  const once = async (name: string, happens: () => Promise<unknown>) => {
+    const before = asked("sonic");
+    await happens();
+    await pass(8);
+    expect([name, asked("sonic") - before]).toEqual([name, 1]);
+  };
+  await once("resync", () => say({ type: "resync", reason: "behind", tells: ["look", "changed"] }));
+  await once("background", async () => {
+    await app.setLifecycle("background");
+    await pass(60);
+    await app.setLifecycle("active");
+  });
+  // The connection comes back by itself a moment after it was lost.
+  await once("connection", () => say("close"));
 });

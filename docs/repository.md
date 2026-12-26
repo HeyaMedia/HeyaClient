@@ -41,7 +41,7 @@ It leaves the index and working files unchanged.
 The hook stops the commit after 13 seconds. It allows one more second for tools to exit.
 
 Run `make fmt` to format the client and native extension. Review the diff and stage the changes you want.
-The formatter skips the generated `api/openapi.d.ts` declaration. Keep the declaration tracked so the hook and CI can scan it.
+The formatter skips the generated `api/openapi.d.ts` declaration and the unmodified library in `api/vendor/`. Keep the declaration tracked so the hook and CI can scan it.
 Run `git hook run pre-commit` with Git 2.36 or later to check the staged files again.
 
 ## Fixture boundaries

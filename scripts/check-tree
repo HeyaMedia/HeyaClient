@@ -75,6 +75,7 @@ check_formatting() {
         case "$file" in
             "$root/api/openapi.d.ts") ;; # Generated API declarations.
             "$root/ext/heya-presets/presets.ts") ;; # Generated, and parsed as strict JSON.
+            "$root/api/vendor/"*) ;; # A library, kept as it was published.
             *.rs) rs_files+=("$file") ;;
             *.ts|*.tsx) ts_files+=("$file") ;;
         esac

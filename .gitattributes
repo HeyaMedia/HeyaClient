@@ -21,3 +21,4 @@ scripts/* text eol=lf
 *.flac binary
 *.mp3 binary
 player/ass/vendor/** -whitespace
+api/vendor/** -whitespace

@@ -484,6 +484,9 @@ export async function openEventStream(signal: AbortSignal) {
 // Library changes that someone asks for on this device show at once.
 let edited = 0;
 const edits = /^\/v1\/(?:admin\/|music\/tracks\/)/;
+const ownWrites = new Set<(path: string) => void>();
+/** Hears the address of each change that this device made. */
+export const onOwnWrite = (listener: (path: string) => void) => void ownWrites.add(listener);
 /** This device changed the library in the last few seconds. */
 export const editedLately = () => Date.now() - edited < 20000;
 
@@ -543,6 +546,7 @@ async function ask(method: Method, route: string, options: RequestOptions) {
       options.signal,
     );
     if (edit) edited = Date.now();
+    if (method !== "GET") { for (const listener of [...ownWrites]) listener(path); }
     if (untracked(token) !== secret) throw new ApiError("unauthorized", 401, "invalid_session");
     if (untracked(token) === secret && untracked(link) !== "online") link.set("online");
     return result;

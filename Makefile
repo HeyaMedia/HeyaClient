@@ -32,5 +32,5 @@ hooks:
 
 fmt:
 	@git ls-files -z --cached --others --exclude-standard -- '*.rs' | xargs -0 -r rustfmt --edition 2024
-	@git ls-files -z --cached --others --exclude-standard -- '*.ts' '*.tsx' ':(exclude)api/openapi.d.ts' ':(exclude)ext/heya-presets/presets.ts' | \
+	@git ls-files -z --cached --others --exclude-standard -- '*.ts' '*.tsx' ':(exclude)api/openapi.d.ts' ':(exclude)ext/heya-presets/presets.ts' ':(exclude)api/vendor/**' | \
 		xargs -0 -r deno fmt --no-config --no-editorconfig --line-width=100

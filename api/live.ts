@@ -1,10 +1,32 @@
-// A server read that a visible panel keeps current. Call `live` while a
-// panel renders: it loads at once, polls while the panel is mounted and the
-// app is in front, and stops when the panel goes away. A failed refresh keeps
-// the last good data unless the record is gone or access was denied.
+// A server read that a visible panel keeps current. Call `live` while a panel renders: it shows the
+// last answer at once, asks when that is old, and stops when the panel goes away. Parts that read
+// the same share one request and one answer. A failed refresh keeps the last good data unless the
+// record is gone or access was denied. The answers are kept by @tanstack/query-core.
 import { type Accessor, cleanup, computed, effect, lifecycle, signal, untracked } from "nsh";
-import { type ApiError, failure, onLibraryChange, readingOf, sessionVersion } from "./client";
-import { adminActivity, eventStreamLive, look, onRevision, onWritten, sendsLooks } from "./events";
+import {
+  environmentManager,
+  focusManager,
+  notifyManager,
+  QueryClient,
+  QueryObserver,
+} from "./vendor/query-core/index.js";
+import {
+  type ApiError,
+  failure,
+  onLibraryChange,
+  onOwnWrite,
+  readingOf,
+  sessionVersion,
+} from "./client";
+import {
+  adminActivity,
+  eventStreamLive,
+  look,
+  onRevision,
+  onWritten,
+  sendsLooks,
+  tellsChanges,
+} from "./events";
 
 export interface Live<T> {
   data: Accessor<T | undefined>;
@@ -19,19 +41,61 @@ export interface Live<T> {
   set: (value: T) => void;
 }
 
-interface Kept {
-  value: unknown;
-  at: number;
-  version: number;
-}
-/** The last answer of each polled read, by its function or its name. */
-let kept = new WeakMap<() => unknown, Kept>();
-const named = new Map<string, Kept>();
+// Native Shell has no `window`, which the library takes for a server without timers.
+environmentManager.setIsServer(() => false);
+notifyManager.setScheduler(queueMicrotask);
+const client = new QueryClient({
+  defaultOptions: {
+    queries: {
+      gcTime: 10 * 60_000,
+      retry: false,
+      networkMode: "always",
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
+  },
+});
 /** Forgets the last answers, as when the account may no longer see all of them. */
-export function forgetAnswers() {
-  kept = new WeakMap();
-  named.clear();
+export const forgetAnswers = () => client.removeQueries({ type: "inactive" });
+
+/** What each answer was read from, by its key. */
+const readFrom = new Map<string, { paths: string[]; plain: boolean; took: number }>();
+client.getQueryCache().subscribe((event) => {
+  if (event.type === "removed") readFrom.delete(event.query.queryHash);
+});
+let reads = 0;
+const ids = new WeakMap<() => unknown, number>();
+function idOf(load: () => unknown) {
+  let id = ids.get(load);
+  if (!id) ids.set(load, id = ++reads);
+  return id;
 }
+/** Marks answers as old. An open panel asks at its own pace, the others when they open. */
+const outdate = (which?: (paths: string[]) => boolean) =>
+  void client.invalidateQueries({
+    refetchType: "none",
+    predicate: (query) => !which || which(readFrom.get(query.queryHash)?.paths ?? []),
+  });
+// Nobody sees a minimized window or an app in the background: the intervals rest.
+let away = false;
+effect(() => {
+  const back = lifecycle() !== "background";
+  // What happened meanwhile may not have been heard.
+  if (back && away) outdate();
+  away = !back;
+  focusManager.setFocused(back);
+});
+onRevision(({ admin, jobs, gap, scope, demoted }) => {
+  if (demoted) client.removeQueries({ type: "inactive" });
+  else if (admin || jobs || gap || scope) outdate();
+});
+// A change of the server shows on many pages, so all of them read again when they open.
+onWritten(() => outdate());
+onOwnWrite((written) => {
+  if (written.startsWith("/v1/admin/")) outdate();
+  else outdate((paths) => paths.some((path) => touches(written, path)));
+});
+onLibraryChange(() => client.removeQueries({ type: "inactive" }));
 
 /** How often a read without a timer asks while the connection that tells of news is closed. */
 const CLOSED = 30_000;
@@ -54,90 +118,45 @@ function touches(of: string, path: string) {
   return own === written || own.startsWith(written + "/") || written.startsWith(own + "/");
 }
 
+const never = () => 0;
+/** An answer that nobody would tell us about is old after this time. */
+const FRESH = 30_000;
+/** Figures that change all the time, without a word from the server. */
+const unsaid =
+  /^\/v1\/admin\/(?:traffic|load|resources|diagnostics|logs|queries|database|indexes|playback|conversions|hardware|video-cache|sessions|storage|system|discovery)\b/;
+/** The server says when one of these is old, so they never are by the clock. */
+const told = (paths: string[]) =>
+  untracked(tellsChanges) && !!paths.length &&
+  paths.every((path) => path.startsWith("/v1/admin/") && !unsaid.test(path));
+
 /**
- * `every` returns the interval in milliseconds, or 0 to load only on
- * `refresh`. It is read after each load, so it can follow the data. News from
- * the server shortens the wait by half at most.
+ * `every` returns the interval in milliseconds, or 0 to load only on `refresh`. News from the
+ * server shortens the wait by half at most.
  *
- * A polled read shows its last answer while it loads again, so a page that
- * opens a second time does not start empty. Reads without an interval can fill
- * a form, which must start from fresh data.
+ * A read without an interval can fill a form, so it starts empty, from fresh data, and nothing
+ * changes it later.
  *
- * A `load` written in place is a new function each time. Give it a `name` that
- * says what it reads, with the filter or ID it uses.
+ * A `load` written in place is a new function each time. Give it a `name` that says what it reads,
+ * with the filter or ID it uses, or its last answer is not found again.
  */
 export function live<T>(
   load: () => Promise<T>,
-  every: () => number = () => 0,
+  every: () => number = never,
   name?: () => string,
 ): Live<T> {
-  const data = signal<T | undefined>(undefined);
-  const error = signal<ApiError | undefined>(undefined);
-  const loading = signal(true);
-  const at = signal(0);
-  let alive = true;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let serial = 0;
-  let busy = false;
-  let pending = false;
-  /** The addresses of the last read, and when it began. */
-  let paths: string[] = [];
-  let began = 0;
+  const version = untracked(sessionVersion);
+  const form = every === never;
+  const queryKey = [version, form ? ++reads : name ? untracked(name) : idOf(load)];
+  const hash = JSON.stringify(queryKey);
+  /** The account changed, or it is no administrator any more. */
+  const over = signal(false);
+  /** `every` may ask for the answer of this very read, so it waits until that has a name. */
+  const ready = signal(false);
+  queueMicrotask(() => ready.set(true));
   /** The address that the server sends by itself while this panel is open. */
   const looksAt = signal("");
-  let unlook = () => {};
   let refused = "";
   const sent = computed(() => !!looksAt() && sendsLooks());
-  /** How long the last answer took. */
-  let took = 0;
-  const version = untracked(sessionVersion);
-  const valid = () => alive && version === untracked(sessionVersion);
-  const key = () => untracked(name!);
-  const forget = () => void (name ? named.delete(key()) : kept.delete(load));
-  const last = name ? named.get(key()) : kept.get(load);
-  if (last?.version === version && untracked(every) > 0) {
-    data.set(last.value as T);
-    at.set(last.at);
-  }
-  function keep(value: T) {
-    data.set(value);
-    error.set(undefined);
-    at.set(Date.now());
-    const answer = { value, at: untracked(at), version };
-    if (name) named.set(key(), answer);
-    else kept.set(load, answer);
-  }
-  function invalidate() {
-    forget();
-    serial++;
-    busy = false;
-    pending = false;
-    clearTimeout(timer);
-    data.set(undefined);
-    at.set(0);
-    loading.set(false);
-  }
-  const offSession = onLibraryChange(invalidate);
-  const offEvents = onRevision(({ admin, jobs, gap, scope, demoted }) => {
-    if (!valid()) return;
-    if (demoted) {
-      alive = false;
-      unlook();
-      invalidate();
-      return;
-    }
-    // Leave panels with unsaved forms and no polling interval under manual control.
-    if ((!admin && !jobs && !gap && !scope) || untracked(every) <= 0) return;
-    if (busy) {
-      pending = true;
-      return;
-    }
-    clearTimeout(timer);
-    timer = setTimeout(
-      tick,
-      Math.max(150, untracked(at) + (gap || scope ? 1500 : soon()) - Date.now()),
-    );
-  });
   const rate = () => {
     const wait = every();
     if (sent() && wait > 0) return Infinity;
@@ -146,137 +165,153 @@ export function live<T>(
   /** A slow answer costs the server much, so it rests at least five times as long. */
   const pause = () => {
     const wait = untracked(rate);
-    return wait > 0 ? Math.max(wait, took * 5) : 0;
+    return wait > 0 ? Math.max(wait, (readFrom.get(hash)?.took ?? 0) * 5) : 0;
   };
   /** The pause after news. Jobs that end one after the other would keep every panel busy. */
   const soon = () => {
     const wait = pause();
     return wait === Infinity ? 1500 : Math.max(1500, wait / 2);
   };
-
-  function schedule() {
-    clearTimeout(timer);
-    const wait = valid() ? pause() : 0;
-    const next = pending ? Math.min(wait, soon()) : wait;
-    if (next > 0 && next < Infinity) timer = setTimeout(tick, next);
-    pending = false;
-  }
-  /** A write tells of itself while the page that made it already reads again. */
-  const offWritten = onWritten((of) => {
-    if (!valid() || untracked(every) <= 0 || untracked(sent)) return;
-    if (!of.some((written) => paths.some((path) => touches(written, path)))) return;
-    const heard = Date.now();
-    if (busy) {
-      pending = true;
-      return;
-    }
-    clearTimeout(timer);
-    timer = setTimeout(() => began >= heard ? schedule() : void tick(), 300);
+  const timed = () => {
+    const wait = untracked(ready) ? pause() : 0;
+    return wait > 0 && wait < Infinity ? wait : false;
+  };
+  const observer = new QueryObserver<T, Error, T, T, typeof queryKey>(client, {
+    queryKey,
+    queryFn: async () => {
+      const asked = Date.now();
+      const read = readingOf(load);
+      const value = await read.answer;
+      const [only] = read.asked;
+      const plain = read.asked.length === 1 && canBeSent(only.path) && every !== onNews &&
+        untracked(every) > 0 && value === await only.answer;
+      readFrom.set(hash, {
+        paths: read.asked.map((one) => one.path),
+        plain,
+        took: Date.now() - asked,
+      });
+      return value;
+    },
+    gcTime: form ? 0 : undefined,
+    staleTime: () => {
+      const read = readFrom.get(hash);
+      return read?.plain && untracked(sendsLooks) || told(read?.paths ?? []) ? Infinity : FRESH;
+    },
+    refetchInterval: timed,
   });
+  const now = signal(observer.getCurrentResult());
+  const off = observer.subscribe((result) => {
+    now.set(result);
+    if (result.isSuccess && !untracked(over)) watch();
+  });
+  const error = computed(() => {
+    const reason = now().error;
+    return reason && !over() ? failure(reason) : undefined;
+  });
+  const lost = computed(() => over() || [401, 403, 404].includes(error()?.status ?? 0));
+
+  let unlook = () => {};
   /** Lets the server send the answer, when the panel shows it as it is. */
-  function watch(path: string) {
-    if (path === untracked(looksAt) || path === refused) return;
+  function watch() {
+    const read = readFrom.get(hash);
+    const path = read?.plain ? read.paths[0] : "";
+    if (path === untracked(looksAt) || path && path === refused) return;
     unlook();
     unlook = path
       ? look(path, ({ status, value }) => {
-        if (!valid()) return;
         if (status !== 200) {
           refused = path;
           unlook();
           unlook = () => {};
           looksAt.set("");
-          if (!busy) void tick();
-          else pending = true;
-        } else if (busy) pending = true;
-        else {
-          keep(value as T);
-          loading.set(false);
+          return void ask();
         }
+        // A request on its way is older than what the server sends now.
+        void client.cancelQueries({ queryKey }, { silent: true });
+        client.setQueryData(queryKey, value as T);
       })
       : () => {};
     looksAt.set(path);
   }
-  async function tick() {
-    if (!valid()) return;
-    // A minimized window or a background app shows nothing: skip this turn. The
-    // first answer still comes, or a page without an interval would stay empty.
-    if (!untracked(loading) && untracked(lifecycle) === "background") return schedule();
-    busy = true;
-    const mine = ++serial;
-    const asked = began = Date.now();
-    try {
-      const read = readingOf(load);
-      if (read.asked.length) paths = read.asked.map((one) => one.path);
-      const value = await read.answer;
-      if (!valid() || mine !== serial) return;
-      keep(value);
-      const [only] = read.asked;
-      const plain = read.asked.length === 1 && canBeSent(only.path) && every !== onNews &&
-        untracked(every) > 0 && value === await only.answer;
-      if (!valid() || mine !== serial) return;
-      watch(plain ? only.path : "");
-    } catch (e) {
-      if (!valid() || mine !== serial) return;
-      const reason = failure(e);
-      if ([401, 403, 404].includes(reason.status)) {
-        data.set(undefined);
-        forget();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const ask = async () => {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!untracked(over)) await observer.refetch();
+  };
+  /** Asks after a pause, unless another part has asked by then. */
+  function askIn(ms: number) {
+    timer ??= setTimeout(() => {
+      timer = undefined;
+      if (untracked(lifecycle) === "background") return askIn(CLOSED);
+      if (observer.getCurrentQuery().state.isInvalidated && !untracked(over)) {
+        void observer.refetch({ cancelRefetch: false });
       }
-      error.set(reason);
-    } finally {
-      took = Date.now() - asked;
-      if (valid() && mine === serial) {
-        busy = false;
-        loading.set(false);
-        schedule();
-      }
-    }
+    }, Math.max(150, ms));
   }
+  const end = () => {
+    over.set(true);
+    unlook();
+    unlook = () => {};
+    clearTimeout(timer);
+    observer.setOptions({ ...observer.options, enabled: false, refetchInterval: false });
+  };
+  const offSession = onLibraryChange(end);
+  const offEvents = onRevision(({ admin, jobs, gap, scope, demoted }) => {
+    if (demoted) return end();
+    if (!admin && !jobs && !gap && !scope || untracked(every) <= 0) return;
+    askIn(untracked(now).dataUpdatedAt + (gap || scope ? 1500 : soon()) - Date.now());
+  });
+  /** A write tells of itself while the page that made it already reads again. */
+  const offWritten = onWritten((of) => {
+    if (untracked(every) <= 0 || untracked(sent)) return;
+    const paths = readFrom.get(hash)?.paths ?? [];
+    if (of.some((written) => paths.some((path) => touches(written, path)))) askIn(300);
+  });
+  // An answer from the last visit: the server sends the present state as soon as we look.
+  if (untracked(now).isSuccess) watch();
+  let hidden = false;
+  effect(() => {
+    const back = lifecycle() !== "background";
+    if (back && hidden && untracked(every) > 0) askIn(150);
+    hidden = !back;
+  });
   let planned: number | undefined;
   effect(() => {
     // The interval may depend on the first answer.
-    if (loading()) return;
+    if (!ready() || now().isPending || over()) return;
     const next = rate();
     const before = planned;
     planned = next;
-    if (before === undefined || next === before) return;
+    if (next === before) return;
     untracked(() => {
-      if (!valid() || busy) return;
+      observer.setOptions({ ...observer.options, refetchInterval: timed });
       // The work ended, or the connection is back: one more read has the last state.
       // What the server sends by itself comes without asking.
-      if (sent()) clearTimeout(timer);
-      else if (next === Infinity) {
-        clearTimeout(timer);
-        timer = setTimeout(tick, 1500);
-      } else schedule();
+      if (before !== undefined && next === Infinity && !sent()) {
+        outdate((paths) => paths === readFrom.get(hash)?.paths);
+        askIn(1500);
+      }
     });
   });
   cleanup(() => {
-    alive = false;
     offEvents();
     offWritten();
-    unlook();
     offSession();
+    unlook();
+    off();
     clearTimeout(timer);
   });
-  void tick();
   return {
-    data,
+    data: computed(() => lost() ? undefined : now().data),
     error,
-    loading,
-    at,
-    refresh: () => {
-      clearTimeout(timer);
-      return tick();
-    },
+    loading: computed(() => now().isPending && !over()),
+    at: computed(() => lost() ? 0 : now().dataUpdatedAt),
+    refresh: ask,
     set: (value: T) => {
-      if (!valid()) return;
-      serial++;
-      busy = false;
-      pending = false;
-      keep(value);
-      loading.set(false);
-      schedule();
+      if (untracked(over)) return;
+      void client.cancelQueries({ queryKey }, { silent: true });
+      client.setQueryData(queryKey, value);
     },
   };
 }
