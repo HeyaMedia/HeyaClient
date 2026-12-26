@@ -1,7 +1,7 @@
 // The search page before the first letter: what was opened from it, tiles to
 // browse the library by, and rows of things that were not touched for a while.
 import { computed, effect, signal, Text, untracked, View } from "nsh";
-import { artPalette } from "../../api/artwork";
+import { artPalette } from "../../api/palettes";
 import { describe } from "../../api/client";
 import {
   loadSearchStart,

@@ -1,14 +1,7 @@
 import { computed, effect, signal } from "nsh";
 import type { Art } from "../model";
 import { cached, keep, wipe } from "./artworkCache";
-import {
-  onLibraryChange,
-  passes,
-  readArtwork,
-  request,
-  type Schema,
-  sessionVersion,
-} from "./client";
+import { onLibraryChange, passes, readArtwork, sessionVersion } from "./client";
 
 type ImageFile = { users: number; ready: Promise<string>; url?: string; abort: AbortController };
 const capacity = 64;
@@ -23,7 +16,6 @@ function remove(key: string, file: ImageFile) {
 }
 export function clearArtwork() {
   for (const [k, v] of files) remove(k, v);
-  palettes.clear();
   wipe();
 }
 onLibraryChange(clearArtwork);
@@ -73,33 +65,6 @@ function borrow(key: string, path: string) {
 }
 
 const widths = [96, 160, 240, 320, 480, 640, 960, 1280, 1920];
-
-const palettes = new Map<string, Promise<string[]>>();
-const artworkPath =
-  /^\/v1\/items\/([^/?]+)\/artwork\/(poster|backdrop|logo|still|cover|portrait)(?:\?.*)?$/;
-
-/** The main colors of a server artwork as `#rrggbb`, the most prominent first. Empty for
- * other art, and when the server finds no clear color or cannot answer. */
-export function artPalette(path: Art | null | undefined): Promise<string[]> {
-  const match = typeof path === "string" ? artworkPath.exec(path) : null;
-  if (!match) return Promise.resolve([]);
-  const [, id, role] = match;
-  // One answer for every width of the same artwork revision.
-  const key = sessionVersion() + " " + match[0].replace(/w=\d+&?/, "");
-  let colors = palettes.get(key);
-  if (!colors) {
-    if (palettes.size >= capacity) palettes.delete(palettes.keys().next().value!);
-    colors = request("GET", "/v1/items/{id}/artwork/{role}/palette", {
-      path: { id, role: role as Schema["Role"] },
-    }).then((palette) => palette.colors, (e) => {
-      // Files that are away for now say nothing about the colors.
-      if (passes(e)) palettes.delete(key);
-      return [];
-    });
-    palettes.set(key, colors);
-  }
-  return colors;
-}
 
 /** Artwork that the server resizes on request. */
 const served = /^\/v1\/(?:items|collections|playlists|people|pictures)\//;

@@ -294,6 +294,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/artwork/palettes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the main colors of many artworks
+         * @description Answers within about a second. Colors that are not known by then have `later` set, and the server goes on to find them.
+         */
+        post: operations["artworkPalettes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/{id}/backdrops": {
         parameters: {
             query?: never;
@@ -5870,7 +5890,13 @@ export interface components {
             /** @description The picture that this server shows. It can return 404 when there is none. */
             url: string;
         };
+        /** @description A picture whose colors are asked for. */
         Asked: {
+            /** Format: uuid */
+            id: string;
+            role: components["schemas"]["Role"];
+        };
+        Asked2: {
             /** @description The default is `day`. */
             range?: components["schemas"]["Range"] | null;
         };
@@ -8698,6 +8724,16 @@ export interface components {
             /** Format: int32 */
             year?: number | null;
         };
+        /** @description The main colors of one of the pictures that were asked for. */
+        KnownPalette: {
+            /**
+             * @description Up to five `#rrggbb` colors, the most prominent first. Empty when the
+             *     picture has no clear color. Null without such a picture, or with `later`.
+             */
+            colors?: string[] | null;
+            /** @description The colors are not known yet. Ask again in a few seconds. */
+            later: boolean;
+        };
         LanguageRule: {
             /** @description Null follows the library, then the account. */
             audio?: string | null;
@@ -10546,6 +10582,14 @@ export interface components {
             limit?: number | null;
             /** Format: int64 */
             offset?: number | null;
+        };
+        Palettes: {
+            /** @description One entry for each picture, in the order of the request. */
+            palettes: components["schemas"]["KnownPalette"][];
+        };
+        PalettesBody: {
+            /** @description At most 100 pictures. */
+            items: components["schemas"]["Asked"][];
         };
         /** @description What the name of a file says on its own. */
         Parsed: {
@@ -16083,6 +16127,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    artworkPalettes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PalettesBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Palettes"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             503: {

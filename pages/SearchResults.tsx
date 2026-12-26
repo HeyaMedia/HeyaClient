@@ -2,7 +2,7 @@ import { cleanup, computed, type JSX, signal, Text, untracked, View } from "nsh"
 import { Menu } from "nsh/base";
 import type { DashboardBrowse, PageModel, SearchSection } from "../api/catalog";
 import { TitleCard } from "../components/Cards";
-import { artPalette } from "../api/artwork";
+import { artPalette } from "../api/palettes";
 import { useBackdrop } from "../components/Backdrop";
 import { ArtView, Button, menuRing, Tap } from "../components/Controls";
 import { playFrom, seedRadio, working } from "../components/PlayFrom";

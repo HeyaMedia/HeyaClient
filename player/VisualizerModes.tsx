@@ -14,7 +14,7 @@ import {
 import { currentWindow, isAvailable } from "nsh/desktop";
 import type { AudioLevels } from "heya-native";
 import { Audio } from "./audio";
-import { artPalette } from "../api/artwork";
+import { artPalette } from "../api/palettes";
 import { shaderColor } from "../components/KindArt";
 import { paused, playing } from "../store";
 import { ink, reduceMotion } from "../theme";

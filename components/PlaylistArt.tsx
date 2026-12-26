@@ -1,6 +1,15 @@
 /** A playlist's own artwork: slow liquid color, drawn on the GPU from the covers of a few of its songs. */
-import { computed, effect, lifecycle, Shader, shadersAvailable, signal, View } from "nsh";
-import { artPalette } from "../api/artwork";
+import {
+  computed,
+  effect,
+  lifecycle,
+  Shader,
+  shadersAvailable,
+  signal,
+  untracked,
+  View,
+} from "nsh";
+import { watchPalettes } from "../api/palettes";
 import type { Art } from "../model";
 import { shadeOf, toHsl } from "../player/VisualizerModes";
 import { compact, fill, radius, reduceMotion } from "../theme";
@@ -42,7 +51,7 @@ function ownColors(playlist: string) {
 
 /** Every cover's main color, then its lesser ones until there are enough to
  * flow between. Near-black and near-white move toward the middle. */
-function blend(palettes: string[][]) {
+function blend(palettes: readonly (readonly string[])[]) {
   const found = new Set<string>();
   for (let depth = 0; depth < 5; depth++) {
     if (depth && found.size >= ENOUGH_COLORS) break;
@@ -205,15 +214,11 @@ export function LiquidArt(p: {
   effect(() => {
     key();
     const id = p.id;
-    let current = true;
-    void Promise.all(p.covers.map((cover) => artPalette(cover))).then((palettes) => {
-      if (!current) return;
-      const found = blend(palettes);
-      colors.set(found.length > 1 ? found : [...found, ...ownColors(id)]);
+    return watchPalettes(untracked(() => p.covers), (palettes, settled) => {
+      const found = blend(palettes.flatMap((palette) => palette ? [palette] : []));
+      if (found.length > 1) colors.set(found);
+      else if (settled) colors.set([...found, ...ownColors(id)]);
     });
-    return () => {
-      current = false;
-    };
   });
   const drawn = computed(() => shadersAvailable() && !!colors());
   const grid = computed(() => p.collage.length >= 4);
