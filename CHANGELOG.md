@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.6 (2026-12-27)
+
 - **Server addresses**, beside Network, lists where devices reach the server, at home and outside. Add the address that you type in the app, and try whether a port of your router leads to the server. Needs server 0.1.12.
 - **Music analysis** listens to up to 32 songs at once, and has a limit for the memory that they use. Type the numbers, or change them by one. Needs server 0.1.13.
 - **Clean up** in Administration shows what Heya tidies every night, and does it now if you press a button: missing files, unused data, the database and the trash. It asks only when a disk may be away. The messages about missing files in a library are gone. Needs server 0.1.13.
