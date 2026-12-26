@@ -15049,7 +15049,8 @@ export interface components {
         };
         /**
          * @description Folders and files inside a library that the last scan did not read: they did
-         *     not open, or the storage does not keep their name apart from another one. The rest was read, and what is saved under them stays as it was.
+         *     not open, or the storage does not keep their name apart from another one.
+         *     The rest was read, and what is saved under them stays as it was.
          */
         UnreadPaths: {
             /** @description At most 500, in name order. */
@@ -26555,7 +26556,8 @@ export interface operations {
         responses: {
             /**
              * @description Folders and files inside a library that the last scan did not read: they did
-             *     not open, or the storage does not keep their name apart from another one. The rest was read, and what is saved under them stays as it was.
+             *     not open, or the storage does not keep their name apart from another one.
+             *     The rest was read, and what is saved under them stays as it was.
              */
             200: {
                 headers: {
