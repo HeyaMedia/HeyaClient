@@ -7096,7 +7096,10 @@ export interface components {
             active: {
                 [key: string]: number;
             };
-            /** @description Measured paths, the least work for the processor first. `chosen` marks the one in use. */
+            /**
+             * @description Measured paths, the least work for the processor first. `chosen` marks the one in use.
+             *     Those behind the first that keeps up are only measured when it fails or is busy.
+             */
             benchmarks: {
                 [key: string]: components["schemas"]["Measurement"][];
             };

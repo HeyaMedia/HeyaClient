@@ -88,9 +88,10 @@ function Hardware(p: { hardware: Live<Diagnostics> }) {
         ? (
           <View style={{ gap: 18 }}>
             <Text style={[type.meta, { lineHeight: 19 }]}>
-              Heya measures software, hardware and mixed paths on the first conversion of each kind.
-              Of the paths that keep up with playback it uses the one that asks the least of the
-              processor. A failed path waits three minutes before another try.
+              On the first conversion of each kind, Heya measures the path with the least work for
+              the processor first, and uses the first one that keeps up with playback. It measures
+              the others only when that one fails or is busy. A failed path waits three minutes
+              before another try.
             </Text>
             <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
               <Badge
