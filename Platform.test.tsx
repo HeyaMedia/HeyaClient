@@ -1,5 +1,5 @@
 import { type AccessibilityNode, expect, type LayoutTreeNode, test } from "nsh/test";
-import { type App, household, openMusic } from "./testing/music";
+import { type App, household, openMusic, playAlbum } from "./testing/music";
 import { nearest } from "./shell/focus";
 
 // The platform shell: the application menu, the phone, tablet and TV layouts,
@@ -282,6 +282,26 @@ test("the tablet sidebar collapses from the bar and the View menu", async () => 
   await app.setViewport(560, 900);
   expect(app.shows("id:side-column")).toBe(false);
   expect(app.shows("id:sidebar-toggle")).toBe(false);
+});
+
+test("the side menu and the queue take the width that someone drags them to", async () => {
+  const app = await openMusic({ width: 1440, height: 900, platform: "macos", clock: {} });
+  await playAlbum(app);
+  const side = () => app.layout("id:side-column")!.width;
+  expect(side()).toBe(224);
+  await app.drag("id:resize-side", { x: 60, y: 0 });
+  expect(Math.abs(side() - 284)).toBeLessThan(4);
+  // The names stay readable, however far it goes.
+  await app.drag("id:resize-side", { x: -400, y: 0 });
+  expect(side()).toBe(170);
+  await app.press("id:open-queue");
+  const panel = () => app.layout("id:music-dock")!.width;
+  expect(panel()).toBe(360);
+  await app.drag("id:resize-panel", { x: -80, y: 0 });
+  expect(Math.abs(panel() - 440)).toBeLessThan(4);
+  const kept = JSON.parse(app.storage()["heya.widths"] ?? "{}");
+  expect(kept.side).toBe(170);
+  expect(Math.abs(kept.panel - 440)).toBeLessThan(4);
 });
 
 test("the arrow keys pick the next box along a row and the aligned box in the next row", () => {

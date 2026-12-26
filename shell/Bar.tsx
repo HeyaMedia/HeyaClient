@@ -1,6 +1,7 @@
 import { computed, Image, Scroll, signal, Text, View } from "nsh";
 import { MenuBar, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable, Menu, titleBar } from "nsh/desktop";
+import { FrameTint } from "../components/FrameTint";
 import mark from "../assets/mark.svg";
 import {
   barHeight,
@@ -123,10 +124,10 @@ export function TabBar() {
     <View
       testID="tab-bar"
       style={{
-        backgroundColor: ink.frame,
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
     >
+      <FrameTint side="bottom" />
       <View style={[row, { height: 56, paddingHorizontal: 4 }]}>
         <Each of={tabs}>
           {(tab) => (
@@ -387,10 +388,10 @@ export function Bar() {
     <View
       ref={topBar}
       style={{
-        backgroundColor: ink.frame,
         zIndex: 2,
       }}
     >
+      <FrameTint side="top" />
       {isAvailable
         ? <TitleBar style={{ height: barHeight }}>{content}</TitleBar>
         : <View style={[row, { height: barHeight }]}>{content}</View>}

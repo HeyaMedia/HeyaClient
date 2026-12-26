@@ -6,6 +6,7 @@ import { type BrowseQuery, shuffledSongs, songPage, songQueue } from "../../api/
 import { loadFacets } from "../../api/facets";
 import { defaultQuery, foldLetters, type Letter, toParams } from "../../api/libraryQuery";
 import { PageEnd, PageStatus } from "../../components/BrowseControls";
+import { softEnds } from "../../components/Layout";
 import { Block } from "../../components/BrowseLoadState";
 import { ColumnsButton } from "../../components/Columns";
 import { Button } from "../../components/Controls";
@@ -203,7 +204,7 @@ export function LibrarySongs(p: { title: string; genre?: string }) {
                 keyExtractor={(_, index) => String(index)}
                 numColumns={covers() ? grid().columns : 1}
                 estimatedItemSize={height()}
-                style={{ flex: 1, minHeight: 0 }}
+                style={{ flex: 1, minHeight: 0, maskImage: softEnds(false) }}
                 contentOffset={{ y: page.offsets.songs ?? 0 }}
                 onScroll={(e) => {
                   page.offsets.songs = e.offset.y;

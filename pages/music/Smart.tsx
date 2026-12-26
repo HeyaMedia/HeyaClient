@@ -1,6 +1,7 @@
 // The smart playlist page: rules on top, the songs they pick now below.
 import { hoursOf } from "../../library";
 import { saveSongs } from "../../components/Cards";
+import { softEnds } from "../../components/Layout";
 import { busy, playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, effect, List, type Signal, signal, Text, untracked, View } from "nsh";
 import { useBrowseList } from "../../api/browseList";
@@ -231,7 +232,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
         each={rows()}
         keyExtractor={(song) => song.id}
         estimatedItemSize={62}
-        style={{ flex: 1 }}
+        style={{ flex: 1, maskImage: softEnds() }}
         onLoadMore={state.loadMore}
         contentStyle={{ paddingBottom: 30 }}
         header={

@@ -1,4 +1,6 @@
 import { cleanup, computed, type JSX, platform, signal, Storage, Text, untracked, View } from "nsh";
+import { FrameTint } from "./FrameTint";
+import { WidthHandle } from "./WidthHandle";
 import type { Art } from "../model";
 import { useBackdrop } from "./Backdrop";
 import { openSection, type Tab } from "../store";
@@ -257,7 +259,8 @@ export function Sidebar(p: {
         : sidebarHidden()
         ? null
         : (
-          <View testID="side-column" style={{ backgroundColor: ink.frame, width: sideWidth() }}>
+          <View testID="side-column" style={{ width: sideWidth() }}>
+            <FrameTint side="left" />
             <Page id="sidebar" flush places={places[p.tab] ??= {}}>
               <View style={{ padding: 13, gap: pointed ? 14 : 18 }}>
                 {p.top ?? null}
@@ -485,6 +488,7 @@ export function Sidebar(p: {
                 </Each>
               </View>
             </Page>
+            {tv() ? null : <WidthHandle of="side" />}
           </View>
         )}
       <View

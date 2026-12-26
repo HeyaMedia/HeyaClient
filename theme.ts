@@ -587,8 +587,22 @@ export const gap = computed(() => (tv() ? 26 : compact() ? 13 : 18));
 export const barHeight = 62;
 /** The section tabs leave the top row for a row of their own. On Windows and Linux the menus fold into one button beside the tabs (shell/Bar.tsx). */
 export const splitBar = computed(() => width() < scaled(menuInBar ? 1150 : 1210));
-export const sideWidth =
-  () => (compact() || sidebarHidden() ? 0 : tv() ? 290 : width() > 1100 ? 224 : 185);
+/** The widths someone gave the side menu and the panel beside the pages, on this device. */
+export const widths = signal<{ side?: number; panel?: number }>({});
+export const sideWidth = () => {
+  if (compact() || sidebarHidden()) return 0;
+  if (tv()) return 290;
+  const chosen = widths().side;
+  if (!chosen) return width() > 1100 ? 224 : 185;
+  // Its names stay readable, and the page keeps the larger part.
+  return Math.max(170, Math.min(420, width() * 0.35, chosen));
+};
+/** The panel with the queue or the lyrics. The page keeps the room of its regular layout. */
+export const usualPanel = 360;
+export const panelWidth = () => {
+  const room = width() - 710 * Math.max(1, fontScale());
+  return Math.max(280, Math.min(720, Math.max(usualPanel, room), widths().panel ?? usualPanel));
+};
 let beside = () => 0;
 /** Names the width of the panel that stands beside every page, such as the queue. */
 export const standsBeside = (panel: () => number) => {

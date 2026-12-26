@@ -1,6 +1,7 @@
 // The page of a smart list's rules: what to pick on top, the titles found now below.
 import { cleanup, computed, effect, List, signal, Text, untracked, View } from "nsh";
 import { Path } from "../components/Path";
+import { softEnds } from "../components/Layout";
 import { useBrowseList } from "../api/browseList";
 import {
   createSmartList,
@@ -449,7 +450,7 @@ function Editor(p: { list?: NamedList }) {
         keyExtractor={(title) => title.id}
         numColumns={count()}
         estimatedItemSize={size() * 1.5}
-        style={{ flex: 1, minHeight: 0 }}
+        style={{ flex: 1, minHeight: 0, maskImage: softEnds(false) }}
         onLoadMore={state.loadMore}
         contentStyle={{
           paddingHorizontal: inset(),

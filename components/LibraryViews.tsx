@@ -30,6 +30,7 @@ import {
   width,
 } from "../theme";
 import { BookCover } from "./BookCover";
+import { softEnds } from "./Layout";
 import { TitleActions } from "./Cards";
 import { ArtView, Progress, Tap } from "./Controls";
 import { Icon } from "./Icon";
@@ -929,7 +930,7 @@ export function DetailsTable(p: DetailsTableProps) {
         each={p.rows}
         keyExtractor={rowKey}
         estimatedItemSize={DETAILS_ROW_HEIGHT}
-        style={{ flex: 1, minHeight: 0 }}
+        style={{ flex: 1, minHeight: 0, maskImage: softEnds(false) }}
         contentOffset={p.contentOffset}
         onScroll={p.onScroll}
         onLoadMore={p.onLoadMore}

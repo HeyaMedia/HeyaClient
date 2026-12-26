@@ -1,6 +1,6 @@
 import { computed, List, signal, Storage, Text, untracked, View } from "nsh";
 import { Sidebar, type SideGroup } from "../components/Sidebar";
-import { Page, Rail } from "../components/Layout";
+import { Page, Rail, softEnds } from "../components/Layout";
 import { Card } from "../components/Cards";
 import { ListEnd, SeeAll } from "../components/BrowseControls";
 import { BrowseLoadState } from "../components/BrowseLoadState";
@@ -703,7 +703,7 @@ function CollectionsGrid(p: { tab: Domain }) {
             keyExtractor={(c) => c.id}
             numColumns={posters() ? grid().columns : 1}
             estimatedItemSize={posters() ? grid().rowHeight : 72}
-            style={{ flex: 1, minHeight: 0 }}
+            style={{ flex: 1, minHeight: 0, maskImage: softEnds(false) }}
             contentStyle={{
               paddingHorizontal: inset(),
               paddingTop: 22,
@@ -791,7 +791,7 @@ function AudiobookList(p: { libraries: ServerLibrary[] }) {
             keyExtractor={(book) => book.id}
             numColumns={columns()}
             estimatedItemSize={tile() + 52}
-            style={{ flex: 1, minHeight: 0 }}
+            style={{ flex: 1, minHeight: 0, maskImage: softEnds(false) }}
             contentStyle={{
               paddingHorizontal: inset(),
               paddingTop: 22,

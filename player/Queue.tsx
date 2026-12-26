@@ -1,6 +1,8 @@
 // The play queue: played songs above, the current one, then what follows.
 // The queue belongs to the account, so its radio and guest DJ do too.
 import { computed, effect, type JSX, List, type ListRef, signal, Text, untracked, View } from "nsh";
+import { FrameTint } from "../components/FrameTint";
+import { WidthHandle } from "../components/WidthHandle";
 import { describe, sessionVersion } from "../api/client";
 import { activeAudio } from "../api/music";
 import { chooseDj } from "../api/players";
@@ -30,7 +32,7 @@ import {
   toggleShuffle,
   trackId,
 } from "../store";
-import { center, compact, ink, radius, reduceMotion, row, type } from "../theme";
+import { center, compact, ink, panelWidth, radius, reduceMotion, row, type } from "../theme";
 import { DragLabel } from "../components/Tracks";
 import { DropLine, Love, PlaylistName } from "../components/SongTools";
 import { PlayingFrom, Toggle } from "./controls";
@@ -615,11 +617,11 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
   return (
     <View
       style={p.dialog || p.docked ? { flex: 1, minHeight: 0 } : {
-        width: 360,
-        backgroundColor: ink.frame,
+        width: panelWidth(),
         paddingTop: 14,
       }}
     >
+      {p.dialog || p.docked ? null : <FrameTint side="right" />}
       {p.dialog || p.docked ? null : (
         <View style={[row, { gap: 2, paddingHorizontal: 16 }]}>
           <Text style={[type.section, { flex: 1 }]}>Queue</Text>
@@ -651,6 +653,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
       >
         {(entry) => content(entry)}
       </List>
+      {p.dialog || p.docked ? null : <WidthHandle of="panel" />}
       {naming()
         ? (
           <PlaylistName

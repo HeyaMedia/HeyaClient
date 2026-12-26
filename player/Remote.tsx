@@ -2,6 +2,7 @@
 // follows the commands of other devices, and controls them in turn.
 import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
 import { Slider } from "nsh/base";
+import { FrameTint } from "../components/FrameTint";
 import { BarPopover } from "./BarPopover";
 import { onEscape } from "../components/Escape";
 import * as catalog from "../api/catalog";
@@ -332,12 +333,12 @@ export function RemoteBar() {
     <View
       testID="remote-bar"
       style={{
-        backgroundColor: ink.frame,
         paddingHorizontal: compact() ? 10 : 20,
         paddingVertical: 8,
         gap: 4,
       }}
     >
+      <FrameTint side="bottom" />
       <View style={[row, { gap: compact() ? 8 : 18 }]}>
         <View style={[row, { flex: 1, minWidth: 0, gap: 12 }]}>
           <View style={{ width: compact() ? 40 : 52, height: compact() ? 40 : 52 }}>

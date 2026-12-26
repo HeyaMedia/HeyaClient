@@ -4,6 +4,7 @@ import { cleanup, computed, List, signal, Text, untracked, View } from "nsh";
 import { mixSongs } from "../../api/catalog";
 import { describe, type Schema, sessionVersion } from "../../api/client";
 import { lift, motion, saveSongs } from "../../components/Cards";
+import { softEnds } from "../../components/Layout";
 import { ColumnsButton } from "../../components/Columns";
 import { Button, Tap } from "../../components/Controls";
 import { MixArt, type MixLook } from "../../components/MixArt";
@@ -270,7 +271,7 @@ export function MixPage(p: {
         each={shown()}
         keyExtractor={(song) => song.id}
         estimatedItemSize={62}
-        style={{ flex: 1 }}
+        style={{ flex: 1, maskImage: softEnds() }}
         contentOffset={{ y: page.offsets.songs ?? 0 }}
         scrollValue={y}
         onScroll={(e) => {

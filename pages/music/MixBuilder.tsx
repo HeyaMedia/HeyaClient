@@ -7,6 +7,7 @@ import { resolveQueueEntries } from "../../api/catalog";
 import { describe, sessionVersion } from "../../api/client";
 import { type MixPreview, type MixSeed, previewMix } from "../../api/music";
 import { Button, Circle, Tap } from "../../components/Controls";
+import { softEnds } from "../../components/Layout";
 import { MenuButton } from "../../components/Menu";
 import { Icon } from "../../components/Icon";
 import { busy, playFrom } from "../../components/PlayFrom";
@@ -317,7 +318,7 @@ export function MixBuilder() {
         each={songs()}
         keyExtractor={(song) => song.id}
         estimatedItemSize={62}
-        style={{ flex: 1 }}
+        style={{ flex: 1, maskImage: softEnds() }}
         contentStyle={{ paddingBottom: 30 }}
         header={
           <View style={{ paddingHorizontal: inset(), paddingTop: compact() ? 20 : 26, gap: 18 }}>

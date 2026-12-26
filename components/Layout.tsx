@@ -11,6 +11,7 @@ import {
   Text,
   untracked,
   View,
+  windowSize,
 } from "nsh";
 import { sameCard } from "../api/alike";
 import { current, type Entry, horizontal } from "../store";
@@ -27,6 +28,18 @@ export function onPageEnd(page: Entry, load: () => void) {
     if (ends.get(page) === load) ends.delete(page);
   });
 }
+/**
+ * What scrolls fades out toward the bars above and below it. A list that starts right under
+ * its own tools fades only below, so its first row stays clear.
+ */
+export const softEnds = (above = true) => {
+  // A mask takes only parts of its height, and the bars leave about this much of the window.
+  const part = (points: number) => (points / Math.max(300, windowSize().height - 150)) * 100;
+  return "linear-gradient(to bottom, " +
+    (above ? "#00000000 0%, #000000 " + part(34).toFixed(2) + "%" : "#000000 0%") +
+    ", #000000 " + (100 - part(36)).toFixed(2) + "%, #00000000 100%)";
+};
+
 export function Page(p: {
   children: JSX.Element;
   id?: string;
@@ -58,7 +71,7 @@ export function Page(p: {
   return (
     <Scroll
       testID={id}
-      style={{ flex: 1, minWidth: 0 }}
+      style={{ flex: 1, minWidth: 0, maskImage: softEnds() }}
       scrollValue={p.scrollValue}
       contentOffset={{ y: offset }}
       ref={waitForContent

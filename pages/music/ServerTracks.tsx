@@ -12,6 +12,7 @@ import {
 import { type Playlist, playlistSection } from "../../api/playlists";
 import { autoArea, type AutoList, type SoundList } from "../../api/smart";
 import { ListEnd, PageStatus } from "../../components/BrowseControls";
+import { softEnds } from "../../components/Layout";
 import { ColumnsButton } from "../../components/Columns";
 import { Button } from "../../components/Controls";
 import { collectTracks } from "../../components/MusicTracks";
@@ -282,7 +283,7 @@ export function ServerTracks(p: {
       each={items()}
       keyExtractor={(song) => song.id}
       estimatedItemSize={62}
-      style={{ flex: 1 }}
+      style={{ flex: 1, maskImage: softEnds() }}
       contentOffset={{ y: page.offsets.songs ?? 0 }}
       scrollValue={y}
       onScroll={(e) => {

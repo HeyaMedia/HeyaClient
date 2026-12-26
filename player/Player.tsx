@@ -13,6 +13,8 @@ import {
   windowSize,
 } from "nsh";
 import { Slider } from "nsh/base";
+import { FrameTint } from "../components/FrameTint";
+import { WidthHandle } from "../components/WidthHandle";
 import { longDate, time } from "../library";
 import {
   audioRate,
@@ -60,10 +62,12 @@ import {
   ink,
   inset,
   low,
+  panelWidth,
   radius,
   row,
   thumbRing,
   type,
+  usualPanel,
   width,
 } from "../theme";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
@@ -573,8 +577,6 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
   );
 }
 
-const musicDockWidth = 360;
-
 const musicPanelKey = "heya.musicPanel";
 
 type MusicPanelTab = "queue" | "lyrics";
@@ -592,7 +594,7 @@ export function showQueue() {
 
 // Leave room for the regular page layout and keep the visualizer full width.
 const musicDockFits = () =>
-  width() >= musicDockWidth + 710 * Math.max(1, fontScale()) &&
+  width() >= usualPanel + 710 * Math.max(1, fontScale()) &&
   !showingVisualizer();
 
 /** The page the panel was opened or pinned on. Leaving it closes an unpinned
@@ -653,9 +655,9 @@ function PanelLyrics() {
 /** How much of the window `PlayerSidePanel` takes from the page. */
 export const sidePanelWidth = computed(() =>
   music()
-    ? musicDockFits() && panelOpen() ? musicDockWidth : 0
+    ? musicDockFits() && panelOpen() ? panelWidth() : 0
     : queueOpen() && !compact()
-    ? musicDockWidth
+    ? panelWidth()
     : 0
 );
 
@@ -674,11 +676,11 @@ export function PlayerSidePanel() {
             <View
               testID="music-dock"
               style={{
-                width: musicDockWidth,
+                width: panelWidth(),
                 minHeight: 0,
-                backgroundColor: ink.frame,
               }}
             >
+              <FrameTint side="right" />
               <View
                 style={[row, { gap: 4, padding: 10, borderBottomWidth: 1, borderColor: ink.rule }]}
               >
@@ -718,6 +720,7 @@ export function PlayerSidePanel() {
                 />
               </View>
               {tab() === "queue" ? <QueuePanel docked /> : <PanelLyrics />}
+              <WidthHandle of="panel" />
             </View>
           )
           : null
@@ -779,11 +782,11 @@ export function IdleBar(p: { shuffle: () => void }) {
       testID="idle-bar"
       style={[row, {
         gap: compact() ? 6 : 18,
-        backgroundColor: ink.frame,
         paddingHorizontal: compact() ? 10 : 20,
         paddingVertical: 8,
       }]}
     >
+      <FrameTint side="bottom" />
       <View style={[row, barSide, { gap: 12 }]}>
         <View
           style={[center, {
@@ -1208,11 +1211,11 @@ export function AudioBar() {
   return (
     <View
       style={{
-        backgroundColor: ink.frame,
         paddingHorizontal: compact() ? 10 : 20,
         paddingVertical: 8,
       }}
     >
+      <FrameTint side="bottom" />
       <View style={[row, { gap: compact() ? 6 : 18 }]}>
         <NowPlaying />
         {compact()

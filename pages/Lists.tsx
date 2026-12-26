@@ -65,7 +65,7 @@ import { Button, Circle, Empty, Tap } from "../components/Controls";
 import { noLibrary } from "../components/noLibrary";
 import { MenuButton } from "../components/Menu";
 import { Icon } from "../components/Icon";
-import { FilterBar, Page, scrollGuard } from "../components/Layout";
+import { FilterBar, Page, scrollGuard, softEnds } from "../components/Layout";
 import { ListEnd } from "../components/BrowseControls";
 import { Modal } from "../components/Modal";
 import { confirmation, Notice } from "./admin/parts";
@@ -749,7 +749,7 @@ export function SavedPage(p: { listKey?: string }) {
                   each={result()}
                   keyExtractor={(t) => t.id}
                   numColumns={count()}
-                  style={{ flex: 1, minHeight: 0 }}
+                  style={{ flex: 1, minHeight: 0, maskImage: softEnds(false) }}
                   estimatedItemSize={smart() ? size() * 1.5 : size() + (key ? 40 : 0)}
                   contentStyle={{
                     paddingHorizontal: inset(),

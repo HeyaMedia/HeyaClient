@@ -68,7 +68,7 @@ import {
 import { TitleCard } from "../components/Cards";
 import { Circle, Empty } from "../components/Controls";
 import { Icon } from "../components/Icon";
-import { FilterBar, scrollGuard } from "../components/Layout";
+import { FilterBar, scrollGuard, softEnds } from "../components/Layout";
 import { LetterRail, railWidth } from "../components/LetterRail";
 import { LibraryToolbar } from "../components/LibraryToolbar";
 import { useEndKeys } from "../components/listKeys";
@@ -824,7 +824,7 @@ function SearchPage() {
         ? (
           <Scroll
             testID="results"
-            style={{ flex: 1, minHeight: 0 }}
+            style={{ flex: 1, minHeight: 0, maskImage: softEnds(false) }}
             contentOffset={{ y: page.offsets.results ?? 0 }}
             onScroll={(e) => {
               page.offsets.results = e.offset.y;

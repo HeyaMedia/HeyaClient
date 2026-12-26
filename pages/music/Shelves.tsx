@@ -12,6 +12,7 @@ import {
 } from "../../api/libraryQuery";
 import { loadFacets } from "../../api/facets";
 import { DisplayTools, LibraryToolbar } from "../../components/LibraryToolbar";
+import { softEnds } from "../../components/Layout";
 import { BrowseLoadState } from "../../components/BrowseLoadState";
 import { PageEnd } from "../../components/BrowseControls";
 import { LetterRail, railWidth } from "../../components/LetterRail";
@@ -202,7 +203,7 @@ export function MusicShelf(p: { group: MusicShelfGroup; genre?: string }) {
                   keyExtractor={(_, index) => String(index)}
                   numColumns={lines() ? 1 : grid().columns}
                   estimatedItemSize={height()}
-                  style={{ flex: 1, minHeight: 0 }}
+                  style={{ flex: 1, minHeight: 0, maskImage: softEnds(false) }}
                   contentStyle={{
                     paddingHorizontal: inset(),
                     paddingTop: 10,

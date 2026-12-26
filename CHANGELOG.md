@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Drag the inner edge of the side menu, or of the queue and lyrics panel, to change its width. A double click brings back the usual width.
+- The top bar, side menu and playbar have no hard edges: their tint fades into the page, and rows fade out as they scroll toward them.
 - When an NFO file and the names or tags disagree, the review shows what each of them says. For songs, one press keeps the matches of the whole album.
 - One picture lies behind the whole app. It is sharp behind the header of Home, a title, an artist, an album, a playlist or a mix. Below the header it is blurred and quiet, and that border moves up as you scroll. **Background blur** and **Background strength** under Settings > Appearance say how much.
 - The page stays still when the banner on Home changes from a movie to a series.
