@@ -104,6 +104,20 @@ test("the pinned queue and the sidebar keep their place while the pages change",
   expect(top("id:queue-row-5")).toBe(queue);
 }, 60000);
 
+test("a page that opens does not give the focus to the queue beside it", async () => {
+  const app = await openMusic({ ...wide, height: 520, clock: {} });
+  await playAlbum(app);
+  await app.press("id:open-queue");
+  await app.press("id:pin-music-dock");
+  await app.scroll("id:queue-list", 440);
+  await app.press("id:tab-Home");
+  await app.wait(300);
+  // Return opens Home's first control. It started a song of the queue before.
+  await app.keyboard.press("enter");
+  await app.waitFor("id:side-Albums");
+  expect(app.accessibility("id:play-pause")?.name).toBe("Pause");
+}, 60000);
+
 test("a narrow desktop uses the existing queue dialog and shares track info", async () => {
   const app = await openMusic({ ...wide, clock: {} });
   await playAlbum(app);

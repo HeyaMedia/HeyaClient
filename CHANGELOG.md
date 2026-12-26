@@ -171,6 +171,7 @@ The first public version of the new Heya client.
 
 ### Listening
 
+- With the queue open beside the page, opening Home or a movie no longer moves the queue, and Return no longer starts a song from it.
 - Remove from loved songs takes an album or a whole playlist out at once.
 - A long episode description can be read in full: press the info button beside the episode.
 - Next plays the song you just set with Play next, also right after an album started. It was skipped before.

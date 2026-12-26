@@ -129,7 +129,7 @@ export function enterPage(open: () => void) {
 
 // A page that a card, a row or a link opens takes the focus as a whole. Tab continues at its
 // first control, and Space still pauses the music, as no control has the focus.
-const areas: { take: () => void }[] = [];
+const areas: { take: () => void; box: () => Promise<Box | null> }[] = [];
 let entered: Entry | undefined;
 /** The page whose area waits for the focus, until someone moves it. */
 let wanted: Entry | undefined;
@@ -142,6 +142,7 @@ export function pageArea() {
   const stop = signal(false);
   let node: ViewRef | undefined;
   const area = {
+    box: async () => box((await node?.measure()) ?? null),
     take: () => {
       if (!node) return;
       stop.set(true);
@@ -196,12 +197,19 @@ export function followPages() {
 async function land(page: Entry) {
   // Measuring waits for the new page to mount and lay out.
   const top = box((await bar?.measure()) ?? null);
+  // The outermost area leaves out what stands beside every page, such as the queue.
+  const side = await areas[0]?.box();
   const list = [...targets].filter((t) => t.node && t.enabled());
   const shown = (await Promise.all(list.map((t) => t.node!.measure()))).map(box);
   if (untracked(current) !== page || page.focus) return;
   const marked = list.findIndex((t, i) => t.start?.() && shows(shown[i]));
   const below = top ? top.y + top.h : 0;
-  const view = { x: 0, y: below, w: windowSize().width, h: windowSize().height - below };
+  const view = {
+    x: side?.x ?? 0,
+    y: below,
+    w: side?.w || windowSize().width,
+    h: windowSize().height - below,
+  };
   const candidates = list.filter((_, i) => shows(shown[i]));
   const next = marked >= 0
     ? list[marked]
