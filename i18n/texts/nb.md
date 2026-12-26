@@ -11,7 +11,7 @@ Skriv kort, vennlig og ledig. Bruk «du» og «din» når teksten henvender seg 
 | Unwatched | Usett |
 | Continue watching | Fortsett å se |
 | Cast (people) | Medvirkende |
-| Cast to a device | Spill av på en annen enhet |
+| Cast to a device | Spill på annen enhet |
 | Crew | Filmteam |
 | Skip intro | Hopp over intro |
 | Skip credits | Hopp over rulletekst |
@@ -56,8 +56,8 @@ Skriv kort, vennlig og ledig. Bruk «du» og «din» når teksten henvender seg 
 | Filter | Filter (substantiv), filtrer (knapp) |
 | Sort | Sorter |
 | Rating | Vurdering (brukerens), aldersgrense (innhold) |
-| Loved | Favoritt (hjerte), med hjerte (regel) |
-| Thumbs up | Tommel opp |
+| Loved | Favoritt (hjerte) |
+| Favorite (thumbs up) / Thumbs up | Tommel opp |
 | Collection | Samling |
 | Match | Treff (substantiv), finn treff (knapp), oppfyll (regler) |
 | Metadata | Metadata |
@@ -70,9 +70,9 @@ Skriv kort, vennlig og ledig. Bruk «du» og «din» når teksten henvender seg 
 | Task | Oppgave |
 | Work (server tab) | Oppgaver |
 | Schedule | Tidsplan (substantiv), planlegg (knapp) |
-| Cache | Hurtiglager |
+| Cache | Mellomlager |
 | Trickplay | Trickplay |
-| Party | Se sammen (funksjonen), visning (en økt) |
+| Party | Se sammen (funksjonen), rom (en økt) |
 | Host | Vert |
 | Token | Tilgangstoken |
 | Log | Logg |
@@ -88,7 +88,7 @@ Skriv kort, vennlig og ledig. Bruk «du» og «din» når teksten henvender seg 
 | Preset | Forhåndsvalg |
 | Credits (music) | Medvirkende |
 | Credits (end of a video) | Rulletekst |
-| Tags (playlists) | Merkelapper |
+| Tags (playlists) | Emneord |
 | Tags (files) | Metadata |
 | Crossfade | Overtoning |
 | Volume leveling | Volumutjevning |
