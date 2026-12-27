@@ -161,6 +161,8 @@ function read(file) {
           if (one && two?.length === 1) {
             for (const text of one) add(text + " @ " + two[0], { hint: two[0] });
           } else faults.push([line, "later() needs its text and hint in the code"]);
+        } else if (one?.some((text) => text.includes(" @ "))) {
+          faults.push([line, name + "() would show the hint; use tx(hint, text)"]);
         } else if (one) { for (const text of one) add(text); }
         else faults.push([line, name + "() needs its text in the code; use said() for a table"]);
         node.arguments.forEach((arg) => {

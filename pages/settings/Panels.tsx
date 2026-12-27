@@ -670,7 +670,7 @@ export function HomeSettings() {
         )}
       </Group>
       <Group
-        title={t("Rows @ the sections on Home")}
+        title={tx("the sections on Home", "Rows")}
         footer={t("Home shows these rows under the banner, in this order.")}
       >
         <Each of={homeRows()} key={(r) => r.id}>

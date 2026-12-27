@@ -13,7 +13,7 @@ import {
 import { cancelStart, pressing, startingLabel, startsAt } from "../starting";
 import { StartRing } from "./StartRing";
 import { toneScope } from "./ArtTone";
-import { capitals, later, plural, said, t } from "../i18n";
+import { capitals, later, plural, said, t, tx } from "../i18n";
 import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
 import { latest, type MissingSong } from "../api/catalog";
 import {
@@ -197,18 +197,22 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
                 ? (
                   <Cell id="added">
                     {sorting()
-                      ? column("added", capitals(t("Date added @ heading of a narrow column")))
-                      : label(capitals(t("Date added @ heading of a narrow column")))}
+                      ? column("added", capitals(tx("heading of a narrow column", "Date added")))
+                      : label(capitals(tx("heading of a narrow column", "Date added")))}
                   </Cell>
                 )
                 : null}
               {showsColumn("plays")
-                ? <Cell id="plays">{label(capitals(t("Plays @ heading of a narrow column")))}</Cell>
+                ? (
+                  <Cell id="plays">
+                    {label(capitals(tx("heading of a narrow column", "Plays")))}
+                  </Cell>
+                )
                 : null}
               {showsColumn("played")
                 ? (
                   <Cell id="played">
-                    {label(capitals(t("Last played @ heading of a narrow column")))}
+                    {label(capitals(tx("heading of a narrow column", "Last played")))}
                   </Cell>
                 )
                 : null}
@@ -227,8 +231,8 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
               {column("year", capitals(t("Year")), "center")}
             </View>
             <View style={{ width: 92 }}>
-              {column("added", capitals(t("Added @ heading of a narrow column")), "right")}
-              {column("duration", capitals(t("Time @ heading of a narrow column")), "right")}
+              {column("added", capitals(tx("heading of a narrow column", "Added")), "right")}
+              {column("duration", capitals(tx("heading of a narrow column", "Time")), "right")}
             </View>
           </>
         )
@@ -237,13 +241,13 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
             {/* The heart has no heading, so a long word may stand over it. */}
             <View style={{ width: (tv() ? 56 : 44) + beside() + 44 }}>
               {sorting() && !showsColumn("added")
-                ? column("added", capitals(t("Added @ heading of a narrow column")), "right")
+                ? column("added", capitals(tx("heading of a narrow column", "Added")), "right")
                 : null}
             </View>
             <View style={{ width: 48 }}>
               {sorting()
-                ? column("duration", capitals(t("Time @ heading of a narrow column")), "right")
-                : label(capitals(t("Time @ heading of a narrow column")), {
+                ? column("duration", capitals(tx("heading of a narrow column", "Time")), "right")
+                : label(capitals(tx("heading of a narrow column", "Time")), {
                   textAlign: "right",
                   paddingRight: 12,
                 })}
