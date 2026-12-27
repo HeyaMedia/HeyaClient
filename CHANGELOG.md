@@ -5,25 +5,27 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- Several people can have one playlist. Choose **Share with people** in its menu, and let each person listen, or also change it. The playlist names who added a song. Anyone can leave, and only its owner can delete it for everybody. Needs a newer server.
-- **Who is on screen?** While a movie or episode plays, a button lists the people in the picture, from left to right, and the others of the scene. Press one to open their page. The server looks through a title after somebody starts it. A library's settings can turn it off. Needs a newer server.
-- Two people can share a mix of what both play: **Mix with someone**, beside the mixes. It starts when both agree, and either can end it. Needs a newer server.
-- A smart playlist can draw its songs from your favorites, from what you have not heard for a while and from what is new to you, and change them on the days you choose. Needs a newer server.
-- **Fix it as best you can** can ask the AI about the titles that its rules leave. The AI suggests a match and says why, and you take each one or not. No file is renamed, and folders are never sent. Needs a newer server with AI turned on.
-- A radio host can speak a few words between two songs, every 5 to 8 songs or as often as you like. The voice is made by AI. The music keeps playing quietly under it, and never waits. It is off until you turn it on in Settings › AI, where you also choose the voice and the language. Needs a newer server with AI turned on.
-- Music has a page **New releases**: albums and EPs of the last 90 days, and those still to come, from the artists that you play or love. A check marks what is in your library. Singles are one press away, and the newest twelve are on the start page of Music. Needs a newer server.
-- A playlist can get a cover that AI paints, from its name, its genres and a wish of your own. You see the picture first, and then keep it or not. Look in the menu of the playlist. Needs a newer server with AI turned on.
+The new features need server 0.1.15, unless an entry names another version.
+
+- Music has a page **Collections** with series of albums, such as Dream Dance Vol. 1 to 95. A series opens with all its covers in order, marks each year, and shows the missing volumes in their place. Play the whole series, a radio of it, one song of each album through the years, or only the years you choose.
+- Several people can have one playlist. Choose **Share with people** in its menu, and let each person listen, or also change it. The playlist names who added a song. Anyone can leave, and only its owner can delete it for everybody.
+- Two people can share a mix of what both play: **Mix with someone**, beside the mixes. It starts when both agree, and either can end it.
+- **Ask Heya**, next to the search: questions about your movies, shows and music, with results you can open and play. It can suggest a playlist, which is saved only when you press Save. It also finds a movie or show from what you remember of it. Shows only while AI is on.
+- **Tonight**, in Ask Heya: titles from your library that fit your time, your wish and who watches with you.
+- **Previously on…**: a show that you left for two weeks tells its story up to the last episode you watched, and nothing after it. It is also in the menu of the show. Needs AI that may know what you watched.
+- A radio host can speak a few words between two songs, every 5 to 8 songs or as often as you like. The voice is made by AI. The music keeps playing quietly under it, and never waits. It is off until you turn it on in Settings › AI, where you also choose the voice and the language. Needs AI.
+- A playlist can get a cover that AI paints, from its name, its genres and a wish of your own. You see the picture first, and then keep it or not. Look in the menu of the playlist. Needs AI.
+- **Fix it as best you can** can ask the AI about the titles that its rules leave. The AI suggests a match and says why, and you take each one or not. No file is renamed, and folders are never sent. Needs AI.
+- Settings › AI holds the AI provider, its key, a limit in dollars for each month and a model for each task. AI is off until you turn it on. An administrator chooses in Users who may use it, and each person can turn it off, or keep what they played out of it.
+- AI apps such as Claude Code can use Heya: search, make playlists and play music. Turn it on and connect an app in Settings › AI, in the tab Apps. Heya shows what to paste into it. A token can be read only.
+- **Who is on screen?** While a movie or episode plays, a button lists the people in the picture, from left to right, and the others of the scene. Press one to open their page. The server looks through a title after somebody starts it. A library's settings can turn it off.
+- Music has a page **New releases**: albums and EPs of the last 90 days, and those still to come, from the artists that you play or love. A check marks what is in your library. Singles are one press away, and the newest twelve are on the start page of Music.
+- Music › Playlists › **Import** takes playlists from a file: the account data of Spotify, a Google Takeout with YouTube Music, CSV, or M3U. The app shows which songs it found before it makes anything. Missing songs keep their place, and join the playlist once their files are in your libraries.
+- A smart playlist can draw its songs from your favorites, from what you have not heard for a while and from what is new to you, and change them on the days you choose.
+- A mix says why a song is in it, such as another song it sounds like, and there is a mix for this time of day.
+- **Do not learn from this**, in the menu of a song and of a playlist: its plays no longer shape the mixes. The history and statistics keep them.
 - Administration › Clean up can delete unused data: Trickplay pictures, loudness and subtitles that Heya made for files that are gone. It says how many files and how much before you confirm. No media file is touched. Needs server 0.1.13.
-- Music has a page **Collections** with series of albums, such as Dream Dance Vol. 1 to 95. A series opens with all its covers in order, marks each year, and shows the missing volumes in their place. Play the whole series, a radio of it, one song of each album through the years, or only the years you choose. Needs a newer server.
 - The player bar, the queue and the large player also show the name that people know, for a song whose title is in another script.
-- Settings › AI holds the AI provider, its key, a limit in dollars for each month and a model for each task. AI is off until you turn it on. An administrator chooses in Users who may use it, and each person can turn it off, or keep what they played out of it. Needs a newer server.
-- Music › Import takes playlists from a file: the account data of Spotify, a Google Takeout with YouTube Music, CSV, or M3U. The app shows which songs it found before it makes anything. Missing songs keep their place, and join the playlist once their files are in your libraries. Needs a newer server.
-- Do not learn from this, in the menu of a song and of a playlist: its plays no longer shape the mixes. The history and statistics keep them. Needs a newer server.
-- Tonight, in Ask Heya: titles from your library that fit your time, your wish and who watches with you. Needs a newer server.
-- Previously on…: a show that you left for two weeks tells its story up to the last episode you watched, and nothing after it. It is also in the menu of the show. Needs a newer server and AI that may know what you watched.
-- Ask Heya, next to the search: questions about your movies, shows and music, with results you can open and play. It can suggest a playlist, which is saved only when you press Save. It also finds a movie or show from what you remember of it. Shows only while AI is on. Needs a newer server.
-- A mix says why a song is in it, such as another song it sounds like, and there is a mix for this time of day. Needs a newer server.
-- AI apps such as Claude Code can use Heya: search, make playlists and play music. Turn it on and connect an app in Settings › AI, in the tab Apps. Heya shows what to paste into it. A token can be read only. Needs a newer server.
 - Covers of playlists and mixes show sooner the first time. The app now asks for the sizes that the server has ready.
 - The list "All matches" of a library shows its rows before the server has counted them.
 - While something plays, the app no longer asks the server every five minutes whether it still may. The server says it by itself. Needs server 0.1.13.
