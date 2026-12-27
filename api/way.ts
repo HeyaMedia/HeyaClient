@@ -11,6 +11,7 @@ import {
   dropWay,
   endForeign,
   link,
+  localOnly,
   onSignIn,
   request,
   restored,
@@ -208,7 +209,11 @@ askWay((address) => {
 export function KeepWay() {
   // The browser's page belongs to the address that it came from.
   if (platform.os === "web") return null;
-  const wanted = computed(() => restored() && signedIn() && /^http:/i.test(server()));
+  // A server on this computer has no better address. A copy of it elsewhere can also run another
+  // version, such as a development server that uses the database of the real one.
+  const wanted = computed(() =>
+    restored() && signedIn() && /^http:/i.test(server()) && !localOnly(server())
+  );
   const net = computed(() => network().kind);
   const away = computed(() => link() === "offline");
   effect(() => {

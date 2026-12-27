@@ -431,6 +431,14 @@ test("from a public address the ones for outside come first", async () => {
   await uses(near);
 });
 
+test("a server on this computer keeps its address", async () => {
+  const here = "http://127.0.0.1:3070";
+  const { pass, calls, uses } = await launch({ storage: { "heya.server": here } });
+  await pass(3);
+  expect([calls(here, "/v1/server/addresses"), calls(https, "/v1/server/proof")]).toEqual([0, 0]);
+  await uses(here);
+});
+
 test("an https address that somebody typed asks for nothing", async () => {
   const { app, state, pass, press, calls } = await launch({
     storage: {
