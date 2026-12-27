@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.10 (2026-12-27)
+
 - The radio host sounds alive: it laughs, whispers and takes its time. You can pick any voice in **Settings › AI**, hear each one first, or type the name of one that Heya does not know. **Fits the character** goes back to the voice that suits the chosen character. It needs server 0.1.17.
 - **Administration › AI** has a voice for each character of the radio host, for everybody who picks none. When the provider refuses a voice, the page says so in the provider's words, and which one speaks instead.
 - A break of the radio host is made near the end of a song. One that you skip before that costs nothing.
