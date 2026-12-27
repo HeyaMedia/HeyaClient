@@ -251,8 +251,8 @@ async function client(
   await app.waitFor("id:tab-Music");
   const shown = (part: string) => app.texts().some((text) => text.includes(part));
   const asked = (part: string) => app.requests().filter((r) => r.url.includes(part)).length;
-  // Home is one page; nothing reads the whole catalog.
-  const bounded = () => asked("view=home") === 1 && asked("flat=") === 0;
+  // Home is read once; nothing reads the whole catalog.
+  const bounded = () => asked("view=home&part=outline") === 1 && asked("flat=") === 0;
   const browses = (view: string) =>
     app
       .requests()

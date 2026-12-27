@@ -234,7 +234,7 @@ test("a Home rail reads the rest of its section as it scrolls, retries a failed 
       .requests()
       .filter((r) =>
         new URL(r.url).searchParams.get("view") === "home" &&
-        !new URL(r.url).searchParams.has("section")
+        new URL(r.url).searchParams.get("part") === "outline"
       )
       .length,
   ).toBe(1);
