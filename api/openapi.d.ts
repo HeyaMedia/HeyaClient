@@ -9835,6 +9835,18 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        HostPlace: {
+            country?: string | null;
+            id: string;
+            name: string;
+            region?: string | null;
+        };
+        HostPlaceSearch: {
+            /** @description A code such as `da`: the names come in this language, where there is one. */
+            language: string;
+            /** @description The beginning of its name, 2 to 60 characters. */
+            q: string;
+        };
         Id: {
             /** Format: uuid */
             id: string;
@@ -13084,12 +13096,6 @@ export interface components {
             w?: number | null;
         };
         Place: "home" | "outside";
-        Place2: {
-            country?: string | null;
-            id: string;
-            name: string;
-            region?: string | null;
-        };
         Placed: {
             /** Format: uuid */
             file_id: string;
@@ -13098,7 +13104,7 @@ export interface components {
         };
         Places: {
             /** @description At most ten. */
-            items: components["schemas"]["Place2"][];
+            items: components["schemas"]["HostPlace"][];
         };
         /** @description The artwork of an item, for answers that list something else. */
         Play: {
@@ -14559,7 +14565,7 @@ export interface components {
             language?: string | null;
             on: boolean;
             /** @description The town whose weather it can mention. */
-            place?: components["schemas"]["Place2"] | null;
+            place?: components["schemas"]["HostPlace"] | null;
             /**
              * Format: int32
              * @description The client picks a new number from this to `songs_to` after each break.
@@ -15759,12 +15765,6 @@ export interface components {
             total: number;
             /** @description A section stopped counting: there are at least `total` results. */
             total_capped?: boolean;
-        };
-        Search2: {
-            /** @description A code such as `da`: the names come in this language, where there is one. */
-            language: string;
-            /** @description The beginning of its name, 2 to 60 characters. */
-            q: string;
         };
         SearchDestination: {
             genre?: string | null;
