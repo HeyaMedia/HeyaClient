@@ -41,7 +41,6 @@ import { when } from "./format";
 import { Group, Row, SwitchChoice, Value } from "../settings/controls";
 import { AllowDevice } from "./AllowDevice";
 import { AppPasswords } from "./AppPasswords";
-import { AiForMe } from "../settings/AiForMe";
 import { Tokens } from "./Tokens";
 import { rights } from "../../api/rights";
 import { Retry } from "../../components/Retry";
@@ -847,7 +846,6 @@ function SignedIn() {
       <Servers add={() => adding.set(true)} />
       <Access />
       <Devices leave={() => leave()} />
-      <AiForMe />
       <Tokens />
       <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
         <Button

@@ -1,5 +1,6 @@
-// AI: the provider, its key and limit in Administration, and the switches of an account.
+// Settings › AI: the switches of an account, its AI apps, and the provider for administrators.
 import { expect, open, test } from "nsh/test";
+import { openArea } from "./testing/settings";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
 
 const model = (name: string, input: number, output: number) => ({
@@ -12,7 +13,13 @@ const provider = "https://api.openai.com/v1";
 
 async function launch(
   area: string,
-  change: { ai?: object; mine?: object; state?: ReturnType<typeof serverState> } = {},
+  change: {
+    ai?: object;
+    mine?: object;
+    state?: ReturnType<typeof serverState>;
+    /** Whether the account is an administrator. */
+    admin?: boolean;
+  } = {},
 ) {
   const models = [model("small-1", 20, 125), model("large-1", 200, 1250)];
   const ai = {
@@ -58,13 +65,19 @@ async function launch(
       ["GET " + own]: () => answer(mine),
       ["PUT " + own]: (request) => answer(Object.assign(mine, JSON.parse(request.body ?? "{}"))),
       // The first route that fits answers.
+      ...(change.admin === false
+        ? {
+          ["GET " + origin + "/v1/sessions/current"]: () =>
+            answer({ id: "me", username: "guest", admin: false, permissions: {} }),
+        }
+        : {}),
       ...network(change.state ?? serverState()),
     },
     storage: signedInStorage,
   });
   await app.waitFor("id:settings");
   await app.press("id:settings");
-  await app.press("id:side-" + area);
+  await openArea(app, area);
   const sent = (method: string, where: string) =>
     app.requests().filter((r) => r.method === method && r.url === origin + where)
       .map((r) => JSON.parse(r.body ?? "null"));
@@ -73,7 +86,7 @@ async function launch(
 }
 
 test("AI is off at first, and gets a key that is never shown", async () => {
-  const { app, sent, shown } = await launch("AI");
+  const { app, sent, shown } = await launch("AI provider");
   await app.waitFor("id:ai-on");
   expect(app.accessibility("id:ai-on")?.checked).toBe("false");
   expect(shown("$1.23 of $5.00")).toBe(true);
@@ -93,7 +106,7 @@ test("AI is off at first, and gets a key that is never shown", async () => {
 });
 
 test("the limit is an amount in dollars, and a new address says that the key goes", async () => {
-  const { app, sent, shown } = await launch("AI", { ai: { has_key: true } });
+  const { app, sent, shown } = await launch("AI provider", { ai: { has_key: true } });
   await app.waitFor("id:ai-limit");
   await app.clear("id:ai-limit");
   await app.press("id:ai-save");
@@ -112,7 +125,7 @@ test("the limit is an amount in dollars, and a new address says that the key goe
 });
 
 test("each task has a model, and an unknown model needs its prices", async () => {
-  const { app, sent, shown } = await launch("AI");
+  const { app, sent, shown } = await launch("AI provider");
   // A task that this app does not know has the server's name.
   await app.waitFor("text:Write a poem");
   await app.press("id:ai-choose-assistant");
@@ -136,7 +149,7 @@ test("each task has a model, and an unknown model needs its prices", async () =>
 });
 
 test("an account turns AI off for itself, and allows its history on its own", async () => {
-  const { app, sent } = await launch("Server");
+  const { app, sent } = await launch("AI");
   await app.waitFor("id:my-ai-history");
   await app.press("id:my-ai-history");
   await app.waitUntil(() => app.accessibility("id:my-ai-history")?.checked === "true");
@@ -149,15 +162,15 @@ test("an account turns AI off for itself, and allows its history on its own", as
 });
 
 test("an account that may not use AI sees no switch for it", async () => {
-  const { app } = await launch("Server", { mine: { state: "not_allowed" } });
-  await app.waitFor("id:token-create");
+  const { app } = await launch("AI", { mine: { state: "not_allowed" } });
+  await app.waitFor("text:The administrator does not allow it for your account.");
   expect(app.shows("id:my-ai")).toBe(false);
 });
 
 test("an AI app gets a token that may only read, and the text to paste", async () => {
   const state = serverState();
   state.mcp.enabled = true;
-  const { app, sent, shown } = await launch("Server", { state });
+  const { app, sent, shown } = await launch("AI apps", { state });
   await app.waitFor("id:mcp-connect");
   expect(shown(origin + "/mcp")).toBe(true);
   await app.press("id:mcp-connect");
@@ -186,13 +199,22 @@ test("an AI app gets a token that may only read, and the text to paste", async (
 });
 
 test("AI apps are off for the server until an administrator turns them on", async () => {
-  const { app, sent } = await launch("Server");
-  await app.waitFor("id:mcp-off");
-  await app.press("id:side-Network");
+  const { app, sent } = await launch("AI apps");
   await app.waitFor("id:mcp");
+  expect(app.shows("id:mcp-connect")).toBe(false);
   await app.press("id:mcp");
   await app.waitFor("text:AI apps can now use this server.");
   expect(sent("PUT", "/v1/admin/apps/mcp")).toEqual([{ enabled: true }]);
-  await app.press("id:side-Server");
   await app.waitFor("id:mcp-connect");
+});
+
+test("other people see no provider, and who has to turn AI on", async () => {
+  const { app, shown } = await launch("AI", { admin: false, mine: { state: "off" } });
+  await app.waitFor("id:my-ai-off");
+  expect(shown("The administrator has not turned this on.")).toBe(true);
+  expect(app.shows("id:my-ai-provider")).toBe(false);
+  await app.waitUntil(() => !app.shows("id:area-AI provider"));
+  await app.press("id:area-AI apps");
+  await app.waitFor("id:mcp-off");
+  expect(app.shows("id:mcp")).toBe(false);
 });

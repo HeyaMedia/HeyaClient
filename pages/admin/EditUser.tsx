@@ -634,7 +634,7 @@ export function EditUser(p: {
                       id="right-mcp"
                       name={t("May connect AI apps")}
                       description={t(
-                        "Apps such as Claude Code can then use Heya as this account, once you allow them under Network.",
+                        "Apps such as Claude Code can then use Heya as this account, once you allow them in Settings, AI.",
                       )}
                       on={rights().may_use_mcp}
                       change={(may_use_mcp) => right({ may_use_mcp })}

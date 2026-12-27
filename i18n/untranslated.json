@@ -263,6 +263,8 @@
       "All"
     ],
     "pages/Preferences.tsx": [
+      "AI apps",
+      "AI provider",
       "Accounts",
       "Activity",
       "Administration",
@@ -393,7 +395,7 @@
       "Genres",
       "Languages"
     ],
-    "pages/settings/AiApps.tsx": [
+    "pages/settings/AiSetup.tsx": [
       "claude mcp add --transport http heya {…} --header \"Authorization: Bearer {…}\""
     ],
     "pages/settings/Panels.tsx": [
@@ -428,6 +430,8 @@
       "Page Up"
     ],
     "pages/settings/find.ts": [
+      "AI apps",
+      "AI provider",
       "Clean up",
       "From outside",
       "Import and export",

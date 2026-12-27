@@ -1,4 +1,4 @@
-// Administration › AI: the provider and its key, what a month may cost, and a model for each task.
+// Settings › AI › Provider, for administrators: the provider and its key, what a month may cost, and a model for each task.
 import { computed, signal, Text, untracked, View } from "nsh";
 import { later, number, said, t } from "../../i18n";
 import {
@@ -17,6 +17,7 @@ import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
 import { longDate } from "../../library";
+import { openSection } from "../../store";
 import { ink, row, type } from "../../theme";
 import { Group, Row, SwitchChoice } from "../settings/controls";
 import { type Tone } from "./format";
@@ -401,6 +402,17 @@ export function AiPanel() {
                   </View>
                 </Row>
                 <Spent settings={state.data()!} />
+                <Row
+                  name={t("Who may use it")}
+                  description={t("Each user has one switch for AI and one for AI apps.")}
+                >
+                  <Button
+                    small
+                    id="ai-users"
+                    label={t("Open Users")}
+                    press={() => openSection("Settings", "Accounts")}
+                  />
+                </Row>
               </Group>
               <Each of={settings() ? [state.data()!] : []} key={() => settings()}>
                 {(now) => <Provider settings={untracked(now)} done={again} />}

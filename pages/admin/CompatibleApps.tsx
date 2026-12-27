@@ -1,5 +1,5 @@
-// Administration › Network: whether apps made for Jellyfin or Subsonic, and AI apps, may use
-// this server.
+// Whether other apps may use this server: those made for Jellyfin or Subsonic (Administration ›
+// Network) and AI apps (Settings › AI › Apps).
 import { computed, View } from "nsh";
 import { later, plural, said, sentences, t } from "../../i18n";
 import * as admin from "../../api/admin";
@@ -32,17 +32,19 @@ const kinds: {
     ),
     load: () => admin.compatibleApps("subsonic"),
   },
-  {
-    id: "mcp",
-    name: "AI",
-    signIn: later(
-      "AI apps that know MCP can then search, make playlists and play music for a person. Each person connects them in Settings, Server.",
-    ),
-    load: () => admin.compatibleApps("mcp"),
-  },
 ];
+const aiApps: (typeof kinds)[number] = {
+  id: "mcp",
+  name: "AI",
+  signIn: later(
+    "AI apps that know MCP can then search, make playlists and play music for a person. Each person connects their own.",
+  ),
+  load: () => admin.compatibleApps("mcp"),
+};
 
-function AppSwitch(p: { kind: (typeof kinds)[number]; say: ReturnType<typeof outcome> }) {
+function AppSwitch(
+  p: { kind: (typeof kinds)[number]; say: ReturnType<typeof outcome>; changed?: () => void },
+) {
   const { id, name, signIn, load } = p.kind;
   const state = live(load, onNews);
   const change = changes(p.say, () => state.refresh());
@@ -61,6 +63,7 @@ function AppSwitch(p: { kind: (typeof kinds)[number]; say: ReturnType<typeof out
     void change.run(id, async () => {
       await admin.setCompatibleApps(id, enabled);
       refreshRights();
+      p.changed?.();
       if (id === "mcp") {
         return enabled
           ? t("AI apps can now use this server.")
@@ -93,7 +96,20 @@ export function CompatibleApps() {
     <View style={{ gap: 12 }}>
       {say.view("apps-outcome")}
       <Group title={t("Other apps")}>
-        {kinds.map((kind) => <AppSwitch kind={kind} say={say} />)}
+        {kinds.map((kind) => <AppSwitch key={kind.id} kind={kind} say={say} />)}
+      </Group>
+    </View>
+  );
+}
+
+/** The same for AI apps. `changed` runs once the server took the choice. */
+export function AllowAiApps(p: { changed: () => void }) {
+  const say = outcome();
+  return (
+    <View style={{ gap: 12 }}>
+      {say.view("apps-outcome")}
+      <Group title={t("For everyone")}>
+        <AppSwitch kind={aiApps} say={say} changed={p.changed} />
       </Group>
     </View>
   );

@@ -1,7 +1,8 @@
-// API tokens in Settings › Server: a script or another app signs in with one
+// API tokens in Settings › Server, and those of AI apps in Settings › AI: an app signs in with one
 // in place of a password. The server shows the secret once, when it is made.
-import { signal, Text, untracked, View } from "nsh";
+import { computed, type Signal, signal, Text, untracked, View } from "nsh";
 import { capitals, later, t } from "../../i18n";
+import { accountMcp } from "../../api/ai";
 import { failure } from "../../api/client";
 import { live } from "../../api/live";
 import { type ApiToken, createToken, listTokens, revokeToken } from "../../api/sessions";
@@ -10,7 +11,7 @@ import { Modal } from "../../components/Modal";
 import { copyText, notify } from "../../components/Toast";
 import { longDate } from "../../library";
 import { ink, rounding, row, slab, type } from "../../theme";
-import { AiApps, mcpAddress, mcpStatus, mcpWorks, Setup } from "../settings/AiApps";
+import { Setup } from "../settings/AiSetup";
 import { Group, Row, Segments } from "../settings/controls";
 import { when } from "./format";
 import { confirmation, Field, Notice, Pending } from "./parts";
@@ -174,14 +175,62 @@ function Create(p: {
   );
 }
 
-export function Tokens() {
+/** The tokens of the account, and what one row shows and does. */
+function tokenList() {
   const tokens = live(() => listTokens());
-  const making = signal<"" | "script" | "app">("");
-  const mcp = mcpStatus();
   const ask = confirmation();
+  const line = (item: () => ApiToken) => (
+    <Row
+      id={"token-" + item().id}
+      name={item().name}
+      description={[
+        item().last_used_at
+          ? t("Last used {lastUsedAt}", { lastUsedAt: when(item().last_used_at) })
+          : t("Never used"),
+        item().expires_at
+          ? t("Ends {expiresAt}", {
+            expiresAt: longDate(item().expires_at!.slice(0, 10)),
+          })
+          : t("Does not end"),
+        item().app,
+        item().read_only ? t("Read only") : "",
+      ].filter(Boolean).join("  ·  ")}
+    >
+      <Button
+        small
+        id={"token-revoke-" + item().id}
+        label={t("Revoke")}
+        about={item().name}
+        press={() => {
+          const { id, name } = untracked(item);
+          ask.ask({
+            title: t("Revoke {name}", { name }),
+            text: t(
+              "Revoke the token “{name}”? Whatever uses it loses access at once. This cannot be undone.",
+              { name },
+            ),
+            action: t("Revoke token"),
+            run: async () => {
+              await revokeToken(id);
+              tokens.set((untracked(tokens.data) ?? []).filter((x) => x.id !== id));
+              notify(t("Revoked {name}.", { name }), { tone: "good" });
+            },
+          });
+        }}
+      />
+    </Row>
+  );
+  const add = (made?: ApiToken) => made && tokens.set([made, ...(untracked(tokens.data) ?? [])]);
+  return { tokens, ask, line, add };
+}
+
+export function Tokens() {
+  const { tokens, ask, line, add } = tokenList();
+  // Only a server that knows AI apps knows tokens that may only read.
+  const mcp = live(() => accountMcp());
+  const making = signal(false);
   return (
     <>
-      <AiApps status={mcp} connect={() => making.set("app")} />
       <Pending live={tokens} id="tokens" what={t("API tokens")} />
       {tokens.data()
         ? (
@@ -190,49 +239,7 @@ export function Tokens() {
             note={tokens.data()!.length ? String(tokens.data()!.length) : undefined}
             footer={t("For scripts and other apps that use your account without your password.")}
           >
-            <Each of={tokens.data()!} key={(item) => item.id}>
-              {(item) => (
-                <Row
-                  id={"token-" + item().id}
-                  name={item().name}
-                  description={[
-                    item().last_used_at
-                      ? t("Last used {lastUsedAt}", { lastUsedAt: when(item().last_used_at) })
-                      : t("Never used"),
-                    item().expires_at
-                      ? t("Ends {expiresAt}", {
-                        expiresAt: longDate(item().expires_at!.slice(0, 10)),
-                      })
-                      : t("Does not end"),
-                    item().app,
-                    item().read_only ? t("Read only") : "",
-                  ].filter(Boolean).join("  ·  ")}
-                >
-                  <Button
-                    small
-                    id={"token-revoke-" + item().id}
-                    label={t("Revoke")}
-                    about={item().name}
-                    press={() => {
-                      const { id, name } = untracked(item);
-                      ask.ask({
-                        title: t("Revoke {name}", { name }),
-                        text: t(
-                          "Revoke the token “{name}”? Whatever uses it loses access at once. This cannot be undone.",
-                          { name },
-                        ),
-                        action: t("Revoke token"),
-                        run: async () => {
-                          await revokeToken(id);
-                          tokens.set((untracked(tokens.data) ?? []).filter((x) => x.id !== id));
-                          notify(t("Revoked {name}.", { name }), { tone: "good" });
-                        },
-                      });
-                    }}
-                  />
-                </Row>
-              )}
-            </Each>
+            <Each of={tokens.data()!} key={(item) => item.id}>{line}</Each>
             <Row
               name={tokens.data()!.length ? t("Another app") : t("No tokens yet")}
               description={t(
@@ -243,7 +250,7 @@ export function Tokens() {
                 small
                 id="token-create"
                 label={t("Create")}
-                press={() => making.set("script")}
+                press={() => making.set(true)}
               />
             </Row>
           </Group>
@@ -252,13 +259,49 @@ export function Tokens() {
       {making()
         ? (
           <Create
-            address={untracked(making) === "app" && mcpWorks(untracked(mcp.data))
-              ? mcpAddress(untracked(mcp.data)!)
-              : undefined}
             limits={!!untracked(mcp.data)}
             close={(made) => {
-              making.set("");
-              if (made) tokens.set([made, ...(untracked(tokens.data) ?? [])]);
+              making.set(false);
+              add(made);
+            }}
+          />
+        )
+        : null}
+      {ask.view()}
+    </>
+  );
+}
+
+/** The tokens of AI apps. `connecting` is the address for an app that gets a new one. */
+export function AppTokens(p: { connecting: Signal<string> }) {
+  const { tokens, ask, line, add } = tokenList();
+  // One that was made just now has no app yet.
+  const fresh = signal<string[]>([]);
+  const own = computed(() =>
+    (tokens.data() ?? []).filter((item) => item.app || fresh().includes(item.id))
+  );
+  const some = computed(() => own().length > 0);
+  return (
+    <>
+      {some()
+        ? (
+          <Group
+            title={t("Connected apps")}
+            footer={t("An app that you revoke loses access at once.")}
+          >
+            <Each of={own()} key={(item) => item.id}>{line}</Each>
+          </Group>
+        )
+        : null}
+      {p.connecting()
+        ? (
+          <Create
+            address={untracked(p.connecting)}
+            limits
+            close={(made) => {
+              p.connecting.set("");
+              if (made) fresh.set([...untracked(fresh), made.id]);
+              add(made);
             }}
           />
         )

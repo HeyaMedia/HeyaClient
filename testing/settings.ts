@@ -9,6 +9,8 @@ const parents: Record<string, string> = {
   Reading: "Playback",
   Keyboard: "This device",
   About: "This device",
+  "AI apps": "AI",
+  "AI provider": "AI",
   "Server addresses": "Network",
   "From outside": "Network",
   System: "Diagnostics",
