@@ -268,6 +268,10 @@ const pages: Record<string, Entry[]> = {
   ]],
   Network: [
     [
+      later("Certificate"),
+      later("https tls ssl key secure encrypted", "other words people search for"),
+    ],
+    [
       later("Home networks"),
       later("local outside address reverse proxy", "other words people search for"),
     ],

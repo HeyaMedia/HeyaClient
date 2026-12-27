@@ -4,6 +4,7 @@ import { View } from "nsh";
 import { t } from "../../i18n";
 import { row } from "../../theme";
 import { Button } from "../../components/Controls";
+import { OwnCertificate } from "./Certificate";
 import { CompatibleApps } from "./CompatibleApps";
 import { Discovery } from "./Discovery";
 import { HomeNetwork } from "./HomeNetwork";
@@ -22,6 +23,7 @@ export function NetworkPanel() {
       <Discovery />
       <CompatibleApps />
       <HomeNetwork />
+      <OwnCertificate />
       <View style={row}>
         <Button
           small

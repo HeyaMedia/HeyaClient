@@ -60,12 +60,10 @@ function AddressRow(p: { address: () => Address; children?: JSX.Element }) {
   );
 }
 
-function Addresses() {
+/** The addresses of the server, and the way to change them. */
+export function addressList() {
   const say = outcome();
   const state = live(readAddresses, onNews);
-  const typed = signal("");
-  const place = signal<Place | undefined>(undefined);
-  const chosen = () => place() ?? usualPlace(typed());
   const wrong = signal("");
   const busy = signal(false);
   const refused = (value: string) =>
@@ -84,7 +82,7 @@ function Addresses() {
     } catch (e) {
       const { code, detail } = failure(e);
       if (code === "invalid_address") {
-        wrong.set(refused(typeof detail.value === "string" ? detail.value : untracked(typed)));
+        wrong.set(refused(typeof detail.value === "string" ? detail.value : own.at(-1)?.url ?? ""));
       } else if (code === "too_many") {
         say.say(t("The list can hold 32 addresses at most."), "poor");
       } else if (code === "changed_meanwhile") {
@@ -99,22 +97,73 @@ function Addresses() {
       busy.set(false);
     }
   }
-  async function add() {
+  /** Answers whether the address is in the list now. */
+  async function add(text: string, place: Place) {
     const now = untracked(state.data);
-    const text = untracked(typed).trim();
-    if (!now || !text) return;
+    if (!now || !text) return false;
     const url = originOf(text);
-    if (!url) return wrong.set(refused(text));
+    if (!url) return wrong.set(refused(text)), false;
     if ([...now.own, ...now.found].some((a) => originOf(a.url) === url)) {
-      return wrong.set(t("{url} is in the list already.", { url }));
+      return wrong.set(t("{url} is in the list already.", { url })), false;
     }
-    const added = { url: text, place: untracked(chosen) };
-    if (await save([...now.own, added], t("Added {url}.", { url }))) {
-      typed.set("");
-      place.set(undefined);
-      wrong.set("");
-    }
+    return await save([...now.own, { url: text, place }], t("Added {url}.", { url }));
   }
+  return { state, say, wrong, busy, save, add };
+}
+
+/** The field for one more address. `start` is there until somebody types. */
+export function AddAddress(p: { list: ReturnType<typeof addressList>; start?: string }) {
+  const { wrong, busy } = p.list;
+  const draft = signal<string | undefined>(undefined);
+  const typed = () => draft() ?? p.start ?? "";
+  const place = signal<Place | undefined>(undefined);
+  const chosen = () => place() ?? usualPlace(typed());
+  async function add() {
+    if (!await p.list.add(untracked(typed).trim(), untracked(chosen))) return;
+    draft.set(undefined);
+    place.set(undefined);
+    wrong.set("");
+  }
+  return (
+    <>
+      <Field
+        id="address-new"
+        label={t("Add an address")}
+        value={typed()}
+        change={(text) => {
+          draft.set(text);
+          wrong.set("");
+        }}
+        submit={() => void add()}
+        autoComplete="url"
+        placeholder="https://heya.example.com"
+        hint={t("The address that you type in the app, with http:// or https://.")}
+        error={wrong() || undefined}
+      />
+      <View style={[row, { gap: 14, alignItems: "flex-end", flexWrap: "wrap" }]}>
+        <Choices
+          id="address-place"
+          label={tx("where an address can be reached", "Works")}
+          items={places()}
+          value={chosen()}
+          choose={(id) => place.set(id as Place)}
+        />
+        <Button
+          primary
+          id="address-add"
+          icon="plus"
+          label={busy() ? t("Saving…") : t("Add")}
+          disabled={busy() || !typed().trim()}
+          press={() => void add()}
+        />
+      </View>
+    </>
+  );
+}
+
+function Addresses() {
+  const list = addressList();
+  const { state, say, busy, save } = list;
   const own = () => state.data()?.own ?? [];
   const move = (address: Address, to: string) =>
     void save(
@@ -185,37 +234,7 @@ function Addresses() {
                 )}
               </Each>
             </View>
-            <Field
-              id="address-new"
-              label={t("Add an address")}
-              value={typed()}
-              change={(text) => {
-                typed.set(text);
-                wrong.set("");
-              }}
-              submit={() => void add()}
-              autoComplete="url"
-              placeholder="https://heya.example.com"
-              hint={t("The address that you type in the app, with http:// or https://.")}
-              error={wrong() || undefined}
-            />
-            <View style={[row, { gap: 14, alignItems: "flex-end", flexWrap: "wrap" }]}>
-              <Choices
-                id="address-place"
-                label={tx("where an address can be reached", "Works")}
-                items={places()}
-                value={chosen()}
-                choose={(id) => place.set(id as Place)}
-              />
-              <Button
-                primary
-                id="address-add"
-                icon="plus"
-                label={busy() ? t("Saving…") : t("Add")}
-                disabled={busy() || !typed().trim()}
-                press={() => void add()}
-              />
-            </View>
+            <AddAddress list={list} />
           </Part>
         )
         : null}

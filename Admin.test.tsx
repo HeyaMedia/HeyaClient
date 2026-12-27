@@ -1,5 +1,12 @@
 import { expect, open, test } from "nsh/test";
-import { network, origin, type ServerState, serverState, signedInStorage } from "./fixtures/server";
+import {
+  network,
+  origin,
+  ownCertificate,
+  type ServerState,
+  serverState,
+  signedInStorage,
+} from "./fixtures/server";
 import { oneMovie, openSignedIn } from "./fixtures/signedIn";
 import { cadence, cron, serverClock, timeOfDay, timing } from "./pages/admin/format";
 import { openArea } from "./testing/settings";
@@ -1160,6 +1167,138 @@ test("Network says where you are, and takes home networks and proxies", async ()
   await app.waitFor("text:Saved. It counts from the next request on.");
   expect(state.engine.network).toMatchObject({ home: [], proxies: ["10.0.0.7/32"], revision: 10 });
   expect(app.enabled("id:network-save")).toBe(false);
+});
+
+const certificate = "/v1/admin/network/certificate";
+// Plainly no real files.
+const chainText = "-----BEGIN CERTIFICATE-----\nMADE UP FOR A TEST\n-----END CERTIFICATE-----";
+const keyText = "-----BEGIN PRIVATE KEY-----\nNO REAL KEY\n-----END PRIVATE KEY-----";
+
+test("Certificate takes two files, forgets them, and offers the https address", async () => {
+  const state = serverState();
+  const { app } = await admin("Network", state);
+  await app.waitFor("id:certificate-save");
+  expect(app.enabled("id:certificate-save")).toBe(false);
+  // Some tools write the key into the file of the certificate too.
+  const files: Record<string, string> = {
+    Certificates: keyText + "\n" + chainText + "\n",
+    Keys: keyText + "\n",
+  };
+  app.onPick(({ filters }) => [{
+    name: "sample.pem",
+    type: "application/x-pem-file",
+    data: new TextEncoder().encode(files[filters[0].name]),
+  }]);
+  await press(app, "certificate-chain-file");
+  await app.waitUntil(() => !!app.value("id:certificate-chain")?.includes("MADE UP"));
+  await press(app, "certificate-key-file");
+  await app.waitUntil(() => !!app.value("id:certificate-key")?.includes("NO REAL KEY"));
+  await press(app, "certificate-save");
+  await app.waitFor("text:Heya uses the certificate now.");
+  expect(sent(app, "PUT", certificate)).toEqual([{ chain: chainText, key: keyText }]);
+  await app.waitFor("text:heya.example.com");
+  expect(shown(app, "Issued by Example Trust")).toBe(true);
+  expect(shown(app, "Valid until")).toBe(true);
+  expect(app.shows("id:certificate-until")).toBe(false);
+  expect(shown(app, "NO REAL KEY")).toBe(false);
+  // The server speaks https at the port of its http address.
+  await app.waitFor("id:address-new");
+  expect(app.value("id:address-new")).toBe("https://heya.example.com:3070");
+  await press(app, "address-add");
+  await app.waitFor("text:Added https://heya.example.com:3070.");
+  expect(state.engine.addresses.own).toEqual([
+    { url: "https://heya.example.com:3070", place: "outside" },
+  ]);
+  expect(app.shows("id:certificate-offer")).toBe(false);
+  // The fields for new files are empty, also after Cancel.
+  await press(app, "certificate-replace");
+  await app.waitFor("id:certificate-key");
+  expect([app.value("id:certificate-chain"), app.value("id:certificate-key")]).toEqual(["", ""]);
+  await app.type("id:certificate-key", keyText);
+  await press(app, "certificate-cancel");
+  await press(app, "certificate-replace");
+  expect(app.value("id:certificate-key")).toBe("");
+  await press(app, "certificate-cancel");
+  await press(app, "certificate-remove");
+  await app.waitUntil(() => shown(app, "lose the connection"));
+  expect(sent(app, "DELETE", certificate).length).toBe(0);
+  await press(app, "confirm-action");
+  await app.waitFor("text:Removed the certificate.");
+  await app.waitFor("id:certificate-chain");
+});
+
+test("Certificate says what to do about files that do not fit", async () => {
+  const state = serverState();
+  const { app } = await admin("Network", state);
+  const cases = {
+    invalid_certificate: "first line has BEGIN CERTIFICATE",
+    invalid_key: "first line has PRIVATE KEY",
+    key_encrypted: "This key has a password",
+    key_mismatch: "This key belongs to another certificate",
+    certificate_expired: "This certificate is too old",
+    invalid_input: "This text is too long",
+  };
+  for (const [code, text] of Object.entries(cases)) {
+    state.engine.certificateRefusal = code;
+    await app.waitFor("id:certificate-chain");
+    await app.type("id:certificate-chain", chainText);
+    await app.type("id:certificate-key", keyText);
+    await press(app, "certificate-save");
+    await app.waitUntil(() => shown(app, text));
+    expect([app.value("id:certificate-chain"), app.value("id:certificate-key")]).toEqual(["", ""]);
+    expect(shown(app, "NO REAL KEY")).toBe(false);
+  }
+  expect(JSON.stringify(app.storage())).not.toContain("NO REAL KEY");
+  // A file that is no text of this kind is not read whole.
+  app.onPick(() => [{ name: "film.pem", type: "", data: new Uint8Array(20_001) }]);
+  await press(app, "certificate-key-file");
+  await app.waitUntil(() => shown(app, "This text is too long"));
+  expect(app.value("id:certificate-key")).toBe("");
+});
+
+test("Certificate warns 14 days before the end, and types no address for a star", async () => {
+  const at = async (days: number, names?: string[]) => {
+    const state = serverState();
+    state.engine.certificate = { certificate: ownCertificate(days, names), problem: null };
+    const { app } = await admin("Network", state);
+    await app.waitFor("id:certificate-current");
+    return { app, state };
+  };
+  expect((await at(15)).app.shows("id:certificate-until")).toBe(false);
+  const soon = await at(13, ["*.example.com"]);
+  expect(shown(soon.app, "before that day")).toBe(true);
+  await soon.app.waitFor("id:address-new");
+  expect(soon.app.value("id:address-new")).toBe("");
+  expect(shown(soon.app, "The certificate is for *.example.com.")).toBe(true);
+  await soon.app.type("id:address-new", "https://*.example.com");
+  await press(soon.app, "address-add");
+  await soon.app.waitUntil(() => shown(soon.app, "https://*.example.com is not an address."));
+  await soon.app.clear("id:address-new");
+  await soon.app.type("id:address-new", "https://films.example.com:3070");
+  await press(soon.app, "address-add");
+  await soon.app.waitFor("text:Added https://films.example.com:3070.");
+  expect(soon.app.shows("id:certificate-offer")).toBe(false);
+  expect(shown((await at(-1)).app, "devices refuse it")).toBe(true);
+});
+
+test("Certificate names a lost key, and does not show for an older server", async () => {
+  const state = serverState();
+  state.engine.certificate = { certificate: null, problem: "key_lost" };
+  const { app } = await admin("Network", state);
+  await app.waitUntil(() => shown(app, "its data folder is another one"));
+  await app.waitFor("id:certificate-key");
+  await press(app, "certificate-remove");
+  await press(app, "confirm-action");
+  await app.waitFor("text:Removed the certificate.");
+  expect(app.shows("id:certificate-problem")).toBe(false);
+
+  const old = serverState();
+  old.engine.certificate = undefined;
+  const before = (await admin("Network", old)).app;
+  await before.waitFor("id:home-network");
+  await before.waitUntil(() => before.requests().some((r) => r.url.endsWith(certificate)));
+  expect(before.shows("id:certificate")).toBe(false);
+  expect(shown(before, "certificate")).toBe(false);
 });
 
 test("Server addresses takes the one that somebody types, for home or outside", async () => {

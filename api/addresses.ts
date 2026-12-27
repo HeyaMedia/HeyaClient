@@ -15,7 +15,8 @@ export const tryPort = (port: number) =>
 export function originOf(text: string) {
   try {
     const { protocol, origin } = new URL(text.trim());
-    return /^https?:$/.test(protocol) ? origin : undefined;
+    // A star is for the names of a certificate.
+    return /^https?:$/.test(protocol) && !origin.includes("*") ? origin : undefined;
   } catch {
     return undefined;
   }

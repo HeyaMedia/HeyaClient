@@ -373,6 +373,9 @@ function engineState() {
       own: [],
       revision: 1,
     } as Schema["ServerAddresses"],
+    /** Undefined for a server from before 0.1.14. `refusal` is the code that new files get. */
+    certificate: { certificate: null, problem: null } as Schema["ServerCertificate"] | undefined,
+    certificateRefusal: "",
     /** What heya.media finds, or the status and code that a check gets instead. */
     reach: { address: "203.0.113.7", open: true, same_address: false } as
       | Schema["Reach"]
@@ -1468,6 +1471,13 @@ function json(text?: string | null): Record<string, unknown> {
     return {};
   }
 }
+/** What the server reads in the files. The files of the tests are no real ones. */
+export const ownCertificate = (days = 80, names = ["heya.example.com"]): Schema["Certificate"] => ({
+  names,
+  issuer: "C=US, O=Example Trust, CN=E1",
+  from: new Date(Date.now() - 86_400_000).toISOString(),
+  until: new Date(Date.now() + days * 86_400_000).toISOString(),
+});
 const problem = (status: number, code: string): Response => ({ status, body: { code } });
 const failed = (x: object): x is Response => "status" in x;
 const sameEndpoint = (a: LibraryPath, b: LibraryPath) =>
@@ -1832,6 +1842,15 @@ function upkeep(
       };
       return { body: e.addresses };
     }
+    case "GET admin/network/certificate":
+      return e.certificate ? { body: e.certificate } : problem(404, "not_found");
+    case "PUT admin/network/certificate":
+      if (e.certificateRefusal) return problem(400, e.certificateRefusal);
+      e.certificate = { certificate: ownCertificate(), problem: null };
+      return { body: e.certificate };
+    case "DELETE admin/network/certificate":
+      e.certificate = { certificate: null, problem: null };
+      return { body: e.certificate };
     case "POST admin/network/reach":
       return Array.isArray(e.reach) ? problem(...e.reach) : { body: e.reach };
     case "GET admin/clean-up":

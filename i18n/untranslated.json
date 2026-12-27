@@ -314,6 +314,10 @@
       "Screenplay",
       "Writer"
     ],
+    "pages/admin/Certificate.tsx": [
+      "-----BEGIN CERTIFICATE-----",
+      "-----BEGIN PRIVATE KEY-----"
+    ],
     "pages/admin/Jobs.tsx": [
       "jobs "
     ],
