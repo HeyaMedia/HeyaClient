@@ -5075,6 +5075,8 @@
   "The catalog has no other picture of this kind.": "Katalog nie zawiera innej grafiki tego rodzaju.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "Certyfikat stracił ważność ({date}) i urządzenia go odrzucają. Heya nie odnawia tego certyfikatu. Uzyskaj nowy i zastąp go tutaj.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "Certyfikat straci ważność ({date}). Heya nie odnawia tego certyfikatu. Uzyskaj nowy i zastąp go tutaj przed upływem terminu.",
+  "The certificate for https ended on {date}, and devices refuse it.": "Certyfikat dla https stracił ważność ({date}) i urządzenia go odrzucają.",
+  "The certificate for https ends on {date} and was not renewed.": "Certyfikat dla https straci ważność ({date}) i nie został odnowiony.",
   "The certificate for {name} did not work out. Try again.": "Nie udało się uzyskać certyfikatu dla domeny {name}. Spróbuj ponownie.",
   "The certificate is for {name}. Type the address that you use, with its port.": "Certyfikat wystawiono dla adresu: {name}. Wpisz używany adres wraz z portem.",
   "The certificate is not right for {name} yet.": "Certyfikat nie jest jeszcze prawidłowy dla domeny {name}.",

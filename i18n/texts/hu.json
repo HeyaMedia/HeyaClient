@@ -4921,6 +4921,8 @@
   "The catalog has no other picture of this kind.": "A katalógusban nincs másik ilyen típusú kép.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "A tanúsítvány lejárt ({date}), ezért az eszközök nem fogadják el. A Heya ezt a tanúsítványt nem újítja meg. Szerezz újat, és cseréld le itt.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "A tanúsítvány lejárati dátuma: {date}. A Heya ezt a tanúsítványt nem újítja meg. Szerezz újat, és még a lejárat előtt cseréld le itt.",
+  "The certificate for https ended on {date}, and devices refuse it.": "A https-tanúsítvány lejárt ({date}), ezért az eszközök nem fogadják el.",
+  "The certificate for https ends on {date} and was not renewed.": "A https-tanúsítvány hamarosan lejár ({date}), és nem lett megújítva.",
   "The certificate for {name} did not work out. Try again.": "Nem sikerült tanúsítványt szerezni ehhez a domainhez: {name}. Próbáld újra.",
   "The certificate is for {name}. Type the address that you use, with its port.": "A tanúsítvány ehhez a címhez tartozik: {name}. Írd be a használt címet a porttal együtt.",
   "The certificate is not right for {name} yet.": "A tanúsítvány még nem érvényes erre a domainre: {name}.",

@@ -4921,6 +4921,8 @@
   "The catalog has no other picture of this kind.": "Δεν υπάρχει άλλη εικόνα αυτού του τύπου στον κατάλογο.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "Το πιστοποιητικό έχει λήξει ({date}) και οι συσκευές το απορρίπτουν. Το Heya δεν το ανανεώνει. Απόκτησε νέο πιστοποιητικό και αντικατάστησέ το εδώ.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "Το πιστοποιητικό λήγει στις {date}. Το Heya δεν το ανανεώνει. Απόκτησε νέο πιστοποιητικό και αντικατάστησέ το εδώ πριν από τη λήξη.",
+  "The certificate for https ended on {date}, and devices refuse it.": "Το πιστοποιητικό για το HTTPS έχει λήξει ({date}) και οι συσκευές το απορρίπτουν.",
+  "The certificate for https ends on {date} and was not renewed.": "Το πιστοποιητικό για το HTTPS λήγει στις {date} και δεν έχει ανανεωθεί.",
   "The certificate for {name} did not work out. Try again.": "Αποτυχία λήψης πιστοποιητικού για το όνομα χώρου {name}. Δοκίμασε ξανά.",
   "The certificate is for {name}. Type the address that you use, with its port.": "Το πιστοποιητικό αφορά: {name}. Γράψε τη διεύθυνση που χρησιμοποιείς μαζί με τη θύρα της.",
   "The certificate is not right for {name} yet.": "Δεν υπάρχει ακόμη έγκυρο πιστοποιητικό για το όνομα χώρου {name}.",

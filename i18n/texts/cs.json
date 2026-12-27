@@ -5075,6 +5075,8 @@
   "The catalog has no other picture of this kind.": "Katalog nemá žádný další obrázek tohoto typu.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "Platnost certifikátu vypršela ({date}) a zařízení ho odmítají. Heya tento certifikát neobnovuje. Získej nový a nahraď ho tady.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "Platnost certifikátu vyprší ({date}). Heya tento certifikát neobnovuje. Získej nový a nahraď ho tady včas.",
+  "The certificate for https ended on {date}, and devices refuse it.": "Platnost certifikátu pro https vypršela ({date}) a zařízení ho odmítají.",
+  "The certificate for https ends on {date} and was not renewed.": "Platnost certifikátu pro https vyprší ({date}) a certifikát nebyl obnoven.",
   "The certificate for {name} did not work out. Try again.": "Certifikát pro doménu {name} se nepodařilo získat. Zkus to znovu.",
   "The certificate is for {name}. Type the address that you use, with its port.": "Certifikát platí pro adresu {name}. Zadej adresu, kterou používáš, včetně portu.",
   "The certificate is not right for {name} yet.": "Certifikát zatím neplatí pro doménu {name}.",

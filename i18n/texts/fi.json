@@ -4921,6 +4921,8 @@
   "The catalog has no other picture of this kind.": "Luettelossa ei ole muita tämän tyypin kuvia.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "Varmenteen voimassaolo päättyi ({date}), eivätkä laitteet enää hyväksy sitä. Heya ei uusi varmennetta. Hanki uusi ja vaihda se tähän.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "Varmenteen voimassaolo päättyy ({date}). Heya ei uusi varmennetta. Hanki uusi ja vaihda se tähän ennen määräpäivää.",
+  "The certificate for https ended on {date}, and devices refuse it.": "https-varmenteen voimassaolo päättyi ({date}), eivätkä laitteet enää hyväksy sitä.",
+  "The certificate for https ends on {date} and was not renewed.": "https-varmenteen voimassaolo päättyy ({date}), eikä varmennetta ole uusittu.",
   "The certificate for {name} did not work out. Try again.": "Varmenteen hankkiminen epäonnistui: {name}. Yritä uudelleen.",
   "The certificate is for {name}. Type the address that you use, with its port.": "Varmenteen nimi: {name}. Anna käyttämäsi osoite portteineen.",
   "The certificate is not right for {name} yet.": "Varmenne ei vielä kelpaa verkkotunnukselle {name}.",

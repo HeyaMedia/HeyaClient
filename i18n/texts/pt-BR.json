@@ -4921,6 +4921,8 @@
   "The catalog has no other picture of this kind.": "O catálogo não tem outra imagem desse tipo.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "O certificado expirou em {date} e os dispositivos deixaram de aceitá-lo. O Heya não renova esse certificado. Obtenha um novo e substitua aqui.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "O certificado expira em {date}. O Heya não renova esse certificado. Obtenha um novo e substitua aqui antes dessa data.",
+  "The certificate for https ended on {date}, and devices refuse it.": "O certificado de HTTPS expirou em {date} e os dispositivos deixaram de aceitá-lo.",
+  "The certificate for https ends on {date} and was not renewed.": "O certificado de HTTPS expira em {date} e não foi renovado.",
   "The certificate for {name} did not work out. Try again.": "Não foi possível obter o certificado para {name}. Tente de novo.",
   "The certificate is for {name}. Type the address that you use, with its port.": "O certificado é para {name}. Digite o endereço que você usa, incluindo a porta.",
   "The certificate is not right for {name} yet.": "O certificado ainda não é válido para {name}.",

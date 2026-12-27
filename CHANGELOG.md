@@ -8,6 +8,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - The app speaks 21 more languages. It follows the language of your device, so it can change after this update. Settings › Appearance › **Language** changes it, and a button beside it goes back to English. A machine made the translations, so [corrections are welcome](docs/translations.md).
 - Administration › Network has a tab **From outside** for everything about devices that are not at home. Nothing there is on until you choose it. Needs server 0.1.14.
   - **Domain and certificate:** Heya gets a certificate for your own domain from Let's Encrypt, or takes one of your own. It says what stands in the way, and in time when your own certificate ends.
+  - **Reminder:** from 14 days before a certificate ends, the dashboard says that it was not renewed.
   - **Cloudflare:** with a token, Heya keeps your domain at your home when your address changes. It asks before it replaces a record.
   - **Secure connections:** you can require https from devices outside. At home, http always works.
   - **Router:** Heya can ask your router to open a port. It says what is missing first, and what to do when the router does not answer.

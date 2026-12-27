@@ -4844,6 +4844,8 @@
   "The catalog has no other picture of this kind.": "目录中没有其他这种类型的图片。",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "证书已于 {date} 过期，设备会拒绝使用。Heya 不会自动续期，请获取新证书并在这里替换。",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "证书将于 {date} 到期。Heya 不会自动续期，请在到期前获取新证书并在这里替换。",
+  "The certificate for https ended on {date}, and devices refuse it.": "HTTPS 证书已于 {date} 过期，设备会拒绝使用。",
+  "The certificate for https ends on {date} and was not renewed.": "HTTPS 证书将于 {date} 到期，但尚未续期。",
   "The certificate for {name} did not work out. Try again.": "无法获取 {name} 的证书。请重试。",
   "The certificate is for {name}. Type the address that you use, with its port.": "此证书适用于 {name}。请输入实际使用的地址，并附上端口号。",
   "The certificate is not right for {name} yet.": "目前没有适用于 {name} 的有效证书。",

@@ -4844,6 +4844,8 @@
   "The catalog has no other picture of this kind.": "カタログにこの種類の別の画像がありません。",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "証明書は{date}に期限切れになり、デバイスが接続を拒否しています。Heyaは証明書を自動更新しません。新しい証明書を取得して、ここで置き換えてください。",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "証明書は{date}に期限切れになります。Heyaは証明書を自動更新しません。期日までに新しい証明書を取得し、ここで置き換えてください。",
+  "The certificate for https ended on {date}, and devices refuse it.": "HTTPSの証明書は{date}に期限切れになり、デバイスが接続を拒否しています。",
+  "The certificate for https ends on {date} and was not renewed.": "HTTPSの証明書は{date}に期限切れになりますが、まだ更新されていません。",
   "The certificate for {name} did not work out. Try again.": "ドメイン「{name}」の証明書を取得できませんでした。もう一度試してください。",
   "The certificate is for {name}. Type the address that you use, with its port.": "証明書の対象：{name}。使用するアドレスをポート番号と一緒に入力してください。",
   "The certificate is not right for {name} yet.": "ドメイン「{name}」で使える証明書がまだありません。",

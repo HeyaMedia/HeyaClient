@@ -5075,6 +5075,8 @@
   "The catalog has no other picture of this kind.": "В каталоге нет других изображений этого типа.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "Срок действия сертификата истёк ({date}), и устройства его отклоняют. Heya не продлевает сертификаты. Получи новый сертификат и добавь его сюда.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "Сертификат действует до {date}. Heya не продлевает сертификаты. Получи новый сертификат и замени его до этой даты.",
+  "The certificate for https ended on {date}, and devices refuse it.": "Срок действия сертификата для HTTPS истёк ({date}), и устройства его отклоняют.",
+  "The certificate for https ends on {date} and was not renewed.": "Сертификат для HTTPS действует до {date} и не был обновлён.",
   "The certificate for {name} did not work out. Try again.": "Не удалось получить сертификат для домена {name}. Попробуй ещё раз.",
   "The certificate is for {name}. Type the address that you use, with its port.": "Имя в сертификате: {name}. Укажи адрес, по которому подключаешься к серверу, вместе с портом.",
   "The certificate is not right for {name} yet.": "Для домена {name} пока нет действительного сертификата.",

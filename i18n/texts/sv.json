@@ -4921,6 +4921,8 @@
   "The catalog has no other picture of this kind.": "Katalogen har inga andra bilder av den här typen.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "Certifikatet gick ut {date} och godtas inte längre av enheterna. Heya förnyar det inte. Skaffa ett nytt och ersätt det här.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "Certifikatet går ut {date}. Heya förnyar det inte. Skaffa ett nytt och ersätt det här innan det går ut.",
+  "The certificate for https ended on {date}, and devices refuse it.": "Certifikatet för HTTPS gick ut {date} och godtas inte längre av enheterna.",
+  "The certificate for https ends on {date} and was not renewed.": "Certifikatet för HTTPS går ut {date} och har inte förnyats.",
   "The certificate for {name} did not work out. Try again.": "Det gick inte att utfärda certifikatet för {name}. Försök igen.",
   "The certificate is for {name}. Type the address that you use, with its port.": "Certifikatet gäller för {name}. Ange adressen du använder, inklusive portnumret.",
   "The certificate is not right for {name} yet.": "Certifikatet för {name} stämmer inte än.",

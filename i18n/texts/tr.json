@@ -4921,6 +4921,8 @@
   "The catalog has no other picture of this kind.": "Katalogda bu türde başka görsel yok.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "Sertifikanın süresi doldu: {date}. Cihazlar sertifikayı kabul etmiyor. Heya sertifikayı otomatik yenilemez. Yeni bir sertifika alıp buradan değiştir.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "Sertifikanın geçerlilik sonu: {date}. Heya sertifikayı otomatik yenilemez. Bu tarihten önce yeni bir sertifika alıp buradan değiştir.",
+  "The certificate for https ended on {date}, and devices refuse it.": "HTTPS sertifikasının süresi doldu: {date}. Cihazlar sertifikayı kabul etmiyor.",
+  "The certificate for https ends on {date} and was not renewed.": "HTTPS sertifikasının geçerlilik sonu: {date}. Sertifika yenilenmedi.",
   "The certificate for {name} did not work out. Try again.": "Şu alan adı için sertifika alınamadı: {name}. Tekrar dene.",
   "The certificate is for {name}. Type the address that you use, with its port.": "Sertifikanın geçerli olduğu ad: {name}. Kullandığın adresi bağlantı noktasıyla birlikte yaz.",
   "The certificate is not right for {name} yet.": "Sertifika henüz şu alan adı için geçerli değil: {name}.",

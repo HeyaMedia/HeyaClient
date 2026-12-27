@@ -4921,6 +4921,8 @@
   "The catalog has no other picture of this kind.": "De catalogus bevat geen andere afbeelding van dit type.",
   "The certificate ended on {date}, and devices refuse it. Heya does not renew it. Get a new one and replace it here.": "Het certificaat is op {date} verlopen. Apparaten accepteren het niet meer. Heya verlengt het niet. Vraag een nieuw certificaat aan en vervang het hier.",
   "The certificate ends on {date}. Heya does not renew it. Get a new one and replace it here before that day.": "Het certificaat verloopt op {date}. Heya verlengt het niet. Vraag een nieuw certificaat aan en vervang het hier vóór die datum.",
+  "The certificate for https ended on {date}, and devices refuse it.": "Het certificaat voor HTTPS is op {date} verlopen. Apparaten accepteren het niet meer.",
+  "The certificate for https ends on {date} and was not renewed.": "Het certificaat voor HTTPS verloopt op {date} en is niet verlengd.",
   "The certificate for {name} did not work out. Try again.": "Het certificaat voor {name} kon niet worden uitgegeven. Probeer het opnieuw.",
   "The certificate is for {name}. Type the address that you use, with its port.": "Het certificaat geldt voor {name}. Vul het adres in dat je gebruikt, inclusief het poortnummer.",
   "The certificate is not right for {name} yet.": "Het certificaat voor {name} klopt nog niet.",
