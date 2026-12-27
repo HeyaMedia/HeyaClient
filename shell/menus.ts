@@ -71,9 +71,6 @@ const common = {
     ? later("Zoom", "in the menu bar, as the system says it")
     : later("Maximize", "in the menu bar, as the system says it"),
 };
-/** One of them. In English, macOS keeps the name that it gives it. */
-const own = (role: keyof typeof common): MenuItem =>
-  mac && shownLanguage() === "en" ? { role } : { role, label: said(common[role]) };
 
 export function nudgeVolume(by: number) {
   volume.set(Math.round(Math.max(0, Math.min(1, volume() + by)) * 100) / 100);
@@ -108,6 +105,9 @@ export function appMenu(
   fullScreen: boolean,
   drawn = false,
 ): (MenuItem | false)[] {
+  // One of the common entries. In English the system names it, unless the app draws the menu.
+  const own = (role: keyof typeof common): MenuItem =>
+    !drawn && shownLanguage() === "en" ? { role } : { role, label: said(common[role]) };
   const ready = signedIn();
   const idle = !playing();
   const item = (
