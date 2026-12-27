@@ -6,7 +6,8 @@ import { fromServer } from "../i18n/server";
 import type { Playable } from "../library";
 import { playlists, playlistSection } from "./playlists";
 import { browse, type BrowseQuery } from "./catalog";
-import { type Schema, sessionVersion } from "./client";
+import { onOwnWrite, type Schema, sessionVersion } from "./client";
+import { eventStreamLive, onRevision } from "./events";
 
 export type SmartRules = Schema["SmartRules"];
 export type SmartRule = Schema["SmartRule"];
@@ -102,6 +103,19 @@ interface Preview {
 }
 const previews = signal<Record<string, Preview>>({});
 let readFor = -1;
+/** When each card was read. It holds until the library, a play or the profile changes. */
+const readAt = new Map<string, number>();
+/** Lists such as "added this month" also change with the clock. */
+const HOLDS = 60 * 60_000;
+onRevision(({ library, profile, history, gap }) => {
+  if (library || profile || history || gap) readAt.clear();
+});
+// The server's word about an own change can come after the page is open again.
+onOwnWrite((path) => {
+  if (/^\/v1\/(profile|listens|items|libraries|admin)\b/.test(path)) readAt.clear();
+});
+const holds = (id: string) =>
+  untracked(eventStreamLive) && Date.now() - (readAt.get(id) ?? 0) < HOLDS;
 /** What a smart playlist's card shows, once it was read. */
 export const smartPreview = (id: string): Preview | undefined => previews()[id];
 /** What an automatic list's card shows, once `loadAutoLists` read it. */
@@ -118,24 +132,34 @@ export function loadRules(list: SoundList) {
 }
 function readPreview(id: string, query: BrowseQuery) {
   const version = untracked(sessionVersion);
+  // A change during the read takes this away again, so that the next visit reads.
+  const asked = Date.now();
+  readAt.set(id, asked);
   void browse(query).then((model) => {
     if (version !== untracked(sessionVersion)) return;
     previews.update((all) => ({
       ...all,
       [id]: { total: model.total ?? 0, songs: model.tracksOn("results") },
     }));
-  }).catch(() => {});
+  }).catch(() => {
+    if (readAt.get(id) === asked) readAt.delete(id);
+  });
 }
 /** Reads the counts and covers of the automatic lists and the listener's smart playlists. */
 export function loadAutoLists() {
   const version = untracked(sessionVersion);
-  if (readFor !== version) previews.set({});
+  if (readFor !== version) {
+    previews.set({});
+    readAt.clear();
+  }
   readFor = version;
-  for (const { id } of autoLists()) loadPreview(id);
+  for (const { id } of autoLists()) if (!holds(id)) loadPreview(id);
   const own = untracked(playlistSection.ready) ? Promise.resolve() : playlistSection.load();
   void Promise.resolve(own).then(() => {
     if (version !== untracked(sessionVersion)) return;
-    for (const list of untracked(playlists)) if (list.rules) loadPreview(list.id);
+    for (const list of untracked(playlists)) {
+      if (list.rules && !holds(list.id)) loadPreview(list.id);
+    }
   }).catch(() => {});
 }
 /** Whether the cards of every automatic list have been read. */

@@ -2,12 +2,14 @@
 import { expect, open, test } from "nsh/test";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { origin, signedInStorage } from "./fixtures/server";
+import { household } from "./testing/music";
 
-async function launch() {
-  const catalog = {
-    libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
-    items: [{ id: "a", kind: "movie", library_id: "l", title: "Alien", year: 1979 }],
-  } as unknown as Catalog;
+const films = {
+  libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+  items: [{ id: "a", kind: "movie", library_id: "l", title: "Alien", year: 1979 }],
+} as unknown as Catalog;
+
+async function launch(catalog = films) {
   const network = browseNetwork(catalog);
   const get = network["GET " + origin + "/*"];
   const lines: string[] = [];
@@ -157,4 +159,33 @@ test("other libraries leave the page, its place and the music alone", async () =
   await app.clock!.runFor(3000);
   expect(app.shows("Crossfade")).toBe(true);
   expect(asked(browse) - settled).toBeLessThanOrEqual(2);
+});
+
+test("Music reads its automatic lists again only when something changed", async () => {
+  const { app, say, profile } = await launch(household());
+  const cards = () =>
+    app.requests().filter((r) => new URL(r.url).searchParams.get("view") === "smart").length;
+  const visit = async () => {
+    await app.press("id:tab-Home");
+    await app.clock!.runFor(1000);
+    const before = cards();
+    await app.press("id:tab-Music");
+    await app.clock!.runFor(1000);
+    return cards() - before;
+  };
+  await profile({ queue: 1, history: 1, reactions: 1 });
+  expect(await visit()).toBe(3);
+  expect(await visit()).toBe(0);
+  // The place of a playing song is no change.
+  await say(watch("track", false));
+  await profile({ queue: 1, history: 1, reactions: 1, progress: 2 });
+  expect(await visit()).toBe(0);
+  await profile({ queue: 1, history: 2, reactions: 1 });
+  expect(await visit()).toBe(3);
+  expect(await visit()).toBe(0);
+  await profile({ queue: 1, history: 2, reactions: 2 });
+  expect(await visit()).toBe(3);
+  // Without the connection nobody says what changed.
+  await say("close");
+  expect(await visit()).toBe(3);
 });

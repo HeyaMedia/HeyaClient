@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- With an open connection to the server, Music and the matching pages read again only when something changed.
+
 ## 0.1.6 (2026-12-27)
 
 - **Server addresses**, beside Network, lists where devices reach the server, at home and outside. Add the address that you type in the app, and try whether a port of your router leads to the server. Needs server 0.1.12.
