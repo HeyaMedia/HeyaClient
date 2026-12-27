@@ -6,7 +6,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - A new library is scanned as soon as you add it, and so is a new folder of a library.
-- The voices of the radio host show **(F)** for female or **(M)** for male, and their accent, such as "British". It needs server 0.1.20.
+- The voices of the radio host show **(F)** for female or **(M)** for male, and their accent, such as "British". It needs server 0.1.21.
 
 ## 0.1.12 (2026-12-27)
 
