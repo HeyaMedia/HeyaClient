@@ -315,7 +315,11 @@ export function MusicCollectionAt(p: { id: string }) {
 
 function Series(p: { of: MusicCollectionPage }) {
   const years = signal<Years | undefined>(undefined);
-  const main = computed(() => p.of.shelves.filter((s) => s.kind === "main"));
+  // A series can consist of special editions only. Then they are its volumes.
+  const main = computed(() => {
+    const volumes = p.of.shelves.filter((s) => s.kind === "main" && s.entries.length);
+    return volumes.length ? volumes : p.of.shelves;
+  });
   const entries = computed(() => main().flatMap((s) => s.entries));
   const owned = computed(() => entries().flatMap((e) => e.album_id ?? []));
   const several = computed(() => new Set(entries().flatMap((e) => e.artist ?? [])).size > 1);

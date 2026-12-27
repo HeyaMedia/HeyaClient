@@ -10,7 +10,9 @@ export type CollectionEntry = Schema["MusicCollectionEntry"];
 export type CollectionShelf = Schema["MusicCollectionShelf"];
 export type MusicCollectionPage = Schema["MusicCollection"];
 /** The songs mixed, one of each volume in order, or whole volumes in order. */
-export type CollectionOrder = Schema["CollectionOrder"];
+export type CollectionOrder = NonNullable<
+  Extract<Schema["MusicMixSeed"], { kind: "collection" }>["order"]
+>;
 export interface Years {
   from: number;
   to: number;

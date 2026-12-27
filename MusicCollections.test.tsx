@@ -133,6 +133,19 @@ test("chosen years narrow the covers and what the buttons play", async () => {
   await app.waitFor("id:album-drive-1");
 });
 
+test("a series of special editions alone has its years and covers too", async () => {
+  const [best] = series.shelves[1]!.entries;
+  const special = {
+    ...series.shelves[1]!,
+    entries: [best!, { ...best!, album_id: "drive-10", title: "Night Drive Classics", year: 2005 }],
+  };
+  const { app } = await launch([{ ...series, owned: 2, total: null, shelves: [special] }]);
+  await app.press("id:collection-drive");
+  await app.waitFor("id:album-drive-9");
+  expect(app.shows("id:year-2002")).toBe(true);
+  expect(app.shows("id:year-2005")).toBe(true);
+});
+
 test("a library without a series says so", async () => {
   const { app } = await launch([]);
   await app.waitUntil(() => app.texts().some((text) => text.startsWith("No collections yet.")));
