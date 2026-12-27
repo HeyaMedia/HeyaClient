@@ -158,7 +158,6 @@ export type HomeItem =
   | { kind: "audiobook"; id: string; book: Audiobook }
   | { kind: "season"; id: string; series: Series; season: Season }
   | { kind: "episode"; id: string; series: Series; season: Season; episode: Episode };
-export type DetailMore = Schema["DetailDestination"];
 export type DetailSection = Schema["DetailSection"];
 export type DetailPrimary = Schema["DetailPrimary"];
 export type DetailView = Schema["VideoDetail"];
@@ -178,10 +177,7 @@ export type SearchQuery = Schema["SearchDestination"];
 export type SearchSection = Schema["SearchSection"];
 export type SearchView = Schema["Search"];
 export type ListCard = Schema["ListCard"];
-export type SavedView = Schema["Saved"];
 export type MediaShelf = Schema["MediaShelf"];
-export type MusicView = Schema["Music"];
-export type ReadingView = Schema["ReadingDetail"];
 
 export type BrowsePage = Omit<Schema["BrowsePage"], "items"> & { items: ServerItem[] };
 

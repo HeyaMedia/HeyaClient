@@ -2,9 +2,6 @@
 // (GET /openapi.json). The server returns RFC 3339 timestamps in UTC.
 import type { Schema } from "./client";
 
-export interface Problem {
-  code: string;
-}
 export interface Login {
   token: string;
 }

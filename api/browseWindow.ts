@@ -162,7 +162,6 @@ export interface BrowseWindowOptions<T> {
   /** The history entry that keeps the rows for Back. */
   place?: object;
 }
-export type BrowseWindow<T> = ReturnType<typeof useBrowseWindow<T>>;
 
 /** Loads the first page on mount, then the pages the list shows (`show`)
  * or jumps to (`jump`). A new query or session starts again, and answers

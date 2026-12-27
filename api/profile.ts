@@ -561,22 +561,6 @@ export async function readSection<S extends OwnedSection>(
   return { ...state, entries };
 }
 
-export interface LovedPageQuery {
-  limit?: number;
-  after?: string;
-  revision?: string;
-}
-
-export interface LovedPage<T> {
-  revision: string;
-  /** Profile membership in newest-first order. */
-  ids: string[];
-  /** Catalog cards in membership order. Media hidden since the profile read is omitted. */
-  items: T[];
-  next: string | null;
-  count: number;
-}
-
 const transient = (e: ApiError) => e.status === 0 || e.status >= 500;
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const chains = { session: -1, sections: new Map<OwnedSection, Promise<unknown>>() };
