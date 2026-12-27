@@ -1,9 +1,9 @@
 // Administration › AI: the provider and its key, what a month may cost, a model for each task, AI
 // apps, and the way to who may use it. What a person chooses is in Settings › AI.
 import { computed, signal, Text, untracked, View } from "nsh";
-import { later, number, said, t } from "../../i18n";
+import { later, said, sentences, t } from "../../i18n";
 import {
-  type AiChoice,
+  aiModels,
   type AiSettings,
   aiSettings,
   type AiTask,
@@ -15,16 +15,16 @@ import {
 import { failure } from "../../api/client";
 import { live } from "../../api/live";
 import { Button } from "../../components/Controls";
-import { Modal } from "../../components/Modal";
 import { notify } from "../../components/Toast";
 import { longDate } from "../../library";
 import { openSection } from "../../store";
 import { ink, row, type } from "../../theme";
 import { Group, Row, SwitchChoice } from "../settings/controls";
+import { amount, ChooseModel, dollars, foundBy, same, typed } from "./AiModel";
 import { AllowAiApps } from "./CompatibleApps";
 import { type Tone } from "./format";
 import { SecretDialog } from "./SecretDialog";
-import { Badge, Choices, Field, Notice, outcome, Panel, Pending, Switch } from "./parts";
+import { Badge, Field, Notice, outcome, Panel, Pending } from "./parts";
 
 const openAi = "https://api.openai.com/v1";
 const states = (): Record<string, [string, Tone]> => ({
@@ -36,17 +36,6 @@ const states = (): Record<string, [string, Tone]> => ({
   limit_reached: [t("Limit reached"), "fair"],
   waiting: [t("Waiting"), "fair"],
 });
-/** What the test found, in words that say what to do. */
-const results: Record<string, [string, Tone]> = {
-  ready: [later("The provider answered. AI is ready."), "good"],
-  no_key: [later("Add a key first."), "fair"],
-  key_refused: [later("The provider refused the key. Check it, or make a new one."), "poor"],
-  no_credit: [later("The account at the provider has no credit left. Add some there."), "poor"],
-  limit_reached: [later("The limit for this month is reached. Raise it, or wait."), "fair"],
-  model_unknown: [later("The provider does not know the chosen model. Choose another."), "poor"],
-  waiting: [later("The provider asks to wait. Try again in a few minutes."), "fair"],
-  unreachable: [later("The provider does not answer. Check the address."), "poor"],
-};
 const tasks: Record<string, string> = {
   assistant: later("Assistant"),
   titles: later("Find a movie or show from a description"),
@@ -54,21 +43,10 @@ const tasks: Record<string, string> = {
   recap: later("Previously on…"),
   covers: later("Covers for playlists"),
   host: later("Radio host"),
+  host_words: later("Words of the radio host"),
   tidy: later("Suggest matches for titles that wait"),
 };
 const nameOf = (task: AiTask) => tasks[task.name] ? said(tasks[task.name]!) : task.title;
-
-const dollars = (cents: number) => "$" + number(cents / 100, 2);
-/** "5", "5.50" or "5,50" as an amount. Undefined for anything else. */
-const amount = (text: string) =>
-  /^\d{1,7}([.,]\d{1,4})?$/.test(text.trim()) ? Number(text.trim().replace(",", ".")) : undefined;
-const typed = (cents: number) => String(Math.round(cents * 100) / 10_000);
-
-const same = (now: AiSettings) => ({
-  on: now.on,
-  address: now.address,
-  cents_per_month: now.cents_per_month,
-});
 
 /** The provider's address and what a month may cost. */
 function Provider(p: { settings: AiSettings; done: () => void }) {
@@ -148,151 +126,6 @@ function Provider(p: { settings: AiSettings; done: () => void }) {
   );
 }
 
-const another = "another model";
-
-/** The model of one task. One that Heya does not know needs its prices, or no limit holds. */
-function ChooseModel(
-  p: { settings: AiSettings; task: AiTask; close: () => void; done: () => void },
-) {
-  const { settings, task } = p;
-  const known = settings.models.some((m) => m.model === task.model);
-  const model = signal(known ? task.model : another);
-  const on = signal(task.on !== false);
-  const name = signal(known ? "" : task.model);
-  // Prices are shown in dollars, as providers list them.
-  const input = signal(known ? "" : typed(task.input_cents));
-  const cached = signal(known ? "" : typed(task.cached_cents));
-  const output = signal(known ? "" : typed(task.output_cents));
-  const busy = signal(false);
-  const error = signal("");
-  const priceOf = computed(() => settings.models.find((m) => m.model === model()));
-  async function save() {
-    if (untracked(busy)) return;
-    let choice: AiChoice = { name: task.name, model: untracked(model), on: untracked(on) };
-    if (choice.model === another) {
-      const [input_cents, cached_cents, output_cents] = [input, cached, output].map((field) => {
-        const value = amount(untracked(field));
-        return value === undefined ? undefined : Math.round(value * 10_000) / 100;
-      });
-      if (!untracked(name).trim()) return error.set(t("Enter the name of the model."));
-      if (input_cents === undefined || cached_cents === undefined || output_cents === undefined) {
-        return error.set(t("Enter all three prices. Without them, the limit cannot hold."));
-      }
-      choice = {
-        name: task.name,
-        on: untracked(on),
-        model: untracked(name).trim(),
-        prices: { input_cents, cached_cents, output_cents },
-      };
-    }
-    busy.set(true);
-    error.set("");
-    try {
-      await setAi({ ...same(settings), tasks: [choice] });
-      notify(t("Saved the AI settings."), { tone: "good" });
-      p.done();
-      p.close();
-    } catch (e) {
-      error.set(failure(e).message);
-    } finally {
-      busy.set(false);
-    }
-  }
-  return (
-    <Modal
-      form
-      label={t("Choose a model")}
-      title={nameOf(task)}
-      closeId="close-ai-model"
-      close={p.close}
-    >
-      <View style={{ gap: 16 }}>
-        <Switch
-          id="ai-task-on"
-          name={t("Turned on")}
-          description={t("Off: nobody sees this feature, and it costs nothing.")}
-          on={on()}
-          change={(value) => on.set(value)}
-        />
-        <Choices
-          id="ai-model"
-          label={t("Model")}
-          items={[
-            // A picture model cannot write, and the other way round.
-            ...settings.models.filter((m) => m.makes === task.needs)
-              .map((m) => ({ id: m.model, label: m.model })),
-            { id: another, label: t("Another model") },
-          ]}
-          value={model()}
-          choose={(id) => model.set(id)}
-        />
-        {priceOf()
-          ? (
-            <Text testID="ai-price" style={type.meta}>
-              {task.needs === "pictures"
-                ? t("A picture costs one to five cents.")
-                : task.needs === "speech"
-                ? t("Each time the host speaks costs about two cents.")
-                : t(
-                  "A million tokens, about 750,000 words, cost {input} to read and {output} to write.",
-                  {
-                    input: dollars(priceOf()!.input_cents),
-                    output: dollars(priceOf()!.output_cents),
-                  },
-                )}
-            </Text>
-          )
-          : (
-            <View style={{ gap: 12 }}>
-              <Field
-                id="ai-model-name"
-                label={t("Name of the model")}
-                value={name()}
-                change={(v) => name.set(v)}
-              />
-              <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
-                <Field
-                  id="ai-price-input"
-                  label={t("Input")}
-                  value={input()}
-                  change={(v) => input.set(v)}
-                />
-                <Field
-                  id="ai-price-cached"
-                  label={t("Cached input")}
-                  value={cached()}
-                  change={(v) => cached.set(v)}
-                />
-                <Field
-                  id="ai-price-output"
-                  label={t("Output")}
-                  value={output()}
-                  change={(v) => output.set(v)}
-                />
-              </View>
-              <Text style={type.meta}>
-                {t(
-                  "US dollars for a million tokens, as the provider lists them. Heya needs them to keep to your limit.",
-                )}
-              </Text>
-            </View>
-          )}
-        {error() ? <Notice id="ai-model-error" tone="poor" text={error()} /> : null}
-        <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
-          <Button quiet label={t("Cancel")} press={p.close} />
-          <Button
-            id="ai-model-save"
-            primary
-            label={busy() ? t("Saving…") : t("Save")}
-            disabled={busy()}
-            press={() => void save()}
-          />
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 /** How much of the month's limit is gone. */
 function Spent(p: { settings: AiSettings }) {
   const share = () => {
@@ -328,6 +161,12 @@ function Spent(p: { settings: AiSettings }) {
 
 export function AiPanel() {
   const state = live(() => aiSettings());
+  // An older server does not ask the provider for its models, and cannot test one feature.
+  const models = live(() => aiModels());
+  const asks = computed(() => !!models.data());
+  /** The feature that is tested now, and what the tests found. */
+  const tested = signal("");
+  const found = signal<Record<string, [string, Tone]>>({});
   const say = outcome();
   const keying = signal(false);
   const choosing = signal("");
@@ -361,10 +200,7 @@ export function AiPanel() {
     if (untracked(testing)) return;
     testing.set(true);
     try {
-      const { result } = await testAi();
-      const [text, tone] = results[result] ??
-        [later("The test did not work. The log of the server says more."), "poor" as Tone];
-      say.say(said(text), tone);
+      say.say(...foundBy(await testAi()));
     } catch (e) {
       say.say(failure(e).message, "poor");
     } finally {
@@ -372,6 +208,30 @@ export function AiPanel() {
     }
     again();
   }
+  async function testTask(name: string) {
+    if (untracked(tested)) return;
+    tested.set(name);
+    let result: [string, Tone];
+    try {
+      result = foundBy(await testAi({ task: name }), true);
+    } catch (e) {
+      result = [failure(e).message, "poor"];
+    }
+    found.set({ ...untracked(found), [name]: result });
+    tested.set("");
+    again();
+  }
+  /** The model of a feature, and what an administrator should know about it. */
+  const about = (item: AiTask) => {
+    if (item.on === false) return t("Off");
+    const now = models.data()?.tasks.find((x) => x.name === item.name);
+    const more = sentences(
+      now?.gone ? t("The provider no longer lists this model. Heya keeps asking for it.") : "",
+      now?.ends_on ? t("The provider ends it on {date}.", { date: longDate(now.ends_on) }) : "",
+      found()[item.name]?.[0] ?? "",
+    );
+    return [item.model, more].filter(Boolean).join("  ·  ");
+  };
   return (
     <Panel>
       <View style={{ maxWidth: 760, width: "100%", gap: 18 }}>
@@ -448,15 +308,29 @@ export function AiPanel() {
                     <Row
                       id={"ai-task-" + item().name}
                       name={nameOf(item())}
-                      description={item().on === false ? t("Off") : item().model}
+                      description={about(item())}
                     >
-                      <Button
-                        small
-                        id={"ai-choose-" + item().name}
-                        label={t("Change")}
-                        about={nameOf(item())}
-                        press={() => choosing.set(untracked(item).name)}
-                      />
+                      <View style={[row, { gap: 10 }]}>
+                        {asks() && item().on !== false
+                          ? (
+                            <Button
+                              small
+                              id={"ai-test-" + item().name}
+                              label={tested() === item().name ? t("Asking…") : t("Test")}
+                              about={nameOf(item())}
+                              disabled={!!tested()}
+                              press={() => void testTask(untracked(item).name)}
+                            />
+                          )
+                          : null}
+                        <Button
+                          small
+                          id={"ai-choose-" + item().name}
+                          label={t("Change")}
+                          about={nameOf(item())}
+                          press={() => choosing.set(untracked(item).name)}
+                        />
+                      </View>
                     </Row>
                   )}
                 </Each>
@@ -502,8 +376,13 @@ export function AiPanel() {
             <ChooseModel
               settings={untracked(state.data)!}
               task={untracked(task)!}
+              title={nameOf(untracked(task)!)}
+              models={models}
               close={() => choosing.set("")}
-              done={again}
+              done={() => {
+                again();
+                if (untracked(asks)) void models.refresh();
+              }}
             />
           )
           : null}

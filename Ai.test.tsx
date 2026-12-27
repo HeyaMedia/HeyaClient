@@ -5,6 +5,7 @@ import { network, origin, serverState, signedInStorage } from "./fixtures/server
 
 const model = (name: string, input: number, output: number) => ({
   model: name,
+  makes: "text",
   input_cents: input,
   cached_cents: input / 10,
   output_cents: output,
@@ -16,6 +17,8 @@ async function launch(
   change: {
     ai?: object;
     mine?: object;
+    /** What the provider lists. Without it, the server is an older one. */
+    listed?: object;
     state?: ReturnType<typeof serverState>;
     /** Whether the account is an administrator. */
     admin?: boolean;
@@ -32,8 +35,8 @@ async function launch(
     month_ends_at: "2027-01-01T00:00:00Z",
     models,
     tasks: [
-      { name: "assistant", title: "Assistant", ...models[1]! },
-      { name: "poems", title: "Write a poem", ...models[0]! },
+      { name: "assistant", title: "Assistant", needs: "text", ...models[1]! },
+      { name: "poems", title: "Write a poem", needs: "text", ...models[0]! },
     ],
     ...change.ai,
   };
@@ -61,7 +64,12 @@ async function launch(
         ai.has_key = true;
         return answer(ai);
       },
-      ["POST " + path + "/test"]: () => answer({ result: "no_credit" }),
+      ["POST " + path + "/test"]: (request) =>
+        answer(request.body ? { result: "ready", cents: 0.2 } : { result: "no_credit" }),
+      ...(change.listed ? { ["GET " + path + "/models"]: () => answer(change.listed) } : {}),
+      ...(change.listed
+        ? { ["GET " + path + "/models?again=true"]: () => answer(change.listed) }
+        : {}),
       ["GET " + own]: () => answer(mine),
       ["PUT " + own]: (request) => answer(Object.assign(mine, JSON.parse(request.body ?? "{}"))),
       // The first route that fits answers.
@@ -130,8 +138,9 @@ test("each task has a model, and an unknown model needs its prices", async () =>
   await app.waitFor("text:Write a poem");
   await app.press("id:ai-choose-assistant");
   await app.waitFor("id:ai-price");
-  expect(shown("A million tokens, about 750,000 words, cost $2.00 to read and $12.50 to write."))
-    .toBe(true);
+  expect(shown("$2.00 to read, $12.50 to write.")).toBe(true);
+  // An older server cannot try a model.
+  expect(app.shows("id:ai-model-try")).toBe(false);
   await app.press("id:ai-model-another model");
   await app.type("id:ai-model-name", "home-1");
   await app.press("id:ai-model-save");
@@ -145,6 +154,82 @@ test("each task has a model, and an unknown model needs its prices", async () =>
     name: "assistant",
     on: true,
     model: "home-1",
+    prices: { input_cents: 5, cached_cents: 0.5, output_cents: 40 },
+  }]);
+});
+
+const prices = { input_cents: 200, cached_cents: 20, output_cents: 1250 };
+const listed = (models: object[]) => ({
+  asked_at: "2026-12-27T10:00:00Z",
+  listed: true,
+  tasks: [{ name: "assistant", models }],
+});
+
+test("a model comes from the provider's list, and is tried before it is saved", async () => {
+  const { app, sent, shown } = await launch("AI provider", {
+    listed: listed([
+      { model: "large-1", group: "fits", mark: "best", prices, test_cents: 0.4 },
+      { model: "small-1", group: "fits", mark: "cheapest", prices, ends_on: "2027-01-31" },
+      { model: "odd-1", group: "other" },
+    ]),
+  });
+  await app.waitFor("id:ai-test-assistant");
+  await app.press("id:ai-test-assistant");
+  await app.waitUntil(() => shown("The model works. It cost $0.002."));
+  await app.press("id:ai-choose-assistant");
+  await app.waitFor("id:ai-model-small-1");
+  expect(app.texts()).toContain("Best");
+  expect(shown("The provider ends it on January 31, 2027.")).toBe(true);
+  expect(shown("A test costs about $0.004.")).toBe(true);
+  expect(app.shows("id:ai-model-odd-1")).toBe(false);
+  await app.press("id:ai-models-more");
+  await app.press("id:ai-model-odd-1");
+  // Without a known price, the limit needs one.
+  expect(shown("Price unknown.")).toBe(true);
+  await app.press("id:ai-model-save");
+  expect(shown("Enter all three prices")).toBe(true);
+  expect(sent("PUT", "/v1/admin/ai")).toEqual([]);
+  await app.press("id:ai-model-small-1");
+  expect(app.shows("id:ai-price-input")).toBe(false);
+  await app.press("id:ai-model-try");
+  await app.waitFor("id:ai-tried");
+  await app.press("id:ai-model-save");
+  await app.waitUntil(() => sent("PUT", "/v1/admin/ai").length === 1);
+  expect(sent("PUT", "/v1/admin/ai")[0].tasks).toEqual([
+    { name: "assistant", on: true, model: "small-1" },
+  ]);
+  expect(sent("POST", "/v1/admin/ai/test")).toEqual([
+    { task: "assistant" },
+    { task: "assistant", model: "small-1" },
+  ]);
+});
+
+test("a provider that lists nothing leaves typing, and a model that is gone says so", async () => {
+  const { app, sent, shown } = await launch("AI provider", {
+    ai: {
+      tasks: [{
+        name: "assistant",
+        title: "Assistant",
+        needs: "text",
+        ...model("old-1", 5, 40),
+      }],
+    },
+    listed: {
+      ...listed([]),
+      listed: false,
+      tasks: [{ name: "assistant", models: [], gone: true }],
+    },
+  });
+  await app.waitUntil(() => shown("The provider no longer lists this model."));
+  await app.press("id:ai-choose-assistant");
+  await app.waitFor("id:ai-model-name");
+  expect(shown("The provider names no models. You can enter one.")).toBe(true);
+  // Its name and prices are there already.
+  await app.press("id:ai-model-try");
+  await app.waitFor("id:ai-tried");
+  expect(sent("POST", "/v1/admin/ai/test")).toEqual([{
+    task: "assistant",
+    model: "old-1",
     prices: { input_cents: 5, cached_cents: 0.5, output_cents: 40 },
   }]);
 });

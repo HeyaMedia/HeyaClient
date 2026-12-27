@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Administration › AI** lets you choose the model of each feature from what your provider offers, with prices and marks such as **Recommended** and **Cheapest**. **Test** tries a model before you save it and says what that cost. Heya also says when the provider ends a model you use. You can still type a name. It needs the next server.
 - The AI settings are split. **Administration › AI** has everything for the whole server: the provider, its key, the limit, the features, AI apps and who may use it. **Settings › AI** has only your own choices, on one page. When AI is off on the server, it says so and shows no switches, and an administrator gets a button to set it up.
 - Settings, AI has a play button beside each voice of the radio host. It says a few words in the chosen language, over your music as between two songs, also before you turn the host on. It needs server 0.1.16.
 
