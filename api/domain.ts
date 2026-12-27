@@ -10,13 +10,39 @@ export interface Domain {
   detail?: string | null;
   next_at?: string | null;
 }
-type Answer = { domain?: Domain | null };
+/** What Heya looks after at Cloudflare for the domain. */
+export interface Cloudflare {
+  zone: string;
+  /** The public address that the domain leads to. */
+  address?: string | null;
+  home_name?: string | null;
+  home_address?: string | null;
+  proxied: boolean;
+  records: { name: string; content: string }[];
+  problem?: string | null;
+  detail?: string | null;
+  next_at?: string | null;
+}
+export interface DomainAnswer {
+  domain?: Domain | null;
+  /** Undefined for a server that cannot do it. */
+  cloudflare?: Cloudflare | null;
+  /** Records that Heya could not delete at Cloudflare. */
+  left?: string[];
+}
+/** Replaces the whole setting. Without a token the stored one stays. */
+export interface SetCloudflare {
+  token?: string;
+  take_over?: boolean;
+  home_address: string | null;
+  proxied: boolean;
+}
 // The types of the server do not have these addresses yet.
 const request = typed as unknown as (
   method: string,
   route: string,
   options?: { body: unknown },
-) => Promise<Answer>;
+) => Promise<DomainAnswer>;
 const route = "/v1/admin/network/domain";
 
 export const TERMS = "https://letsencrypt.org/repository/";
@@ -25,6 +51,10 @@ export const removeDomain = () => request("DELETE", route);
 /** The same name again tries at once. */
 export const setDomain = (name: string) =>
   request("PUT", route, { body: { name, terms_agreed: true } });
+
+export const setCloudflare = (body: SetCloudflare) =>
+  request("PUT", "/v1/admin/network/domain/cloudflare", { body });
+export const removeCloudflare = () => request("DELETE", "/v1/admin/network/domain/cloudflare");
 
 /** The bare name of what somebody types or pastes, such as an address with https. */
 export const domainOf = (text: string) =>

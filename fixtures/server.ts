@@ -1,6 +1,6 @@
 // Administration data for component, accessibility and screenshot tests.
 // Library and folder forms use the same request and response shapes as Heya.
-import type { Domain } from "../api/domain";
+import type { DomainAnswer, SetCloudflare } from "../api/domain";
 import type { RouterPort, SetRouterPort } from "../api/router";
 import type { SecureConnections } from "../api/secure";
 import type { Schema } from "../api/client";
@@ -380,7 +380,9 @@ function engineState() {
     certificate: { certificate: null, problem: null } as Schema["ServerCertificate"] | undefined,
     certificateRefusal: "",
     /** The domain that the server gets a certificate for. Undefined for a server before 0.1.14. */
-    domain: undefined as { domain: Domain | null } | undefined,
+    domain: undefined as DomainAnswer | undefined,
+    /** What the pretended Cloudflare has for the domain already. */
+    records: "",
     /** Undefined for a server before 0.1.14. */
     secure: undefined as SecureConnections | undefined,
     /** Undefined for a server before 0.1.14. */
@@ -1884,7 +1886,29 @@ function upkeep(
       return e.domain ? { body: e.domain } : problem(404, "not_found");
     case "PUT admin/network/domain":
       if (!String(body.name).includes(".")) return problem(400, "invalid_domain");
-      e.domain = { domain: { name: String(body.name), ready: false } };
+      e.domain = { ...e.domain, domain: { name: String(body.name), ready: false } };
+      return { body: e.domain };
+    case "PUT admin/network/domain/cloudflare": {
+      const sent = body as unknown as SetCloudflare;
+      if (sent.token === "wide") return problem(400, "token_too_wide");
+      if (e.records && !sent.take_over) {
+        return { status: 409, body: { code: "name_taken", value: e.records } };
+      }
+      e.domain = {
+        ...e.domain,
+        cloudflare: {
+          zone: "example.com",
+          address: "203.0.113.7",
+          home_name: sent.home_address ? "home.heya.example.com" : null,
+          home_address: sent.home_address,
+          proxied: sent.proxied,
+          records: [],
+        },
+      };
+      return { body: e.domain };
+    }
+    case "DELETE admin/network/domain/cloudflare":
+      e.domain = { ...e.domain, cloudflare: null, left: ["home.heya.example.com"] };
       return { body: e.domain };
     case "DELETE admin/network/domain":
       e.domain = { domain: null };

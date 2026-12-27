@@ -1,5 +1,5 @@
 // Administration › Network: a domain with a certificate that the server gets and renews by itself.
-import { openUrl, signal, Text, untracked, View } from "nsh";
+import { computed, openUrl, signal, Text, untracked, View } from "nsh";
 import { later, said, t } from "../../i18n";
 import { fullDate } from "../../i18n/dates";
 import { readCertificate } from "../../api/certificate";
@@ -13,10 +13,12 @@ import {
   TERMS,
 } from "../../api/domain";
 import { live, onNews } from "../../api/live";
+import { readRouter } from "../../api/router";
 import { Button } from "../../components/Controls";
 import { row, type } from "../../theme";
 import { Group, SwitchChoice } from "../settings/controls";
 import { Offer } from "./Certificate";
+import { Cloudflare } from "./Cloudflare";
 import { stamp } from "./format";
 import { confirmation, Field, Notice, outcome, Part, Pending } from "./parts";
 
@@ -55,6 +57,9 @@ export function OwnDomain() {
     () => "network-domain",
   );
   const own = live(readCertificate, onNews);
+  const router = live(readRouter, onNews, () => "network-router");
+  /** The port at the router. Only the certificate without Cloudflare needs 443. */
+  const port = () => router.data()?.open?.port ?? router.data()?.outside_port ?? 443;
   const entering = signal(false);
   const name = signal("");
   const agreed = signal(false);
@@ -78,6 +83,9 @@ export function OwnDomain() {
       if (failure(e).code === "invalid_domain") {
         entering.set(true);
         wrong.set(t("Enter a domain, such as heya.example.com."));
+      } else if (failure(e).code === "other_zone") {
+        entering.set(true);
+        wrong.set(t("Your token for Cloudflare is for another domain."));
       } else say.say(describe(e), "poor");
     } finally {
       busy.set(false);
@@ -178,6 +186,20 @@ export function OwnDomain() {
           )
           : null}
       </View>
+      {state.data()?.left?.length
+        ? (
+          <Notice
+            id="domain-left"
+            tone="fair"
+            text={t(
+              "Heya could not delete these records at Cloudflare. Delete them there: {names}.",
+              {
+                names: state.data()!.left!.join(", "),
+              },
+            )}
+          />
+        )
+        : null}
       {domain().problem
         ? (
           <Notice
@@ -225,9 +247,18 @@ export function OwnDomain() {
           press={() => remove(untracked(domain))}
         />
       </View>
-      {domain().ready ? <Offer names={[domain().name]} port="" /> : null}
+      {domain().ready
+        ? (
+          <Offer
+            names={[domain().name]}
+            port={state.data()?.cloudflare && port() !== 443 ? ":" + port() : ""}
+          />
+        )
+        : null}
     </View>
   );
+  /** Once somebody has a domain, and only with a server that can do it. */
+  const cloudflare = computed(() => !!now() && state.data()?.cloudflare !== undefined);
   return (
     <View style={{ gap: 12 }}>
       {confirm.view()}
@@ -258,6 +289,19 @@ export function OwnDomain() {
               </>
             )}
           </Part>
+        )
+        : null}
+      {cloudflare()
+        ? (
+          <Cloudflare
+            setting={() => state.data()?.cloudflare ?? undefined}
+            port={port}
+            answer={(next) => {
+              state.set(next);
+              const { domain } = next;
+              waiting.set(!!domain && !domain.ready && !domain.problem);
+            }}
+          />
         )
         : null}
     </View>

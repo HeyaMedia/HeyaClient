@@ -1173,6 +1173,38 @@ test("Network gets a certificate for a domain, and says what stands in the way",
   await app.waitFor("id:domain-add");
 });
 
+test("Network lets Heya keep a domain at Cloudflare, and asks before it replaces anything", async () => {
+  const state = serverState();
+  state.engine.domain = { domain: { name: "heya.example.com", ready: true }, cloudflare: null };
+  state.engine.records = "A 198.51.100.4";
+  const { app } = await admin("Network", state);
+  const put = () => sent(app, "PUT", "/v1/admin/network/domain/cloudflare").at(-1);
+  await press(app, "cloudflare-add");
+  await app.type("id:cloudflare-token", "wide");
+  await press(app, "cloudflare-save");
+  await app.waitUntil(() => shown(app, "This token opens more than one domain."));
+  await app.clear("id:cloudflare-token");
+  await app.type("id:cloudflare-token", "narrow");
+  await press(app, "cloudflare-more");
+  await app.type("id:cloudflare-home", "192.168.1.20");
+  await press(app, "cloudflare-save");
+  await app.waitUntil(() => shown(app, "somewhere else: A 198.51.100.4."));
+  expect(put()).toEqual({ token: "narrow", home_address: "192.168.1.20", proxied: false });
+  await press(app, "confirm-action");
+  await app.waitFor("id:cloudflare-current");
+  expect(put()).toEqual({
+    token: "narrow",
+    home_address: "192.168.1.20",
+    proxied: false,
+    take_over: true,
+  });
+  expect(shown(app, "At home, home.heya.example.com leads to 192.168.1.20.")).toBe(true);
+  await press(app, "cloudflare-remove");
+  await press(app, "confirm-action");
+  await app.waitFor("id:cloudflare-add");
+  expect(shown(app, "Delete them there: home.heya.example.com.")).toBe(true);
+});
+
 test("Network requires https outside, but never without a certificate", async () => {
   const state = serverState();
   state.engine.secure = { secure: "off", possible: false, you: true };

@@ -3,7 +3,7 @@ import { computed, signal, Text, untracked, View } from "nsh";
 import { later, said, t } from "../../i18n";
 import { canTry, tryPort } from "../../api/addresses";
 import { describe, failure } from "../../api/client";
-import { live, onNews } from "../../api/live";
+import { type Live, live, onNews } from "../../api/live";
 import { readRouter, type RouterPort as Port, setRouter } from "../../api/router";
 import { Button } from "../../components/Controls";
 import { row, type } from "../../theme";
@@ -50,20 +50,14 @@ const wrongs: Record<string, string> = {
 export function RouterPort() {
   const say = outcome();
   const check = outcome();
-  /** The router needs some seconds. Until it has answered, the page looks again by itself. */
-  const waiting = signal(false);
-  /** Somebody mends what is missing on this same page. */
-  const incomplete = signal(false);
-  const state = live(
-    async () => {
-      const now = await readRouter();
-      waiting.set(now.enabled && !now.open && !now.problem);
-      incomplete.set(!!now.missing.length);
-      return now;
-    },
-    () => waiting() ? 2000 : incomplete() ? 4000 : onNews(),
-    () => "network-router",
-  );
+  // The domain above reads the same answer, so the pace goes by the answer.
+  const state: Live<Port> = live(readRouter, () => {
+    const now = state.data();
+    // Somebody mends what is missing on this same page.
+    if (now?.missing.length) return 4000;
+    // The router needs some seconds.
+    return now?.enabled && !now.open && !now.problem ? 2000 : onNews();
+  }, () => "network-router");
   const busy = signal(false);
   const trying = signal(false);
   const detailed = signal(false);
@@ -99,7 +93,6 @@ export function RouterPort() {
         inside_port: v.inside.trim() ? Number(v.inside) || 0 : null,
       });
       state.set(next);
-      waiting.set(next.enabled && !next.open && !next.problem);
       port.set(undefined);
       address.set(undefined);
       inside.set(undefined);

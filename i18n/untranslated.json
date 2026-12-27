@@ -318,6 +318,9 @@
       "-----BEGIN CERTIFICATE-----",
       "-----BEGIN PRIVATE KEY-----"
     ],
+    "pages/admin/Cloudflare.tsx": [
+      "Cloudflare"
+    ],
     "pages/admin/Jobs.tsx": [
       "jobs "
     ],
