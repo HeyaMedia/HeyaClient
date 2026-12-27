@@ -1,14 +1,12 @@
-// The folded part of Song information: what the audio engine measures and decides. Nothing is
-// asked while it is closed.
-import { cleanup, computed, effect, signal, Text, untracked, View } from "nsh";
+// The tab for nerds in Song information: what the audio engine measures and decides. Nothing is
+// asked while it is not open.
+import { cleanup, computed, effect, signal, Text, View } from "nsh";
 import { capitals, number, t, tx } from "../i18n";
 import type { Schema } from "../api/client";
 import { type Analysis, analysis } from "../api/music";
 import { bytes, type Playable, time } from "../library";
-import { engineDetails } from "../preferences";
-import { ink, rounding, row, type } from "../theme";
-import { Tap } from "../components/Controls";
-import { Icon } from "../components/Icon";
+import { ink, row, type } from "../theme";
+import { Tip } from "../components/Controls";
 import {
   type ChangeReason,
   type EngineFacts,
@@ -92,21 +90,19 @@ function changeGroup(id: string, title: string, change?: SongChange): Group {
   return {
     id,
     title,
-    rows: change
-      ? [
-        [tx("the other song of a change", "Song"), change.title ?? ""],
-        [tx("how one song follows another", "Way"), wayText(change)],
-        [tx("how long two songs sound together", "Overlap"), seconds(change.overlapMs)],
-        [tx("where in the song", "Begins at"), clock(change.atMs)],
-        [
-          t("Tempos"),
-          dj ? number(dj.song, 1) + " → " + number(dj.next, 1) + " BPM" : "",
-        ],
-        [tx("how much faster a song is played", "Stretch"), dj ? stretch(dj.speed) : ""],
-        [t("Beats together"), dj ? number(dj.beats) : ""],
-        [t("Basses change at"), clock(dj?.bassAtMs)],
-      ]
-      : [],
+    rows: [
+      [tx("the other song of a change", "Song"), change?.title ?? ""],
+      [tx("how one song follows another", "Way"), change ? wayText(change) : ""],
+      [tx("how long two songs sound together", "Overlap"), seconds(change?.overlapMs)],
+      [tx("where in the song", "Begins at"), clock(change?.atMs)],
+      [
+        t("Tempos"),
+        dj ? number(dj.song, 1) + " → " + number(dj.next, 1) + " BPM" : "",
+      ],
+      [tx("how much faster a song is played", "Stretch"), dj ? stretch(dj.speed) : ""],
+      [t("Beats together"), dj ? number(dj.beats) : ""],
+      [t("Basses change at"), clock(dj?.bassAtMs)],
+    ],
     note: reasonText(change?.reason),
   };
 }
@@ -116,12 +112,14 @@ const from = {
   network: () => tx("where the sound comes from", "Network"),
 };
 
-/** Everything that is known, in groups. A row or a group without anything is left out. */
+/** Everything that is known, in groups. A row or a group without anything is left out, or stays
+ * empty in its place with `all`. */
 export function engineGroups(
   p: {
     facts?: EngineFacts;
     loudness?: Schema["Loudness"] | null;
     analysis?: Analysis;
+    all?: boolean;
   },
 ): Group[] {
   const f = p.facts ?? {};
@@ -131,18 +129,16 @@ export function engineGroups(
     {
       id: "mixing",
       title: t("DJ mix now"),
-      rows: f.mixing
-        ? [
-          [tx("how fast a song plays", "Speed"), stretch(f.mixing.speed)],
-          [
-            tx("a beat of the music", "Beat"),
-            f.mixing.beat != null && f.mixing.beats != null
-              ? t("{n} of {total}", { n: f.mixing.beat, total: f.mixing.beats })
-              : "",
-          ],
-          [t("Own tempo in"), seconds(f.mixing.backInMs)],
-        ]
-        : [],
+      rows: [
+        [tx("how fast a song plays", "Speed"), f.mixing ? stretch(f.mixing.speed) : ""],
+        [
+          tx("a beat of the music", "Beat"),
+          f.mixing?.beat != null && f.mixing.beats != null
+            ? t("{n} of {total}", { n: f.mixing.beat, total: f.mixing.beats })
+            : "",
+        ],
+        [t("Own tempo in"), seconds(f.mixing?.backInMs)],
+      ],
     },
     changeGroup("next", t("Next change"), f.next),
     changeGroup("last", t("Last change"), f.last),
@@ -201,48 +197,62 @@ export function engineGroups(
       ],
     },
   ];
+  if (p.all) return groups;
   return groups
     .map((g) => ({ ...g, rows: g.rows.filter(([, value]) => value) }))
     .filter((g) => g.rows.length);
 }
 
+const LINE = { lineHeight: 17, numberOfLines: 1 };
+/** The room for the reason of a change, so that a longer one moves nothing. */
+const NOTE = { fontSize: 12.5, lineHeight: 18, height: 54, numberOfLines: 3 };
+
 function GroupView(p: { group: Group }) {
   return (
     <View testID={"engine-" + p.group.id} style={{ gap: 7 }}>
-      <Text style={[type.label, { fontSize: 13, color: ink.text }]}>{p.group.title}</Text>
+      <Text style={[type.label, { fontSize: 13, color: ink.text, numberOfLines: 1 }]}>
+        {p.group.title}
+      </Text>
       <Each of={p.group.rows} key={([name]) => name}>
         {(one) => (
           <View
             accessible
-            accessibilityLabel={one()[0] + ": " + one()[1]}
-            style={[row, { gap: 14, alignItems: "flex-start" }]}
+            accessibilityLabel={one()[0] + ": " + (one()[1] || t("Unknown"))}
+            tooltip={one()[1].length > 18 ? <Tip label={one()[1]} /> : undefined}
+            style={[row, { gap: 12 }]}
           >
-            <Text style={[type.mono, { width: 132, fontSize: 10.5, lineHeight: 17 }]}>
+            <Text style={[type.mono, { width: 124, ...LINE, fontSize: 10.5 }]}>
               {capitals(one()[0])}
             </Text>
             {/* Figures of one width, so nothing moves while they change. */}
             <Text
               style={[type.mono, {
                 flex: 1,
+                minWidth: 0,
+                ...LINE,
                 fontSize: 12,
-                lineHeight: 17,
                 letterSpacing: 0,
-                color: ink.secondary,
+                color: one()[1] ? ink.secondary : ink.muted,
               }]}
             >
-              {one()[1]}
+              {one()[1] || "–"}
             </Text>
           </View>
         )}
       </Each>
-      {p.group.note
-        ? <Text style={[type.meta, { fontSize: 12.5, lineHeight: 18 }]}>{p.group.note}</Text>
+      {p.group.id === "next" || p.group.id === "last"
+        ? <Text style={[type.meta, NOTE]}>{p.group.note ?? ""}</Text>
         : null}
     </View>
   );
 }
 
-function Details(p: { item: Playable; loudness?: Schema["Loudness"] | null }) {
+/** The changes of songs on top, with what mixes now beside them, and the rest below. */
+const LAYOUT = [["next"], ["last"], ["mixing", "music"], ["loudness"], ["source"], ["ends"]];
+
+export function EngineDetails(
+  p: { item: Playable; loudness?: Schema["Loudness"] | null; columns: number },
+) {
   const profile = signal<Analysis | undefined>(undefined);
   cleanup(watchEngine());
   const id = computed(() => p.item.id);
@@ -259,39 +269,39 @@ function Details(p: { item: Playable; loudness?: Schema["Loudness"] | null }) {
       wanted = false;
     };
   });
-  const groups = computed(() =>
-    engineGroups({ facts: engineFacts(), loudness: p.loudness, analysis: profile() })
-  );
+  const known = () => ({
+    facts: engineFacts(),
+    loudness: p.loudness,
+    analysis: profile(),
+  });
+  const groups = computed(() => engineGroups({ ...known(), all: true }));
+  const some = computed(() => engineGroups(known()).length > 0);
+  const lines = () =>
+    Array.from(
+      { length: Math.ceil(LAYOUT.length / p.columns) },
+      (_, i) => LAYOUT.slice(i * p.columns, (i + 1) * p.columns),
+    );
   return (
-    <View testID="engine-details" style={{ gap: 18, paddingTop: 4, paddingBottom: 6 }}>
-      <Each of={groups()} key={(group) => group.id}>
-        {(group) => <GroupView group={group()} />}
-      </Each>
-      {groups().length
-        ? null
+    <View testID="engine-details" style={{ gap: 20 }}>
+      {some()
+        ? (
+          <Each of={lines()} key={(line) => line.join()}>
+            {(line) => (
+              <View style={[row, { gap: 28, alignItems: "flex-start" }]}>
+                <Each of={line()} key={(ids) => ids.join()}>
+                  {(ids) => (
+                    <View style={{ flex: 1, minWidth: 0, gap: 18 }}>
+                      <Each of={ids()} key={(id) => id}>
+                        {(id) => <GroupView group={groups().find((g) => g.id === id())!} />}
+                      </Each>
+                    </View>
+                  )}
+                </Each>
+              </View>
+            )}
+          </Each>
+        )
         : <Text style={type.meta}>{t("The details show once the song plays.")}</Text>}
-    </View>
-  );
-}
-
-export function EngineDetails(p: { item: Playable; loudness?: Schema["Loudness"] | null }) {
-  const title = () => tx("details for people who like technology", "For nerds");
-  return (
-    <View style={{ gap: 8, borderTopWidth: 1, borderColor: ink.rule, paddingTop: 8 }}>
-      <Tap
-        id="engine-details-fold"
-        label={engineDetails()
-          ? t("Hide {part}", { part: title() })
-          : t("Show {part}", { part: title() })}
-        press={() => engineDetails.set(!untracked(engineDetails))}
-        style={[row, { gap: 8, minHeight: 40, ...rounding.button }]}
-      >
-        <Text style={[type.label, { flex: 1, color: ink.text }]}>{title()}</Text>
-        <View style={{ transform: [{ rotate: engineDetails() ? "-90deg" : "90deg" }] }}>
-          <Icon name="right" size={14} color={ink.muted} />
-        </View>
-      </Tap>
-      {engineDetails() ? <Details item={p.item} loudness={p.loudness} /> : null}
     </View>
   );
 }

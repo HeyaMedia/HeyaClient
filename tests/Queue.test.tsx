@@ -143,6 +143,36 @@ test("a narrow desktop uses the existing queue dialog and shares track info", as
   expect(app.shows("id:track-info-panel")).toBe(false);
 });
 
+test("song information keeps one size on all its tabs, and opens on the last one", async () => {
+  const change = { song: "one", way: "mixramp", overlapMs: 4200, atMs: 180_000, why: "same_album" };
+  const facts = { readyMs: 1840, dropouts: 0, gainDb: -6.2, next: change };
+  const app = await openMusic({
+    ...wide,
+    clock: {},
+    modules: { "heya-native": { "Audio.facts": facts } },
+  });
+  await playAlbum(app);
+  await app.waitFor("text:FLAC 24/96");
+  await app.press("FLAC 24/96");
+  const size = () => {
+    const { width, height } = app.layout("id:track-info-panel")!;
+    return [Math.round(width), Math.round(height)];
+  };
+  const [width, height] = size();
+  expect([width! > 940, height]).toEqual([true, 620]);
+  await app.press("id:track-info-playback");
+  expect(app.shows("id:signal-path")).toBe(true);
+  expect(size()).toEqual([width, height]);
+  await app.press("id:track-info-nerd");
+  await app.waitFor("id:engine-next");
+  expect(size()).toEqual([width, height]);
+  // The figures that are not known keep their place.
+  expect(app.shows("id:engine-mixing")).toBe(true);
+  await app.press("id:track-info-close");
+  await app.press("FLAC 24/96");
+  expect(app.shows("id:engine-details")).toBe(true);
+});
+
 test("keyboard only: Tab reaches a queue row in the narrow dialog, and Shift+F10 moves it", async () => {
   const app = await openMusic({ ...wide, width: 700, clock: {} });
   await app.setViewport(700, 890);

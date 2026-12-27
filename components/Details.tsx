@@ -18,7 +18,7 @@ import {
   spill,
   type,
 } from "../theme";
-import { ArtView, Tap } from "./Controls";
+import { ArtView, Tap, Tip } from "./Controls";
 import { Icon } from "./Icon";
 import { Heading, scrollGuard } from "./Layout";
 import { StripArrows, stripStop } from "./StripArrows";
@@ -276,6 +276,50 @@ export function Facts(p: { rows: [string, string][] }) {
             <Text style={[type.label, { flex: 1, color: ink.secondary, lineHeight: 20 }]}>
               {r()[1]}
             </Text>
+          </View>
+        )}
+      </Each>
+    </View>
+  );
+}
+
+/** Facts side by side, one line each. A pointer on a line that may be cut shows it whole. */
+export function FactColumns(p: { rows: [string, string][]; columns: number }) {
+  const known = () => p.rows.filter((r) => r[1]);
+  const parts = () => {
+    const each = Math.ceil(known().length / p.columns);
+    return Array.from({ length: p.columns }, (_, i) => known().slice(i * each, (i + 1) * each));
+  };
+  return (
+    <View style={[row, { gap: 28, alignItems: "flex-start" }]}>
+      <Each of={parts()} key={(_, i) => i}>
+        {(part) => (
+          <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
+            <Each of={part()} key={(r) => r[0]}>
+              {(r) => (
+                <View
+                  accessible
+                  accessibilityLabel={r()[0] + ": " + r()[1]}
+                  tooltip={r()[1].length > 22 ? <Tip label={r()[1]} /> : undefined}
+                  style={[row, { gap: 12 }]}
+                >
+                  <Text style={[type.mono, { width: 104, numberOfLines: 1 }]}>
+                    {capitals(r()[0])}
+                  </Text>
+                  <Text
+                    style={[type.label, {
+                      flex: 1,
+                      minWidth: 0,
+                      color: ink.secondary,
+                      lineHeight: 20,
+                      numberOfLines: 1,
+                    }]}
+                  >
+                    {r()[1]}
+                  </Text>
+                </View>
+              )}
+            </Each>
           </View>
         )}
       </Each>

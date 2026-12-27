@@ -1,12 +1,12 @@
-import { effect, Scroll, signal, Text, View } from "nsh";
+import { effect, Scroll, signal, type StyleProp, Text, type TextStyle, untracked, View } from "nsh";
 import { t, tx } from "../i18n";
 import { serverDetail } from "../api/library";
 import { longDate, type Playable, time, trackQuality } from "../library";
 import { ink, row, type } from "../theme";
 import { toneScope } from "./ArtTone";
 import { SongFiles } from "./SongFiles";
-import { ArtView } from "./Controls";
-import { Facts } from "./Details";
+import { ArtView, Tip } from "./Controls";
+import { FactColumns, Facts } from "./Details";
 import { roleOrder, roles } from "./MusicCredits";
 import { Modal } from "./Modal";
 
@@ -14,7 +14,7 @@ type Detail = Awaited<ReturnType<typeof serverDetail>>;
 
 /** A track's tags and credits. The track details dialog and the player's track
  * information popover share it. No request until it shows. */
-export function TrackFacts(p: { item: Playable; small?: boolean }) {
+export function TrackFacts(p: { item: Playable; columns?: number }) {
   const tone = toneScope();
   const result = signal<{ id: string; detail?: Detail }>();
   const track = () => p.item.serverAudio;
@@ -103,38 +103,75 @@ export function TrackFacts(p: { item: Playable; small?: boolean }) {
       [t("Rights"), tags?.copyright ?? ""],
     ];
   };
-  const art = p.small ? 56 : 88;
+  const files = () => (
+    <Each
+      of={track()?.kind === "track" ? [track()!.id] : []}
+      key={(id) => id}
+    >
+      {(id) => <SongFiles id={id()} />}
+    </Each>
+  );
+  const length = () =>
+    [time(p.item.duration), item()?.quality || trackQuality(p.item)].filter(Boolean).join(" · ");
+  const waiting = () =>
+    track() && !current()?.detail
+      ? (
+        <Text style={type.meta} accessibilityLiveRegion="polite">
+          {current() ? t("Couldn’t load recording credits.") : t("Loading recording credits…")}
+        </Text>
+      )
+      : null;
+  if (untracked(() => p.columns)) {
+    // The cover and the names on the left, the facts beside them.
+    const cover = () => (p.columns! > 1 ? 230 : 120);
+    const line = (text: string, style: StyleProp<TextStyle>) => (
+      <View tooltip={text.length > 24 ? <Tip label={text} /> : undefined}>
+        <Text style={[style, { numberOfLines: 2 }]}>{text}</Text>
+      </View>
+    );
+    return (
+      <View
+        style={{
+          flexDirection: p.columns! > 1 ? "row" : "column",
+          alignItems: p.columns! > 1 ? "flex-start" : "stretch",
+          gap: 28,
+        }}
+      >
+        <View style={{ width: p.columns! > 1 ? 230 : undefined, gap: 14 }}>
+          <View style={{ width: cover(), height: cover() }}>
+            <ArtView src={p.item.image} radius={10} fallbackIcon="music" />
+          </View>
+          <View style={{ gap: 5 }}>
+            {line(p.item.title, [type.section, { fontSize: 17 }])}
+            {line(artist() ?? "", [type.label, { color: tone().accent }])}
+            <Text style={type.meta}>{length()}</Text>
+          </View>
+          {files()}
+        </View>
+        <View style={{ flex: p.columns! > 1 ? 1 : undefined, minWidth: 0, gap: 14 }}>
+          <FactColumns rows={rows()} columns={Math.max(1, p.columns! - 1)} />
+          {waiting()}
+        </View>
+      </View>
+    );
+  }
+  const art = 88;
   return (
-    <View style={{ gap: p.small ? 14 : 20 }}>
-      <View style={[row, { gap: p.small ? 12 : 16 }]}>
+    <View style={{ gap: 20 }}>
+      <View style={[row, { gap: 16 }]}>
         <View style={{ width: art, height: art }}>
           <ArtView src={p.item.image} radius={8} fallbackIcon="music" />
         </View>
         <View style={{ flex: 1, gap: 6 }}>
-          <Text style={[type.section, { fontSize: p.small ? 16 : 19 }]}>{p.item.title}</Text>
+          <Text style={[type.section, { fontSize: 19 }]}>{p.item.title}</Text>
           <Text style={[type.label, { color: tone().accent }]}>{artist()}</Text>
-          <Text style={type.meta}>
-            {[time(p.item.duration), item()?.quality || trackQuality(p.item)].filter(Boolean).join(
-              " · ",
-            )}
-          </Text>
+          <Text style={type.meta}>{length()}</Text>
         </View>
       </View>
       <View style={{ height: 1, backgroundColor: ink.rule }} />
-      <Each
-        of={track()?.kind === "track" ? [track()!.id] : []}
-        key={(id) => id}
-      >
-        {(id) => <SongFiles id={id()} />}
-      </Each>
+      {files()}
       <Facts rows={rows()} />
-      {track() && !current()?.detail
-        ? (
-          <Text style={type.meta} accessibilityLiveRegion="polite">
-            {current() ? t("Couldn’t load recording credits.") : t("Loading recording credits…")}
-          </Text>
-        )
-        : null}
+      {waiting()}
     </View>
   );
 }

@@ -1,8 +1,9 @@
 // What is known about the playing song: its format, analysis and path to the speakers.
 import { computed, effect, Scroll, signal, Text, View, windowSize } from "nsh";
 import { Popover } from "nsh/base";
-import { number, t } from "../i18n";
+import { number, t, tx } from "../i18n";
 import { type Playable, trackQuality } from "../library";
+import { type SongInfoTab, songInfoTab } from "../preferences";
 import { queue, start } from "../store";
 import { center, eases, ink, popupGlass, radius, row, type } from "../theme";
 import { toneScope } from "../components/ArtTone";
@@ -174,7 +175,7 @@ export function AudioInfo() {
       offset={10}
       margin={12}
       popupMacos={popupGlass()}
-      popupStyle={panelSurface(400)}
+      popupStyle={panelSurface(BOX.width)}
       trigger={chip()
         ? (
           <View
@@ -211,34 +212,44 @@ export function AudioInfo() {
   );
 }
 
-/** Track information: the track's tags, or how its file plays here. */
+/** One size for all tabs, so that nothing jumps. Only a small window makes it smaller. */
+const BOX = { width: 960, height: 620 };
+
+/** Song information: the song's tags, how its file plays here, and the figures of the engine. */
 function TrackInfo(p: { close: () => void }) {
-  const tab = signal<"track" | "playback">("track");
   const tone = toneScope();
-  const onTrack = computed(() => tab() === "track");
+  const room = () => windowSize().width - 24;
+  const columns = () => (room() >= 860 ? 3 : room() >= 600 ? 2 : 1);
   onEscape(p.close);
-  const choice = (id: "track" | "playback", label: string) => (
+  const choice = (id: SongInfoTab, label: () => string) => (
     <Tap
       id={"track-info-" + id}
-      label={label}
-      selected={tab() === id}
-      press={() => tab.set(id)}
+      label={label()}
+      selected={songInfoTab() === id}
+      press={() => songInfoTab.set(id)}
       style={[center, {
         minHeight: 34,
         paddingHorizontal: 14,
         borderRadius: radius.round,
-        backgroundColor: tab() === id ? tone().selected : ink.clear,
+        backgroundColor: songInfoTab() === id ? tone().selected : ink.clear,
       }]}
     >
       <Text
-        style={[type.label, { fontSize: 13, color: tab() === id ? tone().accent : ink.secondary }]}
+        style={[type.label, {
+          fontSize: 13,
+          color: songInfoTab() === id ? tone().accent : ink.secondary,
+        }]}
       >
-        {label}
+        {label()}
       </Text>
     </Tap>
   );
+  const part = computed(songInfoTab);
   return (
-    <View testID="track-info-panel">
+    <View
+      testID="track-info-panel"
+      style={{ height: Math.max(260, Math.min(BOX.height, windowSize().height - 130)) }}
+    >
       <PanelHead title={t("Song information")}>
         <Circle
           id="track-info-close"
@@ -248,29 +259,47 @@ function TrackInfo(p: { close: () => void }) {
           press={p.close}
         />
       </PanelHead>
-      <View style={[row, { gap: 4, paddingHorizontal: 14, paddingTop: 12 }]}>
-        {choice("track", t("Song"))}
-        {choice("playback", t("Playback"))}
+      <View
+        style={[row, {
+          gap: 4,
+          paddingHorizontal: 14,
+          paddingVertical: 8,
+          borderBottomWidth: 1,
+          borderColor: ink.rule,
+        }]}
+      >
+        {choice("track", () => t("Song"))}
+        {choice("playback", () => t("Playback"))}
+        {choice("nerd", () => tx("details for people who like technology", "For nerds"))}
       </View>
+      {/* It scrolls only where the window is too small for the box. */}
       <Scroll
-        style={{ maxHeight: Math.max(160, windowSize().height - 280) }}
+        style={{ flex: 1, minHeight: 0 }}
         contentStyle={{ paddingHorizontal: 18, paddingVertical: 16 }}
       >
-        {onTrack() ? <TrackFacts item={now()} small /> : <PlaybackFacts />}
+        {part() === "track"
+          ? <TrackFacts item={now()} columns={columns()} />
+          : part() === "playback"
+          ? <PlaybackFacts columns={columns()} />
+          : (
+            <EngineDetails
+              item={now()}
+              loudness={resolvedAudio(now())?.loudness}
+              columns={columns()}
+            />
+          )}
       </Scroll>
     </View>
   );
 }
 
 /** How the playing file reaches the speakers, and the server's plan for it. */
-function PlaybackFacts() {
+function PlaybackFacts(p: { columns: number }) {
   const plan = () => planText(now());
   return (
-    <View style={{ gap: 14 }}>
-      <SignalPath item={now()} />
+    <SignalPath item={now()} columns={p.columns}>
       {plan() ? <Facts rows={[[t("Playback"), plan()]]} /> : null}
-      <EngineDetails item={now()} loudness={resolvedAudio(now())?.loudness} />
-    </View>
+    </SignalPath>
   );
 }
 
