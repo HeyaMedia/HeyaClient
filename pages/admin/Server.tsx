@@ -103,19 +103,6 @@ function NearbyServers(
       : "";
   return (
     <View style={{ gap: 10, alignItems: "flex-start" }}>
-      <Button
-        id="find-servers"
-        small
-        icon="search"
-        label={state() === "busy"
-          ? t("Looking…")
-          : state() === "idle"
-          ? t("Find servers on this network")
-          : t("Search again")}
-        disabled={p.disabled || state() === "busy"}
-        press={() => void find()}
-      />
-      {note() ? <Text testID="no-servers" style={type.meta}>{note()}</Text> : null}
       {found().length
         ? (
           <View style={{ alignSelf: "stretch" }}>
@@ -142,6 +129,19 @@ function NearbyServers(
           </View>
         )
         : null}
+      <Button
+        id="find-servers"
+        small
+        icon="search"
+        label={state() === "busy"
+          ? t("Looking…")
+          : state() === "idle"
+          ? t("Find servers on this network")
+          : t("Search again")}
+        disabled={p.disabled || state() === "busy"}
+        press={() => void find()}
+      />
+      {note() ? <Text testID="no-servers" style={type.meta}>{note()}</Text> : null}
     </View>
   );
 }
