@@ -6,10 +6,12 @@ import { describe, sessionVersion } from "../api/client";
 import { activeAudio } from "../api/music";
 import { chooseDj } from "../api/players";
 import type { QueueEntry } from "../api/profile";
+import { toneScope } from "../components/ArtTone";
 import { Button, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { Modal } from "../components/Modal";
+import { PanelHead } from "../components/Panel";
 import { notify } from "../components/Toast";
 import { queueSection, serverQueue } from "../store";
 import { ink, rounding, row, type } from "../theme";
@@ -104,23 +106,7 @@ function ModePanel(p: { close: () => void }) {
   onEscape(p.close);
   return (
     <View testID="autopilot-panel">
-      <View
-        style={[row, {
-          gap: 8,
-          minHeight: 54,
-          paddingLeft: 18,
-          paddingRight: 12,
-          paddingVertical: 9,
-          borderBottomWidth: 1,
-          borderColor: ink.rule,
-        }]}
-      >
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text role="header" style={type.label}>{t("Autopilot")}</Text>
-          <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
-            {t("Adds songs to your queue as it plays")}
-          </Text>
-        </View>
+      <PanelHead title={t("Autopilot")} line={t("Adds songs to your queue as it plays")}>
         {autopilot()
           ? (
             <Button
@@ -136,7 +122,7 @@ function ModePanel(p: { close: () => void }) {
             />
           )
           : null}
-      </View>
+      </PanelHead>
       <Scroll style={{ maxHeight: Math.max(200, windowSize().height - 220) }}>
         <ModeList close={p.close} />
       </Scroll>
@@ -145,6 +131,7 @@ function ModePanel(p: { close: () => void }) {
 }
 
 function ModeList(p: { close: () => void }) {
+  const tone = toneScope();
   return (
     <View style={{ padding: 8, gap: 2 }}>
       <Each of={modes()} key={(d) => d.id}>
@@ -159,22 +146,22 @@ function ModeList(p: { close: () => void }) {
                 p.close();
                 if (!on()) pick(d().id);
               }}
-              hover={{ backgroundColor: on() ? ink.selected : ink.hover }}
+              hover={{ backgroundColor: on() ? tone().selected : ink.hover }}
               style={[row, {
                 gap: 12,
                 paddingHorizontal: 12,
                 paddingVertical: 9,
                 ...rounding.button,
-                backgroundColor: on() ? ink.selected : ink.clear,
+                backgroundColor: on() ? tone().selected : ink.clear,
               }]}
             >
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={[type.label, { color: on() ? ink.accent : ink.text }]}>
+                <Text style={[type.label, { color: on() ? tone().accent : ink.text }]}>
                   {d().name}
                 </Text>
                 <Text style={[type.meta, { fontSize: 12.5 }]}>{d().text}</Text>
               </View>
-              {on() ? <Icon name="check" size={16} color={ink.accent} /> : null}
+              {on() ? <Icon name="check" size={16} color={tone().accent} /> : null}
             </Tap>
           );
         }}

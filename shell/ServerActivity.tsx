@@ -13,21 +13,10 @@ import {
 import { Circle, iconTip, menuRing, Progress, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
+import { PanelHead, panelSurface } from "../components/Panel";
 import { ago, count, named, span } from "../pages/admin/format";
 import { openSection } from "../store";
-import {
-  center,
-  eases,
-  ink,
-  pane,
-  popupGlass,
-  radius,
-  rounding,
-  row,
-  slab,
-  type,
-  width,
-} from "../theme";
+import { center, eases, ink, popupGlass, radius, rounding, row, slab, type } from "../theme";
 import { enterPage, focusTarget } from "./focus";
 
 // A running job reads as "FOREIGN TV · PROCESSING". Summaries say "Foreign TV processing".
@@ -378,27 +367,12 @@ function ActivityPanel(p: {
   onEscape(p.close);
   const status = adminActivityStatus;
   const hasEntries = computed(() => adminActivity().length > 0 || failures().length > 0);
-  const summary = computed(() => busy() ? `${count(running().length)} RUNNING` : "");
+  const summary = computed(() =>
+    busy() ? plural(running().length, "{n} running", "{n} running") : ""
+  );
   return (
     <View testID="server-activity-panel">
-      <View
-        style={[row, {
-          justifyContent: "space-between",
-          paddingLeft: 16,
-          paddingRight: 7,
-          paddingVertical: 4,
-          borderBottomWidth: 1,
-          borderColor: ink.rule,
-        }]}
-      >
-        <View style={[row, { gap: 10 }]}>
-          <Text style={[type.mono, { color: ink.text, fontSize: 12 }]}>
-            {capitals(t("Activity"))}
-          </Text>
-          {summary()
-            ? <Text style={[type.mono, { color: ink.accent, fontSize: 12 }]}>{summary()}</Text>
-            : null}
-        </View>
+      <PanelHead title={t("Activity")} line={summary()} lineColor={ink.accent}>
         <Circle
           label={t("Close server activity")}
           icon="close"
@@ -406,11 +380,11 @@ function ActivityPanel(p: {
           node={p.closeRef}
           press={p.close}
         />
-      </View>
+      </PanelHead>
       {/* Grow with the window. The list scrolls only when the window is too short. */}
       <Scroll
         style={{ maxHeight: Math.max(75, windowSize().height - (p.above ? 190 : 215)) }}
-        contentStyle={{ gap: 18, padding: 16 }}
+        contentStyle={{ gap: 18, paddingHorizontal: 18, paddingVertical: 16 }}
       >
         {status() === "live" ? null : (
           <Text
@@ -538,13 +512,7 @@ function ActivityControl(p: { above: boolean }) {
       offset={8}
       margin={12}
       popupMacos={popupGlass()}
-      popupStyle={{
-        width: Math.min(400, Math.max(260, width() - 24)),
-        ...rounding.card,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        ...pane("panel", true),
-      }}
+      popupStyle={panelSurface(400)}
       trigger={
         <View
           style={[row, center, {

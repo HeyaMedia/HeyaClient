@@ -3,6 +3,7 @@ import { t, tx } from "../i18n";
 import { serverDetail } from "../api/library";
 import { longDate, type Playable, time, trackQuality } from "../library";
 import { ink, row, type } from "../theme";
+import { toneScope } from "./ArtTone";
 import { SongFiles } from "./SongFiles";
 import { ArtView } from "./Controls";
 import { Facts } from "./Details";
@@ -14,6 +15,7 @@ type Detail = Awaited<ReturnType<typeof serverDetail>>;
 /** A track's tags and credits. The track details dialog and the player's track
  * information popover share it. No request until it shows. */
 export function TrackFacts(p: { item: Playable; small?: boolean }) {
+  const tone = toneScope();
   const result = signal<{ id: string; detail?: Detail }>();
   const track = () => p.item.serverAudio;
   effect(() => {
@@ -110,7 +112,7 @@ export function TrackFacts(p: { item: Playable; small?: boolean }) {
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={[type.section, { fontSize: p.small ? 16 : 19 }]}>{p.item.title}</Text>
-          <Text style={[type.label, { color: ink.accent }]}>{artist()}</Text>
+          <Text style={[type.label, { color: tone().accent }]}>{artist()}</Text>
           <Text style={type.meta}>
             {[time(p.item.duration), item()?.quality || trackQuality(p.item)].filter(Boolean).join(
               " · ",

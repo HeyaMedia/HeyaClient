@@ -5,8 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- The **Sound** panel is smaller and takes the color of the cover. The equalizer is a filled curve with handles that are easy to grab and say their decibels. **Crossfade** has three choices, **Automatic**, **Off** and **Seconds**, with one line about the chosen one. **Headphones** and **Volume leveling** show their value and unfold when you press them.
+- The **Sound** panel is smaller, and its controls take the color of the cover. The equalizer is a filled curve with handles that are easy to grab and say their decibels. **Crossfade** has three choices, **Automatic**, **Off** and **Seconds**, with one line about the chosen one. **Headphones** and **Volume leveling** show their value and unfold when you press them.
 - The equalizer marks the right preset in every language.
+- All panels of the player bar and the top bar share one look: the clear glass of **Song information**, with the same header and distances. In the player, their accents and those of the menus follow the cover.
 
 ## 0.1.10 (2026-12-27)
 

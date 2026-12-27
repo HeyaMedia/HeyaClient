@@ -99,6 +99,8 @@ The examples and checks are choices of Heya.
 ## Panes over the page
 
 Menus, dialogs, popovers, toasts and the path bar take their surface from `pane()` in `theme.ts`.
+A panel that opens from the player bar or the top bar uses `panelSurface()` and `PanelHead` from `components/Panel.tsx`, so that all of them look the same.
+Controls in it take their accent from `toneScope()`: the cover's in the player, the theme's in the top bar.
 A popover adds `popupMacos={popupGlass()}`: on macOS it is a window of its own, and the system blurs there.
 
 The **Transparency** slider in **Settings** → **Appearance** sets how much of the page shows through.

@@ -4,13 +4,15 @@ import { Popover } from "nsh/base";
 import { number, t } from "../i18n";
 import { type Playable, trackQuality } from "../library";
 import { queue, start } from "../store";
-import { center, eases, ink, pane, popupGlass, radius, rounding, row, type } from "../theme";
+import { center, eases, ink, popupGlass, radius, row, type } from "../theme";
+import { toneScope } from "../components/ArtTone";
 import { Circle, menuRing, Tap } from "../components/Controls";
 import { Facts, Section } from "../components/Details";
 import { onEscape } from "../components/Escape";
 import { hydrate } from "../api/catalog";
 import { activeAudio, type Analysis, analysis, audioQuality, similar } from "../api/music";
 import { Icon } from "../components/Icon";
+import { PanelHead, panelSurface } from "../components/Panel";
 import { TrackFacts } from "../components/TrackDetails";
 import { TrackRow } from "../components/Tracks";
 import { engineFormat, nativeActive } from "./engine";
@@ -148,6 +150,7 @@ export function AudioInfo() {
   const chip = computed(() => chipFits() && !!format());
   const open = signal(false);
   const focus = menuRing();
+  const tone = toneScope();
   const label = () => {
     const quality = resolvedAudio(now())?.quality;
     const source = quality && !quality.original_audio
@@ -170,13 +173,7 @@ export function AudioInfo() {
       offset={10}
       margin={12}
       popupMacos={popupGlass()}
-      popupStyle={{
-        width: Math.min(400, windowSize().width - 24),
-        ...rounding.card,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        ...pane("panel", true),
-      }}
+      popupStyle={panelSurface(400)}
       trigger={chip()
         ? (
           <View
@@ -185,14 +182,14 @@ export function AudioInfo() {
               maxWidth: 140,
               paddingHorizontal: 9,
               borderWidth: 1,
-              borderColor: open() ? ink.accent : ink.rule,
+              borderColor: open() ? tone().accent : ink.rule,
               borderRadius: radius.round,
             }, focus.style()]}
           >
             <Text
               style={[type.mono, {
                 fontSize: 10,
-                color: open() ? ink.accent : ink.secondary,
+                color: open() ? tone().accent : ink.secondary,
                 numberOfLines: 1,
               }]}
             >
@@ -204,7 +201,7 @@ export function AudioInfo() {
           <View
             style={[center, { width: 44, height: 44, borderRadius: radius.round }, focus.style()]}
           >
-            <Icon name="info" size={18} color={open() ? ink.accent : ink.text} />
+            <Icon name="info" size={18} color={open() ? tone().accent : ink.text} />
           </View>
         )}
     >
@@ -216,6 +213,7 @@ export function AudioInfo() {
 /** Track information: the track's tags, or how its file plays here. */
 function TrackInfo(p: { close: () => void }) {
   const tab = signal<"track" | "playback">("track");
+  const tone = toneScope();
   const onTrack = computed(() => tab() === "track");
   onEscape(p.close);
   const choice = (id: "track" | "playback", label: string) => (
@@ -228,11 +226,11 @@ function TrackInfo(p: { close: () => void }) {
         minHeight: 34,
         paddingHorizontal: 14,
         borderRadius: radius.round,
-        backgroundColor: tab() === id ? ink.selected : ink.clear,
+        backgroundColor: tab() === id ? tone().selected : ink.clear,
       }]}
     >
       <Text
-        style={[type.label, { fontSize: 13, color: tab() === id ? ink.accent : ink.secondary }]}
+        style={[type.label, { fontSize: 13, color: tab() === id ? tone().accent : ink.secondary }]}
       >
         {label}
       </Text>
@@ -240,17 +238,7 @@ function TrackInfo(p: { close: () => void }) {
   );
   return (
     <View testID="track-info-panel">
-      <View
-        style={[row, {
-          gap: 8,
-          paddingLeft: 16,
-          paddingRight: 7,
-          paddingVertical: 4,
-          borderBottomWidth: 1,
-          borderColor: ink.rule,
-        }]}
-      >
-        <Text style={[type.title, { flex: 1, numberOfLines: 1 }]}>{t("Song information")}</Text>
+      <PanelHead title={t("Song information")}>
         <Circle
           id="track-info-close"
           label={t("Close song information")}
@@ -258,14 +246,14 @@ function TrackInfo(p: { close: () => void }) {
           size={17}
           press={p.close}
         />
-      </View>
-      <View style={[row, { gap: 4, paddingHorizontal: 12, paddingTop: 10 }]}>
+      </PanelHead>
+      <View style={[row, { gap: 4, paddingHorizontal: 14, paddingTop: 12 }]}>
         {choice("track", t("Song"))}
         {choice("playback", t("Playback"))}
       </View>
       <Scroll
         style={{ maxHeight: Math.max(160, windowSize().height - 280) }}
-        contentStyle={{ padding: 16 }}
+        contentStyle={{ paddingHorizontal: 18, paddingVertical: 16 }}
       >
         {onTrack() ? <TrackFacts item={now()} small /> : <PlaybackFacts />}
       </Scroll>

@@ -419,7 +419,7 @@ type Pane = "menu" | "panel" | "dialog" | "bar";
 const paneTone = { menu: "raised", panel: "raised", dialog: "surface", bar: "bar" } as const;
 /** How much of its own tone a pane keeps: by default, and at its clearest. */
 const paneTint: Record<Pane, { dark: [number, number]; paper: [number, number] }> = {
-  menu: { dark: [0.41, 0.04], paper: [0.56, 0.06] },
+  menu: { dark: [0.46, 0.06], paper: [0.6, 0.08] },
   panel: { dark: [0.46, 0.06], paper: [0.6, 0.08] },
   dialog: { dark: [0.46, 0.06], paper: [0.52, 0.08] },
   bar: { dark: [0.46, 0.06], paper: [0.6, 0.08] },

@@ -5,6 +5,8 @@ import { Slider } from "nsh/base";
 import { t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
 import { BarPopover } from "./BarPopover";
+import { PanelHead } from "../components/Panel";
+import { toneScope } from "../components/ArtTone";
 import { onEscape } from "../components/Escape";
 import * as catalog from "../api/catalog";
 import { describe } from "../api/client";
@@ -238,14 +240,20 @@ export function Devices() {
         open={devicesOpen}
         width={300}
       >
-        <DeviceList close={() => devicesOpen.set(false)} />
+        <PanelHead title={t("Play the queue on")} />
+        <DeviceList close={() => devicesOpen.set(false)} headed />
       </BarPopover>
     </>
   );
 }
 
 /** The account's devices. A press moves the queue to one of them. */
-export function DeviceList(p: { close: () => void }) {
+export function DeviceList(p: {
+  close: () => void;
+  /** Its name stands above it already. */
+  headed?: boolean;
+}) {
+  const tone = toneScope();
   onEscape(p.close);
   const here = () => !!playing();
   const rows = () => {
@@ -272,9 +280,13 @@ export function DeviceList(p: { close: () => void }) {
   const chosen = (id: string) => (here() ? !id : id === remotePlayer()?.id);
   return (
     <View testID="device-list" style={{ padding: 8, gap: 2 }}>
-      <Text role="header" style={[type.label, { paddingHorizontal: 10, paddingVertical: 8 }]}>
-        {t("Play the queue on")}
-      </Text>
+      {p.headed
+        ? null
+        : (
+          <Text role="header" style={[type.label, { paddingHorizontal: 10, paddingVertical: 8 }]}>
+            {t("Play the queue on")}
+          </Text>
+        )}
       <Each of={rows()} key={(device) => device.id}>
         {(device) => (
           <Tap
@@ -293,26 +305,26 @@ export function DeviceList(p: { close: () => void }) {
               minHeight: 48,
               paddingHorizontal: 10,
               ...rounding.button,
-              backgroundColor: chosen(device().id) ? ink.selected : ink.clear,
+              backgroundColor: chosen(device().id) ? tone().selected : ink.clear,
             }]}
           >
             <Icon
               name="devices"
               size={18}
-              color={chosen(device().id) ? ink.accent : ink.secondary}
+              color={chosen(device().id) ? tone().accent : ink.secondary}
             />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text
                 style={[type.label, {
                   numberOfLines: 1,
-                  color: chosen(device().id) ? ink.accent : ink.text,
+                  color: chosen(device().id) ? tone().accent : ink.text,
                 }]}
               >
                 {device().name}
               </Text>
               <Text style={[type.meta, { fontSize: 11.5 }]}>{device().state}</Text>
             </View>
-            {chosen(device().id) ? <Icon name="check" size={16} color={ink.accent} /> : null}
+            {chosen(device().id) ? <Icon name="check" size={16} color={tone().accent} /> : null}
           </Tap>
         )}
       </Each>

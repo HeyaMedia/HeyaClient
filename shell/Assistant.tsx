@@ -31,21 +31,10 @@ import type { AssistantPart } from "../api/events";
 import { saveSongs } from "../components/Cards";
 import { Button, Circle, iconTip, menuRing, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
+import { PanelHead, panelSurface } from "../components/Panel";
 import { songArtist } from "../library";
 import { start } from "../store";
-import {
-  center,
-  eases,
-  ink,
-  pane,
-  popupGlass,
-  radius,
-  rounding,
-  row,
-  slab,
-  type,
-  width,
-} from "../theme";
+import { center, eases, ink, popupGlass, radius, rounding, row, slab, type } from "../theme";
 import { Found, found } from "./AssistantHits";
 import { Line } from "./AssistantLine";
 import { FindTitle } from "./AssistantTitles";
@@ -114,13 +103,7 @@ function Panel(p: { tabs: typeof tabs }) {
       offset={8}
       margin={12}
       popupMacos={popupGlass()}
-      popupStyle={{
-        width: Math.min(470, Math.max(260, width() - 24)),
-        ...rounding.card,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        ...pane("panel", true),
-      }}
+      popupStyle={panelSurface(470)}
       trigger={
         <View
           testID="assistant-button"
@@ -139,9 +122,8 @@ function Panel(p: { tabs: typeof tabs }) {
         </View>
       }
     >
-      <View testID="assistant-panel" style={{ padding: 18, gap: 14 }}>
-        <View style={[row, { gap: 8, minHeight: 34 }]}>
-          <Text style={[type.title, { flex: 1, fontSize: 18 }]}>{t("Ask Heya")}</Text>
+      <View testID="assistant-panel">
+        <PanelHead title={t("Ask Heya")}>
           {chosen() === "assistant" && turns().length
             ? (
               <Button
@@ -163,43 +145,45 @@ function Panel(p: { tabs: typeof tabs }) {
             label={t("Close")}
             press={() => assistantOpen.set(false)}
           />
-        </View>
-        {several()
-          ? (
-            <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-              <Each of={p.tabs} key={(one) => one.task}>
-                {(one) => (
-                  <Tap
-                    id={"assistant-tab-" + one().task}
-                    label={said(one().name)}
-                    selected={chosen() === one().task}
-                    press={() => tab.set(one().task)}
-                    style={{
-                      paddingHorizontal: 13,
-                      paddingVertical: 8,
-                      ...rounding.button,
-                      backgroundColor: chosen() === one().task ? ink.selected : ink.clear,
-                    }}
-                  >
-                    <Text
-                      style={[type.label, {
-                        fontSize: 13,
-                        color: chosen() === one().task ? ink.accent : ink.secondary,
-                      }]}
+        </PanelHead>
+        <View style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 14 }}>
+          {several()
+            ? (
+              <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+                <Each of={p.tabs} key={(one) => one.task}>
+                  {(one) => (
+                    <Tap
+                      id={"assistant-tab-" + one().task}
+                      label={said(one().name)}
+                      selected={chosen() === one().task}
+                      press={() => tab.set(one().task)}
+                      style={{
+                        paddingHorizontal: 13,
+                        paddingVertical: 8,
+                        ...rounding.button,
+                        backgroundColor: chosen() === one().task ? ink.selected : ink.clear,
+                      }}
                     >
-                      {said(one().name)}
-                    </Text>
-                  </Tap>
-                )}
-              </Each>
-            </View>
-          )
-          : null}
-        {chosen() === "titles"
-          ? <FindTitle leave={leave} node={(node) => (field = node)} />
-          : chosen() === "tonight"
-          ? <Tonight leave={leave} node={(node) => (field = node)} />
-          : <Conversation leave={leave} node={(node) => (field = node)} />}
+                      <Text
+                        style={[type.label, {
+                          fontSize: 13,
+                          color: chosen() === one().task ? ink.accent : ink.secondary,
+                        }]}
+                      >
+                        {said(one().name)}
+                      </Text>
+                    </Tap>
+                  )}
+                </Each>
+              </View>
+            )
+            : null}
+          {chosen() === "titles"
+            ? <FindTitle leave={leave} node={(node) => (field = node)} />
+            : chosen() === "tonight"
+            ? <Tonight leave={leave} node={(node) => (field = node)} />
+            : <Conversation leave={leave} node={(node) => (field = node)} />}
+        </View>
       </View>
     </Popover>
   );

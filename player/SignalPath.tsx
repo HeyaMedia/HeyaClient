@@ -3,6 +3,7 @@ import { capitals, t } from "../i18n";
 import type { Playable } from "../library";
 import { activeAudio } from "../api/music";
 import { audioRate, volume } from "../store";
+import { toneScope } from "../components/ArtTone";
 import { inBrowser } from "./audio";
 import { outputCorrection, outputName, outputTone } from "./sound";
 import { bass, normalize } from "../preferences";
@@ -34,6 +35,7 @@ export function SignalPath(p: { item: Playable }) {
 }
 
 function SignalList(p: { steps: Step[] }) {
+  const tone = toneScope();
   const steps = () => p.steps;
   return (
     <View testID="signal-path" style={{ gap: 12 }}>
@@ -64,8 +66,8 @@ function SignalList(p: { steps: Step[] }) {
                     height: 9,
                     borderRadius: 5,
                     borderWidth: 1,
-                    borderColor: step().changes ? ink.accent : ink.muted,
-                    backgroundColor: step().changes ? ink.accent : ink.clear,
+                    borderColor: step().changes ? tone().accent : ink.muted,
+                    backgroundColor: step().changes ? tone().accent : ink.clear,
                   }}
                 />
                 <View

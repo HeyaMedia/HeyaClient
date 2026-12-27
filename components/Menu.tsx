@@ -89,7 +89,8 @@ const searchable = 12;
 
 /** What a row shows, also for lists that are not a menu, such as the path's. */
 export function MenuLine(p: Omit<MenuChoice, "id">) {
-  const color = () => p.danger ? ink.poor : p.checked ? ink.accent : ink.text;
+  const tone = toneScope();
+  const color = () => p.danger ? ink.poor : p.checked ? tone().accent : ink.text;
   return (
     <>
       {p.lead
@@ -98,7 +99,7 @@ export function MenuLine(p: Omit<MenuChoice, "id">) {
             style={[type.mono, {
               minWidth: 26,
               fontSize: 11,
-              color: p.checked ? ink.accent : ink.muted,
+              color: p.checked ? tone().accent : ink.muted,
             }]}
           >
             {p.lead}
@@ -123,7 +124,7 @@ export function MenuLine(p: Omit<MenuChoice, "id">) {
       {p.items
         ? <Icon name="right" size={12} color={ink.muted} />
         : p.checked
-        ? <Icon name="check" size={13} color={ink.accent} />
+        ? <Icon name="check" size={13} color={tone().accent} />
         : null}
     </>
   );
@@ -154,6 +155,7 @@ export function MenuRow(
     node?: (node: ViewRef) => void;
   },
 ) {
+  const tone = toneScope();
   return (
     <MenuItem
       ref={(node) => p.node?.(node)}
@@ -166,7 +168,11 @@ export function MenuRow(
       closeOnSelect={!p.stay}
       onSelect={() => p.run?.()}
       onFocusIn={() => p.focused?.()}
-      style={[eases(), lineStyle(p)]}
+      style={[
+        eases(),
+        lineStyle(p),
+        p.checked && p.single && { backgroundColor: tone().selected },
+      ]}
       hoverStyle={{ backgroundColor: ink.hover }}
       focusStyle={{ backgroundColor: ink.hover }}
     >

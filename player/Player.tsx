@@ -86,6 +86,7 @@ import { latest } from "../api/catalog";
 import { hasQueue, resumeQueue } from "../api/userState";
 import { Modal } from "../components/Modal";
 import { BarPopover } from "./BarPopover";
+import { PanelHead } from "../components/Panel";
 import { Compare, SoundControls } from "../components/Sound";
 import { MenuButton } from "../components/Menu";
 import { Icon } from "../components/Icon";
@@ -352,24 +353,9 @@ function SoundPopover() {
   onEscape(() => eqOpen.set(false));
   return (
     <View testID="equalizer-panel">
-      <View
-        style={[row, {
-          gap: 8,
-          paddingLeft: 18,
-          paddingRight: 12,
-          paddingVertical: 9,
-          borderBottomWidth: 1,
-          borderColor: ink.rule,
-        }]}
-      >
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text role="header" style={type.label}>{t("Sound")}</Text>
-          <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
-            {outputName() ?? t("No output detected")}
-          </Text>
-        </View>
+      <PanelHead title={t("Sound")} line={outputName() ?? t("No output detected")}>
         <Compare />
-      </View>
+      </PanelHead>
       <Scroll style={{ maxHeight: Math.max(240, windowSize().height - 190) }}>
         <View style={{ paddingHorizontal: 18, paddingVertical: 4 }}>{soundControls()}</View>
       </Scroll>

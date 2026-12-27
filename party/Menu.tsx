@@ -19,6 +19,7 @@ import { otherPlayers } from "../api/players";
 import { ArtView, Button, Circle, iconTip, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
+import { PanelHead, panelSurface } from "../components/Panel";
 import { copyText } from "../components/Toast";
 import { time } from "../library";
 import { DeviceList } from "../player/Remote";
@@ -28,7 +29,6 @@ import {
   curve,
   eases,
   ink,
-  pane,
   popupGlass,
   radius,
   ring,
@@ -36,7 +36,6 @@ import {
   row,
   sunken,
   type,
-  width,
 } from "../theme";
 import { act, Avatar, Faces, Head, personColor, Write } from "./parts";
 import { stepAside } from "./Player";
@@ -193,8 +192,7 @@ function Start() {
     busy.set(false);
   };
   return (
-    <View style={{ padding: 16, gap: 14 }}>
-      <Head text={tx("people who watch or listen together", "Party")} />
+    <View style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 14 }}>
       <Each of={invitations()} key={(to) => to.room_id}>{(to) => <Invited to={to()} />}</Each>
       {asked() ? null : (
         <Text style={type.body}>
@@ -626,37 +624,34 @@ function Together(p: { place?: () => number }) {
   };
   return (
     <View>
-      <View style={{ padding: 16, gap: 14 }}>
-        <View style={[row, { gap: 6 }]}>
-          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Head text={tx("people who watch or listen together", "Party")} />
-            <Text role="header" style={[type.title, { fontSize: 18, numberOfLines: 1 }]}>
-              {room()?.name}
-            </Text>
-          </View>
-          <Button
-            small
-            quiet
-            id="party-invite"
-            icon="plus"
-            label={t("Invite")}
-            selected={part() === "invite"}
-            press={() => part.update((v) => (v === "invite" ? undefined : "invite"))}
-          />
-          <Button
-            small
-            quiet
-            id="party-leave"
-            label={t("Leave")}
-            selected={part() === "leave"}
-            press={() => {
-              // Whoever runs it chooses for the others too.
-              if (untracked(manages) && untracked(present).length > 1) {
-                part.update((v) => (v === "leave" ? undefined : "leave"));
-              } else void leave(false);
-            }}
-          />
-        </View>
+      <PanelHead
+        title={room()?.name ?? ""}
+        line={tx("people who watch or listen together", "Party")}
+      >
+        <Button
+          small
+          quiet
+          id="party-invite"
+          icon="plus"
+          label={t("Invite")}
+          selected={part() === "invite"}
+          press={() => part.update((v) => (v === "invite" ? undefined : "invite"))}
+        />
+        <Button
+          small
+          quiet
+          id="party-leave"
+          label={t("Leave")}
+          selected={part() === "leave"}
+          press={() => {
+            // Whoever runs it chooses for the others too.
+            if (untracked(manages) && untracked(present).length > 1) {
+              part.update((v) => (v === "leave" ? undefined : "leave"));
+            } else void leave(false);
+          }}
+        />
+      </PanelHead>
+      <View style={{ paddingHorizontal: 18, paddingVertical: 16, gap: 14 }}>
         {part() === "leave"
           ? (
             <View testID="party-leaving" style={[row, { gap: 8 }]}>
@@ -705,7 +700,7 @@ function Together(p: { place?: () => number }) {
         {waits() ? <Waiting /> : null}
         {plays() ? <Now /> : null}
       </View>
-      <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
+      <View style={{ paddingHorizontal: 18, paddingBottom: 16, gap: 10 }}>
         <View style={[row, { justifyContent: "space-between" }]}>
           <Head text={t("Chat")} />
           {p.place
@@ -763,7 +758,12 @@ function Panel(p: { close: () => void; place?: () => number }) {
   const elsewhere = computed(() => !inParty() && !p.place && otherPlayers().length > 0);
   return (
     <Scroll testID="party-menu" style={{ maxHeight: windowSize().height - 90 }}>
-      {inParty() ? <Together place={p.place} /> : <Start />}
+      {inParty() ? <Together place={p.place} /> : (
+        <>
+          <PanelHead title={tx("people who watch or listen together", "Party")} />
+          <Start />
+        </>
+      )}
       {elsewhere()
         ? (
           <View style={{ borderTopWidth: 1, borderColor: ink.rule }}>
@@ -830,13 +830,7 @@ function Trigger(p: { place?: () => number; opened?: (open: boolean) => void }) 
       offset={8}
       margin={12}
       popupMacos={popupGlass()}
-      popupStyle={{
-        width: Math.min(384, width() - 24),
-        ...rounding.card,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        ...pane("panel", true),
-      }}
+      popupStyle={panelSurface(384)}
       trigger={
         <View
           testID={film ? "film-party-button" : "party-button"}
