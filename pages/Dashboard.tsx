@@ -480,12 +480,19 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
             {books ? heading() : null}
             <View testID="dashboard-rows" style={{ marginTop: books ? 6 : 0 }}>
               <Each of={rows()} key={(s) => s.id}>
-                {(s, i) => (
-                  <>
-                    <DashboardRow tab={p.tab} section={s()} records={p.records} />
-                    {p.tab === "TV" && i() === 0 && !dash()!.library_id ? <ComingRail /> : null}
-                  </>
-                )}
+                {(s, i) => {
+                  const calendar = computed(() =>
+                    p.tab === "TV" && i() === 0 && !dash()!.library_id
+                  );
+                  // One view for both: with two roots, Native Shell builds the second one
+                  // anew for every row that joins below.
+                  return (
+                    <View>
+                      <DashboardRow tab={p.tab} section={s()} records={p.records} />
+                      {calendar() ? <ComingRail /> : null}
+                    </View>
+                  );
+                }}
               </Each>
             </View>
           </Page>
