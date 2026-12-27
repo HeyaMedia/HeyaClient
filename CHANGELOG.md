@@ -9,6 +9,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - Music has a page **Collections** with series of albums, such as Dream Dance Vol. 1 to 95. A series opens with all its covers in order, marks each year, and shows the missing volumes in their place. Play the whole series, a radio of it, one song of each album through the years, or only the years you choose. Needs a newer server.
 - The player bar, the queue and the large player also show the name that people know, for a song whose title is in another script.
 - Administration › AI holds the AI provider, its key, a limit in dollars for each month and a model for each task. AI is off until you turn it on. An administrator chooses in Users who may use it, and each person can turn it off, or keep what they played out of it, in Settings › Server. Needs a newer server.
+- AI apps such as Claude Code can use Heya: search, make playlists and play music. Turn it on in Administration › Network, then connect an app in Settings › Server. Heya shows what to paste into it. A token can be read only. Needs a newer server.
 - Covers of playlists and mixes show sooner the first time. The app now asks for the sizes that the server has ready.
 - The list "All matches" of a library shows its rows before the server has counted them.
 - While something plays, the app no longer asks the server every five minutes whether it still may. The server says it by itself. Needs server 0.1.13.

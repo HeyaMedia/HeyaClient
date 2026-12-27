@@ -346,6 +346,9 @@
     "pages/admin/Processes.tsx": [
       "HTTP"
     ],
+    "pages/admin/Tokens.tsx": [
+      "Claude Code"
+    ],
     "pages/music/Collection.tsx": [
       "Album",
       "Collections",
@@ -389,6 +392,9 @@
       "Countries",
       "Genres",
       "Languages"
+    ],
+    "pages/settings/AiApps.tsx": [
+      "claude mcp add --transport http heya {…} --header \"Authorization: Bearer {…}\""
     ],
     "pages/settings/Panels.tsx": [
       " kbit/s",

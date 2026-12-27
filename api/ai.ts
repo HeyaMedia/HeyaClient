@@ -1,5 +1,5 @@
 // The AI provider that an administrator chose, and what each account allows (/v1/admin/ai,
-// /v1/account/ai).
+// /v1/account/ai). AI apps that use Heya themselves: /v1/account/mcp.
 import { request, type Schema } from "./client";
 
 export type AiSettings = Schema["AiSettings"];
@@ -16,3 +16,7 @@ export const testAi = () => request("POST", "/v1/admin/ai/test", { timeout: 60_0
 export const accountAi = () => request("GET", "/v1/account/ai");
 export const setAccountAi = (body: Schema["AccountAiChange"]) =>
   request("PUT", "/v1/account/ai", { body });
+
+/** Whether AI apps can use this account through MCP, and the path of that address. */
+export const accountMcp = () => request("GET", "/v1/account/mcp");
+export const setAccountMcp = (on: boolean) => request("PUT", "/v1/account/mcp", { body: { on } });

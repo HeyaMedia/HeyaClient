@@ -233,15 +233,19 @@ export const removeFinishedJobs = (queue?: string) =>
 export const ageRatings = () => request("GET", "/v1/admin/age-ratings");
 export const setAgeRatings = (country: string) =>
   request("PUT", "/v1/admin/age-ratings", { body: { country } });
-export type AppKind = "jellyfin" | "subsonic";
+export type AppKind = "jellyfin" | "subsonic" | "mcp";
 /** Whether apps made for another server may sign in, and what Heya lacks before that. */
 export const compatibleApps = (kind: AppKind) =>
   kind === "jellyfin"
     ? request("GET", "/v1/admin/apps/jellyfin")
+    : kind === "mcp"
+    ? request("GET", "/v1/admin/apps/mcp")
     : request("GET", "/v1/admin/apps/subsonic");
 export const setCompatibleApps = (kind: AppKind, enabled: boolean) =>
   kind === "jellyfin"
     ? request("PUT", "/v1/admin/apps/jellyfin", { body: { enabled } })
+    : kind === "mcp"
+    ? request("PUT", "/v1/admin/apps/mcp", { body: { enabled } })
     : request("PUT", "/v1/admin/apps/subsonic", { body: { enabled } });
 export const discovery = () => request("GET", "/v1/admin/discovery");
 export const setDiscovery = (enabled: boolean) =>

@@ -2260,6 +2260,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/apps/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show whether MCP apps can use this server */
+        get: operations["adminMcp"];
+        /**
+         * Let MCP apps use this server, or stop them
+         * @description Turning it off ends what the apps are playing. Their sign-ins stay.
+         */
+        put: operations["adminSetMcp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/library-cards": {
         parameters: {
             query?: never;
@@ -5493,6 +5514,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show whether AI apps can use this server, and where
+         * @description An AI app connects to the path at the server's address and signs in with a personal API token as a bearer token.
+         */
+        get: operations["mcpStatus"];
+        /**
+         * Let AI apps use this server as the current account, or stop them
+         * @description Its tokens stay. They work for MCP only while this is on.
+         */
+        put: operations["setMcp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/audio": {
         parameters: {
             query?: never;
@@ -6453,6 +6498,8 @@ export interface components {
             songs: components["schemas"]["AnalyzedSong"][];
         };
         ApiToken: {
+            /** @description What the last app that used MCP with this token calls itself. */
+            app?: string | null;
             /** Format: date-time */
             created_at: string;
             /**
@@ -6468,6 +6515,8 @@ export interface components {
              */
             last_used_at?: string | null;
             name: string;
+            /** @description The token reads, and every change is refused with `403` and `read_only`. */
+            read_only: boolean;
         };
         Applied: {
             applied_revision: string;
@@ -7353,6 +7402,9 @@ export interface components {
             /** @description At most 200. */
             choices: components["schemas"]["ItemChoice"][];
         };
+        ChooseMcp: {
+            on: boolean;
+        };
         ChooseServiceServer: {
             machine_id: string;
         };
@@ -7660,7 +7712,8 @@ export interface components {
             enabled: boolean;
             /**
              * Format: int64
-             * @description Apps that are signed in now.
+             * @description Apps that are signed in now. For MCP, the personal tokens that an app has
+             *     used with it.
              */
             sign_ins: number;
         };
@@ -7771,6 +7824,8 @@ export interface components {
             id: string;
         };
         CreatedApiToken: {
+            /** @description What the last app that used MCP with this token calls itself. */
+            app?: string | null;
             /** Format: date-time */
             created_at: string;
             /**
@@ -7786,6 +7841,8 @@ export interface components {
              */
             last_used_at?: string | null;
             name: string;
+            /** @description The token reads, and every change is refused with `403` and `read_only`. */
+            read_only: boolean;
             /** @description The bearer token. No later request returns it. */
             token: string;
         };
@@ -10928,6 +10985,16 @@ export interface components {
              */
             pending: number;
         };
+        McpStatus: {
+            /** @description An administrator lets this account use it. */
+            allowed: boolean;
+            /** @description An administrator turned it on for the server. */
+            enabled: boolean;
+            /** @description The account wants it. It works when all three are true. */
+            on: boolean;
+            /** @description The path to put behind the address of the server. */
+            path: string;
+        };
         Measurement: {
             /** @description Why this path is used while the server is idle. Null when another one is. */
             chosen?: components["schemas"]["Choice"] | null;
@@ -11709,6 +11776,12 @@ export interface components {
             days?: number | null;
             /** @description 1 to 80 characters after surrounding spaces are removed. */
             name: string;
+            /**
+             * @description The token may read and change nothing. Without it the token may do what
+             *     the account may.
+             * @default false
+             */
+            read_only?: boolean;
         };
         NewAppPassword: {
             /**
@@ -12075,6 +12148,8 @@ export interface components {
             may_translate: boolean;
             /** @description Use what asks an AI provider, which costs the owner of the server money. */
             may_use_ai: boolean;
+            /** @description Let AI apps use the server through MCP with its personal tokens. */
+            may_use_mcp: boolean;
         };
         Person: {
             also_known_as: string[];
@@ -15258,6 +15333,8 @@ export interface components {
             may_translate: boolean;
             /** @description Left out, it stays as it is. */
             may_use_ai?: boolean | null;
+            /** @description Left out, it stays as it is. */
+            may_use_mcp?: boolean | null;
         };
         SetPreviews: {
             generation: components["schemas"]["Generation"];
@@ -26651,6 +26728,129 @@ export interface operations {
         };
     };
     adminSetSubsonic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCompatibleApps"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompatibleApps"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminMcp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompatibleApps"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetMcp: {
         parameters: {
             query?: never;
             header?: never;
@@ -41561,6 +41761,107 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    mcpStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpStatus"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setMcp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseMcp"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpStatus"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

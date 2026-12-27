@@ -10,7 +10,10 @@ const model = (name: string, input: number, output: number) => ({
 });
 const provider = "https://api.openai.com/v1";
 
-async function launch(area: string, change: { ai?: object; mine?: object } = {}) {
+async function launch(
+  area: string,
+  change: { ai?: object; mine?: object; state?: ReturnType<typeof serverState> } = {},
+) {
   const models = [model("small-1", 20, 125), model("large-1", 200, 1250)];
   const ai = {
     on: false,
@@ -55,7 +58,7 @@ async function launch(area: string, change: { ai?: object; mine?: object } = {})
       ["GET " + own]: () => answer(mine),
       ["PUT " + own]: (request) => answer(Object.assign(mine, JSON.parse(request.body ?? "{}"))),
       // The first route that fits answers.
-      ...network(serverState()),
+      ...network(change.state ?? serverState()),
     },
     storage: signedInStorage,
   });
@@ -149,4 +152,47 @@ test("an account that may not use AI sees no switch for it", async () => {
   const { app } = await launch("Server", { mine: { state: "not_allowed" } });
   await app.waitFor("id:token-create");
   expect(app.shows("id:my-ai")).toBe(false);
+});
+
+test("an AI app gets a token that may only read, and the text to paste", async () => {
+  const state = serverState();
+  state.mcp.enabled = true;
+  const { app, sent, shown } = await launch("Server", { state });
+  await app.waitFor("id:mcp-connect");
+  expect(shown(origin + "/mcp")).toBe(true);
+  await app.press("id:mcp-connect");
+  await app.type("id:token-name", "Claude Code");
+  await app.press("id:token-save");
+  await app.waitFor("id:mcp-setup");
+  expect(sent("POST", "/v1/account/tokens")).toEqual([
+    { name: "Claude Code", days: 365, read_only: true },
+  ]);
+  const secret = "5ec7e7".padEnd(64, "0");
+  expect(app.texts()).toContain(
+    `claude mcp add --transport http heya ${origin}/mcp --header "Authorization: Bearer ${secret}"`,
+  );
+  await app.press("id:mcp-kind-Other apps");
+  const setup = app.texts().find((text) => text.startsWith("{"))!;
+  expect(JSON.parse(setup).mcpServers.heya).toEqual({
+    type: "http",
+    url: origin + "/mcp",
+    headers: { Authorization: "Bearer " + secret },
+  });
+  await app.press("id:token-done");
+  await app.waitUntil(() => shown("Read only"));
+  await app.press("id:my-mcp");
+  await app.waitUntil(() => !app.shows("id:mcp-connect"));
+  expect(sent("PUT", "/v1/account/mcp")).toEqual([{ on: false }]);
+});
+
+test("AI apps are off for the server until an administrator turns them on", async () => {
+  const { app, sent } = await launch("Server");
+  await app.waitFor("id:mcp-off");
+  await app.press("id:side-Network");
+  await app.waitFor("id:mcp");
+  await app.press("id:mcp");
+  await app.waitFor("text:AI apps can now use this server.");
+  expect(sent("PUT", "/v1/admin/apps/mcp")).toEqual([{ enabled: true }]);
+  await app.press("id:side-Server");
+  await app.waitFor("id:mcp-connect");
 });

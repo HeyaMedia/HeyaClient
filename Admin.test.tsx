@@ -1047,6 +1047,7 @@ test("an account gets the right to correct titles", async () => {
       may_fetch_subtitles: true,
       may_share_playing: true,
       may_use_ai: true,
+      may_use_mcp: true,
     },
   }]);
 });
@@ -1076,6 +1077,7 @@ test("an age limit takes the right to correct titles", async () => {
       may_fetch_subtitles: true,
       may_share_playing: false,
       may_use_ai: false,
+      may_use_mcp: true,
     },
     age: { max_age: 13, show_unrated: true },
   }]);

@@ -10,6 +10,7 @@ import { Modal } from "../../components/Modal";
 import { copyText, notify } from "../../components/Toast";
 import { longDate } from "../../library";
 import { ink, rounding, row, slab, type } from "../../theme";
+import { AiApps, mcpAddress, mcpStatus, mcpWorks, Setup } from "../settings/AiApps";
 import { Group, Row, Segments } from "../settings/controls";
 import { when } from "./format";
 import { confirmation, Field, Notice, Pending } from "./parts";
@@ -20,12 +21,22 @@ const lifetimes: Record<string, number | undefined> = {
   [later("No end")]: undefined,
 };
 
+const readOnly = later("Read only");
+const mayChange = later("Read and change");
+
 /** `close` gets the token that was made. The list behind the dialog changes only then. */
-function Create(p: { close: (made?: ApiToken) => void }) {
+function Create(p: {
+  /** For an AI app, which gets its setup instead of the bare token. */
+  address?: string;
+  /** Whether the server knows tokens that may only read. */
+  limits: boolean;
+  close: (made?: ApiToken) => void;
+}) {
   let made: ApiToken | undefined;
   const close = () => p.close(made);
   const name = signal("");
   const lasts = signal("A year");
+  const access = signal<string>(readOnly);
   const busy = signal(false);
   const error = signal("");
   const secret = signal("");
@@ -36,7 +47,11 @@ function Create(p: { close: (made?: ApiToken) => void }) {
     busy.set(true);
     error.set("");
     try {
-      const { token, ...rest } = await createToken(wanted, lifetimes[untracked(lasts)]);
+      const { token, ...rest } = await createToken(
+        wanted,
+        lifetimes[untracked(lasts)],
+        p.limits ? untracked(access) === readOnly : undefined,
+      );
       made = rest;
       secret.set(token);
     } catch (e) {
@@ -82,9 +97,11 @@ function Create(p: { close: (made?: ApiToken) => void }) {
                   {secret()}
                 </Text>
               </View>
-              <Text style={type.meta}>
-                {t("Send it as “Authorization: Bearer” followed by the token.")}
-              </Text>
+              {p.address ? <Setup address={p.address} token={secret()} /> : (
+                <Text style={type.meta}>
+                  {t("Send it as “Authorization: Bearer” followed by the token.")}
+                </Text>
+              )}
             </>
           )
           : (
@@ -94,7 +111,7 @@ function Create(p: { close: (made?: ApiToken) => void }) {
                 label={t("Name")}
                 value={name()}
                 change={(v) => name.set(v)}
-                placeholder={t("For example, Home automation")}
+                placeholder={p.address ? "Claude Code" : t("For example, Home automation")}
                 submit={() => void save()}
               />
               <View style={{ gap: 7 }}>
@@ -107,10 +124,26 @@ function Create(p: { close: (made?: ApiToken) => void }) {
                   choose={(v) => lasts.set(v)}
                 />
               </View>
+              {p.limits
+                ? (
+                  <View style={{ gap: 7 }}>
+                    <Text style={[type.mono, { fontSize: 10.5 }]}>{capitals(t("May"))}</Text>
+                    <Segments
+                      name={t("What the token may do")}
+                      id="token-access"
+                      options={[readOnly, mayChange]}
+                      value={access()}
+                      choose={(v) => access.set(v)}
+                    />
+                  </View>
+                )
+                : null}
               <Text style={type.meta}>
-                {t(
-                  "A token can do what you can, except manage accounts, passwords, sign-ins and tokens.",
-                )}
+                {p.limits && access() === readOnly
+                  ? t("It can look at what you can see, and change nothing.")
+                  : t(
+                    "A token can do what you can, except manage accounts, passwords, sign-ins and tokens.",
+                  )}
               </Text>
             </>
           )}
@@ -143,10 +176,12 @@ function Create(p: { close: (made?: ApiToken) => void }) {
 
 export function Tokens() {
   const tokens = live(() => listTokens());
-  const making = signal(false);
+  const making = signal<"" | "script" | "app">("");
+  const mcp = mcpStatus();
   const ask = confirmation();
   return (
     <>
+      <AiApps status={mcp} connect={() => making.set("app")} />
       <Pending live={tokens} id="tokens" what={t("API tokens")} />
       {tokens.data()
         ? (
@@ -169,7 +204,9 @@ export function Tokens() {
                         expiresAt: longDate(item().expires_at!.slice(0, 10)),
                       })
                       : t("Does not end"),
-                  ].join("  ·  ")}
+                    item().app,
+                    item().read_only ? t("Read only") : "",
+                  ].filter(Boolean).join("  ·  ")}
                 >
                   <Button
                     small
@@ -202,7 +239,12 @@ export function Tokens() {
                 "Give each app its own token, so you can revoke one without the others.",
               )}
             >
-              <Button small id="token-create" label={t("Create")} press={() => making.set(true)} />
+              <Button
+                small
+                id="token-create"
+                label={t("Create")}
+                press={() => making.set("script")}
+              />
             </Row>
           </Group>
         )
@@ -210,8 +252,12 @@ export function Tokens() {
       {making()
         ? (
           <Create
+            address={untracked(making) === "app" && mcpWorks(untracked(mcp.data))
+              ? mcpAddress(untracked(mcp.data)!)
+              : undefined}
+            limits={!!untracked(mcp.data)}
             close={(made) => {
-              making.set(false);
+              making.set("");
               if (made) tokens.set([made, ...(untracked(tokens.data) ?? [])]);
             }}
           />

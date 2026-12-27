@@ -968,6 +968,7 @@ export function serverState() {
         may_fetch_subtitles: true,
         may_share_playing: true,
         may_use_ai: true,
+        may_use_mcp: true,
       },
       age: { max_age: null, show_unrated: false },
       last_played_at: "2026-12-19T21:52:01Z",
@@ -991,6 +992,7 @@ export function serverState() {
         may_fetch_subtitles: true,
         may_share_playing: true,
         may_use_ai: false,
+        may_use_mcp: true,
       },
       age: { max_age: null, show_unrated: false },
       last_played_at: null,
@@ -1306,6 +1308,8 @@ export function serverState() {
       enabled: false,
       sign_ins: 0,
     } as Schema["CompatibleApps"],
+    mcp: { enabled: false, sign_ins: 0 } as Schema["CompatibleApps"],
+    myMcp: { allowed: true, on: true },
     workWindows: {
       now: new Date().toISOString(),
       utc_offset_minutes: -new Date().getTimezoneOffset(),
@@ -1333,6 +1337,8 @@ export function serverState() {
       created_at: "2026-10-02T09:12:00Z",
       last_used_at: "2026-12-19T21:40:00Z",
       expires_at: null,
+      read_only: false,
+      app: null,
     }] as Schema["ApiToken"][],
     roots: ["/srv/media"],
     queues,
@@ -2058,6 +2064,16 @@ function upkeep(
     case "DELETE account/scrobbling/listenbrainz":
       s.scrobbling = { listenbrainz: null, lastfm: null, lastfm_available: false };
       return { status: 204 };
+    case "GET admin/apps/mcp":
+      return { body: s.mcp };
+    case "PUT admin/apps/mcp":
+      s.mcp.enabled = body.enabled === true;
+      return { body: s.mcp };
+    case "GET account/mcp":
+      return { body: { enabled: s.mcp.enabled, ...s.myMcp, path: "/mcp" } };
+    case "PUT account/mcp":
+      s.myMcp.on = body.on === true;
+      return { body: { enabled: s.mcp.enabled, ...s.myMcp, path: "/mcp" } };
     case "GET account/tokens":
       return { body: s.tokens };
     case "POST account/tokens": {
@@ -2065,6 +2081,7 @@ function upkeep(
         id: "token-" + (s.tokens.length + 1),
         name: String(body.name),
         created_at: new Date().toISOString(),
+        read_only: body.read_only === true,
         last_used_at: null,
         expires_at: body.days
           ? new Date(Date.now() + Number(body.days) * 86_400_000).toISOString()

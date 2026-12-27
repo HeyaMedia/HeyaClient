@@ -70,6 +70,7 @@ export const usualRights = {
   may_fetch_subtitles: true,
   may_share_playing: true,
   may_use_ai: false,
+  may_use_mcp: true,
 };
 type Limits = User["streaming"];
 const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
@@ -626,6 +627,17 @@ export function EditUser(p: {
                       )}
                       on={rights().may_use_ai}
                       change={(may_use_ai) => right({ may_use_ai })}
+                    />
+                  )}
+                  {rights().may_use_mcp === undefined ? null : (
+                    <Switch
+                      id="right-mcp"
+                      name={t("May connect AI apps")}
+                      description={t(
+                        "Apps such as Claude Code can then use Heya as this account, once you allow them under Network.",
+                      )}
+                      on={rights().may_use_mcp}
+                      change={(may_use_mcp) => right({ may_use_mcp })}
                     />
                   )}
                 </View>

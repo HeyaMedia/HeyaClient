@@ -1,4 +1,5 @@
-// Administration › Network: whether apps made for Jellyfin or Subsonic may use this server.
+// Administration › Network: whether apps made for Jellyfin or Subsonic, and AI apps, may use
+// this server.
 import { computed, View } from "nsh";
 import { later, plural, said, sentences, t } from "../../i18n";
 import * as admin from "../../api/admin";
@@ -31,6 +32,14 @@ const kinds: {
     ),
     load: () => admin.compatibleApps("subsonic"),
   },
+  {
+    id: "mcp",
+    name: "AI",
+    signIn: later(
+      "AI apps that know MCP can then search, make playlists and play music for a person. Each person connects them in Settings, Server.",
+    ),
+    load: () => admin.compatibleApps("mcp"),
+  },
 ];
 
 function AppSwitch(p: { kind: (typeof kinds)[number]; say: ReturnType<typeof outcome> }) {
@@ -43,13 +52,20 @@ function AppSwitch(p: { kind: (typeof kinds)[number]; say: ReturnType<typeof out
     sentences(
       said(signIn, { name, server: server() }),
       state.data()?.sign_ins
-        ? plural(state.data()!.sign_ins, "{n} app signed in now.", "{n} apps signed in now.")
+        ? id === "mcp"
+          ? plural(state.data()!.sign_ins, "{n} app is connected.", "{n} apps are connected.")
+          : plural(state.data()!.sign_ins, "{n} app signed in now.", "{n} apps signed in now.")
         : "",
     );
   const choose = (enabled: boolean) =>
     void change.run(id, async () => {
       await admin.setCompatibleApps(id, enabled);
       refreshRights();
+      if (id === "mcp") {
+        return enabled
+          ? t("AI apps can now use this server.")
+          : t("AI apps can no longer use this server.");
+      }
       return enabled
         ? t("Apps made for {name} can now sign in.", { name })
         : t("Apps made for {name} can no longer use this server.", { name });

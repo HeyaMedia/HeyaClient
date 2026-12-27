@@ -23,8 +23,9 @@ export const changePassword = (
 export type ApiToken = Schema["ApiToken"];
 export const listTokens = () => request("GET", "/v1/account/tokens");
 /** The answer holds the secret, which no later request returns. */
-export const createToken = (name: string, days?: number) =>
-  request("POST", "/v1/account/tokens", { body: { name, days } });
+/** `read_only` is left out for a server that does not know it. */
+export const createToken = (name: string, days?: number, read_only?: boolean) =>
+  request("POST", "/v1/account/tokens", { body: { name, days, read_only } });
 export const revokeToken = (id: string) =>
   request("DELETE", "/v1/account/tokens/{id}", { path: { id } });
 
