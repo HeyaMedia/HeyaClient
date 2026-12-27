@@ -44,14 +44,14 @@ export const collectionSource = (of: { id: string; title: string }) => ({
 });
 
 /** "1995–2024", one year, or nothing. */
-export const yearSpan = (of: { first_year: number | null; last_year: number | null }) =>
+export const yearSpan = (of: Pick<MusicCollection, "first_year" | "last_year">) =>
   !of.first_year
     ? ""
     : !of.last_year || of.last_year === of.first_year
     ? String(of.first_year)
     : of.first_year + "–" + of.last_year;
 /** "88 of 95 albums", or only the albums here when nobody knows how many there are. */
-export const ownedAlbums = (of: { owned: number; total: number | null }) =>
+export const ownedAlbums = (of: Pick<MusicCollection, "owned" | "total">) =>
   of.total && of.total > of.owned
     ? plural(of.total, "{owned} of {n} album", "{owned} of {n} albums", { owned: of.owned })
     : plural(of.owned, "{n} album", "{n} albums");

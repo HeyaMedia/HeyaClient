@@ -100,6 +100,8 @@ export function LibraryStations() {
   );
 }
 
+/** A collection starts from its own page, so it is no choice here. */
+type SeedKind = Exclude<MusicMixSeed["kind"], "collection">;
 const seedKinds = () => ([
   { id: "artist", title: t("Artist") },
   { id: "album", title: t("Album") },
@@ -108,7 +110,7 @@ const seedKinds = () => ([
   { id: "genre", title: t("Genre") },
   { id: "mood", title: t("Mood") },
   { id: "style", title: t("Style") },
-] as const satisfies readonly { id: MusicMixSeed["kind"]; title: string }[]);
+] as const satisfies readonly { id: SeedKind; title: string }[]);
 const searchGroups = { artist: "music", album: "albums", track: "songs" } as const;
 const seedLimit = 8;
 
@@ -118,11 +120,11 @@ type Lookup = { phase: "idle" | "loading" } | { phase: "ready"; choices: Choice[
   message: string;
 };
 
-function itemSeed(kind: MusicMixSeed["kind"]): kind is keyof typeof searchGroups {
+function itemSeed(kind: SeedKind): kind is keyof typeof searchGroups {
   return kind === "artist" || kind === "album" || kind === "track";
 }
 
-export async function findSeeds(kind: MusicMixSeed["kind"], query: string): Promise<Choice[]> {
+export async function findSeeds(kind: SeedKind, query: string): Promise<Choice[]> {
   if (kind === "journey") return findSeeds("track", query);
   if (!itemSeed(kind)) {
     const values = await musicSeedOptions(kind, query || undefined, seedLimit);
@@ -177,7 +179,7 @@ const noSeeds: Record<string, string> = {
 };
 
 export function BuildMix() {
-  const selected = signal<MusicMixSeed["kind"]>("artist");
+  const selected = signal<SeedKind>("artist");
   const query = signal("");
   const retry = signal(0);
   const journey = () => selected() === "journey";

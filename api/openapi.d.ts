@@ -4841,6 +4841,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the series of albums that this account can see, the largest first */
+        get: operations["musicCollections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a series of albums with its volumes in order */
+        get: operations["musicCollection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/people/{id}": {
         parameters: {
             query?: never;
@@ -7310,7 +7344,8 @@ export interface components {
             more: components["schemas"]["CollectionDestination"];
             name: string;
         };
-        CollectionOrder: {
+        CollectionOrder: "radio" | "trip" | "series";
+        CollectionOrder2: {
             description?: string | null;
             /**
              * Format: uuid
@@ -7375,7 +7410,7 @@ export interface components {
              * @description The first order is the default. Empty for a collection without viewing
              *     orders, which is watched by release date.
              */
-            orders: components["schemas"]["CollectionOrder"][];
+            orders: components["schemas"]["CollectionOrder2"][];
         };
         CollectionPosterPath: {
             /** @description The collection ID that browsing returns. */
@@ -11081,6 +11116,103 @@ export interface components {
              */
             tracks_at_once: number;
         };
+        MusicCollection: {
+            /** @description Null for a series by several artists. */
+            artist?: string | null;
+            /** @description Up to four albums for the picture, spread over the series. */
+            covers: string[];
+            /** Format: int64 */
+            duration_ms: number;
+            /** Format: int32 */
+            first_year?: number | null;
+            /**
+             * Format: uuid
+             * @description Stays the same when albums come and go.
+             */
+            id: string;
+            /** Format: int32 */
+            last_year?: number | null;
+            /**
+             * Format: uint
+             * @description Volumes in the libraries. Special editions count only in a series that
+             *     has nothing else.
+             */
+            owned: number;
+            shelves: components["schemas"]["MusicCollectionShelf"][];
+            /** Format: int64 */
+            songs: number;
+            title: string;
+            /**
+             * Format: uint
+             * @description Volumes that there are. Null when no source tells.
+             */
+            total?: number | null;
+        };
+        /** @description A volume. The fields of the album are null when no library has it. */
+        MusicCollectionEntry: {
+            /** Format: uuid */
+            album_id?: string | null;
+            artist?: string | null;
+            /** Format: uuid */
+            artist_id?: string | null;
+            /** @description Further albums that are the same volume. */
+            editions: string[];
+            /**
+             * @description The name of the album in the language of its library, or else in Latin
+             *     letters, when its title is in another script.
+             */
+            known_as?: string | null;
+            /** @description Such as `Vol. 12`. */
+            label?: string | null;
+            /** Format: int32 */
+            position?: number | null;
+            /** Format: int64 */
+            songs?: number | null;
+            title: string;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        MusicCollectionShelf: {
+            entries: components["schemas"]["MusicCollectionEntry"][];
+            kind: components["schemas"]["MusicCollectionShelfKind"];
+            title?: string | null;
+        };
+        /** @enum {string} */
+        MusicCollectionShelfKind: "main" | "special";
+        MusicCollectionSummary: {
+            /** @description Null for a series by several artists. */
+            artist?: string | null;
+            /** @description Up to four albums for the picture, spread over the series. */
+            covers: string[];
+            /** Format: int64 */
+            duration_ms: number;
+            /** Format: int32 */
+            first_year?: number | null;
+            /**
+             * Format: uuid
+             * @description Stays the same when albums come and go.
+             */
+            id: string;
+            /** Format: int32 */
+            last_year?: number | null;
+            /**
+             * Format: uint
+             * @description Volumes in the libraries. Special editions count only in a series that
+             *     has nothing else.
+             */
+            owned: number;
+            /** Format: int64 */
+            songs: number;
+            title: string;
+            /**
+             * Format: uint
+             * @description Volumes that there are. Null when no source tells.
+             */
+            total?: number | null;
+        };
+        MusicCollections: {
+            collections: components["schemas"]["MusicCollectionSummary"][];
+        };
         MusicComposer: {
             key: string;
             name: string;
@@ -11156,6 +11288,16 @@ export interface components {
             /** @constant */
             kind: "style";
             value: string;
+        } | {
+            /** Format: int32 */
+            from_year?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** @constant */
+            kind: "collection";
+            order?: components["schemas"]["CollectionOrder"];
+            /** Format: int32 */
+            to_year?: number | null;
         };
         MusicPeople: {
             /** Format: int64 */
@@ -16591,6 +16733,10 @@ export interface components {
         Which: {
             /** @description `deepl` or `google`. */
             translator: string;
+        };
+        Which2: {
+            /** Format: uuid */
+            id: string;
         };
         Window: {
             /** Format: date */
@@ -38598,6 +38744,87 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicCollections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicCollections"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicCollection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicCollection"];
+                };
             };
             /** @description Invalid request parameters or body */
             400: {
