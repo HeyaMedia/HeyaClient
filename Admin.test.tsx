@@ -1141,6 +1141,28 @@ test("Network lets new devices find the server on the home network", async () =>
   expect(app.shows("id:discovery-local")).toBe(false);
 });
 
+test("Network says why devices do not find the server", async () => {
+  const reasons = [
+    [{ state: "only_here" }, "listen on its network address"],
+    [{ state: "no_address", contained: true }, "Add it to Server addresses"],
+    [{ state: "on", contained: true }, "most container networks keep this search inside"],
+    [{ state: "off", jellyfin: "failed", enabled: false }, "uses port 7359"],
+  ] as const;
+  for (const [now, text] of reasons) {
+    const state = serverState();
+    Object.assign(state.engine.discovery, { enabled: true, ...now });
+    const { app } = await admin("Network", state);
+    await app.waitFor("id:discovery-local");
+    expect(shown(app, text)).toBe(true);
+    app.dispose();
+  }
+  const fine = serverState();
+  Object.assign(fine.engine.discovery, { jellyfin: "on" });
+  const { app } = await admin("Network", fine);
+  await app.waitUntil(() => shown(app, "Jellyfin apps find it as Heya."));
+  expect(app.shows("id:discovery-local")).toBe(false);
+});
+
 test("Network says where you are, and takes home networks and proxies", async () => {
   const { app, state } = await admin("Network");
   await app.waitFor("text:The server sees you at home, at 192.168.1.5.");

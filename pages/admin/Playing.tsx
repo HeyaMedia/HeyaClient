@@ -60,9 +60,12 @@ interface Actions {
 const who = (s: Playback) =>
   s.client_name ? t("{user} on {client}", { user: s.username, client: s.client_name }) : s.username;
 
+/** A server before 0.1.14 knows it only of apps that take commands. */
+const paused = (s: Playback) => s.paused ?? s.player?.paused === true;
+
 function Stream(p: { s: Playback; actions: Actions }) {
   const reachable = () => !!p.s.player;
-  const held = () => p.s.player?.paused === true;
+  const held = () => paused(p.s);
   const about = () => (p.s.title || t("Unknown title")) + ", " + p.s.username;
   const place = () => p.s.position_ms ?? undefined;
   const length = () => p.s.plan.duration_ms;
@@ -275,7 +278,7 @@ export function Playing(p: {
     });
   const writing = signal<Playback | null>(null);
   async function pause(s: Playback) {
-    const held = s.player?.paused === true;
+    const held = paused(s);
     try {
       await admin.commandPlayback(s.id, { command: held ? "play" : "pause" });
       p.say.say(

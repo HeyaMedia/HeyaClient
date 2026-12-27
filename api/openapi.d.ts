@@ -1977,7 +1977,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read whether the server is announced on the local network */
+        /** Read whether apps find the server on the local network */
         get: operations["adminDiscovery"];
         /** Turn the local network announcement on or off */
         put: operations["adminSetDiscovery"];
@@ -11165,10 +11165,22 @@ export interface components {
         NetworkAnnouncement: {
             /** @description False while off, and on a server that only its own computer reaches. */
             announcing: boolean;
+            /**
+             * @description The server runs in a container, whose network may keep the search of the
+             *     home network out.
+             */
+            contained: boolean;
             /** @description Off by default. */
             enabled: boolean;
+            /**
+             * @description Whether the search of Jellyfin apps gets an answer. That is on while the
+             *     apps may use the server.
+             */
+            jellyfin: components["schemas"]["HomeSearch"];
             /** @description The name that clients see. */
             name: string;
+            /** @description Why it is not announced, when it is on. */
+            state: components["schemas"]["HomeSearch"];
         };
         NetworkAnnouncementChange: {
             enabled: boolean;
@@ -11834,8 +11846,9 @@ export interface components {
             last_segment_kbps?: number | null;
             /** @description The series, or the artist, of the title. */
             parent_title?: string | null;
+            paused: boolean;
             plan: components["schemas"]["PlaybackPlan"];
-            /** @description Null when the player is not connected or has nothing open. */
+            /** @description Null when the player takes no commands or has nothing open. */
             player?: components["schemas"]["PlaybackPlayer"] | null;
             /**
              * Format: int64
@@ -14111,6 +14124,7 @@ export interface components {
             /** @description A section stopped counting: there are at least `total` results. */
             total_capped?: boolean;
         };
+        HomeSearch: ("off" | "on") | "only_here" | "no_address" | "failed";
         SearchDestination: {
             genre?: string | null;
             group: string;

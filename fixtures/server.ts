@@ -428,7 +428,14 @@ function engineState() {
       reindex: null,
     } as Schema["DatabaseIndexes"],
     ageRatings: { country: "US" } as Schema["AgeRatings"],
-    discovery: { enabled: false, announcing: false, name: "Living room" },
+    discovery: {
+      enabled: false,
+      announcing: false,
+      state: "off",
+      jellyfin: "off",
+      contained: false,
+      name: "Living room",
+    },
     network: {
       home: [],
       home_usual: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"],
@@ -1056,6 +1063,7 @@ export function serverState() {
       position_ms: 2_520_000,
       client_name: "Living room",
       username: "viewer",
+      paused: false,
       player: { paused: false },
       created_at: "2026-12-19 21:31:00.0+00",
       last_read_at: "2026-12-19 21:51:58.0+00",
@@ -1078,6 +1086,7 @@ export function serverState() {
       position_ms: 1_120_000,
       client_name: "Heya Desktop",
       username: "owner",
+      paused: false,
       created_at: "2026-12-19 21:45:00.0+00",
       last_read_at: "2026-12-19 21:52:01.0+00",
       expires_at: "2026-12-20 01:45:00.0+00",
@@ -1695,9 +1704,11 @@ function upkeep(
   const removed = { removed_files: 1802, removed_bytes: 3_050_000_000, kept_files: 38 };
   const commanded = /^POST admin\/playback\/([^/]+)\/commands$/.exec(route);
   if (commanded) {
-    const player = s.playback.find((p) => p.id === commanded[1])?.player;
-    if (!player) return problem(409, "player_unreachable");
-    if (body.command !== "message") player.paused = body.command === "pause";
+    const stream = s.playback.find((p) => p.id === commanded[1]);
+    if (!stream?.player) return problem(409, "player_unreachable");
+    if (body.command !== "message") {
+      stream.paused = stream.player.paused = body.command === "pause";
+    }
     return { status: 202 };
   }
   const paused = /^PUT admin\/queues\/([^/]+)$/.exec(route);
@@ -1874,6 +1885,7 @@ function upkeep(
     }
     case "PUT admin/discovery":
       e.discovery.enabled = e.discovery.announcing = body.enabled === true;
+      e.discovery.state = body.enabled ? "on" : "off";
       return { status: 204 };
     case "GET admin/age-ratings":
       return { body: e.ageRatings };
