@@ -40,7 +40,7 @@ function describePlan(p: Playback) {
       : "",
     kbps ? bitrate(kbps * 1000) : "",
     p.plan.tone_map ? t("tone mapped") : "",
-    p.plan.action === "transcode" && p.plan.deinterlace ? "deinterlaced" : "",
+    p.plan.action === "transcode" && p.plan.deinterlace ? t("deinterlaced") : "",
   ].filter(Boolean).join(" · ");
 }
 
