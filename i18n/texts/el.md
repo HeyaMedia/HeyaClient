@@ -38,6 +38,7 @@
 | Chapter | Κεφάλαιο |
 | Shuffle | Τυχαία σειρά |
 | Repeat | Επανάληψη |
+| Sleep timer | Χρονοδιακόπτης ύπνου |
 | Lyrics | Στίχοι |
 | Subtitles | Υπότιτλοι |
 | Audio track | Κομμάτι ήχου |
@@ -55,6 +56,7 @@
 | Sign in | Σύνδεση |
 | Sign out | Αποσύνδεση |
 | Settings | Ρυθμίσεις |
+| Search settings (search field) | Βρες ρύθμιση |
 | Appearance | Εμφάνιση |
 | Home | Αρχική |
 | Search | Αναζήτηση |
@@ -68,13 +70,15 @@
 | Match | Αντιστοίχιση |
 | Metadata | Μεταδεδομένα |
 | Artwork | Εικόνες |
+| Extras (video) | Έξτρα |
 | Poster | Αφίσα |
 | Backdrop | Φόντο |
 | Folder | Φάκελος |
 | Scan | Σάρωση |
 | Job | Εργασία |
 | Jobs (tab) | Εκτελέσεις |
-| Task | Διεργασία |
+| Task | Εργασία |
+| Process (system) | Διεργασία |
 | Work (server tab) | Εργασίες |
 | Run now | Εκτέλεση |
 | Schedule | Πρόγραμμα |
