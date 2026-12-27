@@ -2,4 +2,4 @@
 # Collects the texts of the client and checks their translations. See docs/translations.md.
 set -eu
 cd "$(dirname "$0")/.."
-exec deno run --no-config --no-lock --quiet --allow-read --allow-write=i18n --allow-env --allow-run=git scripts/texts.ts "$@"
+exec nice -n 15 deno run --no-config --no-lock --quiet --allow-read --allow-write=i18n --allow-env --allow-run=git scripts/texts.ts "$@"
