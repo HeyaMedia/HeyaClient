@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.16 (2026-12-27)
+
 - **DJ mixing** works on a **Chromecast** too. The server mixes there, and it follows when you turn it on or off here. It needs server 0.1.27.
 
 ## 0.1.15 (2026-12-27)
