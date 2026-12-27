@@ -28,6 +28,12 @@ export const setSubtitleAccount = (
 export const limitSubtitles = (body: { downloads_per_account_and_day: number }) =>
   request("PATCH", "/v1/admin/subtitles", { body });
 export const removeSubtitleAccount = () => request("DELETE", "/v1/admin/subtitles");
+/** The AcoustID account of this server, which recognizes songs by their sound. */
+export type SoundAccount = Schema["AcoustIdConnection"];
+export const soundAccount = () => request("GET", "/v1/admin/metadata/acoustid");
+/** Asks for a link and a code. The person allows it on the website. */
+export const connectSound = () => request("POST", "/v1/admin/metadata/acoustid");
+export const disconnectSound = () => request("DELETE", "/v1/admin/metadata/acoustid");
 
 export type Translation = Schema["TranslationSettings"];
 export const translation = () => request("GET", "/v1/admin/translation");

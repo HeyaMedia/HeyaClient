@@ -3013,6 +3013,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/metadata/acoustid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read whether this server is connected to AcoustID
+         * @description While the state is waiting, ask again every few seconds: this looks at AcoustID for the approval.
+         */
+        get: operations["adminAcoustId"];
+        put?: never;
+        /**
+         * Ask AcoustID for a link by which a person approves this server
+         * @description Songs are looked up with the key of that person. Heya submits nothing in their name. A link that is still open is given again.
+         */
+        post: operations["adminConnectAcoustId"];
+        /** Remove the key for AcoustID, or stop waiting for the approval */
+        delete: operations["adminDisconnectAcoustId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/support-bundle": {
         parameters: {
             query?: never;
@@ -6699,6 +6724,21 @@ export interface components {
              */
             streaming?: components["schemas"]["Streaming"] | null;
         };
+        AcoustIdConnection: {
+            /** @description What that page asks for when it is opened without the link. */
+            code?: string | null;
+            /** Format: date-time */
+            connected_at?: string | null;
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** @description The page of AcoustID where a person approves. Only while waiting. */
+            link?: string | null;
+            /**
+             * @description Refused means that AcoustID does not take the key any more. Connect again.
+             * @enum {string}
+             */
+            state: "none" | "waiting" | "connected" | "refused";
+        };
         ActivityPage: {
             /**
              * Format: uuid
@@ -9209,7 +9249,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.kept" | "metadata.fix_started" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "server.restart" | "playback.stopped" | "account.password_changed" | "account.password_refused" | "account.sessions_revoked" | "account.sign_in_failed";
+            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.kept" | "metadata.fix_started" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.acoustid_requested" | "metadata.acoustid_removed" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "server.restart" | "playback.stopped" | "account.password_changed" | "account.password_refused" | "account.sessions_revoked" | "account.sign_in_failed";
             /** Format: uuid */
             actor_id?: string | null;
             /** Format: uuid */
@@ -9614,10 +9654,12 @@ export interface components {
              */
             matched: number;
             /**
-             * @description Result of the latest answered lookup.
+             * @description Whether songs are looked up: not_connected without a key that the owner
+             *     approved, refused when AcoustID does not take that key any more, and
+             *     otherwise the result of the latest answered lookup.
              * @enum {string}
              */
-            status: "unknown" | "working" | "not_configured" | "refused" | "paused" | "outdated_server";
+            status: "not_connected" | "refused" | "unknown" | "working" | "not_configured" | "paused";
             /**
              * Format: int64
              * @description Tracks with a final answer, including matched tracks.
@@ -32111,6 +32153,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubtitleAccount"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminAcoustId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcoustIdConnection"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminConnectAcoustId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcoustIdConnection"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include acoustid_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminDisconnectAcoustId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcoustIdConnection"];
                 };
             };
             /** @description Problem codes include invalid_input. */

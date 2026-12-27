@@ -53,18 +53,16 @@ const soundStatus: Record<SoundStatus, string> = {
   not_configured: later("No AcoustID key"),
   refused: later("Key refused"),
   paused: later("Paused"),
-  outdated_server: later("Needs an update"),
+  not_connected: later("Not connected"),
 };
 const soundProblem: Partial<Record<SoundStatus, string>> = {
   not_configured: later(
     "Songs cannot be recognized by sound: the metadata service has no AcoustID key.",
   ),
   refused: later(
-    "Songs cannot be recognized by sound: AcoustID refused the metadata service's key.",
+    "Songs cannot be recognized by sound: AcoustID refused the key. Connect it again in Metadata.",
   ),
-  outdated_server: later(
-    "Songs cannot be recognized by sound until the metadata service is updated.",
-  ),
+  not_connected: later("Connect AcoustID in Metadata to recognize songs by sound."),
 };
 
 interface Need {

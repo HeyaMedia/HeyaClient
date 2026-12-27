@@ -27,6 +27,7 @@ import { MatchQueue } from "./MatchQueue";
 import { SeasonQueue } from "./Numbering";
 import { AgeRatings } from "./AgeRatings";
 import { ListeningServices } from "./Scrobbling";
+import { SongRecognition } from "./SongRecognition";
 import { SubtitleAccount } from "./SubtitleAccount";
 import { Translation } from "./Translation";
 import { Field } from "./parts";
@@ -282,6 +283,10 @@ export function ReviewEditor(p: {
       const issue = failure(e);
       if (issue.code === "fingerprint_unavailable") {
         error.set(t("This song needs a current audio analysis before AcoustID can identify it."));
+        return;
+      }
+      if (issue.code === "acoustid_not_connected") {
+        error.set(t("Connect AcoustID in Metadata to recognize songs by sound."));
         return;
       }
       if (issue.kind === "conflict" || issue.kind === "missing") {
@@ -592,7 +597,7 @@ export function ReviewEditor(p: {
                   <View style={{ gap: 8 }}>
                     <Text style={type.meta}>
                       {t(
-                        "Heya Metadata sends the fingerprint and duration to AcoustID when it has no cached result. Your audio stays on this server. Review matches before saving.",
+                        "The fingerprint of the sound and the length of the song go to AcoustID. Your audio stays on this server. Review matches before saving.",
                       )}
                     </Text>
                     <Button
@@ -1180,6 +1185,13 @@ export function MetadataPanel() {
               about={t("The country whose age ratings titles show.")}
             >
               <AgeRatings />
+            </Fold>
+            <Fold
+              id="fold-sound"
+              title={t("Recognize songs by sound")}
+              about={t("The AcoustID account that finds songs without good tags.")}
+            >
+              <SongRecognition />
             </Fold>
             <Fold
               id="fold-subtitles"
