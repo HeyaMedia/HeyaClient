@@ -47,7 +47,9 @@ const results: Record<string, [string, Tone]> = {
 };
 const tasks: Record<string, string> = {
   assistant: later("Assistant"),
-  titles: later("Find a film or show from a description"),
+  titles: later("Find a movie or show from a description"),
+  tonight: later("Tonight"),
+  recap: later("Previously on…"),
 };
 const nameOf = (task: AiTask) => tasks[task.name] ? said(tasks[task.name]!) : task.title;
 

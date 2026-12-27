@@ -147,5 +147,19 @@ export const titlesFrom = (description: string, signal: AbortSignal) =>
   request("POST", "/v1/assistant/titles", { body: { description }, signal, timeout: 60_000 })
     .then(({ titles }) => titles);
 
+/** The accounts that somebody can choose titles together with. */
+export const watchers = () => request("GET", "/v1/assistant/people").then(({ people }) => people);
+export type TonightTitle = Schema["TonightTitle"];
+export const tonight = (
+  body: Schema["TonightWish"],
+  signal: AbortSignal,
+) =>
+  request("POST", "/v1/assistant/tonight", { body, signal, timeout: 60_000 })
+    .then(({ titles }) => titles);
+
+/** The story of a show up to the last watched episode. */
+export const recap = (show: string, language: string, signal: AbortSignal) =>
+  request("POST", "/v1/assistant/recaps", { body: { show, language }, signal, timeout: 60_000 });
+
 /** Whether the panel shows. */
 export const assistantOpen = signal(false);

@@ -8,8 +8,43 @@ const catalog = {
   libraries: [
     { id: "m", name: "Movies", kind: "movies", roots: 1 },
     { id: "s", name: "Music", kind: "music", roots: 1 },
+    { id: "v", name: "Shows", kind: "tv", roots: 1 },
   ],
   items: [
+    {
+      id: "lost",
+      kind: "tv",
+      library_id: "v",
+      title: "Lost",
+      watched_count: 1,
+      total_count: 2,
+      last_played_at: "2026-10-01T20:00:00Z",
+    },
+    {
+      id: "lost1",
+      kind: "season",
+      library_id: "v",
+      title: "Season 1",
+      number: 1,
+      parent_id: "lost",
+    },
+    {
+      id: "e1",
+      kind: "episode",
+      library_id: "v",
+      title: "Pilot",
+      number: 1,
+      parent_id: "lost1",
+      finished: true,
+    },
+    {
+      id: "e2",
+      kind: "episode",
+      library_id: "v",
+      title: "Walkabout",
+      number: 2,
+      parent_id: "lost1",
+    },
     { id: "alien", kind: "movie", library_id: "m", title: "Alien", year: 1979 },
     { id: "ar", kind: "artist", library_id: "s", title: "Paul van Dyk" },
     { id: "al", kind: "album", library_id: "s", title: "Seven Ways", parent_id: "ar", year: 1996 },
@@ -56,6 +91,15 @@ async function launch(
             { kind: "film", id: null, title: "Life", year: 2017, why: "Also in space." },
           ],
         },
+      },
+      ["GET " + origin + "/v1/assistant/people"]: {
+        body: { people: [{ id: "u2", name: "Robin" }] },
+      },
+      ["POST " + origin + "/v1/assistant/tonight"]: {
+        body: { titles: [{ kind: "film", id: "alien", begun: false, why: "Short and tense." }] },
+      },
+      ["POST " + origin + "/v1/assistant/recaps"]: {
+        body: { text: "They opened the hatch.", until: { season: 1, episode: 1 } },
       },
       "GET http://socket.test/lines": () => ({ body: lines.join("\n") }),
       "POST http://socket.test/lines": { status: 204 },
@@ -169,6 +213,47 @@ test("a description finds titles, also those that are not here", async () => {
   expect(app.texts().some((text) => text.includes("Not in your library"))).toBe(true);
   await app.press("id:idea-0");
   await app.waitFor("id:hero-play", slow);
+});
+
+test("tonight asks for what fits the time, the wish and the company", async () => {
+  const { app, sent } = await launch({
+    on: true,
+    may_use_history: true,
+    state: "ready",
+    tasks: ["tonight"],
+  });
+  await app.waitFor("id:assistant", slow);
+  await app.press("id:assistant-button");
+  await app.press("id:tonight-of-films");
+  await app.press("id:tonight-time-90");
+  await app.press("id:tonight-with-u2");
+  await app.type("id:tonight-mood", "something tense");
+  await app.press("id:tonight-mood-send");
+  await app.waitFor("text:Short and tense.", slow);
+  expect(sent("POST", "/v1/assistant/tonight")).toEqual([
+    { of: "films", minutes: 90, mood: "something tense", with: "u2" },
+  ]);
+  await app.press("id:tonight-alien");
+  await app.waitFor("id:hero-play", slow);
+});
+
+test("a show that was left for weeks offers its story so far", async () => {
+  const { app, sent } = await launch({
+    on: true,
+    may_use_history: true,
+    state: "ready",
+    tasks: ["recap"],
+  });
+  await app.waitFor("id:tab-TV", slow);
+  await app.press("id:tab-TV");
+  await app.press("id:side-Library");
+  await app.press("id:result-lost");
+  await app.waitFor("id:recap", slow);
+  expect(sent("POST", "/v1/assistant/recaps")).toEqual([]);
+  await app.press("id:recap");
+  await app.waitFor("text:They opened the hatch.", slow);
+  expect(sent("POST", "/v1/assistant/recaps")).toEqual([{ show: "lost", language: "en" }]);
+  expect(app.texts().some((text) => text.startsWith("Up to season 1, episode 1."))).toBe(true);
 });
 
 test("without AI there is no button", async () => {

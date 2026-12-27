@@ -1,11 +1,11 @@
 // Finds a movie or show from what somebody remembers of it.
-import { cleanup, computed, Scroll, signal, Text, untracked, type ViewRef, windowSize } from "nsh";
+import { computed, Scroll, signal, Text, untracked, type ViewRef, windowSize } from "nsh";
 import { capitals, t } from "../i18n";
 import { aiTrouble } from "../api/aiTrouble";
 import { type TitleIdea, titlesFrom } from "../api/assistant";
-import { failure } from "../api/client";
 import { ink, type } from "../theme";
-import { Line } from "./Assistant";
+import { asking } from "./assistantAsking";
+import { Line } from "./AssistantLine";
 import { found, HitRow, openHit } from "./AssistantHits";
 import { facts } from "../pages/SearchResults";
 
@@ -13,31 +13,11 @@ export function FindTitle(
   p: { leave: (open: () => void) => void; node: (node: ViewRef) => void },
 ) {
   const text = signal("");
-  const ideas = signal<TitleIdea[] | undefined>(undefined);
-  const problem = signal("");
-  const asking = signal<AbortController | undefined>(undefined);
-  const stop = () => {
-    untracked(asking)?.abort();
-    asking.set(undefined);
-  };
-  cleanup(stop);
-  const send = async () => {
-    const description = untracked(text).trim();
-    if (!description || untracked(asking)) return;
-    const mine = new AbortController();
-    asking.set(mine);
-    problem.set("");
-    ideas.set(undefined);
-    try {
-      const titles = await titlesFrom(description, mine.signal);
-      if (untracked(asking) === mine) ideas.set(titles);
-    } catch (e) {
-      if (untracked(asking) === mine) problem.set(aiTrouble(failure(e).code));
-    } finally {
-      if (untracked(asking) === mine) asking.set(undefined);
-    }
-  };
-  const busy = computed(() => !!asking());
+  const { busy, answer: ideas, problem, run, stop } = asking(
+    (signal) => titlesFrom(untracked(text).trim(), signal),
+    aiTrouble,
+  );
+  const send = () => void (untracked(text).trim() && run());
   const none = computed(() => ideas()?.length === 0);
   const some = computed(() => !!ideas()?.length);
   return (
@@ -79,7 +59,7 @@ export function FindTitle(
         placeholder={t("A scene, an actor, the ending…")}
         value={text()}
         change={(value) => text.set(value)}
-        send={() => void send()}
+        send={send}
         stop={busy() ? stop : undefined}
         node={p.node}
       />

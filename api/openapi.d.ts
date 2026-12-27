@@ -5654,6 +5654,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assistant/recaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell what happened in a show so far
+         * @description Only from episodes that the account has watched. It can take some seconds. Ending the request stops it.
+         */
+        post: operations["recapShow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assistant/titles": {
         parameters: {
             query?: never;
@@ -5668,6 +5688,46 @@ export interface paths {
          * @description It can take some seconds. Ending the request stops it. An account with an age limit gets only what the limit lets through.
          */
         post: operations["findTitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/tonight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest what one or two accounts can watch now
+         * @description Only films and shows that both can open. It can take some seconds. Ending the request stops it.
+         */
+        post: operations["chooseTonight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the accounts that can be asked for too
+         * @description Those that accept room invitations and use AI themselves.
+         */
+        get: operations["assistantPeople"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6307,7 +6367,8 @@ export interface components {
             state: string;
             /**
              * @description What the server can be asked for while the state is `ready`:
-             *     `assistant` and `titles`. An administrator can turn off each one.
+             *     `assistant`, `titles`, `tonight` and `recap`. An administrator can turn
+             *     off each one.
              */
             tasks: string[];
         };
@@ -6878,6 +6939,14 @@ export interface components {
             conversation_id: string;
             /** @description The first one has the number 1. */
             parts: components["schemas"]["AssistantPart"][];
+        };
+        AssistantPeople: {
+            people: components["schemas"]["AssistantPerson"][];
+        };
+        AssistantPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         AssistantQuestion: {
             /**
@@ -9575,6 +9644,11 @@ export interface components {
             /** @constant */
             op: "describe";
             tags?: string[] | null;
+        } | {
+            id: string;
+            learn: boolean;
+            /** @constant */
+            op: "learn";
         } | {
             id: string;
             /** @constant */
@@ -14035,6 +14109,21 @@ export interface components {
              */
             seed: number;
         };
+        RecapUntil: {
+            /** Format: int32 */
+            episode: number;
+            /** Format: int32 */
+            season: number;
+        };
+        RecapWish: {
+            /** @description The language of the text, such as `da` or `pt-BR`. */
+            language: string;
+            /**
+             * Format: uuid
+             * @description The ID of a show.
+             */
+            show: string;
+        };
         /** @description The newest addition to a show: the files that arrived together. */
         RecentlyAdded: {
             /** Format: date-time */
@@ -15218,8 +15307,7 @@ export interface components {
             /** Format: int64 */
             files: number;
         };
-        /** @enum {string} */
-        Section: "preferences" | "saved" | "loved" | "loved_albums" | "loved_artists" | "reactions" | "playlists" | "lists" | "book_bookmarks" | "audio_bookmarks" | "subscriptions" | "queue";
+        Section: ("preferences" | "saved" | "loved" | "loved_albums" | "loved_artists" | "reactions" | "playlists" | "lists" | "book_bookmarks" | "audio_bookmarks" | "subscriptions" | "queue") | "unlearned";
         SectionPath: {
             section: components["schemas"]["Section"];
         };
@@ -15716,6 +15804,12 @@ export interface components {
         ShowQuery: {
             /** @default false */
             return_item?: boolean;
+        };
+        ShowRecap: {
+            /** @description Null when Heya does not know enough about the watched episodes. */
+            text?: string | null;
+            /** @description It goes up to this episode. Null when no episode was watched. */
+            until?: components["schemas"]["RecapUntil"] | null;
         };
         SignIn: {
             api_token: boolean;
@@ -16469,6 +16563,37 @@ export interface components {
             seasons: components["schemas"]["FilesOfSeason"][];
             /** Format: int64 */
             total: number;
+        };
+        Tonight: {
+            /** @description The best first, at most five. Empty when nothing fits. */
+            titles: components["schemas"]["TonightTitle"][];
+        };
+        /** @enum {string} */
+        TonightKind: "films" | "shows" | "both";
+        TonightTitle: {
+            /** @description Whether the account that asked has begun this show. */
+            begun: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @description `film` or `show`. */
+            kind: string;
+            /** @description Why it fits. Written by the model. */
+            why: string;
+        };
+        TonightWish: {
+            /**
+             * Format: int32
+             * @description The time available, 10 to 600. A show counts with one episode.
+             */
+            minutes?: number | null;
+            /** @description In own words and any language, at most 300 characters. */
+            mood?: string | null;
+            of: components["schemas"]["TonightKind"];
+            /**
+             * Format: uuid
+             * @description Another account, from `/v1/assistant/people`.
+             */
+            with?: string | null;
         };
         TopHit: {
             /** @description The group of the result, as in the sections. */
@@ -42612,6 +42737,82 @@ export interface operations {
             };
         };
     };
+    recapShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecapWish"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShowRecap"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_allowed, off_for_account, history_off. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, failed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     findTitles: {
         parameters: {
             query?: never;
@@ -42683,6 +42884,117 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    chooseTonight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TonightWish"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tonight"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_allowed, off_for_account. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include person_not_available. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, failed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    assistantPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantPeople"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

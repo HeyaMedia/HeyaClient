@@ -1,5 +1,6 @@
 // The AI provider that an administrator chose, and what each account allows (/v1/admin/ai,
 // /v1/account/ai). AI apps that use Heya themselves: /v1/account/mcp.
+import { signal } from "nsh";
 import { request, type Schema } from "./client";
 
 export type AiSettings = Schema["AiSettings"];
@@ -20,3 +21,6 @@ export const setAccountAi = (body: Schema["AccountAiChange"]) =>
 /** Whether AI apps can use this account through MCP, and the path of that address. */
 export const accountMcp = () => request("GET", "/v1/account/mcp");
 export const setAccountMcp = (on: boolean) => request("PUT", "/v1/account/mcp", { body: { on } });
+
+/** What this account can ask an AI for now, such as "recap". Empty while AI is off. */
+export const aiTasks = signal<readonly string[]>([]);

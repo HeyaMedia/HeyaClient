@@ -12,9 +12,9 @@ import {
   type ViewRef,
   windowSize,
 } from "nsh";
-import { Input, Popover } from "nsh/base";
+import { Popover } from "nsh/base";
 import { capitals, later, plural, said, t } from "../i18n";
-import { accountAi } from "../api/ai";
+import { accountAi, aiTasks } from "../api/ai";
 import { aiTrouble } from "../api/aiTrouble";
 import {
   assistantOpen,
@@ -46,7 +46,9 @@ import {
   width,
 } from "../theme";
 import { Found, found } from "./AssistantHits";
+import { Line } from "./AssistantLine";
 import { FindTitle } from "./AssistantTitles";
+import { Tonight } from "./AssistantTonight";
 import { enterPage } from "./focus";
 
 export function AssistantButton() {
@@ -55,6 +57,7 @@ export function AssistantButton() {
 
 const tabs = [
   { task: "assistant", name: later("Ask") },
+  { task: "tonight", name: later("Tonight") },
   { task: "titles", name: later("Which movie was it?") },
 ];
 const tab = signal("assistant");
@@ -67,6 +70,7 @@ function Offered() {
   });
   const offered = computed(() => tabs.filter(({ task }) => tasks().includes(task)));
   const some = computed(() => offered().length > 0);
+  effect(() => aiTasks.set(tasks()));
   // Not a fragment: the condition around it would then build this anew after each answer, which
   // asks again, without end.
   return <View>{some() ? <Panel tabs={offered()} /> : null}</View>;
@@ -188,78 +192,11 @@ function Panel(p: { tabs: typeof tabs }) {
           : null}
         {chosen() === "titles"
           ? <FindTitle leave={leave} node={(node) => (field = node)} />
+          : chosen() === "tonight"
+          ? <Tonight leave={leave} node={(node) => (field = node)} />
           : <Conversation leave={leave} node={(node) => (field = node)} />}
       </View>
     </Popover>
-  );
-}
-
-/** The line to write in, with one button at its end. */
-export function Line(p: {
-  id: string;
-  label: string;
-  placeholder: string;
-  value: string;
-  change: (text: string) => void;
-  send: () => void;
-  /** While something runs, the button ends it. */
-  stop?: () => void;
-  node: (node: ViewRef) => void;
-}) {
-  return (
-    <View
-      style={[row, {
-        gap: 2,
-        minHeight: 46,
-        paddingLeft: 14,
-        paddingRight: 4,
-        borderRadius: radius.round,
-        borderWidth: 1,
-        borderColor: ink.rule,
-        backgroundColor: ink.ghost,
-      }]}
-    >
-      <Input
-        testID={p.id}
-        accessibilityLabel={p.label}
-        placeholder={p.placeholder}
-        value={p.value}
-        ref={p.node}
-        onChange={(e) => p.change(e.value.slice(0, 2000))}
-        onSubmit={() => p.send()}
-        submitBehavior="submit"
-        style={{
-          flex: 1,
-          height: 40,
-          fontSize: 14.5,
-          color: ink.text,
-          caretColor: ink.accent,
-          placeholderColor: ink.muted,
-        }}
-      />
-      {p.stop
-        ? (
-          <Circle
-            id={p.id + "-stop"}
-            icon="close"
-            size={16}
-            filled
-            label={t("Stop")}
-            press={p.stop}
-          />
-        )
-        : (
-          <Circle
-            id={p.id + "-send"}
-            icon="right"
-            size={18}
-            filled
-            disabled={!p.value.trim()}
-            label={t("Send")}
-            press={p.send}
-          />
-        )}
-    </View>
   );
 }
 

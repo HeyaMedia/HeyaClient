@@ -66,6 +66,7 @@ import { ItemMenu } from "./admin/ItemMenu";
 import { loadLanguageRules } from "../api/languages";
 import { useTracks } from "../api/tracks";
 import { MissingEpisodes } from "../components/MissingEpisodes";
+import { useRecap } from "../components/Recap";
 import { useBackdrops } from "../components/Backdrops";
 import { LocalExtras } from "../components/LocalExtras";
 import { LanguagePicks } from "../components/LanguagePicks";
@@ -862,6 +863,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
       !!related.length
     )
   );
+  const story = useRecap(title);
   const menu = () => (
     <ItemMenu
       id={title.id}
@@ -870,11 +872,14 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
       title={title.title}
       subtitles={title.server && title.kind === "movie" ? { file: file()?.id } : undefined}
     >
-      {drawable() || album()
+      {drawable() || album() || story.begun()
         ? (
           <>
             {drawable()
               ? <Action icon="shuffle" label={t("Play a random episode")} run={random} />
+              : null}
+            {story.begun()
+              ? <Action icon="restart" label={t("Previously on…")} run={story.show} />
               : null}
             {album()
               ? (
@@ -942,6 +947,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
         chooseFile={(f) => version.choose(f.id)}
         actions={
           <>
+            {story.button()}
             {menu()}
             {pictures ? pictures.view : null}
           </>
