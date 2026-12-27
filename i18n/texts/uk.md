@@ -16,6 +16,7 @@
 | Cast to a device | Транслювати на пристрій |
 | Crew | Знімальна група |
 | Skip intro | Пропустити вступ |
+| Skip recap | Пропустити переказ |
 | Skip credits | Пропустити титри |
 | Season | Сезон |
 | Episode | Епізод |
@@ -59,7 +60,7 @@
 | Sort | Сортування |
 | Rating | Оцінка |
 | Loved | Улюблене (серце) |
-| Favorite / Thumbs up | Подобається (палець угору) |
+| Favorite / Thumbs up | Подобається (навіть у тих меню, де для Favorite використано піктограму серця) |
 | Collection | Колекція |
 | Match | Збіг |
 | Metadata | Метадані |
@@ -79,4 +80,4 @@
 | Token | Токен |
 | Log | Журнал |
 | Run now | Запустити |
-| Search settings | Знайти тут |
+| Search settings | Пошук (підказка в полі пошуку налаштувань) |
