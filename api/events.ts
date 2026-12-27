@@ -185,17 +185,17 @@ function silence() {
  * that tells when one ended is asked seldom: a right taken away has no such moment. */
 export const playbackCheck = () =>
   tells.includes("changed") ? 300_000 : tells.includes("playback_ended") ? 60_000 : 10_000;
-const doubtListeners = new Set<(playback?: string) => void>();
+const doubtListeners = new Set<(playback?: string, reason?: string) => void>();
 /** Hears when a playback has to be checked now: the one the server says has ended, or any one
  * after messages may have been missed or the rights changed. The check itself decides. */
-export function onPlaybackDoubt(listener: (playback?: string) => void) {
+export function onPlaybackDoubt(listener: (playback?: string, reason?: string) => void) {
   doubtListeners.add(listener);
   return () => {
     doubtListeners.delete(listener);
   };
 }
-const doubt = (playback?: string) => {
-  for (const listener of [...doubtListeners]) listener(playback);
+const doubt = (playback?: string, reason?: string) => {
+  for (const listener of [...doubtListeners]) listener(playback, reason);
 };
 
 export type CatalogAddition = {
@@ -305,7 +305,7 @@ type SocketEvent =
     marks?: Marks;
   }
   | { type: "marks"; marks: Marks }
-  | { type: "playback_ended"; playback_id: string }
+  | { type: "playback_ended"; playback_id: string; reason?: "paused_too_long" }
   | { type: "activity"; active: AdminActivity[]; recent: AdminActivity[] }
   | { type: "state"; of: string; status: number; value?: unknown }
   | { type: "told"; id: number; answers: Answer[] }
@@ -540,7 +540,12 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
     }
     case "playback_ended":
       if (uuid(value.playback_id)) {
-        return { type: "playback_ended", playback_id: value.playback_id };
+        return {
+          type: "playback_ended",
+          playback_id: value.playback_id,
+          // Every other reason is found out by asking the server.
+          ...(value.reason === "paused_too_long" ? { reason: value.reason } : {}),
+        };
       }
       break;
     case "song_measured": {
@@ -803,7 +808,7 @@ export function keepEvents() {
           } else if (event.type === "marks") {
             marks = { ...marks, ...event.marks };
           } else if (event.type === "playback_ended") {
-            doubt(event.playback_id);
+            doubt(event.playback_id, event.reason);
           } else if (event.type === "activity") {
             // Pages with work read it from here. Telling them of each step would make
             // every open page of the administration ask twice as often while a job runs.

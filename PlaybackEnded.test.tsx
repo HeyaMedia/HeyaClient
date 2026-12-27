@@ -232,6 +232,15 @@ test("a film that the server ended closes at once", async () => {
   await app.waitFor("text:Closed", { timeout: 3000 });
 }, 60000);
 
+test("a film that was paused too long ends without a new stream", async () => {
+  const { app, checks, tells, say } = await playFilm();
+  await tells();
+  const before = checks(film);
+  await say({ type: "playback_ended", playback_id: film, reason: "paused_too_long" });
+  await app.waitFor("text:Closed", { timeout: 3000 });
+  expect(checks(film)).toBe(before);
+}, 60000);
+
 test("a message about a playback that still runs changes nothing", async () => {
   const { app, checks, tells, say } = await playFilm();
   await tells();

@@ -341,10 +341,10 @@ export async function openPlay(
     notice.set({ session: version, id: shown().item.id, message });
     warning.set(message);
   }
-  function revoke() {
+  function revoke(why = t("Playback ended. The server closed the session or access changed.")) {
     if (revoked || closed) return;
     revoked = true;
-    notify(t("Playback ended. The server closed the session or access changed."));
+    notify(why);
     stopPlayer?.();
   }
   function endOnce(id: string | undefined) {
@@ -548,8 +548,14 @@ export async function openPlay(
   let doubted = false;
   /** The next check comes in time to renew the stream. */
   const nextCheck = () => Math.max(1000, Math.min(playbackCheck(), renewalDue - Date.now()));
-  const offDoubt = onPlaybackDoubt((id) => {
+  const offDoubt = onPlaybackDoubt((id, reason) => {
     if (id && id !== shown().playback.id) return;
+    // A check would find the stream gone and start it again.
+    if (reason === "paused_too_long") {
+      return revoke(
+        t("The video was paused for a long time, so the server ended it. Your place is kept."),
+      );
+    }
     // Without a timer a check runs already, and it may have its answer from before the change.
     if (timer === undefined) return void (doubted = true);
     clearTimeout(timer);
