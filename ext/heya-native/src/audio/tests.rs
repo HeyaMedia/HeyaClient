@@ -216,6 +216,42 @@ fn ogg_opus_decodes_and_seeks_with_the_original_clock() {
 }
 
 #[test]
+fn m4a_plays_the_song_without_the_filler_of_its_encoder() {
+    let dir = Dir::new("m4a-filler");
+    let path = dir.file("tone.m4a");
+    if !ffmpeg(&path, &["-c:a", "aac", "-b:a", "192k"]) {
+        return;
+    }
+    let mut decoder = decode::probe_file(&path).unwrap();
+    assert_eq!(decoder.duration_ms(), Some(2100));
+    let mut decoded = Vec::new();
+    while !decoder.finished {
+        decoded.extend(decode::decode_batch(&mut decoder, 8192).unwrap());
+    }
+    assert!(!decoder.aborted && !decoder.had_decode_errors);
+    assert_eq!(decoded.len(), 48000 * 21 / 10 * 2);
+    // The tone starts at zero, so any filler left would move it.
+    let off = |from: usize, sound: &[f32]| {
+        let peak = sound.iter().fold(0.0f32, |most, v| most.max(v.abs()));
+        sound
+            .chunks_exact(2)
+            .enumerate()
+            .map(|(i, frame)| {
+                let turn = 997.0 * (from + i) as f64 / 48000.0;
+                (f64::from(frame[0] / peak) - (turn * std::f64::consts::TAU).sin()).abs()
+            })
+            .fold(0.0, f64::max)
+    };
+    assert!(off(24000, &decoded[48000..96000]) < 0.1);
+    decode::seek_to_ms(&mut decoder, 1000).unwrap();
+    let mut after = Vec::new();
+    while after.len() < 16384 {
+        after.extend(decode::decode_batch(&mut decoder, 8192).unwrap());
+    }
+    assert!(off(48000, &after) < 0.1, "a seek keeps the same clock");
+}
+
+#[test]
 fn he_aac_profile_is_decoded_or_explains_the_build_requirement() {
     let dir = Dir::new("he-aac");
     let path = dir.file("tone.m4a");

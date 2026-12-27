@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Albums in M4A play without a gap: the player leaves out the short filler that the encoder adds around each song.
+
 ## 0.1.9 (2026-12-27)
 
 The new features need server 0.1.16.

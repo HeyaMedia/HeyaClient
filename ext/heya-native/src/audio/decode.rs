@@ -26,6 +26,7 @@ use symphonia::core::meta::{MetadataOptions, RawValue, StandardTag};
 use symphonia::core::packet::Packet;
 use symphonia::core::units::{Duration, Time, TimeBase, Timestamp};
 
+use super::filler;
 use super::remote::Wait;
 use super::stored::{Song, Stored};
 use super::types::SourceFormat;
@@ -181,8 +182,11 @@ struct Trim {
 
 impl DecoderSetup {
     /// Play only the song in an AAC-LC file that decodes to `delay` samples
-    /// before it and `padding` after it, and states no edit list.
+    /// before it and `padding` after it. What the file itself says goes first.
     pub fn trim(&mut self, delay: u32, padding: u32) {
+        if self.trim.is_some() {
+            return;
+        }
         // The container can state the last frame as partial, but it decodes whole.
         let Some(frames) = self.num_frames.and_then(|stated| {
             stated
@@ -191,6 +195,31 @@ impl DecoderSetup {
         }) else {
             return;
         };
+        self.play_only(delay, frames);
+    }
+
+    /// Leave out what the encoder of an AAC-LC file added, as the file states it.
+    fn leave_out(&mut self, song: filler::Song) {
+        if self.params.codec != CODEC_ID_AAC
+            || signals_he_aac(&self.params)
+            || self.sample_rate != self.container_rate
+        {
+            return;
+        }
+        let whole = self.num_frames.map(|n| n.next_multiple_of(1024));
+        let after = whole.and_then(|n| n.checked_sub(u64::from(song.delay)));
+        if let Some(frames) = match (song.frames, after) {
+            // A much shorter length is a cut or a mistake: play to the end.
+            (Some(stated), Some(after)) if after.saturating_sub(stated) <= filler::MOST => {
+                Some(stated.min(after))
+            }
+            (_, after) => after,
+        } {
+            self.play_only(song.delay, frames);
+        }
+    }
+
+    fn play_only(&mut self, delay: u32, frames: u64) {
         self.num_frames = Some(frames);
         self.trim = Some(Trim {
             delay,
@@ -284,7 +313,7 @@ pub fn probe(
 ) -> Result<DecoderSetup, String> {
     wait.restart();
     let mut hint = Hint::new();
-    let mss = if let Some(url) = super::remote::url(path) {
+    let (mss, edit) = if let Some(url) = super::remote::url(path) {
         match stored {
             Some(stored) => super::source::stream(Song::open(stored.clone(), url, wait.clone())?)?,
             None => super::source::stream(super::remote::Remote::open(url, wait.clone())?)?,
@@ -346,7 +375,7 @@ pub fn probe(
     if wait.lost() {
         return Err("The audio stream broke off".into());
     }
-    Ok(DecoderSetup {
+    let mut setup = DecoderSetup {
         format,
         path: path.to_path_buf(),
         stored: stored.cloned(),
@@ -374,7 +403,11 @@ pub fn probe(
         seek_skip_samples: 0,
         seek_skip_seconds: None,
         trim: None,
-    })
+    };
+    if let Some(song) = edit.or(tags.song) {
+        setup.leave_out(song);
+    }
+    Ok(setup)
 }
 
 #[derive(Default)]
@@ -382,6 +415,7 @@ struct TrackTags {
     gains: super::loudness::Gains,
     start: Option<f32>,
     end: Option<f32>,
+    song: Option<filler::Song>,
 }
 
 fn track_tags(format: &mut dyn FormatReader, track_id: u32) -> TrackTags {
@@ -435,6 +469,8 @@ fn track_tags(format: &mut dyn FormatReader, track_id: u32) -> TrackTags {
             tags.start = super::crossfade::ramp_time(value);
         } else if tags.end.is_none() && key.eq_ignore_ascii_case("mixramp_end") {
             tags.end = super::crossfade::ramp_time(value);
+        } else if tags.song.is_none() && key.eq_ignore_ascii_case("iTunSMPB") {
+            tags.song = filler::tag(value);
         }
     }
     tags

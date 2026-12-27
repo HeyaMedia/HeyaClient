@@ -2,14 +2,16 @@
 //! to the frame parser so the footer cannot invalidate the final frame.
 //! Do this for local files and HTTP ranges, without changing either source.
 
+use super::filler;
 use std::io::{self, Read, Seek, SeekFrom};
 use symphonia::core::io::{MediaSource, MediaSourceStream};
 
 const FOOTER: u64 = 128;
 
+/// The stream, and where the song lies in it when an MP4 file says so.
 pub(super) fn stream<T: MediaSource + 'static>(
     mut source: T,
-) -> Result<MediaSourceStream<'static>, String> {
+) -> Result<(MediaSourceStream<'static>, Option<filler::Song>), String> {
     let len = source.byte_len().unwrap_or(0);
     // Symphonia caches the length at probe time. Keep that length stable
     // through all subsequent reads and seeks, including seeks from EOF.
@@ -24,6 +26,7 @@ pub(super) fn stream<T: MediaSource + 'static>(
         false
     };
     source.rewind().map_err(|_| "Cannot rewind audio source")?;
+    let song = filler::read(&mut source);
     let input: Box<dyn MediaSource> = if tagged {
         Box::new(Flac {
             source,
@@ -33,7 +36,7 @@ pub(super) fn stream<T: MediaSource + 'static>(
     } else {
         Box::new(source)
     };
-    Ok(MediaSourceStream::new(input, Default::default()))
+    Ok((MediaSourceStream::new(input, Default::default()), song))
 }
 
 fn has_flac_header(input: &mut impl MediaSource, len: u64) -> io::Result<bool> {

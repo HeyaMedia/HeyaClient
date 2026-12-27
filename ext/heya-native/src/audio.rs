@@ -48,6 +48,8 @@ mod dsp;
 mod engine;
 #[cfg(not(target_arch = "wasm32"))]
 mod envelope;
+#[cfg(not(target_arch = "wasm32"))]
+mod filler;
 #[cfg(all(not(target_arch = "wasm32"), feature = "he-aac"))]
 mod he_aac;
 #[cfg(not(target_arch = "wasm32"))]
