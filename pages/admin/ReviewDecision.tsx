@@ -109,14 +109,25 @@ function sidesOf(item: ReviewRow, match?: MatchAssessment): Side[] {
   ].filter((side) => !!side.title);
 }
 
+/** What a disagreement is about, in the words of the server. */
+const abouts: Record<string, string> = {
+  movie: later("The movie", "heading: what the sources below name"),
+  series: later("The series", "heading: what the sources below name"),
+  season: later("The season", "heading: what the sources below name"),
+  episode: later("The episode", "heading: what the sources below name"),
+  album: later("The album", "heading: what the sources below name"),
+  artist: later("The artist", "heading: what the sources below name"),
+};
+
 /** What the names, the NFO file and Heya say, beside each other. */
 export function Sides(p: { item: ReviewRow; match?: MatchAssessment }) {
   const same = !p.item.conflict && !!p.match && p.match.identifiers.length > 0 &&
     p.match.identifiers.every((id) => id.local === id.provider);
   return (
     <View style={{ gap: 12 }}>
-      {p.item.conflict && p.item.conflict.about !== p.item.kind
-        ? <Text style={type.label}>{t("The {about}", { about: p.item.conflict.about })}</Text>
+      {p.item.conflict && p.item.conflict.about !== p.item.kind &&
+          abouts[p.item.conflict.about]
+        ? <Text style={type.label}>{said(abouts[p.item.conflict.about])}</Text>
         : null}
       <View style={[row, { gap: 10, flexWrap: "wrap", alignItems: "stretch" }]}>
         <Each of={sidesOf(p.item, p.match)} key={(side) => side.from}>
