@@ -17,6 +17,7 @@ import { live, onNews } from "../../api/live";
 import { privateAddress, readCasting, setCasting } from "../../api/network";
 import { Button } from "../../components/Controls";
 import { ink, row, type } from "../../theme";
+import { CastDevices } from "./CastDevices";
 import { Choices, Field, Freshness, narrow, Notice, outcome, Panel, Part, Pending } from "./parts";
 
 type Place = Address["place"];
@@ -239,6 +240,7 @@ function Addresses() {
         )
         : null}
       {state.data() ? <Casting /> : null}
+      {state.data() ? <CastDevices /> : null}
       {state.data() ? <TryPort own={own} /> : null}
     </>
   );

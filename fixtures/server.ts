@@ -372,6 +372,18 @@ function engineState() {
       libraries: [{ library_id: music, name: "Music", tracks: 9021, with_text_embedding: 3120 }],
     } as Schema["MusicAnalysis"],
     casting: null as string | null,
+    castDevices: [{
+      id: "ca000000-0000-4000-8000-000000000001",
+      name: "Living room TV",
+      model: "Chromecast",
+      address: "192.168.1.30",
+      port: 8009,
+      video: true,
+      by_hand: false,
+      everyone: true,
+      accounts: [],
+      seen_at: "2026-12-27T18:00:00Z",
+    }] as Schema["CastDevice"][],
     addresses: {
       found: [{ url: "http://192.168.1.10:3070", place: "home" }],
       container: false,
@@ -1751,6 +1763,14 @@ function upkeep(
     queue.paused = body.paused === true;
     return { status: 204 };
   }
+  const cast = /^(PUT|DELETE) admin\/devices\/([^/]+)$/.exec(route);
+  if (cast) {
+    const [, method, id] = cast;
+    e.castDevices = method === "DELETE"
+      ? e.castDevices.filter((d) => d.id !== id)
+      : e.castDevices.map((d) => (d.id === id ? { ...d, ...body } as typeof d : d));
+    return { status: 204 };
+  }
   const analyzed = /^POST admin\/libraries\/([^/]+)\/sonic$/.exec(route);
   if (analyzed) {
     const library = s.sonic.find((item) => item.library_id === analyzed[1]);
@@ -1877,6 +1897,26 @@ function upkeep(
     case "PUT admin/network/casting":
       e.casting = body.address as string | null;
       return { status: 204 };
+    case "GET admin/devices":
+      return { body: e.castDevices };
+    case "POST admin/devices": {
+      const address = String(body.address);
+      if (!/^[\d.]+$/.test(address)) return problem(400, "invalid_input");
+      if (!address.startsWith("192.168.")) return problem(400, "not_a_private_address");
+      if (address.endsWith(".99")) return problem(409, "device_unreachable");
+      const device = {
+        ...e.castDevices[0],
+        id: "ca000000-0000-4000-8000-000000000002",
+        name: "Kitchen",
+        model: "Google Cast Group",
+        video: false,
+        by_hand: true,
+        address,
+        port: Number(body.port ?? 8009),
+      };
+      e.castDevices = [...e.castDevices, device];
+      return { status: 201, body: device };
+    }
     case "GET admin/network/addresses":
       return { body: e.addresses };
     case "PUT admin/network/addresses": {

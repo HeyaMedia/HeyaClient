@@ -9,6 +9,19 @@ export const setNetwork = (body: Schema["SetNetwork"]) =>
 export const readCasting = () => request("GET", "/v1/admin/network/casting");
 export const setCasting = (address: string | null) =>
   request("PUT", "/v1/admin/network/casting", { body: { address } });
+
+export type CastDevice = Schema["CastDevice"];
+/** The Chromecasts that apps reported or somebody typed. */
+export const castDevices = () => request("GET", "/v1/admin/devices");
+/** The server asks the device for its name first, which takes up to five seconds. */
+export const addCastDevice = (body: Schema["AddDevice"]) =>
+  request("POST", "/v1/admin/devices", { body });
+/** Administrators always may use it. */
+export const limitCastDevice = (id: string, body: Schema["DeviceAccess"]) =>
+  request("PUT", "/v1/admin/devices/{id}", { path: { id }, body });
+export const removeCastDevice = (id: string) =>
+  request("DELETE", "/v1/admin/devices/{id}", { path: { id } });
+
 /** The entries of a text with one address or network per line. */
 export const entries = (text: string) => text.split(/[\s,;]+/).filter(Boolean);
 /**

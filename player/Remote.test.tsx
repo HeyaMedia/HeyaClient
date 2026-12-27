@@ -60,5 +60,69 @@ test("a film goes to a television at its place, and not to a speaker", async () 
     command: "open",
     item: "00000000-0000-4000-8000-000000000007",
     position_ms: 63_000,
+    file_id: "00000000-0000-4000-8000-000000000006",
+    audio_track: 1,
+    subtitle_track: -1,
   });
+});
+
+test("a film on a television changes its sound and subtitles, and music repeats", async () => {
+  const tv = "00000000-0000-4000-8000-000000000008";
+  const film = "00000000-0000-4000-8000-000000000007";
+  const track = (id: number, language: string) => ({
+    id,
+    language,
+    label: "",
+    codec: id > 2 ? "subrip" : "aac",
+    commentary: false,
+    default: false,
+    external: false,
+    forced: false,
+    hearing_impaired: false,
+    selected: false,
+  });
+  const app = await open("../tests/support/devices.tsx", {
+    width: 900,
+    height: 600,
+    platform: "macos",
+    storage: signedInStorage,
+    network: {
+      ["POST " + origin + "/v1/players/*"]: { status: 202 },
+      ["GET " + origin + "/v1/items/" + film + "/tracks*"]: {
+        body: {
+          file_id: "00000000-0000-4000-8000-000000000006",
+          audio_tracks: [track(1, "eng"), track(2, "jpn")],
+          subtitle_tracks: [track(3, "eng")],
+          remembered: { audio: false, subtitles: false, version: false },
+          versions: [],
+        },
+      },
+    },
+  });
+  const sent = () =>
+    app.requests().filter((r) => r.url === origin + "/v1/players/" + tv + "/commands")
+      .map((r) => JSON.parse(String(r.body)));
+  await app.press("id:tv-shows-film");
+  await app.waitFor("id:remote-tracks");
+  expect(app.shows("id:remote-repeat")).toBe(false);
+  await app.press("id:remote-tracks");
+  await app.waitFor("id:remote-audio-2");
+  expect(app.accessibility("id:remote-audio-1")?.selected).toBe(true);
+  expect(app.accessibility("id:remote-subtitles--1")?.selected).toBe(true);
+  await app.press("id:remote-audio-1");
+  await app.press("id:remote-audio-2");
+  await app.press("id:remote-subtitles-3");
+  await app.waitUntil(() => sent().length === 2);
+  expect(sent()).toEqual([
+    { command: "tracks", audio_track: 2 },
+    { command: "tracks", subtitle_track: 3 },
+  ]);
+  await app.press("id:remote-tracks");
+  await app.waitUntil(() => !app.shows("id:remote-audio-2"));
+  await app.press("id:tv-repeats");
+  await app.waitFor("id:remote-repeat");
+  expect(app.shows("id:remote-tracks")).toBe(false);
+  await app.press("id:remote-repeat");
+  await app.waitUntil(() => sent().length === 3);
+  expect(sent()[2]).toEqual({ command: "repeat", repeat: "all" });
 });

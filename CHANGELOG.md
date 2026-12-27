@@ -5,7 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- New in **Administration** › **Network** › **Server addresses**: an address of its own for Chromecasts, for when nothing plays there. It needs server 0.1.23.
+- On a **Chromecast**, a film or an episode keeps the version, sound and subtitles that you have here, and the bar has a button to change them there. Music has **Repeat** there. A speaker group says that it is one. It needs server 0.1.25.
+- New in **Administration** › **Network** › **Server addresses**: **Chromecasts**. You see the ones that the apps found, add one by its address, choose which accounts may use it, or remove it. It needs server 0.1.25.
+- New in **Administration** › **Network** › **Server addresses**: an address of its own for Chromecasts, for when nothing plays there. It needs server 0.1.25.
 - A film can go to a Chromecast on servers without watch parties too: the button with the devices was missing there.
 
 ## 0.1.14 (2026-12-27)

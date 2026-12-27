@@ -4,7 +4,7 @@ import { players } from "../../api/players";
 import { albumQueue } from "../../library";
 import { Devices, RemoteBar, RemoteControl } from "../../player/Remote";
 import { restore } from "../../api/client";
-import { playing, position, queue, serverQueue, start, trackId } from "../../store";
+import { playing, position, queue, serverQueue, start, stop, trackId } from "../../store";
 import { ink } from "../../theme";
 import type { ServerPlayback } from "../../api/library";
 import { album, artist } from "./album";
@@ -42,7 +42,12 @@ mount(() => {
   players.set(others({}));
   void restore();
   const film = () => {
-    const serverVideo = { source: () => ({ item: { id: id(7) } }) } as unknown as ServerPlayback;
+    const source = {
+      item: { id: id(7) },
+      file_id: id(6),
+      playback: { plan: { audio: 1, subtitle: null } },
+    };
+    const serverVideo = { source: () => source } as unknown as ServerPlayback;
     queue.set([{ ...songs[0], id: "play-1", serverAudio: undefined, serverVideo }]);
     position.set(63);
   };
@@ -69,6 +74,27 @@ mount(() => {
         onPress={() => players.set(others({}, { item: items[0], duration_ms: 200_000 }))}
       >
         <Text>The television plays</Text>
+      </View>
+      <View
+        testID="tv-shows-film"
+        focusable
+        onPress={() => {
+          stop();
+          const film = { item: id(7), file_id: id(6), audio_track: 1, subtitle_track: null };
+          players.set(others({}, { ...film, duration_ms: 200_000 }));
+        }}
+      >
+        <Text>The television shows a film</Text>
+      </View>
+      <View
+        testID="tv-repeats"
+        focusable
+        onPress={() => {
+          stop();
+          players.set(others({}, { item: items[0], duration_ms: 200_000, repeat: "off" }));
+        }}
+      >
+        <Text>The television can repeat</Text>
       </View>
       <View testID="film" focusable onPress={film}>
         <Text>A film</Text>

@@ -1551,6 +1551,43 @@ test("Chromecasts can get an address of their own, and the server's choice again
   ]);
 });
 
+test("Chromecasts are added by address, limited to accounts and removed", async () => {
+  const { app } = await admin("Server addresses");
+  const devices = "/v1/admin/devices";
+  const tv = "ca000000-0000-4000-8000-000000000001";
+  const added = "ca000000-0000-4000-8000-000000000002";
+  await app.waitFor("id:cast-" + tv);
+  expect(shown(app, "Everyone may use it · Chromecast · 192.168.1.30")).toBe(true);
+  const add = async (text: string) => {
+    await app.clear("id:cast-address");
+    await app.type("id:cast-address", text);
+    await press(app, "cast-add");
+  };
+  await add("8.8.8.8");
+  await app.waitUntil(() => shown(app, "not in your home network"));
+  await add("192.168.1.99");
+  await app.waitUntil(() => shown(app, "No Chromecast answers there."));
+  await add("192.168.1.31:32187");
+  await app.waitFor("id:cast-" + added);
+  expect(sent(app, "POST", devices).at(-1)).toEqual({ address: "192.168.1.31", port: 32187 });
+
+  await press(app, "cast-limit-" + tv);
+  await app.waitFor("id:cast-access-some");
+  await press(app, "cast-access-some");
+  await press(app, "cast-user-viewer");
+  expect(app.shows("id:cast-user-owner")).toBe(false);
+  await press(app, "cast-limit-save");
+  await app.waitUntil(() => shown(app, "Administrators and 1 account"));
+  const [limit] = sent(app, "PUT", devices + "/" + tv);
+  expect([limit.everyone, limit.accounts.length]).toEqual([false, 1]);
+
+  await press(app, "cast-remove-" + tv);
+  await app.waitUntil(() => shown(app, "brings it back, open to everyone"));
+  await press(app, "confirm-action");
+  await app.waitUntil(() => !app.shows("id:cast-" + tv));
+  expect(sent(app, "DELETE", devices + "/" + tv).length).toBe(1);
+});
+
 test("Server addresses takes the one that somebody types, for home or outside", async () => {
   const state = serverState();
   Object.assign(state.engine.addresses, { found: [], container: true });
