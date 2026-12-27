@@ -41,7 +41,7 @@ import { PlexSignIn } from "./PlexSignIn";
 const songs = (n: number) => plural(n, "{n} song", "{n} songs");
 const states: Record<RunList["state"], string> = {
   waiting: later("Waits"),
-  reading: later("Reading"),
+  reading: later("Reading", "the import reads what is in Plex"),
   matching: later("Looking for the songs"),
   done: later("Done"),
   stopped: later("Stopped"),
