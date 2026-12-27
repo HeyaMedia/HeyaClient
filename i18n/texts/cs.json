@@ -1301,6 +1301,12 @@
     "many": "Trvale smazat {n} souboru?",
     "other": "Trvale smazat {n} souborů?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Smazat {n} nevyužitý soubor ({size})?",
+    "few": "Smazat {n} nevyužité soubory ({size})?",
+    "many": "Smazat {n} nevyužitého souboru ({size})?",
+    "other": "Smazat {n} nevyužitých souborů ({size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Smazat převedená videa a náhledy Trickplay o velikosti {size}? Heya je znovu vytvoří při přehrání titulu. Tvoje soubory s médii zůstanou beze změny.",
   "Delete {trackLabel}": "Smazat: {trackLabel}",
   "Delete {username}?": "Smazat účet „{username}“?",
@@ -1999,6 +2005,7 @@
     "many": "Počet znovu vyhledávaných titulů: {n}.",
     "other": "Heya znovu vyhledává {n} titulů."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya tato data vytvořila pro soubory, které už chybí. Když se soubory vrátí, vytvoří je znovu. Soubory s médii zůstanou beze změny.",
   "Heya makes the missing pictures in the background.": "Heya vytváří chybějící náhledy na pozadí.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya vytvoří chybějící náhledy titulu, až ho někdo přehraje.",
   "Heya makes the password. The app never learns the password of your account.": "Heslo vygeneruje Heya. Hudební aplikace tak nemusí znát heslo k tvému účtu.",
@@ -3617,7 +3624,7 @@
   "Picture {value} of {pictures}": "Obrázek {value} z {pictures}",
   "Pictures": "Obrázky",
   "Pictures of {title}": "Obrázky: {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Obrázky, údaje o hlasitosti a titulky vytvořené pro soubory, které už chybí. Heya jen spočítá jejich velikost.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Obrázky, údaje o hlasitosti a titulky vytvořené pro soubory, které už chybí. Heya je v noci spočítá a ty je můžeš smazat.",
   "Pilot": "Pilotní díl",
   "Pin": "Připnout",
   "Place in the title": "Pozice v titulu",

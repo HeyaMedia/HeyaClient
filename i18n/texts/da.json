@@ -1265,6 +1265,10 @@
     "one": "Slet {n} fil permanent?",
     "other": "Slet {n} filer permanent?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Slet {n} ubrugt fil ({size})?",
+    "other": "Slet {n} ubrugte filer ({size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Vil du slette {size} konverteret video og Trickplay-billeder? Heya gendanner de slettede filer, når nogen afspiller titlen. Dine mediefiler ændres ikke.",
   "Delete {trackLabel}": "Slet {trackLabel}",
   "Delete {username}?": "Slet {username}?",
@@ -1945,6 +1949,7 @@
     "one": "Heya slår {n} titel op igen.",
     "other": "Heya slår {n} titler op igen."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya har lavet dem til filer, der nu mangler, og laver dem igen, hvis filerne kommer tilbage. Ingen mediefiler ændres.",
   "Heya makes the missing pictures in the background.": "Heya laver manglende billeder i baggrunden.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya laver de manglende billeder til en titel, når nogen afspiller den.",
   "Heya makes the password. The app never learns the password of your account.": "Heya opretter en særskilt adgangskode til appen. Appen får aldrig adgangskoden til din konto.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Billede {value} af {pictures}",
   "Pictures": "Billeder",
   "Pictures of {title}": "Billeder af {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Billeder, lydstyrkedata og undertekster, som Heya har lavet til filer, der nu mangler. Heya viser kun, hvor meget de fylder.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Billeder, lydstyrkedata og undertekster, som Heya har lavet til filer, der nu mangler. Heya gør dem op om natten, og du kan slette dem.",
   "Pilot": "Pilotafsnit",
   "Pin": "Fastgør",
   "Place in the title": "Hvor langt afspilningen er nået",

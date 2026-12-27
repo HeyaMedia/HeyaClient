@@ -1265,6 +1265,10 @@
     "one": "{n} Datei endgültig löschen?",
     "other": "{n} Dateien endgültig löschen?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "{n} ungenutzte Datei ({size}) löschen?",
+    "other": "{n} ungenutzte Dateien ({size}) löschen?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "{size} an konvertierten Videos und Trickplay-Bildern löschen? Heya erstellt sie bei der nächsten Wiedergabe erneut. Deine Mediendateien bleiben erhalten.",
   "Delete {trackLabel}": "„{trackLabel}“ löschen",
   "Delete {username}?": "{username} löschen?",
@@ -1945,6 +1949,7 @@
     "one": "Heya sucht {n} Titel erneut.",
     "other": "Heya sucht {n} Titel erneut."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya hat diese Daten für inzwischen fehlende Dateien erstellt und erstellt sie neu, wenn die Dateien zurückkommen. Mediendateien bleiben unangetastet.",
   "Heya makes the missing pictures in the background.": "Heya erstellt die fehlenden Vorschaubilder im Hintergrund.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya erstellt die fehlenden Vorschaubilder eines Titels bei der Wiedergabe.",
   "Heya makes the password. The app never learns the password of your account.": "Heya erstellt ein eigenes Passwort für die App. Dein Kontopasswort bleibt geheim.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Bild {value} von {pictures}",
   "Pictures": "Bilder",
   "Pictures of {title}": "Bilder zu {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Bilder, Lautheitsdaten und Untertitel, die Heya für inzwischen fehlende Dateien erstellt hat. Heya erfasst nur, wie viel Platz sie belegen.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Bilder, Lautheitsdaten und Untertitel, die Heya für inzwischen fehlende Dateien erstellt hat. Heya erfasst sie nachts, und du kannst sie löschen.",
   "Pilot": "Pilotfolge",
   "Pin": "Anheften",
   "Place in the title": "Position im Titel",

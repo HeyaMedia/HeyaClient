@@ -1265,6 +1265,10 @@
     "one": "{n} bestand definitief verwijderen?",
     "other": "{n} bestanden definitief verwijderen?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "{n} ongebruikt bestand ({size}) verwijderen?",
+    "other": "{n} ongebruikte bestanden ({size}) verwijderen?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Wil je {size} aan geconverteerde video en Trickplay-afbeeldingen verwijderen? Heya maakt ze opnieuw als iemand de titel afspeelt. Je mediabestanden blijven staan.",
   "Delete {trackLabel}": "Verwijder {trackLabel}",
   "Delete {username}?": "{username} verwijderen?",
@@ -1945,6 +1949,7 @@
     "one": "Heya zoekt {n} titel opnieuw op.",
     "other": "Heya zoekt {n} titels opnieuw op."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya heeft deze gegevens voor verdwenen bestanden gemaakt en maakt ze opnieuw als de bestanden terugkomen. Je mediabestanden blijven staan.",
   "Heya makes the missing pictures in the background.": "Heya maakt de ontbrekende miniaturen op de achtergrond.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya maakt de ontbrekende miniaturen voor een titel zodra iemand die afspeelt.",
   "Heya makes the password. The app never learns the password of your account.": "Heya maakt het wachtwoord. De app krijgt het wachtwoord van je account nooit te zien.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Afbeelding {value} van {pictures}",
   "Pictures": "Afbeeldingen",
   "Pictures of {title}": "Afbeeldingen van {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Afbeeldingen, luidheidsgegevens en ondertiteling die Heya voor verdwenen bestanden heeft gemaakt. Heya berekent alleen hoeveel ruimte die gegevens innemen.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Afbeeldingen, luidheidsgegevens en ondertiteling die Heya voor verdwenen bestanden heeft gemaakt. Heya telt ze ’s nachts en jij kunt ze verwijderen.",
   "Pilot": "Pilotaflevering",
   "Pin": "Vastmaken",
   "Place in the title": "Afspeelpositie",

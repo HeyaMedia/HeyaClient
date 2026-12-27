@@ -1265,6 +1265,10 @@
     "one": "Poistetaanko {n} tiedosto pysyvästi?",
     "other": "Poistetaanko {n} tiedostoa pysyvästi?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Poistetaanko {n} käyttämätön tiedosto ({size})?",
+    "other": "Poistetaanko {n} käyttämätöntä tiedostoa ({size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Poistetaanko {size} muunnettuja videoita ja Trickplay-kuvia? Heya luo ne uudelleen, kun nimikettä toistetaan. Mediatiedostosi säilyvät ennallaan.",
   "Delete {trackLabel}": "Poista: {trackLabel}",
   "Delete {username}?": "Poistetaanko tili {username}?",
@@ -1945,6 +1949,7 @@
     "one": "Heya hakee uudelleen {n} nimikkeen tiedot.",
     "other": "Heya hakee uudelleen {n} nimikkeen tiedot."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya on luonut tiedot tiedostoille, jotka nyt puuttuvat, ja luo ne uudelleen, jos tiedostot palaavat. Mediatiedostoihin ei kosketa.",
   "Heya makes the missing pictures in the background.": "Heya luo puuttuvat kuvat taustalla.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya luo nimikkeen puuttuvat kuvat, kun sitä toistetaan.",
   "Heya makes the password. The app never learns the password of your account.": "Heya luo sovellukselle oman salasanan. Tilisi salasanaa ei jaeta sovellukselle.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Kuva {value}/{pictures}",
   "Pictures": "Kuvat",
   "Pictures of {title}": "Kuvat: {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Heya on luonut kuvat, äänekkyystiedot ja tekstitykset tiedostoille, jotka nyt puuttuvat. Heya laskee vain niiden viemän tilan.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Heya on luonut kuvat, äänekkyystiedot ja tekstitykset tiedostoille, jotka nyt puuttuvat. Heya laskee ne öisin, ja voit poistaa ne.",
   "Pilot": "Pilottijakso",
   "Pin": "Kiinnitä",
   "Place in the title": "Toistokohta",

@@ -1301,6 +1301,12 @@
     "many": "Usunąć trwale {n} plików?",
     "other": "Usunąć trwale pliki ({n})?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Usunąć {n} nieużywany plik ({size})?",
+    "few": "Usunąć {n} nieużywane pliki ({size})?",
+    "many": "Usunąć {n} nieużywanych plików ({size})?",
+    "other": "Usunąć nieużywane pliki ({n}, {size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Usunąć wideo po konwersji i miniatury Trickplay o łącznym rozmiarze {size}? Heya utworzy je ponownie przy następnym odtworzeniu tytułu. Twoje pliki multimedialne zostaną zachowane.",
   "Delete {trackLabel}": "Usuń: {trackLabel}",
   "Delete {username}?": "Usunąć konto „{username}”?",
@@ -1999,6 +2005,7 @@
     "many": "Heya ponownie wyszukuje {n} tytułów.",
     "other": "Tytuły wyszukiwane ponownie: {n}."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya przygotowała te dane dla brakujących plików i przygotuje je ponownie, jeśli pliki wrócą. Pliki multimedialne pozostaną bez zmian.",
   "Heya makes the missing pictures in the background.": "Heya tworzy brakujące miniatury w tle.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya tworzy brakujące miniatury tytułu, gdy ktoś go odtwarza.",
   "Heya makes the password. The app never learns the password of your account.": "Heya wygeneruje osobne hasło. Aplikacja nie pozna hasła do twojego konta.",
@@ -3617,7 +3624,7 @@
   "Picture {value} of {pictures}": "Grafika {value} z {pictures}",
   "Pictures": "Grafiki",
   "Pictures of {title}": "Grafiki: {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Grafiki, dane o głośności i napisy, które Heya przygotowała dla brakujących plików. Heya tylko podlicza, ile miejsca zajmują.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Grafiki, dane o głośności i napisy, które Heya przygotowała dla brakujących plików. Heya podlicza je w nocy, a ty możesz je usunąć.",
   "Pilot": "Odcinek pilotażowy",
   "Pin": "Przypnij",
   "Place in the title": "Pozycja odtwarzania",

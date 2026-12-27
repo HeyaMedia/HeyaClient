@@ -1265,6 +1265,10 @@
     "one": "Eliminare definitivamente {n} file?",
     "other": "Eliminare definitivamente {n} file?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Eliminare {n} file inutilizzato ({size})?",
+    "other": "Eliminare {n} file inutilizzati ({size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Vuoi eliminare {size} di video convertiti e miniature Trickplay? Heya li ricrea quando qualcuno riproduce il titolo. I file multimediali rimangono come sono.",
   "Delete {trackLabel}": "Elimina {trackLabel}",
   "Delete {username}?": "Eliminare {username}?",
@@ -1945,6 +1949,7 @@
     "one": "Heya ripete la ricerca per {n} titolo.",
     "other": "Heya ripete la ricerca per {n} titoli."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya ha creato questi dati per file non più presenti e li creerà di nuovo se i file ricompaiono. I file multimediali non vengono toccati.",
   "Heya makes the missing pictures in the background.": "Heya crea le miniature mancanti in background.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya crea le miniature mancanti di un titolo quando qualcuno lo riproduce.",
   "Heya makes the password. The app never learns the password of your account.": "Heya genera la password. L’app non riceve mai la password del tuo account.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Immagine {value} di {pictures}",
   "Pictures": "Immagini",
   "Pictures of {title}": "Immagini di {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Immagini, dati sul volume percepito e sottotitoli creati per file non più presenti. Heya si limita a contarli.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Immagini, dati sul volume percepito e sottotitoli creati per file non più presenti. Heya li conta di notte e tu puoi eliminarli.",
   "Pilot": "Episodio pilota",
   "Pin": "Fissa",
   "Place in the title": "Posizione di riproduzione",

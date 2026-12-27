@@ -1265,6 +1265,10 @@
     "one": "Supprimer définitivement {n} fichier ?",
     "other": "Supprimer définitivement {n} fichiers ?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Supprimer {n} fichier inutilisé ({size}) ?",
+    "other": "Supprimer {n} fichiers inutilisés ({size}) ?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Supprimer {size} de vidéos converties et de miniatures Trickplay ? Heya les recréera à la prochaine lecture du titre. Tes fichiers multimédias resteront tels quels.",
   "Delete {trackLabel}": "Supprimer {trackLabel}",
   "Delete {username}?": "Supprimer {username} ?",
@@ -1945,6 +1949,7 @@
     "one": "Heya relance la recherche pour {n} titre.",
     "other": "Heya relance la recherche pour {n} titres."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya a généré ces données pour des fichiers introuvables et les générera à nouveau s’ils reviennent. Les fichiers multimédias restent intacts.",
   "Heya makes the missing pictures in the background.": "Heya crée les miniatures manquantes en arrière-plan.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya crée les miniatures manquantes quand quelqu’un lit le titre.",
   "Heya makes the password. The app never learns the password of your account.": "Heya génère un mot de passe dédié. L’appli n’a jamais accès au mot de passe de ton compte.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Visuel {value} sur {pictures}",
   "Pictures": "Visuels",
   "Pictures of {title}": "Visuels de {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Heya calcule la taille des visuels, des niveaux sonores et des sous-titres générés pour les fichiers introuvables.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Visuels, niveaux sonores et sous-titres générés par Heya pour des fichiers introuvables. Heya les compte la nuit, et tu peux les supprimer.",
   "Pilot": "Pilote",
   "Pin": "Épingler",
   "Place in the title": "Position dans le titre",

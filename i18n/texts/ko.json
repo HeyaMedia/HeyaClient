@@ -1247,6 +1247,9 @@
   "Delete {n} file for good? | Delete {n} files for good?": {
     "other": "파일 {n}개를 영구 삭제할까요?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "other": "사용하지 않는 파일 {n}개({size})를 삭제할까요?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "변환한 동영상과 Trickplay 이미지를 삭제할까요? 삭제 용량: {size}. 콘텐츠가 다시 재생되면 새로 만들어요. 원본 미디어 파일은 그대로예요.",
   "Delete {trackLabel}": "삭제: {trackLabel}",
   "Delete {username}?": "‘{username}’ 계정을 삭제할까요?",
@@ -1918,6 +1921,7 @@
   "Heya looks up {n} title again. | Heya looks up {n} titles again.": {
     "other": "Heya에서 콘텐츠 {n}개를 다시 조회해요."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "사라진 파일에 대해 Heya가 만든 데이터예요. 파일이 돌아오면 다시 만들어요. 미디어 파일은 건드리지 않아요.",
   "Heya makes the missing pictures in the background.": "누락된 이미지를 백그라운드에서 만들어요.",
   "Heya makes the missing pictures of a title when someone plays it.": "콘텐츠를 재생할 때 누락된 이미지를 만들어요.",
   "Heya makes the password. The app never learns the password of your account.": "Heya에서 앱 전용 비밀번호를 만들어요. 계정 비밀번호는 앱에 전달되지 않아요.",
@@ -3464,7 +3468,7 @@
   "Picture {value} of {pictures}": "이미지 {value}/{pictures}",
   "Pictures": "이미지",
   "Pictures of {title}": "이미지 모음: {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "사라진 파일에 대해 Heya가 만든 이미지, 음량 데이터, 자막이에요. 여기서는 용량만 계산해요.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "사라진 파일에 대해 Heya가 만든 이미지, 음량 데이터, 자막이에요. Heya가 밤에 용량을 계산하고, 여기에서 삭제할 수 있어요.",
   "Pilot": "파일럿",
   "Pin": "고정",
   "Place in the title": "재생 위치",

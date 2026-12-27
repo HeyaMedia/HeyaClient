@@ -1265,6 +1265,10 @@
     "one": "Slette {n} fil permanent?",
     "other": "Slette {n} filer permanent?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Slette {n} ubrukt fil ({size})?",
+    "other": "Slette {n} ubrukte filer ({size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Slette {size} med konvertert video og Trickplay-bilder? Heya lager dem på nytt når noen spiller av tittelen. Mediefilene dine blir liggende.",
   "Delete {trackLabel}": "Slett {trackLabel}",
   "Delete {username}?": "Slette {username}?",
@@ -1945,6 +1949,7 @@
     "one": "Heya slår opp {n} tittel på nytt.",
     "other": "Heya slår opp {n} titler på nytt."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya laget disse dataene for filer som er borte, og lager dem på nytt hvis filene kommer tilbake. Mediefilene berøres ikke.",
   "Heya makes the missing pictures in the background.": "Heya lager bildene som mangler, i bakgrunnen.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya lager de manglende bildene for en tittel når noen spiller den av.",
   "Heya makes the password. The app never learns the password of your account.": "Heya lager et eget passord. Appen får aldri passordet til kontoen din.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Bilde {value} av {pictures}",
   "Pictures": "Bilder",
   "Pictures of {title}": "Bilder av {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Bilder, lydstyrkemålinger og undertekster som Heya laget for filer som er borte. Heya teller dem bare.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Bilder, lydstyrkemålinger og undertekster som Heya laget for filer som er borte. Heya teller dem om natten, og du kan slette dem.",
   "Pilot": "Pilotepisode",
   "Pin": "Fest",
   "Place in the title": "Avspillingsposisjon",

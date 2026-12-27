@@ -1265,6 +1265,10 @@
     "one": "Excluir {n} arquivo de vez?",
     "other": "Excluir {n} arquivos de vez?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Excluir {n} arquivo sem uso ({size})?",
+    "other": "Excluir {n} arquivos sem uso ({size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Excluir {size} de vídeos convertidos e miniaturas do Trickplay? O Heya gera tudo de novo quando alguém reproduz o título. Seus arquivos de mídia ficam como estão.",
   "Delete {trackLabel}": "Excluir: {trackLabel}",
   "Delete {username}?": "Excluir {username}?",
@@ -1945,6 +1949,7 @@
     "one": "O Heya vai refazer a busca de metadados para {n} título.",
     "other": "O Heya vai refazer a busca de metadados para {n} títulos."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "O Heya gerou esses dados para arquivos ausentes e vai gerar tudo de novo se eles voltarem. Nenhum arquivo de mídia é alterado.",
   "Heya makes the missing pictures in the background.": "O Heya gera as miniaturas ausentes em segundo plano.",
   "Heya makes the missing pictures of a title when someone plays it.": "O Heya gera as miniaturas ausentes do título quando alguém o reproduz.",
   "Heya makes the password. The app never learns the password of your account.": "O Heya gera a senha para o app, que nunca tem acesso à senha da sua conta.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Imagem {value} de {pictures}",
   "Pictures": "Imagens",
   "Pictures of {title}": "Imagens de {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Imagens, medidas de sonoridade e legendas que o Heya gerou para arquivos ausentes. O Heya só calcula o espaço ocupado por esses dados.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Imagens, medidas de sonoridade e legendas que o Heya gerou para arquivos ausentes. O Heya faz a contagem à noite, e você pode excluir esses dados.",
   "Pilot": "Piloto",
   "Pin": "Fixar",
   "Place in the title": "Posição da reprodução",

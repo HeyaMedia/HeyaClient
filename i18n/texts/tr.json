@@ -1265,6 +1265,10 @@
     "one": "{n} dosya kalıcı olarak silinsin mi?",
     "other": "{n} dosya kalıcı olarak silinsin mi?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Kullanılmayan {n} dosya ({size}) silinsin mi?",
+    "other": "Kullanılmayan {n} dosya ({size}) silinsin mi?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "{size} boyutundaki dönüştürülmüş videolar ve Trickplay görselleri silinsin mi? İçerik oynatılınca Heya bunları yeniden oluşturur. Medya dosyaların olduğu gibi kalır.",
   "Delete {trackLabel}": "Sil: {trackLabel}",
   "Delete {username}?": "Hesap silinsin mi: {username}?",
@@ -1945,6 +1949,7 @@
     "one": "Heya {n} içerik için üst veriyi yeniden arıyor.",
     "other": "Heya {n} içerik için üst veriyi yeniden arıyor."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya bu verileri artık bulunmayan dosyalar için hazırladı. Dosyalar geri gelirse yeniden hazırlar. Medya dosyalarına dokunulmaz.",
   "Heya makes the missing pictures in the background.": "Heya eksik görselleri arka planda oluşturur.",
   "Heya makes the missing pictures of a title when someone plays it.": "Bir içerik oynatıldığında Heya o içeriğin eksik görsellerini oluşturur.",
   "Heya makes the password. The app never learns the password of your account.": "Uygulama, Heya’nın oluşturduğu parolayı kullanır. Hesap parolanı paylaşman gerekmez.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Görsel {value}/{pictures}",
   "Pictures": "Görseller",
   "Pictures of {title}": "Görseller: {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Heya’nın artık bulunmayan dosyalar için hazırladığı görseller, ses düzeyi verileri ve altyazılar. Heya bunları yalnızca sayar.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Heya’nın artık bulunmayan dosyalar için hazırladığı görseller, ses düzeyi verileri ve altyazılar. Heya bunları geceleri sayar, sen de silebilirsin.",
   "Pilot": "Pilot bölüm",
   "Pin": "Sabitle",
   "Place in the title": "Oynatma konumu",

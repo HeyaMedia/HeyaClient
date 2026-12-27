@@ -1265,6 +1265,10 @@
     "one": "Radera {n} fil permanent?",
     "other": "Radera {n} filer permanent?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Radera {n} oanvänd fil ({size})?",
+    "other": "Radera {n} oanvända filer ({size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Vill du rensa {size} konverterad video och Trickplay-bilder? Heya skapar dem på nytt när någon spelar titeln. Mediefilerna påverkas inte.",
   "Delete {trackLabel}": "Radera {trackLabel}",
   "Delete {username}?": "Radera {username}?",
@@ -1945,6 +1949,7 @@
     "one": "Heya söker på nytt efter metadata för {n} titel.",
     "other": "Heya söker på nytt efter metadata för {n} titlar."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya har skapat dessa data för filer som saknas och skapar dem igen om filerna kommer tillbaka. Ingen mediefil ändras.",
   "Heya makes the missing pictures in the background.": "Heya skapar bilderna som saknas i bakgrunden.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya skapar bilder som saknas för en titel när någon spelar den.",
   "Heya makes the password. The app never learns the password of your account.": "Heya skapar ett applösenord. Appen får aldrig lösenordet till ditt konto.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Bild {value} av {pictures}",
   "Pictures": "Bilder",
   "Pictures of {title}": "Bilder från {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Bilder, ljudstyrkeuppgifter och undertexter som Heya har skapat för filer som saknas. Heya räknar bara hur mycket plats de tar.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Bilder, ljudstyrkeuppgifter och undertexter som Heya har skapat för filer som saknas. Heya räknar dem på natten och du kan radera dem.",
   "Pilot": "Pilotavsnitt",
   "Pin": "Fäst",
   "Place in the title": "Position i titeln",

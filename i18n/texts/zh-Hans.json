@@ -1247,6 +1247,9 @@
   "Delete {n} file for good? | Delete {n} files for good?": {
     "other": "永久删除 {n} 个文件？"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "other": "删除 {n} 个未使用的文件（{size}）？"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "删除占用 {size} 的转码视频和 Trickplay 缩略图？下次有人播放节目时，Heya 会重新生成。原始媒体文件会保留。",
   "Delete {trackLabel}": "删除：{trackLabel}",
   "Delete {username}?": "删除 {username}？",
@@ -1918,6 +1921,7 @@
   "Heya looks up {n} title again. | Heya looks up {n} titles again.": {
     "other": "Heya 会重新查询 {n} 个节目。"
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "这些数据由 Heya 为已缺失的文件生成，文件恢复后会重新生成。不会改动媒体文件。",
   "Heya makes the missing pictures in the background.": "Heya 会在后台补齐缺少的缩略图。",
   "Heya makes the missing pictures of a title when someone plays it.": "有人播放节目时，Heya 会为它补齐缩略图。",
   "Heya makes the password. The app never learns the password of your account.": "密码由 Heya 生成。此应用不会获取你的账号密码。",
@@ -3464,7 +3468,7 @@
   "Picture {value} of {pictures}": "第 {value} 张图片，共 {pictures} 张",
   "Pictures": "图片",
   "Pictures of {title}": "《{title}》的图片",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "这些媒体图片、响度数据和字幕由 Heya 为已缺失的文件生成。Heya 只统计这些数据。",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "这些媒体图片、响度数据和字幕由 Heya 为已缺失的文件生成。Heya 会在夜间统计，你可以将其删除。",
   "Pilot": "试播",
   "Pin": "固定",
   "Place in the title": "播放进度",

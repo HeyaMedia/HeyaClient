@@ -1247,6 +1247,9 @@
   "Delete {n} file for good? | Delete {n} files for good?": {
     "other": "{n}ファイルを完全に削除しますか？"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "other": "未使用の{n}ファイル（{size}）を削除しますか？"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "変換済み動画とTrickplay画像（{size}）を削除しますか？ 作品が再生されるとHeyaが作り直します。元のメディアファイルはそのままです。",
   "Delete {trackLabel}": "削除：{trackLabel}",
   "Delete {username}?": "{username}を削除しますか？",
@@ -1918,6 +1921,7 @@
   "Heya looks up {n} title again. | Heya looks up {n} titles again.": {
     "other": "{n}作品を検索し直しています。"
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "見つからないファイルのためにHeyaが作成したデータです。ファイルが戻ると、もう一度作成します。メディアファイルは変更されません。",
   "Heya makes the missing pictures in the background.": "不足している画像をバックグラウンドで作成します。",
   "Heya makes the missing pictures of a title when someone plays it.": "作品の再生時に、その作品で不足している画像を作成します。",
   "Heya makes the password. The app never learns the password of your account.": "Heyaが専用のパスワードを作ります。アカウントのパスワードがアプリに伝わることはありません。",
@@ -3464,7 +3468,7 @@
   "Picture {value} of {pictures}": "画像{value}枚目（全{pictures}枚）",
   "Pictures": "画像",
   "Pictures of {title}": "「{title}」の画像",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "見つからないファイルのためにHeyaが作成した画像、ラウドネス情報、字幕です。Heyaは容量を集計するだけです。",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "見つからないファイルのためにHeyaが作成した画像、ラウドネス情報、字幕です。Heyaが夜間に集計し、ここから削除できます。",
   "Pilot": "パイロット版",
   "Pin": "ピン留め",
   "Place in the title": "再生位置",

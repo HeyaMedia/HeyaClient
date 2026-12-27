@@ -1301,6 +1301,12 @@
     "many": "Удалить навсегда {n} файлов?",
     "other": "Удалить навсегда {n} файла?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Удалить {n} неиспользуемый файл ({size})?",
+    "few": "Удалить {n} неиспользуемых файла ({size})?",
+    "many": "Удалить {n} неиспользуемых файлов ({size})?",
+    "other": "Удалить {n} неиспользуемого файла ({size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Удалить конвертированное видео и миниатюры Trickplay общим объёмом {size}? Heya создаст их заново при воспроизведении. Медиафайлы останутся на месте.",
   "Delete {trackLabel}": "Удалить: {trackLabel}",
   "Delete {username}?": "Удалить «{username}»?",
@@ -1999,6 +2005,7 @@
     "many": "Heya повторно ищет метаданные. Материалов: {n}.",
     "other": "Heya повторно ищет метаданные. Материалов: {n}."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Heya создала эти данные для пропавших файлов и создаст их снова, если файлы вернутся. Медиафайлы останутся как есть.",
   "Heya makes the missing pictures in the background.": "Heya создаёт недостающие миниатюры в фоновом режиме.",
   "Heya makes the missing pictures of a title when someone plays it.": "Heya создаёт недостающие миниатюры, когда кто-то включает материал.",
   "Heya makes the password. The app never learns the password of your account.": "Heya создаёт отдельный пароль. Приложение не получит пароль от аккаунта.",
@@ -3617,7 +3624,7 @@
   "Picture {value} of {pictures}": "Изображение {value} из {pictures}",
   "Pictures": "Изображения",
   "Pictures of {title}": "Изображения: {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Изображения, данные о громкости и субтитры, которые Heya создала для пропавших файлов. Здесь Heya только подсчитывает их.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Изображения, данные о громкости и субтитры, которые Heya создала для пропавших файлов. Heya подсчитывает их ночью, а ты можешь их удалить.",
   "Pilot": "Пилотная серия",
   "Pin": "Закрепить",
   "Place in the title": "Позиция воспроизведения",

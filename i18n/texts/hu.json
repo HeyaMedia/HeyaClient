@@ -1265,6 +1265,10 @@
     "one": "Végleg törölsz {n} fájlt?",
     "other": "Végleg törölsz {n} fájlt?"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Törölsz {n} nem használt fájlt ({size})?",
+    "other": "Törölsz {n} nem használt fájlt ({size})?"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Törlöd az átalakított videókat és a Trickplay-képeket? Felszabadítható hely: {size}. A Heya a következő lejátszáskor újra elkészíti őket. A médiafájljaid érintetlenek maradnak.",
   "Delete {trackLabel}": "Törlés: {trackLabel}",
   "Delete {username}?": "Törlöd ezt a fiókot: „{username}”?",
@@ -1945,6 +1949,7 @@
     "one": "A Heya újra megkeresi {n} cím metaadatait.",
     "other": "A Heya újra megkeresi {n} cím metaadatait."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "A Heya ezeket hiányzó fájlokhoz készítette, és újra elkészíti, ha a fájlok visszakerülnek. A médiafájlok érintetlenek maradnak.",
   "Heya makes the missing pictures in the background.": "A Heya a háttérben készíti el a hiányzó képeket.",
   "Heya makes the missing pictures of a title when someone plays it.": "A Heya akkor készíti el a cím hiányzó képeit, amikor valaki lejátssza.",
   "Heya makes the password. The app never learns the password of your account.": "Ezt a jelszót a Heya hozza létre. Az alkalmazás nem ismeri meg a fiókod jelszavát.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Kép: {value}/{pictures}",
   "Pictures": "Képek",
   "Pictures of {title}": "Képek: {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Hiányzó fájlokhoz készített képek, hangossági adatok és feliratok. A Heya csak összesíti őket.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Hiányzó fájlokhoz készített képek, hangossági adatok és feliratok. A Heya éjszaka összesíti őket, te pedig törölheted őket.",
   "Pilot": "Pilotepizód",
   "Pin": "Rögzítés",
   "Place in the title": "Lejátszási pozíció",

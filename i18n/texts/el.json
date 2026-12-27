@@ -1265,6 +1265,10 @@
     "one": "Να διαγραφεί οριστικά {n} αρχείο;",
     "other": "Να διαγραφούν οριστικά {n} αρχεία;"
   },
+  "Delete {n} unused file ({size})? | Delete {n} unused files ({size})?": {
+    "one": "Να διαγραφεί {n} αχρησιμοποίητο αρχείο ({size});",
+    "other": "Να διαγραφούν {n} αχρησιμοποίητα αρχεία ({size});"
+  },
   "Delete {size} of converted video and Trickplay pictures? Heya makes them again when someone plays the title. Your media files stay as they are.": "Να διαγραφούν {size} από βίντεο μετά τη μετατροπή και εικόνες Trickplay; Το Heya τα ξαναφτιάχνει όταν κάποιος παίξει τον τίτλο. Τα αρχεία πολυμέσων σου μένουν όπως είναι.",
   "Delete {trackLabel}": "Διαγραφή: {trackLabel}",
   "Delete {username}?": "Να διαγραφεί ο λογαριασμός «{username}»;",
@@ -1945,6 +1949,7 @@
     "one": "Το Heya αναζητά ξανά {n} τίτλο.",
     "other": "Το Heya αναζητά ξανά {n} τίτλους."
   },
+  "Heya made it for files that are gone, and makes it again if they return. No media file is touched.": "Το Heya δημιούργησε αυτά τα δεδομένα για αρχεία που λείπουν και θα τα δημιουργήσει ξανά αν τα αρχεία επιστρέψουν. Τα αρχεία πολυμέσων δεν επηρεάζονται.",
   "Heya makes the missing pictures in the background.": "Το Heya δημιουργεί τις εικόνες που λείπουν στο παρασκήνιο.",
   "Heya makes the missing pictures of a title when someone plays it.": "Το Heya δημιουργεί τις εικόνες που λείπουν για έναν τίτλο όταν κάποιος τον παίζει.",
   "Heya makes the password. The app never learns the password of your account.": "Το Heya φτιάχνει ξεχωριστό κωδικό, ώστε να μη χρειάζεται να δώσεις στην εφαρμογή τον κωδικό του λογαριασμού σου.",
@@ -3515,7 +3520,7 @@
   "Picture {value} of {pictures}": "Εικόνα {value} από {pictures}",
   "Pictures": "Εικόνες",
   "Pictures of {title}": "Εικόνες: {title}",
-  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya only counts them.": "Εικόνες, στοιχεία ακουστότητας και υπότιτλοι που δημιούργησε το Heya για αρχεία που λείπουν. Το Heya απλώς μετρά τον χώρο τους.",
+  "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Εικόνες, στοιχεία ακουστότητας και υπότιτλοι που δημιούργησε το Heya για αρχεία που λείπουν. Το Heya τα μετρά τη νύχτα και μπορείς να τα διαγράψεις.",
   "Pilot": "Πιλοτικό",
   "Pin": "Καρφίτσωμα",
   "Place in the title": "Σημείο αναπαραγωγής",
