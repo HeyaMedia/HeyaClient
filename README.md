@@ -1,16 +1,63 @@
-# Heya client
+# Heya
 
-Use the Native Shell (NSH) client to watch videos, listen to music, read books, and manage Heya Server.
+Heya plays the films, series, anime, music and books on your own server.
+This repository holds the client: a native app for macOS, Windows and Linux, which also runs in a browser.
 
-For a standalone checkout, install Python 3. Run `make frontend` from the client directory. The launcher uses NSH 0.10.1.
-See [native packaging](docs/repository.md#native-packaging) before creating a release candidate.
-The client needs a Heya server and an account on it.
+![The Home page of Heya, with a large picture of a featured title, its Play button, and rows of posters below](docs/images/home.webp)
 
-## Install
+## What it can do
 
-Download the file for your system from the [releases page](https://github.com/HeyaMedia/HeyaClient/releases).
-Each release has a `SHA256SUMS` file. Compare your download with its line in that file.
-The packages have no certificate signature, so macOS and Windows warn you before the first start.
+**Watch**
+
+- Browse movies, series, anime, collections and people, with trailers, a calendar and a list of missing episodes.
+- Go on where you stopped, on any device. The next episode starts by itself.
+- Choose the quality, the sound track and the subtitles. Skip intros, recaps and credits.
+- See the original file at full quality, or a converted stream when the connection is slow.
+
+**Listen**
+
+- Play albums without gaps, or let songs flow into each other.
+- Use mixes, radios, smart playlists and shared playlists, made from your own music.
+- Read lyrics that follow the song. Adjust the sound with an equalizer, headphone profiles and volume leveling.
+- Hear podcasts, internet radio and audiobooks. When the server is away, music goes on from the songs that the app stored.
+
+**Read**
+
+- Read EPUB books and CBZ comics. The macOS app also reads PDF files.
+
+**Together**
+
+- Watch or listen in time with other people on your server, and chat.
+- Move playback from one device to another.
+
+**Your server**
+
+- Manage libraries, accounts, matches, background work and network access from the client.
+- Bring your history and playlists from Plex, and listening history from ListenBrainz and Last.fm.
+- Turn on AI features, such as a radio host and questions about your library. They are off until you add a provider key.
+- Use the app in 22 languages. A machine made the translations, and [corrections are welcome](docs/translations.md#improve-a-language).
+
+| | |
+| --- | --- |
+| ![The page of a film, with its poster, facts, cast and the choice of version, sound and subtitles](docs/images/film.webp) | ![The Music page, with rows of mixes, albums and artists](docs/images/music.webp) |
+| ![The large music player, with the cover of the song, its lyrics and the queue](docs/images/player.webp) | ![The reader, with the page of a book and the reading progress](docs/images/reader.webp) |
+
+## Get it running
+
+You need a Heya server and an account on it.
+
+1. [Install Heya Server](https://github.com/HeyaMedia/HeyaServer) if you have none. It runs in Docker.
+2. [Download the client](#download) and open it.
+3. Type the address of the server, such as `http://<server>:3070`. The app also lists servers that it finds on your home network.
+4. Sign in. On a new server, create the administrator with the code from the server log.
+5. On a new server, add your first library under **Settings** → **Libraries**.
+
+To try the client without an installation, open the address of the server in a browser.
+The [user guide](docs/use.md) explains the rest.
+
+## Download
+
+Get the file for your system from the [releases page](https://github.com/HeyaMedia/HeyaClient/releases/latest).
 
 | System | File | Video library |
 | --- | --- | --- |
@@ -20,237 +67,49 @@ The packages have no certificate signature, so macOS and Windows warn you before
 | Fedora | `heya-<version>-1.<arch>.rpm` | Installed as a dependency |
 | Linux with Flatpak | `Heya-<version>-linux-<arch>.flatpak` | Included |
 | Other Linux with GTK 4.14 and WebKitGTK 6.0 | `Heya-<version>-linux-<arch>.AppImage` | Included |
-| Linux, manual setup | `Heya-<version>-linux-<arch>.tar.gz` | Install [libmpv](#playback-boundary) yourself |
+| Linux, manual setup | `Heya-<version>-linux-<arch>.tar.gz` | Install [libmpv](docs/playback.md#libmpv) yourself |
 
-### macOS
+**The packages are not signed with a certificate.** macOS and Windows therefore warn you before the first start.
+Each release has a `SHA256SUMS` file, so you can compare your download with its line there.
 
-1. Unzip the file.
-2. Move `Heya.app` to **Applications**.
-3. Open the app once, and close the warning.
-4. Open **System Settings** → **Privacy & Security**, and choose **Open Anyway**.
+- **macOS:** Move `Heya.app` to **Applications**. Open it once and close the warning. Then choose **Open Anyway** in **System Settings** → **Privacy & Security**.
+- **Windows:** Extract the whole folder and run `Heya.exe`. If **Windows protected your PC** appears, choose **More info** → **Run anyway**.
+- **Debian and Ubuntu:** Run `sudo apt install ./heya_<version>_<arch>.deb`.
+- **Fedora:** Run `sudo dnf install ./heya-<version>-1.<arch>.rpm`.
+- **Flatpak:** Run `flatpak install --user ./Heya-<version>-linux-<arch>.flatpak`, then `flatpak run media.heya.client`.
+- **AppImage:** Run `chmod +x Heya-<version>-linux-<arch>.AppImage`, then run the file.
 
-### Windows
+The app checks for new versions. The macOS, Windows and tar.gz packages update themselves at the next start. The others show a link to the download page.
 
-1. Extract the zip file into a folder that you can keep.
-2. Run `Heya.exe` in the `Heya` folder.
-3. If **Windows protected your PC** appears, choose **More info** → **Run anyway**.
+## How the parts fit together
 
-### Debian and Ubuntu
-
-1. Run `sudo apt install ./heya_<version>_<arch>.deb` in the download folder.
-
-### Fedora
-
-1. Run `sudo dnf install ./heya-<version>-1.<arch>.rpm` in the download folder.
-
-### Flatpak
-
-1. Install [Flatpak](https://flatpak.org/setup/) for your system.
-2. Run `flatpak install --user ./Heya-<version>-linux-<arch>.flatpak`.
-3. Run `flatpak run media.heya.client`.
-
-### AppImage
-
-1. Run `chmod +x Heya-<version>-linux-<arch>.AppImage`.
-2. Run the file.
-
-The [license notices](LICENSES.md) list the libraries that the packages include.
-
-## Run locally
-
-Run this command from the Heya workspace or this directory.
-
-```sh
-make frontend
-```
-
-The launcher downloads NSH 0.10.1 into your user cache and verifies the archive digest.
-It keeps the system CLI unchanged.
-On macOS, install Rust, CMake and the Xcode command line tools before the first build.
-On Linux, install Rust and the [build packages](docs/repository.md#native-packaging).
-The first run compiles the native host. Later runs reuse the build cache. Save a TSX file to reload the running app.
-Press Control+C in that terminal to stop the client. The metadata service runs independently.
-
-## Update the API types
-
-The server exports its OpenAPI contract with `heya openapi`. From `frontend/`, run `make api` to regenerate `api/openapi.d.ts` and `make api-check` to check for drift. Both commands use Deno and the sibling backend checkout. Set `HEYA` to the path of a built server binary to skip Cargo. Neither command connects to a server or database.
-
-Use `request` in `api/client.ts` with the HTTP method and the literal route template. Pass path parameters, query fields and the JSON body in the options object. The route determines the result type. Keep UI-specific conversions in the API module that owns the data.
-
-## Connect to Heya Server
-
-The client starts in server mode.
-Choose **Use local server** to fill in `http://127.0.0.1:3070`, or enter your server address.
-Sign in with a [server account](https://github.com/HeyaMedia/HeyaServer/blob/main/docs/client.md).
-An administrator must grant library access to each account, including administrator accounts.
-
-The server selects Home shelves, search hits, music queues and pages within your granted libraries.
-The [catalog adapter](api/catalog.ts) maps each response to the models that the screens use.
-Libraries load 60 results at a time. Open a title to load its children and credits.
-The client checks the catalog revision every 30 seconds. A change refreshes Home and the current catalog page.
-Returning from Settings also refreshes Home.
-
-Home features playable titles with a backdrop. Open **More info** to choose a file or inspect a title.
-The server chooses **Continue**: titles in progress, and the next episode of each started series.
-Search shows up to 12 results in each group and the full count for that group.
-Choose **See all** to open a group and load 60 more results at a time.
-Use **Back** to return to the same query, sort and scroll position.
-The client requests sized artwork from the server. It uses public provider URLs when no server preview is available.
-It hides rows that have no data.
-An unavailable server shows a connection error.
-
-### Keep several devices in step
-
-Signing out clears active playback, navigation history, cached local artwork and in-memory lists.
-Sign into another client with the same account to retrieve your preferences, saved titles, playlists, reactions, bookmarks and music queue.
-Lists, playlists, Loved songs and the music queue change through server operations.
-While the app is visible, it checks for changes from your other sessions about every five seconds.
-Choose **Resume queue** to continue listening. Signing in does not start playback.
-
-### Watch a server video
-
-1. Install [libmpv](#playback-boundary) for your desktop.
-2. Open **Movies** or **TV**.
-3. Choose a title from the dashboard.
-   To list a whole library, choose it in the sidebar, then choose **All _N_ titles**.
-4. For TV and anime, open a series, season, and episode.
-5. Choose **Play** or **Resume**.
-   To play another version of the file, choose **Play version** in the player.
-
-Open **Video quality** to see the choices available for the current file.
-**Auto** lets the server select the delivery format. **Original** keeps a compatible file at source quality.
-Choose a resolution to limit the video size and bitrate. The player keeps your position when it switches streams.
-
-On macOS, the native player displays compatible HDR10 and hybrid log-gamma video on a high dynamic range (HDR) screen.
-The output follows the screen that contains the player window. The player maps HDR to standard dynamic range (SDR) on SDR screens.
-Manual H.264 conversions deliver SDR. Check **Delivered range** and **Display output** in playback statistics to see both stages.
-
-The player shows a skip button during a marked intro, recap, or credits sequence.
-It saves your place every 15 seconds during playback and when you close the player.
-When the video ends, the player reports the end. The server marks a video watched at 95 percent or at final credits.
-
-### Play server music
-
-Open **Music** and choose an artist and album.
-Choose **Play album** or **Shuffle** to queue the tracks.
-Choose a track to play it. In a wide window, open **Now playing** → **Details** for tempo, key, styles and similar songs when analysis is available.
-If a track has a scanned LRC file or embedded text lyrics, open **Now playing** → **Lyrics**.
-Choose a timed line to seek.
-The native engine requests temporary sessions for the current song and one upcoming song.
-Adjacent tracks on an album play without a gap. Set **Crossfade** in **Settings** → **Playback** for transitions between albums. When the server knows where a song is audible, the overlap ends at the last audible part of one song and starts at the first sound of the next. It leaves out at most 15 seconds at each end.
-The client requests the next page of an ordered queue as the current page ends.
-Choose **Resume queue** on another device to restore the saved songs and position. The server stores up to 500 queue entries.
-The decoder reads byte ranges up to 512 KiB and seeks within the file.
-The server must support direct playback for the file.
-The queue does not store playback tickets.
-The server builds your mixes from actual listening, feedback and sonic analysis.
-The Music tab also lets you start a radio queue from your listening history.
-
-The quality label describes the source file. Each track can have a different format on the same album.
-**Loudness normalization** uses album gain for an ordered album when available. Other queues use track gain.
-The player reads ReplayGain and R128 tags and limits boosts when the file supplies a peak.
-
-Disable normalization, equalization, bass enhancement and crossfade to preserve the original levels.
-Use normal speed and full app volume for unity gain.
-The engine mixes in stereo and converts sample rates when the output device requires it.
-Its shared audio output does not guarantee bit-perfect delivery to the device.
-
-### Read or listen to books
-
-Open **Books** and choose a book or an item in **Audiobooks**.
-The native reader supports EPUB, CBZ comic archives, and PDF on macOS.
-It opens a complete file in memory and limits server books to 256 MiB.
-The server saves the page or EPUB chapter.
-Audiobooks use the native audio engine and save the playback position in milliseconds.
-
-### Manage the server
-
-Sign in with an administrator account.
-The server checks administrator privileges on every administration request.
-The [administration guide](https://github.com/HeyaMedia/HeyaServer/blob/main/docs/admin.md) lists permissions and server settings.
-
-Use **Libraries** to scan a folder or find intros and credits in TV and anime.
-Under **SMB servers** on the same page, save a network share and its sign-in, then choose **SMB share** when you add a library.
-Use **Jobs** to follow progress, cancel work, or retry a failure.
-Use **Metadata** to choose a match or recheck a matched item.
-Use **Streaming** to see the player, title, output format, measured segment bitrate, and hardware activity.
-
-Run `make backend-native` from the Heya project root to check administration against a disposable server and database.
-On macOS, run `make backend-native-video` to check direct playback, audio conversion, resume, and access changes with libmpv.
-Run `make backend-native-music` on macOS with an audio output to check music and reading.
-This test generates silent WAV and FLAC tracks and uses a bundled comic.
-
-## Move around
-
-Use the navigation arrows to return to a previous page.
-The desktop app also accepts Command+[ and Command+] on macOS, Alt+Left and Alt+Right, and mouse side buttons.
-On macOS, the client respects the system page swipe setting. Scroll over a horizontal rail to browse it.
-
-## Data needed from the media server
-
-The [client types](model.ts) describe the screen data.
-
-| View | Data |
+| Part | What it does |
 | --- | --- |
-| Navigation and library | Stable library IDs, media types, display names, memberships, and counts |
-| Dashboard | Ordered shelves, featured items, suggestions, recent arrivals, and per-profile progress |
-| Title | Title ID, year, synopsis, tagline, genres, ratings, cast and crew with person IDs, trailers, keywords, recommendations, artwork variants, and available editions |
-| Files | Container, size, resolution, video codec, HDR format, and audio and subtitle streams for each edition |
-| People | Person ID, name, portrait, department, birth date and place, and biography |
-| TV and anime | Series, seasons, season posters, episode IDs, numbering, air dates, stills, broadcast schedule, next episode, and resume position |
-| Music | Artist, album, track and playlist IDs, release dates, track positions, duration, file quality, loved songs, play counts, similar artists, and mixes |
-| Books | Author, page count, reading position, and readable content |
-| Podcasts and radio | Show, episode and station IDs, publisher, episode order, duration, genre, and current program |
-| Player | Playable source, session ID, selected tracks, timing, seek capability, buffering, and completion events |
+| [Heya Server](https://github.com/HeyaMedia/HeyaServer) | Runs at your home. It reads your files, keeps accounts and progress, and sends the media. |
+| [Heya Client](https://github.com/HeyaMedia/HeyaClient) | This repository. It shows the library and plays it. |
+| [Heya Metadata](https://github.com/HeyaMedia/HeyaMetadata) | Finds titles, pictures and credits for the servers. They send it names, IDs and audio fingerprints, never media files. |
 
-A Heya library ID describes a collection of local files. A metadata ID describes a work.
-Keep those identities separate. Keep playback access grants outside the catalog.
+The app is written in TSX for [Native Shell](https://nsh.dev/), with a Rust extension for video, music and books.
 
-## Playback boundary
+## What to expect
 
-The native extension plays video with libmpv in a [GPU view](https://nsh.dev/modules/nsh/#gpuview) under the controls in [VideoPlayer.tsx](player/VideoPlayer.tsx).
-On macOS, libmpv draws each frame with OpenGL into an IOSurface, and the view samples it through Metal.
-On Windows and Linux, libmpv's software renderer draws each frame into memory, and the view uploads it. Decoding still uses the hardware where it can.
-Set `HEYA_VIDEO_RENDERER=software` to use the software renderer on macOS.
-A GPU wake handle signals each frame. A paused video draws nothing.
-The extension loads libmpv when the player opens, so the app builds and starts without it.
+Heya is young. One developer makes it and works with AI agents.
+These things do not work yet:
 
-| System | libmpv | Where the extension looks |
-| --- | --- | --- |
-| macOS | `brew install mpv` | Homebrew and MacPorts library folders |
-| Linux | Debian and Ubuntu: `libmpv2`. Fedora: `mpv-libs`. Arch: `mpv` | `libmpv.so.2`, then `libmpv.so`, through the system's library path |
-| Windows | `libmpv-2.dll` from an `mpv-dev` build | Beside the host executable, `%ProgramFiles%\mpv`, `%LOCALAPPDATA%\Programs\mpv`, `%LOCALAPPDATA%\mpv`, Scoop's `mpv`, then `PATH` |
+- There is no Heya app for phones, tablets or televisions. Jellyfin and Subsonic apps can use the server when an administrator allows it.
+- There is no package for Macs with an Intel processor.
+- You cannot save films or episodes for offline use.
+- The browser cannot play every file, and it shows no PDF books.
 
-A packaged app first looks for its own copy: in `Contents/Frameworks` on macOS, and in `lib` beside the executable in the AppImage.
-Set `HEYA_LIBMPV` to the library's full path to use another copy.
+## Help
 
-The extension's own tests play an example video. Run `scripts/sample-video.sh` to make `fixtures/media/heya-sample.mkv`. It needs FFmpeg with libx265. On Windows, run it in Git Bash or WSL.
-The example is 60 seconds of HEVC Main 10 with English and Danish audio, two subtitle tracks, and three chapters. Git ignores `fixtures/media/`.
-Press I or choose the information button for playback statistics. Press F for full screen, M to mute, and J or L to skip 10 seconds.
-Playback requires libmpv.
-Client tests draw no video. Set `HEYA_NATIVE_VIDEO_TESTS=1` to play it in a `--target macos`, `windows`, or `linux` test.
-Keep the [web video element](https://nsh.dev/docs/web-view-and-video/) independent of native code.
+- Report a bug or an idea in the [issues](https://github.com/HeyaMedia/HeyaClient/issues). Name your system, the client version and the server version.
+- [Correct a translation](docs/translations.md#improve-a-language). You need no knowledge of the code.
+- To change the code, read [Develop the client](docs/develop.md) and the [rules for contributors](AGENTS.md).
 
-## Check the client
+The [documentation index](docs/README.md) lists all guides. The [changelog](CHANGELOG.md) lists what changed.
 
-Run these commands from this directory.
+## License
 
-```sh
-make check
-make test
-make test ARGS="--target macos --headless"
-```
-
-For the browser preview, install the Rust `wasm32-unknown-unknown` target and LLVM. Run `make web`.
-Use `make test ARGS="--target web"` for browser tests.
-The web launcher on Apple silicon looks for rustup under `~/.cargo/bin` and LLVM under `/opt/homebrew/opt/llvm`.
-
-## Guides
-
-- [Interface design rules](docs/design.md)
-- [Translations](docs/translations.md)
-- [Repository setup and Git safeguards](docs/repository.md)
-- [Documentation style](docs/STYLE.md)
-- [Contribution instructions](AGENTS.md)
-- [NSH performance](https://nsh.dev/docs/performance/)
-- [NSH release notes](https://nsh.dev/releases/)
+The client is under the [MIT license](LICENSE).
+Some packages include builds of mpv and FFmpeg with parts under the GPL. The [license notices](LICENSES.md) list every included library.
