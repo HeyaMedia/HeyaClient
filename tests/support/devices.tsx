@@ -5,6 +5,7 @@ import { albumQueue } from "../../library";
 import { Devices, RemoteBar, RemoteControl } from "../../player/Remote";
 import { restore } from "../../api/client";
 import { playing, position, queue, serverQueue, start, stop, trackId } from "../../store";
+import { djMixing } from "../../preferences";
 import { ink } from "../../theme";
 import type { ServerPlayback } from "../../api/library";
 import { album, artist } from "./album";
@@ -95,6 +96,9 @@ mount(() => {
         }}
       >
         <Text>The television can repeat</Text>
+      </View>
+      <View testID="mixes" focusable onPress={() => djMixing.update((on) => !on)}>
+        <Text>DJ mixing</Text>
       </View>
       <View testID="film" focusable onPress={film}>
         <Text>A film</Text>

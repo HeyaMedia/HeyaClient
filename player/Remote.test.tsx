@@ -126,3 +126,29 @@ test("a film on a television changes its sound and subtitles, and music repeats"
   await app.waitUntil(() => sent().length === 3);
   expect(sent()[2]).toEqual({ command: "repeat", repeat: "all" });
 });
+
+test("a Chromecast learns whether songs are mixed, and other devices do not", async () => {
+  const tv = "00000000-0000-4000-8000-000000000008";
+  const app = await open("../tests/support/devices.tsx", {
+    width: 900,
+    height: 600,
+    platform: "macos",
+    storage: signedInStorage,
+    network: { ["POST " + origin + "/v1/players/*"]: { status: 202 } },
+  });
+  const sent = () =>
+    app.requests().filter((r) => r.url.endsWith("/commands"))
+      .map((r) => ({ to: r.url.split("/").at(-2), ...JSON.parse(String(r.body)) }));
+  await app.press("id:mixes");
+  await app.press("id:devices");
+  await app.press("id:device-" + tv);
+  await app.waitUntil(() => sent().length === 1);
+  expect(sent()[0]).toMatchObject({ to: tv, command: "start", dj_mixing: true });
+  await app.press("id:tv-repeats");
+  await app.press("id:mixes");
+  await app.waitUntil(() => sent().length === 2);
+  expect(sent()[1]).toEqual({ to: tv, command: "mixing", dj_mixing: false });
+  await app.press("id:other-plays");
+  await app.press("id:mixes");
+  expect(sent().length).toBe(2);
+});

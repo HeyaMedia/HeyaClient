@@ -28,6 +28,7 @@ import {
 } from "../api/players";
 import { canLook, keepLooking, lookForDevices, looking } from "../api/nearby";
 import { resumeQueue } from "../api/userState";
+import { djMixing } from "../preferences";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
 import { notify } from "../components/Toast";
@@ -181,6 +182,15 @@ export function RemoteControl() {
     const expected = sent.seconds + (untracked(paused) ? 0 : (Date.now() - sent.at) / 1000);
     if (Math.abs(seconds - expected) > 2.5) soon();
   });
+  // The server mixes for a Chromecast, so it learns when the switch changes.
+  let mixes = untracked(djMixing);
+  effect(() => {
+    const on = djMixing();
+    if (on === mixes) return;
+    mixes = on;
+    const remote = untracked(remotePlayer);
+    if (remote?.kind === "cast") send(remote, { command: "mixing", dj_mixing: on });
+  });
   // The other device has taken over once it plays: this one lets go of the
   // song, and its bar then controls the other.
   const taken = computed(() => {
@@ -283,6 +293,7 @@ function moveTo(id: string) {
     command: "start",
     position_ms: seconds === undefined ? undefined : Math.round(seconds * 1000),
     repeat: target.kind === "cast" ? repeat() : undefined,
+    dj_mixing: target.kind === "cast" ? djMixing() : undefined,
   });
 }
 

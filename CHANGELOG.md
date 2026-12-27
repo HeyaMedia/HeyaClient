@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **DJ mixing** works on a **Chromecast** too. The server mixes there, and it follows when you turn it on or off here. It needs server 0.1.26.
+
 ## 0.1.15 (2026-12-27)
 
 - **Song information** has one size and three tabs: **Song**, **Playback** and **For nerds**. Everything stands side by side, so nothing scrolls or jumps, and it opens on the tab you used last. A line that is cut shows the whole text when the pointer rests on it.
