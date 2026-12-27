@@ -6,6 +6,7 @@ use super::{StoredFile, StoredListen, StoredSong, StoredSpace};
 pub fn open(_: Option<PathBuf>, _: Option<PathBuf>, _: String, _: String, _: String) -> bool {
     false
 }
+pub fn set_way(_: String) {}
 pub fn close() {}
 pub fn sign_out() {}
 pub fn set_limit(_: u64) {}

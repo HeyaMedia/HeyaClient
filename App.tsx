@@ -62,6 +62,7 @@ import { StationSongs } from "./api/onAir";
 import { KeepRights } from "./api/rights";
 import { AnalyzeSongs } from "./api/songAnalysis";
 import { KeepSongs } from "./api/songStore";
+import { KeepWay } from "./api/way";
 import { StationSound, streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
 import { NewEpisodes } from "./api/newEpisodes";
@@ -489,6 +490,7 @@ function Shell() {
           <>
             <KeepRights />
             <KeepSongs />
+            <KeepWay />
             <AnalyzeSongs />
             <PartyConnection />
             {inParty() ? <PartyPlayer /> : <ServerAudio />}

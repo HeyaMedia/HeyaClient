@@ -5,8 +5,8 @@ import {
   report,
   request,
   type Schema,
-  server,
   sessionVersion,
+  way,
 } from "./client";
 import { noteItem, refreshPlayed } from "./catalog";
 import { onPlaybackDoubt, playbackCheck } from "./events";
@@ -275,7 +275,7 @@ export async function openPlay(
   profile: PlayProfile,
   preview = false,
 ): Promise<ServerPlayback> {
-  const origin = untracked(server);
+  const origin = untracked(way);
   const version = untracked(sessionVersion);
   const current = () => untracked(sessionVersion) === version;
   const hls = profile.hls !== false;

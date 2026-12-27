@@ -58,6 +58,9 @@ nsh-gpu = "=0.10.1"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = { version = "~3.5.2", default-features = false, features = ["rustls"] }
 crossbeam-channel = "0.5"
+# The signature of a server (src/proof.rs). ureq's TLS brings both already.
+base64 = "0.23"
+ring = "0.17"
 # Servers that announce themselves on the local network (src/nearby.rs).
 mdns-sd = { version = "0.23.1", default-features = false }
 # The font list beside a converted video (src/video/captions.rs).

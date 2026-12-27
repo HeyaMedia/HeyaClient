@@ -11,6 +11,7 @@ import {
   type Schema,
   sessionVersion,
   signedIn,
+  way,
   withSession,
 } from "./client";
 import { onSongMeasured } from "./events";
@@ -89,6 +90,9 @@ export function KeepSongs() {
       queueMicrotask(() => opened.set(false));
       SongStore.close();
     };
+  });
+  effect(() => {
+    if (opened()) SongStore.setWay(way());
   });
   effect(() => {
     if (opened()) SongStore.setLimit(songSpace() * GIGABYTE);

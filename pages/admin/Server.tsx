@@ -23,6 +23,7 @@ import {
   signOut,
   switchServer,
   username,
+  way,
 } from "../../api/client";
 import { live } from "../../api/live";
 import {
@@ -813,6 +814,13 @@ function SignedIn() {
           <Text style={[type.meta, { numberOfLines: 1 }]}>
             {server().replace(/^https?:\/\//, "")}
           </Text>
+          {way() !== server()
+            ? (
+              <Text testID="connected-through" style={[type.meta, { numberOfLines: 1 }]}>
+                {t("Connected through {address}", { address: way() })}
+              </Text>
+            )
+            : null}
         </View>
         <View style={{ alignSelf: "center" }}>
           <Badge

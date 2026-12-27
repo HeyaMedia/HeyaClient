@@ -1,5 +1,5 @@
 import { browserSongs } from "./browserSongs";
-import { failure, request, type Schema, server, sessionVersion } from "./client";
+import { failure, request, type Schema, sessionVersion, way } from "./client";
 import { noteItem } from "./catalog";
 import { type FacetPage, loadFacets } from "./facets";
 import type { FacetValue } from "./libraryQuery";
@@ -359,7 +359,7 @@ export async function playAudio(
   const { version, progressId, wanted, quality, preload } = options;
   await progressWrites.get(version + "/" + progressId);
   if (version !== untracked(sessionVersion) || !wanted()) return;
-  const origin = untracked(server);
+  const origin = untracked(way);
   const reply = await request("POST", "/v1/play/audio", {
     body: {
       ...input,

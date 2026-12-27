@@ -91,6 +91,7 @@ fn key(song: &StoredSong) -> Key {
 struct Jobs {
     /// Changes with the account. A download of an earlier one stops.
     session: u64,
+    /// The address that downloads use. The account on disk is that of the address it signed in to.
     server: String,
     token: String,
     limit: u64,
@@ -167,6 +168,16 @@ impl Store {
         jobs.token = token;
         self.changed.notify_all();
         Ok(())
+    }
+
+    fn set_way(&self, address: String) {
+        let mut jobs = lock(&self.jobs);
+        if jobs.server.is_empty() || jobs.server == address {
+            return;
+        }
+        jobs.server = address;
+        jobs.nudges += 1;
+        self.changed.notify_all();
     }
 
     fn close(&self) {
@@ -514,6 +525,9 @@ pub fn open(
     // The error can name a path or an account, so it stays here.
     STORE.open(&data, &cache, server, username, token).is_ok()
 }
+pub fn set_way(address: String) {
+    STORE.set_way(address);
+}
 pub fn close() {
     STORE.close();
 }
@@ -750,6 +764,29 @@ mod tests {
         rig.wait(|| lock(&rig.store.jobs).next().is_none());
         assert!(!rig.has("one") && !rig.has("two"));
         assert_eq!(server.requests.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn another_way_to_the_server_keeps_the_songs_of_the_account() {
+        let typed = serve(vec![1; 1000], "v1");
+        let way = serve(vec![1; 1000], "v1");
+        let rig = Rig::new("way", &typed.url);
+        rig.store.want(vec![song("one", 1000)]);
+        rig.wait(|| rig.has("one"));
+        rig.store.set_way(way.url.clone());
+        assert!(rig.has("one"));
+        rig.store.want(vec![song("one", 1000), song("two", 1000)]);
+        rig.wait(|| rig.has("two"));
+        let asked = |server: &Server| server.requests.load(Ordering::SeqCst);
+        assert_eq!((asked(&typed), asked(&way)), (1, 1));
+        // The next start opens the store with the address that somebody typed.
+        rig.store.close();
+        rig.open(&typed.url);
+        assert!(rig.has("one") && rig.has("two"));
+        // A closed store takes no address, and so no download starts.
+        rig.store.close();
+        rig.store.set_way(way.url.clone());
+        assert!(lock(&rig.store.jobs).server.is_empty());
     }
 
     #[test]

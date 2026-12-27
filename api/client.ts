@@ -284,8 +284,12 @@ function hostOf(address: string) {
   return (/^(\[[^\]]+\]|[^:/]+)/.exec(rest)?.[1] ?? "").toLowerCase();
 }
 
-/** The last server address. */
+/** The last server address, as somebody typed it. What this device keeps is filed under it. */
 export const server = signal("");
+/** Another address of the same server, while it is in use. */
+const proven = signal("");
+/** Where requests go: `server`, or an address that api/way.ts proved to be the same server. */
+export const way = computed(() => proven() || server());
 const token = signal("");
 // Playback and navigation can outlive a login even when the server address stays the same.
 export const sessionVersion = signal(0);
@@ -313,6 +317,47 @@ function setToken(value: string) {
     sessionVersion.update((v) => v + 1);
   }
 }
+/** Requests go to this address from now on. Only api/way.ts knows whether they may. */
+export const setWay = (address: string) => proven.set(address);
+/** Requests go to the typed address again, unless they do so already. */
+export function dropWay(address: string) {
+  if (untracked(proven) === address) proven.set("");
+}
+let stillProven = (_address: string): Promise<boolean> => Promise.resolve(false);
+/** Sets who says whether an address that answered too late still leads to the server. */
+export const askWay = (by: typeof stillProven) => void (stillProven = by);
+/** Whether a request failed because of the way, which is then given up. */
+async function gone(base: string, error: ApiError) {
+  if (base === untracked(server)) return false;
+  // An answer of the server, also a refusal, came through. A proxy answers 502 and 504 itself.
+  if (!["offline", "timeout"].includes(error.kind) && error.status !== 502) return false;
+  if (untracked(proven) !== base) return true;
+  // A slow answer is no reason to go back.
+  if (error.kind === "timeout" && await stillProven(base)) return false;
+  dropWay(base);
+  return true;
+}
+/**
+ * Runs a request, and once more at the typed address when the way there is gone. `once`: it may
+ * have arrived already and must not do so twice, so the next one goes to the typed address.
+ */
+async function through<T>(
+  run: (base: string, second: boolean) => Promise<T>,
+  { once, signal }: { once?: boolean; signal?: AbortSignal } = {},
+): Promise<T> {
+  const base = untracked(way);
+  const [typed, secret] = [untracked(server), untracked(token)];
+  try {
+    return await run(base, false);
+  } catch (e) {
+    if (base === typed || signal?.aborted || !await gone(base, failure(e))) throw e;
+    if (once || typed !== untracked(server) || secret !== untracked(token)) throw e;
+    return await run(typed, true);
+  }
+}
+/** The token must not follow a redirect of an address that nobody typed. */
+const redirectOf = (base: string) => base === untracked(server) ? undefined : "error" as const;
+
 /** The username used to sign in, shown beside the server. */
 export const username = signal("");
 type KeptServer = { address: string; username: string; token: string };
@@ -366,6 +411,7 @@ async function send(
   timeout = method === "GET" ? 0 : 15000,
   plain: boolean | "bytes" = false,
   signal?: AbortSignal,
+  redirect?: "error",
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const raw = body instanceof Blob;
@@ -378,6 +424,7 @@ async function send(
       method,
       headers,
       body: raw ? body : body === undefined ? undefined : JSON.stringify(body),
+      redirect,
       signal: timeout ? AbortSignal.timeout(timeout) : signal,
     });
   } catch (e) {
@@ -440,7 +487,7 @@ export function readingOf<T>(load: () => Promise<T>): { answer: Promise<T>; aske
 
 /** Both runtimes can authenticate the upgrade through a WebSocket subprotocol. */
 export function openEventSocket() {
-  const base = untracked(server);
+  const base = untracked(way);
   const secret = untracked(token);
   if (!base || !secret) {
     throw new ApiError("unauthorized", 401, "unauthorized");
@@ -453,7 +500,8 @@ export function openEventSocket() {
 
 /** The event stream is optional. Its failure must not mark normal requests offline. */
 export async function openEventStream(signal: AbortSignal) {
-  const base = untracked(server);
+  const base = untracked(way);
+  const typed = untracked(server);
   const secret = untracked(token);
   const version = untracked(sessionVersion);
   if (!base || !secret) {
@@ -464,9 +512,13 @@ export async function openEventStream(signal: AbortSignal) {
     headers: { Accept: "text/event-stream", Authorization: "Bearer " + secret },
     redirect: "error",
     signal,
+  }).catch(async (e) => {
+    // The next connection takes the typed address.
+    if (!signal.aborted) await gone(base, new ApiError("offline", 0, "offline"));
+    throw e;
   });
   if (
-    signal.aborted || version !== untracked(sessionVersion) || base !== untracked(server) ||
+    signal.aborted || version !== untracked(sessionVersion) || typed !== untracked(server) ||
     secret !== untracked(token)
   ) {
     throw new ApiError("unauthorized", 401, "invalid_session");
@@ -528,23 +580,33 @@ export async function report(route: string, options: RequestOptions = {}) {
   throw refusal(answer.status, answer.value);
 }
 async function ask(method: Method, route: string, options: RequestOptions) {
-  const base = untracked(server);
   const secret = untracked(token);
-  if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  let last = untracked(way);
+  if (!last || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
   try {
     const path = url(route, options);
     const edit = method !== "GET" && edits.test(route);
     if (edit) edited = Date.now();
-    const result = await send(
-      base,
-      method,
-      path,
-      options.body,
-      secret,
-      options.timeout,
-      false,
-      options.signal,
-    );
+    const result = await through(async (base, second) => {
+      last = base;
+      try {
+        return await send(
+          base,
+          method,
+          path,
+          options.body,
+          secret,
+          options.timeout,
+          false,
+          options.signal,
+          redirectOf(base),
+        );
+      } catch (e) {
+        // The first one arrived, and only its answer was lost.
+        if (second && method === "DELETE" && failure(e).status === 404) return;
+        throw e;
+      }
+    }, { once: method === "POST" || method === "PATCH", signal: options.signal });
     if (edit) edited = Date.now();
     if (method !== "GET") { for (const listener of [...ownWrites]) listener(path); }
     if (untracked(token) !== secret) throw new ApiError("unauthorized", 401, "invalid_session");
@@ -555,8 +617,10 @@ async function ask(method: Method, route: string, options: RequestOptions) {
     // A canceled request says nothing about the server.
     if (options.signal?.aborted) throw error;
     if (untracked(token) === secret) {
-      if (error.kind === "offline" || error.kind === "timeout") link.set("offline");
-      else if (error.kind === "unauthorized") void end("expired");
+      if (error.kind === "offline" || error.kind === "timeout") {
+        // The typed address was not asked yet, so nobody knows about the server.
+        if (last === untracked(way)) link.set("offline");
+      } else if (error.kind === "unauthorized") void end("expired");
       else if (untracked(link) !== "online") link.set("online");
     }
     throw error;
@@ -565,33 +629,40 @@ async function ask(method: Method, route: string, options: RequestOptions) {
 
 /** Reads a file the server writes as text, such as an exported playlist. */
 export async function requestText(path: string): Promise<string> {
-  const base = untracked(server);
   const secret = untracked(token);
-  if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
-  return await send(base, "GET", path, undefined, secret, undefined, true) as string;
+  if (!untracked(way) || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  return await through((base) =>
+    send(base, "GET", path, undefined, secret, undefined, true, undefined, redirectOf(base))
+  ) as string;
 }
 
 /** Reads a file the server writes as bytes, such as the support file. */
 export async function requestBytes(path: string): Promise<Uint8Array> {
-  const base = untracked(server);
   const secret = untracked(token);
-  if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
-  return await send(base, "GET", path, undefined, secret, undefined, "bytes") as Uint8Array;
+  if (!untracked(way) || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  return await through((base) =>
+    send(base, "GET", path, undefined, secret, undefined, "bytes", undefined, redirectOf(base))
+  ) as Uint8Array;
 }
 
 /** Sends a file as it is, such as a picture for a poster. */
 export async function upload(path: string, file: Blob): Promise<void> {
-  const base = untracked(server);
   const secret = untracked(token);
-  if (!base || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  if (!untracked(way) || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
   edited = Date.now();
-  await send(base, "POST", path, file, secret, 120000);
+  await through(
+    (base) => send(base, "POST", path, file, secret, 120000, false, undefined, redirectOf(base)),
+    { once: true },
+  );
   edited = Date.now();
 }
 
+/** Ends the session on this device, because another server answers at the typed address. */
+export const endForeign = () => end("expired");
 async function end(state: "signedOut" | "expired") {
   batch(() => {
     setToken("");
+    proven.set("");
     changed(true);
     link.set(untracked(server) ? state : "none");
   });
@@ -662,6 +733,10 @@ export async function createAdministrator(address: string, account: Schema["Firs
   await send(normalize(address), "POST", route, account, "");
 }
 
+const signIns = new Set<(address: string) => Promise<void>>();
+/** Runs after somebody signed in with a password, before the server comes into use. */
+export const onSignIn = (listener: (address: string) => Promise<void>) =>
+  void signIns.add(listener);
 /** Signs in (POST /v1/sessions) and keeps the server and token for the next launch. Nothing changes when it fails. */
 export async function signIn(address: string, name: string, password: string) {
   const base = normalize(address);
@@ -675,6 +750,7 @@ export async function signIn(address: string, name: string, password: string) {
   if (!isLogin(login)) {
     throw new ApiError("server", 200, "server");
   }
+  for (const listener of signIns) await listener(base).catch(() => {});
   await use({ address: base, username: name, token: login.token });
 }
 
@@ -686,6 +762,7 @@ async function use(next: KeptServer) {
   const others = serversBut(next.address);
   batch(() => {
     kept.set(others);
+    proven.set("");
     server.set(next.address);
     setToken(next.token);
     restored.set(true);
@@ -813,14 +890,20 @@ async function readBinary(
   headers: Record<string, string> = {},
 ) {
   const secret = untracked(token);
-  const base = untracked(server);
-  if (!secret || !base) throw new ApiError("unauthorized", 401, "invalid_session");
-  const res = await fetch(base + path, {
-    signal,
-    headers: { ...headers, Authorization: "Bearer " + secret },
-  }).catch(() => {
-    throw new ApiError("offline", 0, "offline");
-  });
+  if (!secret || !untracked(way)) throw new ApiError("unauthorized", 401, "invalid_session");
+  const res = await through(async (base) => {
+    const answer = await fetch(base + path, {
+      signal,
+      headers: { ...headers, Authorization: "Bearer " + secret },
+      redirect: redirectOf(base),
+    }).catch(() => {
+      throw new ApiError("offline", 0, "offline");
+    });
+    if (answer.status === 502 && base !== untracked(server)) {
+      throw new ApiError("server", 502, "server");
+    }
+    return answer;
+  }, { signal });
   if (secret !== untracked(token)) throw new ApiError("unauthorized", 401, "invalid_session");
   if (res.status === 401) void end("expired");
   if (!res.ok) throw new ApiError(kindOf(res.status), res.status, kindOf(res.status));

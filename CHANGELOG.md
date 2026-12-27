@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Heya changes from http to the https address of your server by itself, once that address proves that it is the same server. The change waits until nothing plays. If the https address stops answering, Heya goes back to the address that you typed. Settings › Server names the address in use. Needs server 0.1.12.
 - With an open connection to the server, Music and the matching pages read again only when something changed.
 
 ## 0.1.6 (2026-12-27)

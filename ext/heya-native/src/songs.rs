@@ -106,6 +106,12 @@ impl SongStore {
         )
     }
 
+    /// Downloads from this address of the same server from now on. The songs stay with the
+    /// address that `open` named. `open` and `close` end it.
+    pub fn set_way(address: String) {
+        store::set_way(address);
+    }
+
     /// Stops the downloads and leaves the songs on disk.
     pub fn close() {
         store::close();

@@ -6,6 +6,8 @@ The browser player draws ASS and SSA subtitles with [JavascriptSubtitlesOctopus]
 
 The app keeps answers of the server with [TanStack Query](https://github.com/TanStack/query), from the npm package `@tanstack/query-core` 5.108.10. It is unmodified in `api/vendor/query-core/`, without its source maps and CommonJS files. The package is under the [MIT license](api/vendor/query-core/LICENSE).
 
+Heya checks the signature of a server with [ring](https://github.com/briansmith/ring) 0.17.14, which its TLS library uses too. It is under the Apache License 2.0 and the ISC license.
+
 ## Libraries in the packages
 
 Heya loads [mpv](https://mpv.io/)'s libmpv at run time to play video. libmpv uses [FFmpeg](https://ffmpeg.org/), [libass](https://github.com/libass/libass), [libplacebo](https://code.videolan.org/videolan/libplacebo) and other libraries. Heya does not change their source.

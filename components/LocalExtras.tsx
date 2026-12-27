@@ -20,7 +20,7 @@ import { Slider } from "nsh/base";
 import { later, said, t } from "../i18n";
 import { Video, VideoEvents } from "heya-native";
 import { useArt } from "../api/artwork";
-import { describe, request, server } from "../api/client";
+import { describe, request, way } from "../api/client";
 import type { Schema } from "../api/client";
 import { live } from "../api/live";
 import { seasonName, time } from "../library";
@@ -169,7 +169,7 @@ function ExtraPlayer(p: { extra: Extra; close: () => void }) {
   });
   void request("POST", "/v1/files/{id}/ticket", { path: { id: p.extra.id } }).then(
     (ticket) => {
-      if (open) url.set(untracked(server) + ticket.url);
+      if (open) url.set(untracked(way) + ticket.url);
     },
     (e) => {
       if (open) error.set(describe(e));

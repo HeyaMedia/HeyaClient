@@ -141,6 +141,10 @@
       "Medium",
       "Small"
     ],
+    "api/way.ts": [
+      "Content-Type",
+      "POST"
+    ],
     "components/Backdrop.tsx": [
       "linear-gradient(to bottom, #000000 0%, "
     ],

@@ -10,6 +10,7 @@ import {
   server,
   sessionVersion,
   signedIn,
+  way,
 } from "./client";
 import { listening, players, receiveCommand, type Received, type RemotePlayer } from "./players";
 
@@ -619,6 +620,8 @@ export function keepEvents() {
   effect(() => {
     const epoch = sessionVersion();
     const base = server();
+    // Another way to the same server: a new connection with the same marks.
+    way();
     if (version !== epoch || endpoint !== base) {
       previous = undefined;
       needsSync = false;

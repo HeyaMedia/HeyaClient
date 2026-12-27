@@ -14,7 +14,7 @@ import {
 } from "nsh";
 import { t } from "../i18n";
 import { Video, VideoEvents } from "heya-native";
-import { request, server } from "../api/client";
+import { request, way } from "../api/client";
 import type { Schema } from "../api/client";
 import { bannerTrailer, expanded, paused as mainPaused, playing, volume } from "../store";
 import { fill, reduceMotion, width } from "../theme";
@@ -68,7 +68,7 @@ export function BannerTrailer(
         if (!open) return release(id, ticket.url);
         held = ticket.url;
         muted.set(true);
-        url.set(untracked(server) + ticket.url);
+        url.set(untracked(way) + ticket.url);
       }, () => {});
     }, DELAY);
     return () => {

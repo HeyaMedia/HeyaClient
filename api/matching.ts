@@ -1,6 +1,6 @@
 // Matches that a person decides: which record an item is, and which title a
 // file belongs to (/v1/admin/libraries/{id}/review and /files).
-import { request, type Schema, server } from "./client";
+import { request, type Schema, way } from "./client";
 import { untracked } from "nsh";
 import { onWritten, tellsOwnChanges } from "./events";
 
@@ -115,7 +115,7 @@ export const withSongs = async (library: string, id: string) =>
 /** The address of half a minute of a file. Making it takes up to a second. */
 export async function sample(file: string) {
   const { url } = await request("POST", "/v1/admin/files/{id}/sample", { path: { id: file } });
-  return new URL(url, untracked(server)).href;
+  return new URL(url, untracked(way)).href;
 }
 
 /** The newest run that fixes what it can. Servers before 0.1.6 do not have it. */
