@@ -57,6 +57,8 @@ export interface Catalog {
   lists?: Record<string, string[]>;
   /** GET /v1/music/mixes. */
   mixes?: Schema["MixOption"][];
+  /** Why a song is in a mix, by its ID. */
+  reasons?: Record<string, Schema["Say"]>;
   /** GET /v1/music/collections. A mix of one plays the queue "collection:<order>". */
   collections?: MusicCollectionPage[];
   /** Track IDs an artist's `popular` order puts first. */
@@ -1667,7 +1669,15 @@ export function browseAnswer(
     const page = blank();
     page.shelves.results = songs.slice(0, 50);
     hydrate(c, page);
-    return { body: { ...mix, items: page.items, shelves: page.shelves, total: songs.length } };
+    return {
+      body: {
+        ...mix,
+        items: page.items,
+        shelves: page.shelves,
+        total: songs.length,
+        reasons: c.reasons ?? {},
+      },
+    };
   }
   if (path === "/v1/music/collections") {
     if (c.status) return no(c.status, "server_error");

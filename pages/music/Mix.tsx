@@ -3,7 +3,7 @@ import { hoursOf } from "../../library";
 import { cleanup, computed, List, signal, Text, untracked, View } from "nsh";
 import { capitals, ended, later, number, said, t } from "../../i18n";
 import { fromSay } from "../../i18n/say";
-import { mixSongs } from "../../api/catalog";
+import { type MixSongs, mixSongs } from "../../api/catalog";
 import { describe, type Schema, sessionVersion } from "../../api/client";
 import { lift, motion, saveSongs } from "../../components/Cards";
 import { softEnds } from "../../components/Layout";
@@ -16,7 +16,7 @@ import { TrackSelectionBar, useTrackSelection } from "../../components/TrackSele
 import type { Playable } from "../../library";
 import type { Art } from "../../model";
 import { PlaylistName } from "../../components/SongTools";
-import { current, openSection, type QueueSource, start } from "../../store";
+import { current, openSection, type QueueSource, start, trackId } from "../../store";
 import {
   compact,
   fill,
@@ -46,6 +46,8 @@ export interface MixEntry {
   backdrop?: Art;
   covers: readonly Art[];
   songs: () => Promise<Playable[]>;
+  /** Why a song is in it, by the song's ID. */
+  reasons: () => Promise<Map<string, string>>;
 }
 
 const eyebrows: Record<Schema["MixKind"], string> = {
@@ -66,17 +68,31 @@ const eyebrows: Record<Schema["MixKind"], string> = {
 
 // The songs of a mix stay as they were first read, until the day turns or the
 // listener asks for new mixes. The page and Play share them.
-const lists = new Map<string, Promise<Playable[]>>();
+const lists = new Map<string, Promise<MixSongs>>();
 export const forgetMixSongs = () => lists.clear();
 function songsOf(mix: Schema["MixOption"]) {
   const key = [untracked(sessionVersion), new Date().toDateString(), mix.id, mix.expires_at].join();
   let list = lists.get(key);
   if (!list) {
-    list = mix.available ? mixSongs(mix.id) : Promise.resolve([]);
+    list = mix.available ? mixSongs(mix.id) : Promise.resolve({ songs: [], reasons: {} });
     lists.set(key, list);
     list.catch(() => lists.delete(key));
   }
   return list;
+}
+
+/** The reasons as sentences. One that most songs share is what the mix is about, so rows omit it. */
+function reasonsOf({ songs, reasons }: MixSongs) {
+  const texts = new Map<string, string>();
+  const uses = new Map<string, number>();
+  for (const [id, say] of Object.entries(reasons)) {
+    const text = fromSay(say, "");
+    if (!text) continue;
+    texts.set(id, text);
+    uses.set(text, (uses.get(text) ?? 0) + 1);
+  }
+  for (const [id, text] of texts) if (uses.get(text)! * 2 > songs.length) texts.delete(id);
+  return texts;
 }
 
 export function serverMix(mix: Schema["MixOption"]): MixEntry {
@@ -92,7 +108,8 @@ export function serverMix(mix: Schema["MixOption"]): MixEntry {
     picture: artist ? path(artist.item_id, artist.role, 640) : undefined,
     backdrop: artist ? path(artist.item_id, "backdrop", 1280) : undefined,
     covers: (mix.covers ?? []).map(({ id, role }) => path(id, role, role === "cover" ? 480 : 320)),
-    songs: () => songsOf(mix),
+    songs: () => songsOf(mix).then(({ songs }) => songs),
+    reasons: () => songsOf(mix).then(reasonsOf),
   };
 }
 
@@ -247,6 +264,7 @@ export function MixPage(p: {
     page.offsets.songs ?? 0,
   );
   const songs = signal<Playable[] | undefined>(undefined);
+  const reasons = signal<ReadonlyMap<string, string>>(new Map());
   const failed = signal("");
   const typed = signal("");
   const naming = signal(false);
@@ -254,8 +272,12 @@ export function MixPage(p: {
   cleanup(() => (alive = false));
   const load = () => {
     failed.set("");
-    untracked(() => p.mix.songs()).then(
-      (list) => alive && songs.set(list),
+    untracked(() => Promise.all([p.mix.songs(), p.mix.reasons()])).then(
+      ([list, why]) => {
+        if (!alive) return;
+        reasons.set(why);
+        songs.set(list);
+      },
       (e) =>
         alive && failed.set(t("Could not load the songs. {describe}", { describe: describe(e) })),
     );
@@ -403,6 +425,7 @@ export function MixPage(p: {
             <TrackRow
               number={index() + 1}
               item={song()}
+              reason={reasons().get(trackId(song()))}
               showArt
               columns
               selection={selection}

@@ -29,6 +29,9 @@ const mixesProblem = signal("");
 
 let mixesFor = -1;
 
+/** The mix for this time of day goes by the listener's clock. */
+const clock = () => ({ query: { utc_offset: -new Date().getTimezoneOffset() } });
+
 /** The server draws a new set. The list holds the mixes of before until it is ready. */
 const drawing = signal(false);
 
@@ -51,7 +54,7 @@ function takeMixes(list: Schema["MixOption"][], version: number, drawn?: () => v
   if (!busy(list)) return drawn?.();
   const until = Date.now() + 120_000;
   const look = async () => {
-    const now = await request("GET", "/v1/music/mixes").catch(() => undefined);
+    const now = await request("GET", "/v1/music/mixes", clock()).catch(() => undefined);
     if (untracked(sessionVersion) !== version) return;
     if ((!now || busy(now)) && Date.now() < until) {
       if (now) show(now);
@@ -83,7 +86,7 @@ export function loadMixes() {
   mixesFor = version;
   mixesLoading.set(true);
   mixesProblem.set("");
-  void request("GET", "/v1/music/mixes")
+  void request("GET", "/v1/music/mixes", clock())
     .then((list) => {
       if (untracked(sessionVersion) === version) takeMixes(list, version);
     })
@@ -105,7 +108,7 @@ async function newMixes() {
   const before = untracked(serverMixes);
   drawing.set(true);
   try {
-    const list = await request("POST", "/v1/music/mixes/refresh");
+    const list = await request("POST", "/v1/music/mixes/refresh", clock());
     if (untracked(sessionVersion) !== version) return;
     forgetMixSongs();
     takeMixes(list, version, () => {

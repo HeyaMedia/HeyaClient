@@ -1254,12 +1254,17 @@ export async function resolveQueueEntries(ids: string[]): Promise<library.Playab
   return entries;
 }
 
+export interface MixSongs {
+  songs: library.Playable[];
+  /** Why a song is in the mix, by its ID. A server before 0.1.31 gives none. */
+  reasons: Record<string, Schema["Say"]>;
+}
 /** The songs of a mix, in the order in which its queue plays them. */
-export async function mixSongs(id: string): Promise<library.Playable[]> {
+export async function mixSongs(id: string): Promise<MixSongs> {
   const version = untracked(sessionVersion);
   const asked = answers;
   const mix = await request("GET", "/v1/music/mixes/{id}", { path: { id } });
-  if (version !== untracked(sessionVersion)) return [];
+  if (version !== untracked(sessionVersion)) return { songs: [], reasons: {} };
   const page = browsePage({
     items: mix.items,
     shelves: mix.shelves,
@@ -1271,7 +1276,7 @@ export async function mixSongs(id: string): Promise<library.Playable[]> {
     totals: {},
   });
   settle(asked, page.items);
-  return entriesOf(build([], page.items, page));
+  return { songs: entriesOf(build([], page.items, page)), reasons: mix.reasons ?? {} };
 }
 
 /** Live events coalesce into one authoritative browse refresh. Poll while

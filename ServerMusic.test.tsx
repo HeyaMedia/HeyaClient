@@ -658,6 +658,39 @@ test("a long saved queue keeps its order", async () => {
   await app.waitFor("text:Recording 310");
 });
 
+test("a mix says why a song is in it, unless most songs share the reason", async () => {
+  const { app, shown } = await client(1440, {
+    mixes: [{
+      id: "moment",
+      mix: "made",
+      kind: "moment",
+      title: "Metal this evening",
+      title_say: { code: "genre_this_evening", values: { genre: "Metal" } },
+      description: "",
+      description_say: { code: "genre_at_this_time", values: { genre: "Metal" } },
+      available: true,
+      drawing: false,
+      covers: [],
+    }],
+    queues: { moment: ["t3", "t1", "t2", "t4"] },
+    reasons: {
+      t3: { code: "song_like", values: { song: "Nemo", artist: "Nightwish" } },
+      t1: { code: "song_genre", values: { genre: "Metal" } },
+      t2: { code: "song_genre", values: { genre: "Metal" } },
+      t4: { code: "song_genre", values: { genre: "Metal" } },
+    },
+  });
+  await app.press("id:tab-Music");
+  await app.press("id:mix-moment");
+  await app.waitFor("text:Sounds like “Nemo” by Nightwish");
+  expect(shown("Metal this evening")).toBe(true);
+  expect(shown("Because you often play Metal at this time of day")).toBe(true);
+  expect(["t1", "t2", "t4"].filter((id) => app.shows("id:reason-" + id))).toEqual([]);
+  const read = app.requests().map((r) => new URL(r.url))
+    .find((url) => url.pathname === "/v1/music/mixes");
+  expect(read!.searchParams.get("utc_offset")).toBe(String(-new Date().getTimezoneOffset()));
+});
+
 test("mixes, radio and shuffles are queued by the server", async () => {
   const { app, shown, asked, browses, resolved } = await client(1440, {
     mixes: [

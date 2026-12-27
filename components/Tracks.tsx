@@ -347,6 +347,8 @@ export function TrackRow(p: {
   description?: string;
   /** Who is on this track besides the page's own artist. */
   note?: string;
+  /** Why the song is in this list. It takes the place of the line about its plays. */
+  reason?: string;
   columns?: boolean;
   quality?: boolean;
   selection?: TrackSelection;
@@ -595,7 +597,16 @@ export function TrackRow(p: {
                 </Text>
               )
               : null}
-            {!p.bare && listening()
+            {p.reason
+              ? (
+                <Text
+                  testID={"reason-" + p.item.id}
+                  style={[type.meta, { color: ink.muted, fontSize: 12, numberOfLines: 1 }]}
+                >
+                  {p.reason}
+                </Text>
+              )
+              : !p.bare && listening()
               ? <Text style={[type.meta, { numberOfLines: 1 }]}>{listening()}</Text>
               : null}
           </View>

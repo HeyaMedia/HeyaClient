@@ -19,6 +19,28 @@ const texts: Record<string, string> = {
   decade_in_library: later("Music from the {decade}s in your library"),
   artist_you_play: later("Because you play {artist} a lot"),
   artist_in_library: later("Built around {artist} from your library"),
+  genre_tonight: later("{genre} tonight"),
+  genre_this_morning: later("{genre} this morning"),
+  genre_this_afternoon: later("{genre} this afternoon"),
+  genre_this_evening: later("{genre} this evening"),
+  genre_at_this_time: later("Because you often play {genre} at this time of day"),
+  // Why a song is in a mix.
+  song_loved: later("You love this song"),
+  song_liked: later("You gave it a thumbs up"),
+  song_backed: later("You like the album or the artist"),
+  song_played_often: later("You play it often"),
+  song_played: later("You played it before"),
+  song_this_time: later("You often play it at this time of day"),
+  song_last_played: later("Last played in {year}"),
+  song_not_heard_lately: later("You have not played it for a while"),
+  song_like: later("Sounds like “{song}” by {artist}"),
+  song_like_artist: later("Sounds like {artist}"),
+  song_by_artist: later("By {artist}"),
+  song_missed: later("You play {artist}, but never played this song"),
+  song_just_added: later("New in your library"),
+  song_genre: later("From the genre {genre}"),
+  song_style: later("From the style {style}"),
+  song_decade: later("From the {decade}s"),
   // The name of a party, and who wrote down the lyrics.
   party_of: later("{name}'s party"),
   submitted_by: later("submitted by {name}"),
@@ -132,6 +154,7 @@ function told({ code, values }: Say): string | undefined {
     case "mood_you_play":
       return said(moodsYouPlay[of("mood")]);
     case "mood_in_library":
+    case "song_mood":
       return said(moodsHere[of("mood")]);
     case "sounds_like_you_play":
       return values.second_artist
