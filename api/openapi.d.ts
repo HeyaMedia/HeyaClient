@@ -2488,24 +2488,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/libraries/{id}/missing/held": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the files that a scan did not find and did not mark */
-        get: operations["adminHeldFiles"];
-        put?: never;
-        /** Mark the held files that are still not on disk as missing */
-        post: operations["adminConfirmHeldFiles"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/admin/libraries/{id}/unread": {
         parameters: {
             query?: never;
@@ -2518,27 +2500,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/libraries/{id}/missing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Count the files and titles that are gone from disk */
-        get: operations["adminMissingFiles"];
-        put?: never;
-        post?: never;
-        /**
-         * Remove the records of missing files
-         * @description Refuses when a library folder is offline, unreadable or empty. Titles with watch progress, list entries or local edits are kept and stay hidden. Files that hold a bookmark or queued chapter are kept.
-         */
-        delete: operations["adminRemoveMissingFiles"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3598,6 +3559,28 @@ export interface paths {
         put: operations["adminSetServerAddresses"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/network/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show the certificate for HTTPS */
+        get: operations["adminCertificate"];
+        /**
+         * Give the server a certificate for HTTPS
+         * @description Send both files as PEM text, the certificate with the ones between it and the authority. The server then speaks HTTPS at the same port, and HTTP as before. It counts from the next connection on. The key is stored encrypted and never shown.
+         */
+        put: operations["adminSetCertificate"];
+        post?: never;
+        /** Remove the certificate and stop HTTPS */
+        delete: operations["adminRemoveCertificate"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6928,6 +6911,19 @@ export interface components {
             chapter_id?: string | null;
             finished: boolean;
         };
+        /** @description What clients see of a certificate. */
+        Certificate: {
+            /** Format: date-time */
+            from: string;
+            issuer: string;
+            /**
+             * @description The names and addresses that it is for, such as `heya.example.com` and
+             *     `*.example.com`.
+             */
+            names: string[];
+            /** Format: date-time */
+            until: string;
+        };
         Challenge: {
             /** @description 32 random bytes as 64 lower-case hex digits. */
             challenge: string;
@@ -8592,54 +8588,6 @@ export interface components {
         Health: {
             status: string;
         };
-        /** @description One file that was not found and waits for an administrator. */
-        HeldFile: {
-            /** Format: date-time */
-            found_at: string;
-            path: string;
-            /**
-             * @description `over_limit`: many titles are gone at once. `folder_empty`: their folder is
-             *     there and shows nothing. `held`: an earlier version kept it.
-             */
-            reason: string;
-        };
-        HeldFiles: {
-            /**
-             * Format: date-time
-             * @description When the newest of them was found. Send it back with `total` to confirm.
-             */
-            as_of?: string | null;
-            /** @description One page of the files. */
-            files: components["schemas"]["HeldFile"][];
-            /** @description Every top folder, most files first. */
-            folders: components["schemas"]["HeldFolder"][];
-            /** Format: int64 */
-            total: number;
-        };
-        HeldFilesConfirmation: {
-            /** Format: date-time */
-            as_of: string;
-            /** Format: int64 */
-            total: number;
-        };
-        HeldFilesConfirmed: {
-            /**
-             * Format: uint
-             * @description Found again, so no longer held.
-             */
-            found: number;
-            /**
-             * Format: uint
-             * @description Marked missing now.
-             */
-            marked: number;
-        };
-        HeldFolder: {
-            /** Format: int64 */
-            files: number;
-            /** @description The top folder, or the file name of a file in the root. */
-            folder: string;
-        };
         HistoryImport: {
             /** @description Null before the first import since the server started. */
             import?: components["schemas"]["ListenBrainzImport"] | null;
@@ -9594,12 +9542,6 @@ export interface components {
             year_from?: number | null;
             /** Format: int32 */
             year_to?: number | null;
-        };
-        LibraryListPage: {
-            /** Format: int64 */
-            limit?: number | null;
-            /** Format: int64 */
-            offset?: number | null;
         };
         LibraryMissingEpisodes: {
             /** @description Series that miss episodes, in title order. */
@@ -10675,29 +10617,6 @@ export interface components {
             season: number;
         };
         MissingEpisodesState: "ready" | "unavailable";
-        MissingFiles: {
-            /**
-             * Format: int64
-             * @description File records with status missing, including sidecars and artwork.
-             */
-            files: number;
-            /**
-             * Format: int64
-             * @description The titles that removal keeps for their progress, list entries or local edits.
-             */
-            kept_titles: number;
-            /**
-             * Format: date-time
-             * @description The earliest recorded change among the gone titles. A later edit of a title
-             *     moves its time forward. Null when no title is gone.
-             */
-            since?: string | null;
-            /**
-             * Format: int64
-             * @description Movies, episodes, tracks and books with no file left on disk.
-             */
-            titles: number;
-        };
         MissingFilm: {
             /** Format: date */
             date?: string | null;
@@ -10751,27 +10670,6 @@ export interface components {
              * @default 0
              */
             offset?: number;
-        };
-        MissingRemoved: {
-            /**
-             * Format: int64
-             * @description Missing files kept because a bookmark or queued chapter points at them.
-             */
-            kept_files: number;
-            /**
-             * Format: uint64
-             * @description Titles kept, and hidden, for their progress, list entries, local edits or kept files.
-             */
-            kept_titles: number;
-            /** Format: uint64 */
-            removed_files: number;
-            /**
-             * Format: uint64
-             * @description Seasons, series, albums and artists that had no title left.
-             */
-            removed_groups: number;
-            /** Format: uint64 */
-            removed_titles: number;
         };
         Mix: ("daily" | "favorites" | "rediscover" | "discovery" | "radio") | "made";
         MixArtist: {
@@ -14447,6 +14345,14 @@ export interface components {
              */
             revision: number;
         };
+        ServerCertificate: {
+            certificate?: components["schemas"]["Certificate"] | null;
+            /**
+             * @description Why the stored certificate cannot be used, such as `key_lost` when the
+             *     data directory is another one.
+             */
+            problem?: string | null;
+        };
         ServerHistory: {
             /** @description Oldest first, at most 124. */
             points: components["schemas"]["Point"][];
@@ -14640,6 +14546,10 @@ export interface components {
             reason?: string | null;
         };
         ServiceSignInState: ("waiting" | "connecting" | "done" | "expired" | "failed") | "choose";
+        SetCertificate: {
+            chain: string;
+            key: string;
+        };
         SetCompatibleApps: {
             enabled: boolean;
         };
@@ -27470,163 +27380,6 @@ export interface operations {
             };
         };
     };
-    adminHeldFiles: {
-        parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HeldFiles"];
-                };
-            };
-            /** @description Problem codes include invalid_input. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include invalid_session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include admin_required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include service_unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    adminConfirmHeldFiles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HeldFilesConfirmation"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HeldFilesConfirmed"];
-                };
-            };
-            /** @description Problem codes include invalid_input. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include invalid_session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include admin_required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include list_changed, scan_active. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Request body too large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": string;
-                };
-            };
-            /** @description Problem codes include service_unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     adminUnreadPaths: {
         parameters: {
             query?: never;
@@ -27680,147 +27433,6 @@ export interface operations {
             };
             /** @description Problem codes include not_found. */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include service_unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    adminMissingFiles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MissingFiles"];
-                };
-            };
-            /** @description Problem codes include invalid_input. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include invalid_session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include admin_required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include service_unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    adminRemoveMissingFiles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MissingRemoved"];
-                };
-            };
-            /** @description Problem codes include invalid_input. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include invalid_session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include admin_required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include scan_active, library_folder_unavailable, library_folder_empty. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -33356,6 +32968,166 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerCertificate"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCertificate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerCertificate"];
+                };
+            };
+            /** @description Problem codes include invalid_input, invalid_certificate, invalid_key, key_encrypted, key_mismatch, certificate_expired. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerCertificate"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include service_unavailable. */
