@@ -165,7 +165,7 @@ Maintainers publish a version with a tag. The desktop packages go to the GitHub 
 4. Push a tag with the same version, such as `0.1.0`.
 
 The workflow stops when the tag, `nsh.json`, `main` and the changelog do not agree.
-To build packages without a release, start **Release packages** by hand. GitHub keeps them for seven days.
+To build packages without a release, start **Release packages** by hand. Choose one system to try a change of its packaging. GitHub keeps them for seven days.
 
 Pushes to `main` run the tests. Pull requests run no workflow, so run the checks yourself and name them in the pull request.
 
@@ -192,7 +192,7 @@ The same applies to every installed app when the key is lost.
 
 Tags read the build caches of `main` and never write one. A run on `main` fills them in two cases:
 
-- A push changes `nsh.lock`, the lock file of the extension, `scripts/nsh`, the release workflow or its cache action.
+- A push changes `nsh.lock`, the lock file of the extension, `scripts/nsh` or the cache action.
 - Someone starts **Release packages** by hand on `main`.
 
 A change in `ext/heya-native` makes the next build slow. Start the workflow on `main` and wait for it before you push a tag.

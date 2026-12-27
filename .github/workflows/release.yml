@@ -4,7 +4,8 @@ name: Release packages
 # requests run nothing, so code from outside never reaches a runner.
 #
 # Runs on main fill the build caches that tags read: after a change of the
-# files below, and by hand. GitHub ignores `paths` for tags.
+# files below, and by hand. GitHub ignores `paths` for tags. After a change of
+# this file or of scripts/release, start the system that it concerns by hand.
 on:
   push:
     branches: [main]
@@ -13,7 +14,6 @@ on:
       - nsh.lock
       - ext/heya-native/Cargo.lock
       - scripts/nsh
-      - .github/workflows/release.yml
       - .github/actions/build-cache/action.yml
   workflow_dispatch:
     inputs:
