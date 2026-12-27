@@ -24,6 +24,8 @@ const PIECE: usize = 750;
 const BORDER: usize = 50;
 /// Seconds that are searched at each end.
 const WINDOW: f64 = 75.0;
+/// Seconds of a song's beginning that a mix may leave out.
+const SKIP: f64 = 16.0;
 /// At most this much faster or slower.
 const MOST: f64 = 0.06;
 
@@ -146,6 +148,17 @@ fn pile(up: &[f32], beat: f64, phase: f64) -> f32 {
     sum / n.max(1) as f32
 }
 
+/// Which of four beats is the first of a bar, and how clearly.
+fn first_beat(down: &[f32], length: f64, phase: f64) -> (usize, f32) {
+    let votes = [0.0, 1.0, 2.0, 3.0]
+        .map(|i| mean(down, length * 4.0, phase.rem_euclid(length) + i * length));
+    let one = (0..4)
+        .max_by(|a, b| votes[*a].total_cmp(&votes[*b]))
+        .unwrap_or(0);
+    let others = (0..4).filter(|i| *i != one).map(|i| votes[i]);
+    (one, votes[one] - others.fold(0.0, f32::max))
+}
+
 /// `beat` and `down` are the model's logits for `mono`, which starts at `start` in the song.
 fn grid(beat: &[f32], down: &[f32], mono: &[f32], hz: u32, start: f64) -> Option<Grid> {
     let p: Vec<f32> = beat.iter().map(|x| sure(*x)).collect();
@@ -155,9 +168,11 @@ fn grid(beat: &[f32], down: &[f32], mono: &[f32], hz: u32, start: f64) -> Option
     }
     // 80 to 160 beats a minute: slower and faster music is counted double or half.
     let (mut length, mut phase, _) = line(&p, 60.0 / 160.0, 60.0 / 80.0);
-    // The line may skip every other beat, or have one too many.
-    let between = mean(&p, length, phase + length / 2.0);
-    if between > 0.75 * mean(&p, length, phase) && length > 60.0 / 100.0 {
+    // The line may skip every other beat. Then beats are heard in between, and
+    // as strong ones, or with bars that are clearer in the faster count.
+    let between = mean(&p, length, phase + length / 2.0) / mean(&p, length, phase).max(1e-6);
+    let clearer = || first_beat(&d, length / 2.0, phase).1 > first_beat(&d, length, phase).1 + 0.1;
+    if length > 60.0 / 100.0 && (between > 0.75 || between > 0.2 && clearer()) {
         length /= 2.0;
         phase %= length;
     }
@@ -198,26 +213,13 @@ fn grid(beat: &[f32], down: &[f32], mono: &[f32], hz: u32, start: f64) -> Option
         shift
     };
     let drift = (miss(&p[..half], 0.0) - miss(&p[half..], half as f64 / FPS)).abs();
-    let votes: Vec<f32> = (0..4)
-        .map(|i| {
-            mean(
-                &d,
-                length * 4.0,
-                phase.rem_euclid(length) + f64::from(i) * length,
-            )
-        })
-        .collect();
-    let one = (0..4).max_by(|a, b| votes[*a].total_cmp(&votes[*b]))?;
-    let others = (0..4)
-        .filter(|i| *i != one)
-        .map(|i| votes[i])
-        .fold(0.0, f32::max);
+    let (one, bar) = first_beat(&d, length, phase);
     let phase = phase.rem_euclid(length);
     Some(Grid {
         beat: length,
         first: start + phase + one as f64 * length,
         on: mean(&p, length, phase),
-        bar: votes[one] - others,
+        bar,
         drift,
         hits,
     })
@@ -373,7 +375,6 @@ impl Finder {
         let grid = grid(&found.beat_logits, &found.downbeat_logits, &mono, hz, from)?;
         grid.steady().then(|| End {
             counts: Count::both(grid.beat, bars(&grid, &mono, hz, from)),
-            key: Key::of(&mono, hz),
             from: loud.0,
             to: loud.1,
         })
@@ -391,7 +392,6 @@ pub struct Beats {
 struct End {
     /// Its beats, and the same counted half as fast: 160 can follow 80.
     counts: [Count; 2],
-    key: Option<Key>,
     /// The first and the last moment that is loud enough for a mix.
     from: f64,
     to: f64,
@@ -430,79 +430,6 @@ impl Count {
             },
         ]
     }
-}
-
-/// A major or minor key: twelve steps from C, and whether it is minor.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Key {
-    note: usize,
-    minor: bool,
-}
-
-impl Key {
-    /// The key whose notes are heard most (Krumhansl's profiles), or None when
-    /// no key stands out, as in music of drums.
-    fn of(mono: &[f32], hz: u32) -> Option<Self> {
-        const SIZE: usize = 16384;
-        const MAJOR: [f32; 12] = [
-            6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88,
-        ];
-        const MINOR: [f32; 12] = [
-            6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
-        ];
-        let fft = realfft::RealFftPlanner::<f32>::new().plan_fft_forward(SIZE);
-        let (mut input, mut output) = (fft.make_input_vec(), fft.make_output_vec());
-        let mut notes = [0.0f32; 12];
-        for block in mono.chunks_exact(SIZE) {
-            for (i, (to, from)) in input.iter_mut().zip(block).enumerate() {
-                let turn = std::f32::consts::TAU * i as f32 / SIZE as f32;
-                *to = from * (0.5 - 0.5 * turn.cos());
-            }
-            fft.process(&mut input, &mut output).ok()?;
-            let mut now = [0.0f32; 12];
-            let place = |f: f32| (f * SIZE as f32 / hz as f32) as usize;
-            for i in place(110.0)..place(1760.0) {
-                // Only peaks: notes, not the noise of drums.
-                let level = |i: usize| output[i].norm_sqr();
-                if level(i) > level(i - 1) && level(i) > level(i + 1) {
-                    let f = i as f32 * hz as f32 / SIZE as f32;
-                    let note = (12.0 * (f / 440.0).log2()).round() as i32 + 9;
-                    now[note.rem_euclid(12) as usize] += level(i).sqrt();
-                }
-            }
-            // A loud moment counts as much as a quiet one.
-            let most = now.iter().copied().fold(1e-6, f32::max);
-            notes
-                .iter_mut()
-                .zip(now)
-                .for_each(|(sum, n)| *sum += n / most);
-        }
-        let mut found: Vec<(f32, Self)> = Vec::new();
-        for note in 0..12 {
-            for (minor, profile) in [(false, MAJOR), (true, MINOR)] {
-                let turned: Vec<f32> = (0..12).map(|i| notes[(i + note) % 12]).collect();
-                found.push((alike(&turned, &profile), Self { note, minor }));
-            }
-        }
-        found.sort_by(|a, b| b.0.total_cmp(&a.0));
-        (found[0].0 > 0.6).then_some(found[0].1)
-    }
-
-    /// More than a fifth apart on the circle, where minor stands beside its major.
-    fn clashes(self, other: Self) -> bool {
-        let place = |k: Self| (k.note + if k.minor { 3 } else { 0 }) * 7 % 12;
-        let apart = place(self).abs_diff(place(other));
-        apart.min(12 - apart) > 1
-    }
-}
-
-/// How alike two rows of numbers rise and fall, -1 to 1.
-fn alike(a: &[f32], b: &[f32]) -> f32 {
-    let mean = |v: &[f32]| v.iter().sum::<f32>() / v.len() as f32;
-    let (ma, mb) = (mean(a), mean(b));
-    let sum =
-        |f: &dyn Fn(f32, f32) -> f32| a.iter().zip(b).map(|(x, y)| f(x - ma, y - mb)).sum::<f32>();
-    sum(&|x, y| x * y) / (sum(&|x, _| x * x) * sum(&|_, y| y * y)).sqrt().max(1e-9)
 }
 
 /// A bar of four beats: where it begins, and how loud its bass and all of it are, in dB.
@@ -586,14 +513,6 @@ pub fn plan(song: &Beats, next: &Beats) -> Option<Plan> {
     if (speed - 1.0).abs() > MOST {
         return None;
     }
-    // A slow count has fewer beats in the same time, and songs in keys that
-    // clash sound together only shortly.
-    let clash = song.key.zip(next.key).is_some_and(|(a, b)| a.clashes(b));
-    let lengths: &[usize] = match (mine + theirs > 0, clash) {
-        (false, false) => &[32, 16],
-        (false, true) | (true, false) => &[16, 8],
-        (true, true) => &[8],
-    };
     let beat = song.counts[mine].beat;
     let (a, b) = (&song.counts[mine].bars, &next.counts[theirs].bars);
     let (mine, theirs) = (phrase(a), phrase(b));
@@ -602,7 +521,7 @@ pub fn plan(song: &Beats, next: &Beats) -> Option<Plan> {
         .find(|i| i % 4 == theirs && *i < b.len())
         .unwrap_or(begin);
     let loudest = b.iter().map(|bar| bar.low).fold(f32::MIN, f32::max);
-    for &beats in lengths {
+    for beats in [32usize, 16] {
         // The last phrase of the present song after which the mix still fits.
         let long = beats as f64 * beat;
         let Some(at) = a.iter().enumerate().rev().find_map(|(i, bar)| {
@@ -610,13 +529,14 @@ pub fn plan(song: &Beats, next: &Beats) -> Option<Plan> {
         }) else {
             continue;
         };
-        // The basses change over in the middle. A bass that comes in later does it there.
+        // The basses change over in the middle. A bass that comes in later does
+        // it there, unless too much of the beginning would be lost.
         let half = beats / 8;
-        let enters = (begin + 2..(begin + 24).min(b.len())).find(|i| {
-            i % 4 == theirs && b[*i].low - b[i - 1].low > 5.0 && b[*i].low > loudest - 6.0
-        });
-        let from = enters
-            .filter(|i| *i >= begin + half)
+        let from = (begin + half..b.len())
+            .take_while(|i| b[i - half].at - b[begin].at <= SKIP)
+            .find(|i| {
+                i % 4 == theirs && b[*i].low - b[i - 1].low > 5.0 && b[*i].low > loudest - 6.0
+            })
             .map_or(begin, |i| i - half);
         return Some(Plan {
             at,
@@ -679,7 +599,6 @@ mod tests {
             .collect();
         End {
             counts: Count::both(beat, all),
-            key: None,
             from: first,
             to: first + bars as f64 * beat * 4.0,
         }
@@ -700,48 +619,14 @@ mod tests {
     }
 
     #[test]
-    fn half_tempo_and_clashing_keys_mix_shorter() {
+    fn half_tempo_mixes_too() {
         let slow = plan(
             &ends(song(0.75, 200.0, 24, 0)),
             &starts(song(0.37, 1.0, 48, 0)),
         )
         .unwrap();
-        assert_eq!((slow.beats, slow.beat), (16, 0.75));
+        assert_eq!((slow.beats, slow.beat), (32, 0.75));
         assert!((slow.speed - 0.74 / 0.75).abs() < 1e-9);
-        let key = |note, minor| Some(Key { note, minor });
-        let (mut a, mut b) = (song(0.5, 200.0, 32, 0), song(0.5, 1.0, 32, 0));
-        (a.key, b.key) = (key(0, false), key(9, true));
-        assert_eq!(plan(&ends(a), &starts(b)).unwrap().beats, 32);
-        let (mut a, mut b) = (song(0.5, 200.0, 32, 0), song(0.5, 1.0, 32, 0));
-        (a.key, b.key) = (key(0, false), key(6, false));
-        assert_eq!(plan(&ends(a), &starts(b)).unwrap().beats, 16);
-    }
-
-    #[test]
-    fn a_chord_progression_gives_its_key() {
-        let hz = 44100;
-        // C, F, G and C, each note with an overtone.
-        let chords = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]];
-        let mono: Vec<f32> = (0..hz as usize * 16)
-            .map(|i| {
-                let t = i as f32 / hz as f32;
-                chords[(t as usize / 2) % 4]
-                    .iter()
-                    .map(|n| {
-                        let f = 440.0 * 2f32.powf((*n as f32 - 69.0) / 12.0);
-                        let turn = std::f32::consts::TAU * f * t;
-                        turn.sin() * 0.1 + (turn * 2.0).sin() * 0.05
-                    })
-                    .sum()
-            })
-            .collect();
-        assert_eq!(
-            Key::of(&mono, hz),
-            Some(Key {
-                note: 0,
-                minor: false
-            })
-        );
     }
 
     #[test]
