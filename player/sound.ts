@@ -94,5 +94,12 @@ export function setOutputToneBand(index: number, gain: number) {
 /** Seconds a song's end overlaps the next one's start; 0 lets the loudness of both decide
  * (MixRamp). An album in its order always plays without gaps. */
 export const crossfade = signal(0);
+/** The value of `crossfade` for Off: no overlap at all. The profile takes a number only, and apps
+ * from before play it as good as gapless. */
+export const NO_OVERLAP = 0.01;
+/** The chosen seconds, without the two choices that are none. */
+export const fixedFade = () => crossfade() > NO_OVERLAP ? crossfade() : 0;
+/** The longest time that two songs sound together with MixRamp, in seconds. */
+export const LONGEST_RAMP = 35;
 /** How loud the music is while the radio host speaks over it. 1: as chosen. */
 export const duck = signal(1);

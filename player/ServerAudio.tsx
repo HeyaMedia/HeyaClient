@@ -60,7 +60,7 @@ import {
   trackId,
   volume,
 } from "../store";
-import { crossfade, duck } from "./sound";
+import { crossfade, duck, fixedFade, LONGEST_RAMP } from "./sound";
 import { loudnessMode, loudnessTarget, musicQuality } from "../preferences";
 
 const pendingAudio = signal(false);
@@ -86,8 +86,6 @@ export const playsAlone = computed(() =>
 const LAST_LOOK = 15;
 /** Seconds that a song needs to load again. */
 const RELOAD_TIME = 5;
-/** The longest time that two songs sound together with MixRamp, in seconds. */
-const LONGEST_RAMP = 35;
 /** The pause before asking an absent server again, doubled up to the longest one. */
 const FIRST_PAUSE = 1000;
 const LONGEST_PAUSE = 5000;
@@ -895,7 +893,7 @@ export function ServerAudio() {
   effect(() => {
     if (!active()) return;
     const song = playing()?.serverAudio?.kind === "track";
-    Audio.setCrossfade(song ? crossfade() : 0, false, song && !crossfade());
+    Audio.setCrossfade(song ? fixedFade() : 0, false, song && !crossfade());
   });
   // Songs play at the music speed. Spoken items (episodes and audiobook
   // chapters) play at the spoken speed, capped at the engine's 2× limit.

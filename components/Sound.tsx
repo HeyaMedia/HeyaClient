@@ -8,6 +8,8 @@ import {
   audioOutput,
   bands,
   crossfade,
+  fixedFade,
+  NO_OVERLAP,
   outputCorrection,
   outputName,
   outputTone,
@@ -55,7 +57,7 @@ const bassLevels: [string, number][] = [
   [later("Medium"), 0.66],
   [later("Strong"), 1],
 ];
-const fades = [0, 2, 4, 6, 8, 12];
+const fades = [0, NO_OVERLAP, 2, 4, 6, 8, 12];
 const loudnessModes: [string, LoudnessMode | "off"][] = [
   [later("Off"), "off"],
   [later("Track"), "track"],
@@ -506,24 +508,27 @@ function BassCard(p: { prefix: string }) {
 }
 
 function CrossfadeCard(p: { prefix: string }) {
-  const say = (seconds: number) => seconds ? String(seconds) : later("Automatic");
+  const say = (seconds: number) =>
+    !seconds ? later("Automatic") : seconds > NO_OVERLAP ? String(seconds) : later("Off");
   return (
     <View style={{ gap: 10 }}>
       <Name
         name={t("Crossfade")}
-        value={crossfade() ? plural(crossfade(), "{n} seconds", "{n} seconds") : t("Automatic")}
-        on={crossfade() > 0}
+        value={fixedFade()
+          ? plural(fixedFade(), "{n} seconds", "{n} seconds")
+          : said(say(crossfade()))}
+        on={fixedFade() > 0}
       />
       <Segments
         id={p.prefix + "crossfade"}
         name={t("Crossfade")}
         options={fades.map(say)}
         value={say(crossfade())}
-        choose={(v) => crossfade.set(v === "Automatic" ? 0 : Number(v))}
+        choose={(v) => crossfade.set(fades.find((seconds) => say(seconds) === v) ?? 0)}
       />
       <Text style={note}>
         {t(
-          "Automatic leaves out silence and starts the next song where both together are as loud as one. A number always fades for that many seconds. An album in its order plays without gaps.",
+          "Automatic leaves out silence and starts the next song where both together are as loud as one. A number always fades for that many seconds. Off plays one song after the other, without a gap or a fade. An album in its order always plays that way.",
         )}
       </Text>
     </View>

@@ -56,7 +56,7 @@ import {
   trackId,
   volume,
 } from "../store";
-import { crossfade, outputName, toneShaped } from "./sound";
+import { fixedFade, outputName, toneShaped } from "./sound";
 import { openArtistOf } from "../components/KnownFor";
 import { seedRadio } from "../components/PlayFrom";
 import {
@@ -378,7 +378,7 @@ function SoundPopover() {
 }
 
 function Equalizer() {
-  const on = () => toneShaped() || crossfade() > 0;
+  const on = () => toneShaped() || fixedFade() > 0;
   const dialog = computed(() => eqOpen() && !showsEqualizer());
   return (
     <>
