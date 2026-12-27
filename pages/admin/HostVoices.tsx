@@ -10,12 +10,14 @@ import { Sheet } from "../../components/Sheet";
 import { notify } from "../../components/Toast";
 import { Group, Row } from "../settings/controls";
 import { characterTitle } from "../settings/RadioHostGroup";
-import { voiceName, VoicePicker } from "../settings/VoicePicker";
+import { markedVoice, spokenVoice, VoicePicker } from "../settings/VoicePicker";
 import { same } from "./AiModel";
 
 export function HostVoices(
   p: { settings: AiSettings; models: Live<AiModels>; change: (character: string) => void },
 ) {
+  const voices = () => p.models.data()?.voice_list ?? [];
+  const speaks = (one: { voice?: string | null; suggested: string }) => one.voice ?? one.suggested;
   return (
     <Group
       title={t("Voices of the radio host")}
@@ -26,10 +28,8 @@ export function HostVoices(
           <Row
             id={"ai-voice-" + untracked(one).character}
             name={characterTitle(one().character)}
-            description={voiceName(
-              one().voice ?? one().suggested,
-              p.models.data()?.voice_list ?? [],
-            )}
+            description={markedVoice(speaks(one()), voices())}
+            spoken={spokenVoice(speaks(one()), voices())}
           >
             <Button
               small

@@ -223,11 +223,13 @@ test("each character of the radio host has a voice, which any other name can rep
         name,
         title: null,
         language: "en",
+        gender: name === "halo" ? "feminine" : "masculine",
+        accent: name === "halo" ? "british" : null,
       })),
     },
   });
   await app.waitFor("id:ai-voice-choose-cheeky");
-  expect(shown("Halo")).toBe(true);
+  expect(shown("Halo (F)")).toBe(true);
   expect(app.texts()).toContain("Late night");
   await app.press("id:ai-voice-choose-cheeky");
   await app.waitFor("id:radio-host-voice-stone");

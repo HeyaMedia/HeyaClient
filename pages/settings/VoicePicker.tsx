@@ -1,7 +1,7 @@
 // The voices of the radio host side by side: each speaks at a press, and any other name can be typed.
 import { cleanup, computed, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { RadioGroup } from "nsh/base";
-import { plural, t } from "../../i18n";
+import { later, plural, said, t, tx } from "../../i18n";
 import type { HostVoice } from "../../api/radioHost";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
@@ -20,6 +20,43 @@ export function voiceName(voice: string, list: HostVoice[]) {
   const one = list.find((x) => x.name === voice);
   return one ? one.title ?? voice[0]!.toUpperCase() + voice.slice(1) : voice;
 }
+
+/** The name with its mark, such as "Halo (F)". One whose sound nobody describes has no mark. */
+export function markedVoice(voice: string, list: HostVoice[]) {
+  const name = voiceName(voice, list);
+  const gender = list.find((x) => x.name === voice)?.gender;
+  return gender === "feminine"
+    ? tx("F is short for female", "{voice} (F)", { voice: name })
+    : gender === "masculine"
+    ? tx("M is short for male", "{voice} (M)", { voice: name })
+    : name;
+}
+
+/** The same for a screen reader, which would read out a letter. */
+export function spokenVoice(voice: string, list: HostVoice[]) {
+  const name = voiceName(voice, list);
+  const gender = list.find((x) => x.name === voice)?.gender;
+  return gender === "feminine"
+    ? t("{voice}, female voice", { voice: name })
+    : gender === "masculine"
+    ? t("{voice}, male voice", { voice: name })
+    : name;
+}
+
+const accents: Record<NonNullable<HostVoice["accent"]>, string> = {
+  argentine: later("Argentine", "the accent of a voice"),
+  australian: later("Australian", "the accent of a voice"),
+  brazilian: later("Brazilian", "the accent of a voice"),
+  british: later("British", "the accent of a voice"),
+  egyptian: later("Egyptian", "the accent of a voice"),
+  filipino: later("Filipino", "the accent of a voice"),
+  indian: later("Indian", "the accent of a voice"),
+  irish: later("Irish", "the accent of a voice"),
+  mexican: later("Mexican", "the accent of a voice"),
+  north_american: later("North American", "the accent of a voice"),
+  southern_us: later("Southern U.S.", "the accent of a voice"),
+  spain: later("Spain", "the accent of a voice"),
+};
 
 /** Five of them stand side by side on the settings page. */
 const wide = 137;
@@ -55,7 +92,10 @@ export function VoicePicker(
     const now = p.value;
     if (!now || some.some((one) => one.name === now)) return some;
     const one = list().find((x) => x.name === now);
-    return [one ?? { name: now, title: null, language: null }, ...some];
+    return [
+      one ?? { name: now, title: null, language: null, gender: null, accent: null },
+      ...some,
+    ];
   });
   const hidden = computed(() => list().length - known().length);
   const hear = (voice: string) =>
@@ -87,7 +127,10 @@ export function VoicePicker(
     o: {
       id: string;
       name: () => string;
+      /** The name for a screen reader. */
+      spoken: () => string;
       about: () => string;
+      aboutSpoken?: () => string;
       voice: () => string;
       on: () => boolean;
       width: number;
@@ -103,7 +146,9 @@ export function VoicePicker(
       }]}
     >
       <Segment
-        label={[t("Voice") + ": " + o.name(), o.about()].filter(Boolean).join(", ")}
+        label={[t("Voice") + ": " + o.spoken(), (o.aboutSpoken ?? o.about)()].filter(Boolean).join(
+          ", ",
+        )}
         id={"radio-host-voice-" + o.id}
         on={o.on()}
         choose={o.choose}
@@ -120,10 +165,14 @@ export function VoicePicker(
           {o.name()}
         </Text>
         {o.about()
-          ? <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{o.about()}</Text>
+          ? (
+            <Text style={[type.meta, { fontSize: 12, numberOfLines: 1, marginRight: -10 }]}>
+              {o.about()}
+            </Text>
+          )
           : null}
       </Segment>
-      {player(o.voice, "radio-host-try-" + o.id, o.name)}
+      {player(o.voice, "radio-host-try-" + o.id, o.spoken)}
     </View>
   );
   return (
@@ -140,7 +189,9 @@ export function VoicePicker(
           ? tile({
             id: "suggested",
             name: () => p.suggestion!.label,
-            about: () => voiceName(p.suggestion!.voice, list()),
+            spoken: () => p.suggestion!.label,
+            about: () => markedVoice(p.suggestion!.voice, list()),
+            aboutSpoken: () => spokenVoice(p.suggestion!.voice, list()),
             voice: () => p.suggestion!.voice,
             on: () => !p.value,
             width: 2 * wide + 8,
@@ -151,8 +202,12 @@ export function VoicePicker(
           {(one) =>
             tile({
               id: untracked(one).name,
-              name: () => voiceName(one().name, list()),
-              about: () => one().language && !near(one()) ? languageName(one().language!) : "",
+              name: () => markedVoice(one().name, list()),
+              spoken: () => spokenVoice(one().name, list()),
+              about: () =>
+                one().language && !near(one())
+                  ? languageName(one().language!)
+                  : said(accents[one().accent!]) ?? "",
               voice: () => one().name,
               on: () => p.value === one().name,
               // An ID is longer than a name.

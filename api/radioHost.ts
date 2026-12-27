@@ -11,7 +11,13 @@ export type Place = NonNullable<RadioHost["place"]>;
 export type HostVoice = NonNullable<RadioHost["voice_list"]>[number];
 /** The voices of the model. An older server only names them. */
 export const voicesOf = (host: RadioHost): HostVoice[] =>
-  host.voice_list ?? host.voices.map((name) => ({ name, title: null, language: null }));
+  host.voice_list ?? host.voices.map((name) => ({
+    name,
+    title: null,
+    language: null,
+    gender: null,
+    accent: null,
+  }));
 
 /** What the account chose, once a server that has a host said it. */
 export const radioHost = signal<RadioHost | null>(null);

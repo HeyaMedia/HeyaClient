@@ -9893,6 +9893,9 @@ export interface components {
             q: string;
         };
         HostVoice: {
+            accent?: components["schemas"]["HostVoiceAccent"] | null;
+            /** @description Null when nobody says so, as for an own voice. */
+            gender?: components["schemas"]["HostVoiceGender"] | null;
             /**
              * @description The language it was made for, such as `de`. Null for any. It can speak
              *     the others too, with an accent.
@@ -9903,6 +9906,16 @@ export interface components {
             /** @description The name for people of one that the provider made for this key. */
             title?: string | null;
         };
+        /**
+         * @description Where the way it speaks is at home.
+         * @enum {string}
+         */
+        HostVoiceAccent: "argentine" | "australian" | "brazilian" | "british" | "egyptian" | "filipino" | "indian" | "irish" | "mexican" | "north_american" | "southern_us" | "spain";
+        /**
+         * @description How a voice sounds.
+         * @enum {string}
+         */
+        HostVoiceGender: "feminine" | "masculine";
         /** @description Why another voice speaks than the one that was chosen. */
         HostVoiceProblem: {
             /** @description What the provider said, in its words. */

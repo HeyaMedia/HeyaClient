@@ -82,12 +82,19 @@ export function Group(
 }
 
 /** A setting's name and what it does. */
-export function Label(p: { name: string; description?: string }) {
+export function Label(p: { name: string; description?: string; spoken?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Text style={[type.title, { fontSize: 15 }]}>{p.name}</Text>
       {p.description
-        ? <Text style={[type.meta, { fontSize: 13, lineHeight: 19 }]}>{p.description}</Text>
+        ? (
+          <Text
+            accessibilityLabel={p.spoken}
+            style={[type.meta, { fontSize: 13, lineHeight: 19 }]}
+          >
+            {p.description}
+          </Text>
+        )
         : null}
     </View>
   );
@@ -283,7 +290,14 @@ export function Choice(p: {
 
 /** A setting's name beside a control of its own, or a fact beside its value. */
 export function Row(
-  p: { name: string; description?: string; children?: JSX.Element; id?: string },
+  p: {
+    name: string;
+    description?: string;
+    /** The description for a screen reader, when it has to differ. */
+    spoken?: string;
+    children?: JSX.Element;
+    id?: string;
+  },
 ) {
   return (
     <View
@@ -296,7 +310,7 @@ export function Row(
         flexWrap: "wrap",
       }]}
     >
-      <Label name={p.name} description={p.description} />
+      <Label name={p.name} description={p.description} spoken={p.spoken} />
       {p.children ?? null}
     </View>
   );
