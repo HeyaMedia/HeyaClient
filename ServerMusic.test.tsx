@@ -372,6 +372,19 @@ test("the pinned panel and the bar live on while the pages change", async () => 
   expect(asked("/lyrics/sheet")).toBe(1);
 });
 
+test("a song and an album in another script also show the name that people know", async () => {
+  const { app, shown } = await client(1300, {
+    items: rows.map((row) =>
+      row.id === "al1" || row.id === "t1" ? { ...row, known_as: "Known " + row.id } : row
+    ),
+  });
+  await app.press("id:tab-Music");
+  await app.press("id:releases >> id:album-al1");
+  await app.waitFor("id:album-known-as");
+  expect(shown("Known al1")).toBe(true);
+  await app.waitUntil(() => shown("Known t1"));
+});
+
 test("an artist and album without server details show only what they have", async () => {
   const { app, shown } = await client();
   await app.setViewport(400, 900);

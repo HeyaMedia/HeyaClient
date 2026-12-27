@@ -68,9 +68,11 @@ export function AlbumCard(
         id={"album-" + p.album.id}
         label={p.album.title + ", " + p.artist.title}
         title={p.album.title}
-        about={compact()
-          ? [p.artist.title, p.album.year].filter(Boolean).join("  ·  ")
-          : p.artist.title}
+        about={[
+          p.album.server?.known_as,
+          p.artist.title,
+          compact() ? p.album.year : 0,
+        ].filter(Boolean).join("  ·  ")}
         facts={[
           { id: "type", text: p.album.type === "Album" ? "" : fromServer(p.album.type), width: 52 },
           { id: "songs", text: plural(tracksIn(p.album), "{n} song", "{n} songs"), width: 76 },
@@ -128,6 +130,13 @@ export function AlbumCard(
             <Text style={[type.title, { color: ink.onArt, numberOfLines: 2 }]}>
               {p.album.title}
             </Text>
+            {p.album.server?.known_as
+              ? (
+                <Text style={[type.meta, { fontSize: 12, color: ink.onArt, numberOfLines: 1 }]}>
+                  {p.album.server.known_as}
+                </Text>
+              )
+              : null}
             {/* A long name gives way, so the year stays whole. */}
             <View style={row}>
               <Text

@@ -29,7 +29,18 @@ import {
   toggleLovedArtist,
   trackId,
 } from "../store";
-import { compact, headline, inset, low, mainWidth, radius, rounding, row, type } from "../theme";
+import {
+  compact,
+  headline,
+  ink,
+  inset,
+  low,
+  mainWidth,
+  radius,
+  rounding,
+  row,
+  type,
+} from "../theme";
 import { Button, Circle } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { type Cell, Ledger, LinkChip, Section } from "../components/Details";
@@ -765,6 +776,13 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               <Text role="header" style={headline(album().title, low() ? type.page : undefined)}>
                 {album().title}
               </Text>
+              {album().server?.known_as
+                ? (
+                  <Text testID="album-known-as" style={[type.body, { color: ink.muted }]}>
+                    {album().server!.known_as}
+                  </Text>
+                )
+                : null}
               <Text style={type.meta}>
                 {[
                   album().year,

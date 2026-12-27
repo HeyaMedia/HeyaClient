@@ -555,6 +555,14 @@ export function TrackRow(p: {
               style={[type.title, { color: active() ? tone().accent : ink.text, numberOfLines: 1 }]}
             >
               {p.item.title}
+              {/* On the same line, because rows of a long list all have one height. */}
+              {p.item.serverAudio?.known_as
+                ? (
+                  <Text style={{ color: ink.muted, fontWeight: 400 }}>
+                    {"   " + p.item.serverAudio.known_as}
+                  </Text>
+                )
+                : null}
             </Text>
             {p.note ? <Text style={[type.meta, { numberOfLines: 1 }]}>{p.note}</Text> : null}
             {p.quality && trackQuality(p.item)
