@@ -7,7 +7,7 @@ import { HoverCard } from "nsh/base";
 import { said, t } from "../i18n";
 import type { Art } from "../model";
 import { openSection, type Screen } from "../store";
-import { center, compact, eases, ink, popupGlass, rounding, row, type } from "../theme";
+import { center, compact, eases, handheld, ink, popupGlass, rounding, row, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { lineStyle, MenuButton, MenuLine, menuSurface } from "./Menu";
@@ -192,7 +192,14 @@ export function PathBar(p: {
   const parts = () => compact() ? p.parts.slice(-1) : p.parts;
   const shape = p.shape ?? "poster";
   return (
-    <View style={[row, { flex: 1, minWidth: 0, gap: 12 }]}>
+    <View
+      style={[row, {
+        flex: 1,
+        minWidth: 0,
+        gap: 12,
+        overflow: handheld() ? "hidden" : undefined,
+      }]}
+    >
       {p.art
         ? (
           <View

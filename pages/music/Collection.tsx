@@ -369,6 +369,7 @@ function Series(p: { of: MusicCollectionPage }) {
     <Button
       primary
       small={small}
+      wide={!small}
       id={small ? "collection-play-small" : "collection-play"}
       icon="play"
       label={t("Play")}

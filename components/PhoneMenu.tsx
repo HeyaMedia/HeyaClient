@@ -92,8 +92,9 @@ export function PhoneChoices(p: {
       inside.update((path) => [...path, item.id]);
       return;
     }
-    if (!p.stay) p.close();
+    // Closing takes this sheet and what it was given away, so it tells first.
     p.choose(item.id);
+    if (!p.stay) p.close();
   };
   return (
     <PhoneSheet

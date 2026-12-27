@@ -100,7 +100,7 @@ const heading = () => {
 export function PhoneBar() {
   effect(() => {
     current();
-    untracked(showBar);
+    queueMicrotask(showBar);
   });
   return (
     <View ref={topBar} style={{ zIndex: 2, height: phoneBarHeight }}>

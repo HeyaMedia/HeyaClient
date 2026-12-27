@@ -1005,6 +1005,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             ? (
               <Button
                 id="hero-play"
+                wide
                 primary
                 icon="play"
                 label={action()?.label ?? ""}
@@ -1015,6 +1016,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             ? (
               <Button
                 id="hero-play"
+                wide
                 primary
                 icon="play"
                 label={started(item())

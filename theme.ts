@@ -748,12 +748,12 @@ export const low = computed(() => windowSize().height < scaled(560));
 /** A phone-width window: the main sections move to a tab bar at the bottom. */
 export const phone = computed(() => width() < scaled(600));
 /**
- * The one rule for the phone layout: a phone, or a browser as narrow as one. A narrow window of
+ * The one rule for the phone layout: a phone, upright or on its side, or a browser as narrow as one. A narrow window of
  * the desktop apps keeps their own bars, which hold the window's buttons.
  */
 export const handheld = computed(() =>
-  !["macos", "windows", "linux"].includes(platform.os) &&
-  (phone() || platform.idiom === "phone")
+  ["web", "ios", "android"].includes(platform.os) &&
+  (phone() || (platform.idiom === "phone" && low()))
 );
 /** The slim bar above the pages on a phone. */
 export const phoneBarHeight = 52;

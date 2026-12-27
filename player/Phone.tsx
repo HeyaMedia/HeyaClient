@@ -116,7 +116,7 @@ export function usePhonePlayer() {
   });
   effect(() => {
     if (!handheld() || !queueAsked()) return;
-    untracked(() => {
+    queueMicrotask(() => {
       queueAsked.set(false);
       sheet.set("queue");
     });

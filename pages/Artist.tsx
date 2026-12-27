@@ -32,6 +32,7 @@ import {
 } from "../store";
 import {
   compact,
+  handheld,
   headline,
   ink,
   inset,
@@ -41,6 +42,7 @@ import {
   rounding,
   row,
   type,
+  width,
 } from "../theme";
 import { Button, Circle } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
@@ -507,17 +509,18 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       primary
                       icon="play"
                       id="play-artist"
+                      wide
                       label={t("Play")}
                       detail={capitals(plural(songCount(), "{n} song", "{n} songs"))}
                       press={play}
                     />
-                    <Button
+                    <Second
                       id="shuffle-artist"
                       icon="shuffle"
                       label={t("Shuffle")}
                       press={mix}
                     />
-                    <Button
+                    <Second
                       icon="radio"
                       label={t("Radio")}
                       press={() =>
@@ -562,6 +565,11 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
     </Frame>
   );
 }
+
+/** A button beside the main one. On a phone it is an icon, so that all of them share a row. */
+const Second = (p: Parameters<typeof Button>[0]) => (
+  <>{handheld() ? <Circle {...p} icon={p.icon!} size={19} filled /> : <Button {...p} />}</>
+);
 
 export function AlbumPage(p: { artist: Artist; album: Album }) {
   // The page stays while new copies of the album arrive.
@@ -697,6 +705,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
     },
   ];
   const tone = useArtTone(() => [album().cover]);
+  const tall = () => handheld() && !low();
   const love = () => (
     <Circle
       filled
@@ -753,13 +762,21 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
               row,
               {
                 gap: compact() ? 17 : 33,
+                // On a phone the cover stands large above its name.
+                ...(tall() && { flexDirection: "column", alignItems: "stretch" }),
                 paddingHorizontal: inset(),
                 paddingTop: low() ? 14 : compact() ? 22 : 34,
                 paddingBottom: low() ? 12 : 26,
               },
             ]}
           >
-            <View style={{ width: low() || compact() ? 118 : 224, aspectRatio: 1 }}>
+            <View
+              style={{
+                width: tall() ? Math.min(280, width() * 0.64) : low() || compact() ? 118 : 224,
+                aspectRatio: 1,
+                alignSelf: tall() ? "center" : undefined,
+              }}
+            >
               <Enlarge
                 src={album().cover}
                 name={album().title}
@@ -767,14 +784,26 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 fallback={album().title}
               />
             </View>
-            <View style={{ gap: low() ? 5 : 12, flex: 1, alignItems: "flex-start" }}>
+            <View
+              style={{
+                gap: low() ? 5 : 12,
+                flex: tall() ? undefined : 1,
+                alignItems: tall() ? "center" : "flex-start",
+              }}
+            >
               <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
                 <Path parts={parts().slice(0, 2)} />
                 <Text style={[type.mono, { fontSize: 10 }]}>
                   {capitals(fromServer(album().type))}
                 </Text>
               </View>
-              <Text role="header" style={headline(album().title, low() ? type.page : undefined)}>
+              <Text
+                role="header"
+                style={[
+                  headline(album().title, low() ? type.page : undefined),
+                  tall() && { textAlign: "center" },
+                ]}
+              >
                 {album().title}
               </Text>
               {album().server?.known_as
@@ -792,9 +821,16 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                   quality(),
                 ])}
               </Text>
-              <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+              <View
+                style={[
+                  row,
+                  { gap: 10, flexWrap: "wrap" },
+                  tall() && { alignSelf: "stretch", justifyContent: "center" },
+                ]}
+              >
                 <Button
                   id="album-play"
+                  wide
                   label={t("Play")}
                   detail={capitals(plural(tracks().length, "{n} song", "{n} songs"))}
                   primary
@@ -808,7 +844,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 />
                 {several()
                   ? (
-                    <Button
+                    <Second
                       label={t("Shuffle")}
                       small={tight()}
                       icon="shuffle"
@@ -816,7 +852,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                     />
                   )
                   : null}
-                <Button
+                <Second
                   small={compact()}
                   icon="radio"
                   label={t("Radio")}

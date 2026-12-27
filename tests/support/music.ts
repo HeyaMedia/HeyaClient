@@ -220,7 +220,10 @@ export async function openMusic(
 }
 
 export async function openAlbum(app: App) {
-  for (const id of ["tab-Music", "side-Artists", "artist-a1", "album-al1"]) {
+  for (const step of ["tab-Music", "side-Artists", "artist-a1", "album-al1"]) {
+    // A narrow window shows the links of the side as chips.
+    await app.waitUntil(() => app.shows("id:" + step) || app.shows("id:filter-Artists"));
+    const id = app.shows("id:" + step) ? step : step.replace("side-", "filter-");
     await app.waitFor("id:" + id);
     await app.press("id:" + id);
   }

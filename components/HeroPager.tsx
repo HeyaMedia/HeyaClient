@@ -1,6 +1,6 @@
-import { computed, signal, Text, View } from "nsh";
+import { computed, signal, Text, untracked, View } from "nsh";
 import { t } from "../i18n";
-import { ink, inset, radius, row, type, width } from "../theme";
+import { center, handheld, ink, inset, radius, row, type, width } from "../theme";
 import { TrailerSound } from "./BannerTrailer";
 import { Circle, Tap } from "./Controls";
 
@@ -11,6 +11,16 @@ export function HeroPager(p: { index?: number; count?: number; select: (index: n
   /** A narrow banner has no room for the pager beside its buttons. */
   const stacked = computed(() => room() < 1100);
   const pick = (delta: number) => p.select(((p.index ?? 0) + delta + p.count!) % p.count!);
+  if (untracked(handheld)) {
+    return (
+      <View style={[row, center, { marginTop: 6 }]}>
+        <Dots {...p} color={ink.text} />
+        <View style={{ position: "absolute", right: inset() }}>
+          <TrailerSound />
+        </View>
+      </View>
+    );
+  }
   return (
     <>
       <View
@@ -43,26 +53,7 @@ export function HeroPager(p: { index?: number; count?: number; select: (index: n
             {" / "}
             {String(p.count ?? 0).padStart(2, "0")}
           </Text>
-          <Each of={Array.from({ length: p.count ?? 0 }, (_, i) => i)}>
-            {(i) => (
-              <Tap
-                label={t("Featured title {value}", { value: i() + 1 })}
-                press={() => p.select(i())}
-                style={{ paddingHorizontal: 4, height: 44, justifyContent: "center" }}
-                hover={{ opacity: 0.7 }}
-              >
-                <View
-                  style={{
-                    borderRadius: 4,
-                    height: 6,
-                    opacity: p.index === i() ? 1 : 0.45,
-                    width: p.index === i() ? 25 : 6,
-                    backgroundColor: ink.onArt,
-                  }}
-                />
-              </Tap>
-            )}
-          </Each>
+          <Dots {...p} color={ink.onArt} />
         </View>
         <Circle
           id="previous-feature"
@@ -80,5 +71,32 @@ export function HeroPager(p: { index?: number; count?: number; select: (index: n
         />
       </View>
     </>
+  );
+}
+
+function Dots(
+  p: { index?: number; count?: number; select: (index: number) => void; color: string },
+) {
+  return (
+    <Each of={Array.from({ length: p.count ?? 0 }, (_, i) => i)}>
+      {(i) => (
+        <Tap
+          label={t("Featured title {value}", { value: i() + 1 })}
+          press={() => p.select(i())}
+          style={{ paddingHorizontal: 4, height: 44, justifyContent: "center" }}
+          hover={{ opacity: 0.7 }}
+        >
+          <View
+            style={{
+              borderRadius: 4,
+              height: 6,
+              opacity: p.index === i() ? 1 : 0.45,
+              width: p.index === i() ? 25 : 6,
+              backgroundColor: p.color,
+            }}
+          />
+        </Tap>
+      )}
+    </Each>
   );
 }

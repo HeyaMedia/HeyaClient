@@ -355,6 +355,48 @@ function Shell() {
     }
     if (connected) queueMicrotask(() => void catalog.refresh());
   });
+  const pages = () => (
+    <View
+      style={[
+        { flex: 1, minHeight: 0, flexDirection: "row" },
+        handheld() && phoneShift(),
+      ]}
+    >
+      <View
+        ref={area.ref}
+        focusable={area.focusable()}
+        onBlur={area.onBlur}
+        style={{ flex: 1, minWidth: 0 }}
+      >
+        <Each
+          of={[current()]}
+          key={(p) =>
+            p.route.page === "reader" && !p.views?.["now-playing"]
+              ? "reader:" + p.route.book.id
+              : p.key}
+        >
+          {(p) =>
+            nowOpen()
+              ? (
+                audioActive() ? <NowPlayingView /> : (
+                  <View style={[center, { flex: 1, gap: 12 }]}>
+                    <Text style={type.body}>{t("Nothing is playing.")}</Text>
+                    <Button
+                      id="close-now-playing"
+                      label={t("Close now playing")}
+                      press={closeNowPlaying}
+                    />
+                  </View>
+                )
+              )
+              : <Content route={p().route} />}
+        </Each>
+        <StartNotice />
+        <Toasts />
+      </View>
+      {barOpen() && !handheld() ? <PlayerSidePanel /> : null}
+    </View>
+  );
   return (
     <View
       style={{
@@ -379,53 +421,19 @@ function Shell() {
                 <Backdrop />
                 {handheld()
                   ? (
-                    <View style={[{ zIndex: 2 }, phoneShift(true)]}>
-                      <PhoneBar />
+                    <View style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+                      <View style={[{ zIndex: 2 }, phoneShift(true)]}>
+                        <PhoneBar />
+                      </View>
+                      {pages()}
                     </View>
                   )
-                  : <Bar />}
-                <View
-                  style={[
-                    { flex: 1, minHeight: 0, flexDirection: "row" },
-                    handheld() && phoneShift(),
-                  ]}
-                >
-                  <View
-                    ref={area.ref}
-                    focusable={area.focusable()}
-                    onBlur={area.onBlur}
-                    style={{ flex: 1, minWidth: 0 }}
-                  >
-                    <Each
-                      of={[current()]}
-                      key={(p) =>
-                        p.route.page === "reader" && !p.views?.["now-playing"]
-                          ? "reader:" + p.route.book.id
-                          : p.key}
-                    >
-                      {(p) =>
-                        nowOpen()
-                          ? (
-                            audioActive()
-                              ? <NowPlayingView />
-                              : (
-                                <View style={[center, { flex: 1, gap: 12 }]}>
-                                  <Text style={type.body}>{t("Nothing is playing.")}</Text>
-                                  <Button
-                                    id="close-now-playing"
-                                    label={t("Close now playing")}
-                                    press={closeNowPlaying}
-                                  />
-                                </View>
-                              )
-                          )
-                          : <Content route={p().route} />}
-                    </Each>
-                    <StartNotice />
-                    <Toasts />
-                  </View>
-                  {barOpen() && !handheld() ? <PlayerSidePanel /> : null}
-                </View>
+                  : (
+                    <>
+                      <Bar />
+                      {pages()}
+                    </>
+                  )}
                 {barOpen()
                   ? handheld() ? <MiniPlayer /> : <AudioBar />
                   : remoteOpen()
