@@ -262,16 +262,15 @@ serverTest(
 );
 
 serverTest("an open menu stays when the banner of Home arrives late", async () => {
-  const phone = await device();
-  await phone.watched(seededItem("severance"), false);
-  await phone.progress(seededItem("severance-s1e2"), 600_000);
+  // A row of its own: Continue comes together with the banner.
+  const poster = "id:movies-" + seededItem("blade-runner");
   await setFaults({ path: "/v1/browse", query: { view: "home", part: "banner" }, delay: 3000 });
   try {
     const app = await serverApp();
-    await app.waitFor(card("severance"), { timeout: 10000 });
+    await app.waitFor(poster, { timeout: 10000 });
     await app.wait(700);
     expect(app.shows("id:hero-play")).toBe(false);
-    await app.rightClick(card("severance"));
+    await app.rightClick(poster);
     await app.waitFor("id:hero-play", { timeout: 10000 });
     await app.wait(300);
     expect(app.shows("id:action-Mark as watched")).toBe(true);

@@ -638,7 +638,6 @@ function operate<S extends OwnedSection>(
   return run;
 }
 
-/** Reads the current first page of every account profile section. */
 /** Every section, or none when nothing changed since the answer that had this cursor. */
 export async function readChanges(since?: string): Promise<Feed> {
   const expected = currentScope();

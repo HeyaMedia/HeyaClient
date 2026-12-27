@@ -1440,6 +1440,21 @@ function listen(c: Catalog, r: Request, url: URL): { status?: number; body?: unk
 
 // The owned profile sections in the operations format, from the catalog's profile.
 const owned = ["lists", "playlists", "loved", "queue"];
+/** The other sections, which hold plain entries. The feed brings them too. */
+const plain = [
+  "preferences",
+  "saved",
+  "reactions",
+  "subscriptions",
+  "book_bookmarks",
+  "audio_bookmarks",
+];
+const plainPage = (c: Catalog, section: string) => ({
+  entries: c.profile?.[section] ??
+    (section === "saved" ? Object.fromEntries((c.saved ?? []).map((id) => [id, true])) : {}),
+  revision: String(c.profileRevisions?.[section] ?? 0),
+  next: null,
+});
 function operationsPage(c: Catalog, section: string) {
   const entries = (c.profile ?? {})[section] ?? {};
   const revision = String(c.profileRevisions?.[section] ?? 0);
@@ -1694,7 +1709,10 @@ export function browseAnswer(
     }
     if (section.endsWith("/ops")) return no(501, "not_implemented");
     if (section === "changes") {
-      const sections = Object.fromEntries(owned.map((name) => [name, operationsPage(c, name)]));
+      const sections = Object.fromEntries([
+        ...owned.map((name) => [name, operationsPage(c, name)]),
+        ...plain.map((name) => [name, plainPage(c, name)]),
+      ]);
       let sum = 0;
       for (const letter of JSON.stringify(sections)) {
         sum = (sum * 31 + letter.codePointAt(0)!) >>> 0;
@@ -1707,9 +1725,7 @@ export function browseAnswer(
       return { body: operationsPage(c, section) };
     }
     const revs = (c.profileRevisions ??= {});
-    const rev = String(revs[section] ?? 0);
-    const entries = (c.profile ??= {})[section] ??
-      (section === "saved" ? Object.fromEntries((c.saved ?? []).map((id) => [id, true])) : {});
+    const { entries, revision: rev } = plainPage(c, section);
     if (r.method === "PATCH") {
       const change = JSON.parse(r.body ?? "{}") as {
         revision?: string;
@@ -1719,12 +1735,12 @@ export function browseAnswer(
       if (change.revision !== undefined && change.revision !== rev) return no(409, "conflict");
       const next = { ...entries, ...change.set };
       for (const key of change.remove ?? []) delete next[key];
-      c.profile[section] = next;
+      (c.profile ??= {})[section] = next;
       if (section === "saved") c.saved = Object.keys(next);
       revs[section] = Number(rev) + 1;
       return { body: { revision: String(revs[section]) } };
     }
-    return { body: { entries, revision: rev, next: null } };
+    return { body: plainPage(c, section) };
   }
   if (path === "/v1/libraries" && r.method === "GET") return { body: c.libraries };
   if (path === "/v1/languages/rules") return { body: c.languageRules ?? [] };

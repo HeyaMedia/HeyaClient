@@ -72,6 +72,8 @@ const applyChanges = (base: Values, delta: ReturnType<typeof changes>) => {
 };
 /** How long saving may fail, as while the server restarts, before the listener hears of it. */
 const patience = 60_000;
+/** How long a section waits for the first answer of the feed. */
+const feedLate = 4000;
 const unsaved = {
   settings: later("Could not save your settings yet. Heya keeps trying."),
   profile: later("Could not save your profile yet. Heya keeps trying."),
@@ -99,6 +101,7 @@ export function syncSection<K extends ProfileSection>(
     let active = true;
     const valid = () => active && version === untracked(() => owner());
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let late: ReturnType<typeof setTimeout> | undefined;
     let busy = false;
     let pendingPage: SectionPage | undefined;
     let revision: string | undefined;
@@ -279,10 +282,14 @@ export function syncSection<K extends ProfileSection>(
       if (!valid()) return;
       base = untracked(read);
       current.set({ refresh, edited });
-      void refresh();
+      // The settings decide how the app looks, so they come first. The rest comes
+      // with the feed's first answer, and is read here only when that fails.
+      if (preferences) void refresh();
+      else late = setTimeout(() => revision === undefined && void refresh(), feedLate);
     });
     return () => {
       active = false;
+      clearTimeout(late);
       clearTimeout(timer);
       current.set(null);
     };
