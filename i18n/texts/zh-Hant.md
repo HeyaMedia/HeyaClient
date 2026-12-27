@@ -2,7 +2,7 @@
 
 用台灣常用的說法，語氣像平常在跟人說話。能省略主詞就省略，需要稱呼時用「你」。
 按鈕、選單和側欄用短詞。提示直接說明發生了什麼，以及接下來能做什麼。
-愛心用「加上愛心」或「取消愛心」，向上的拇指用「按讚」或「取消讚」。電台與 MilkDrop 預設的愛心也沿用這套說法。
+愛心用「加上愛心」或「移除愛心」，向上的拇指用「按讚」或「收回讚」。電台與 MilkDrop 預設的愛心也沿用這套說法。
 
 | English | 繁體中文（台灣） |
 | --- | --- |
@@ -12,7 +12,8 @@
 | Watch state | 觀看狀態 |
 | Watched | 已看過 |
 | Unwatched | 未看過 |
-| Continue (all media) | 上次進度 |
+| In progress (video) | 尚未看完 |
+| Continue (all media) | 繼續上次進度 |
 | Continue watching | 繼續觀看 |
 | Continue listening | 繼續收聽 |
 | Cast (people) | 演員 |
@@ -33,11 +34,13 @@
 | Playlist | 播放清單 |
 | Smart playlist | 智慧播放清單 |
 | Smart list (films and series) | 智慧清單 |
-| Mix | 混合播放 |
+| Mix (generated playlist) | 精選歌單 |
 | Radio (broadcast) | 廣播 |
 | Radio (generated station) | 電台 |
 | Station | 電台 |
 | Podcast | Podcast |
+| Podcast feed | 訂閱來源 |
+| Feed address | 訂閱網址 |
 | Audiobook | 有聲書 |
 | Chapter | 章節 |
 | Shuffle | 隨機播放 |
@@ -78,7 +81,7 @@
 | Scan | 掃描 |
 | Job | 作業 |
 | Task | 任務 |
-| Work (server tab) | 工作 |
+| Work (server tab) | 背景工作 |
 | Work (music composition) | 樂曲 |
 | Schedule | 排程 |
 | Run now | 立即執行 |
