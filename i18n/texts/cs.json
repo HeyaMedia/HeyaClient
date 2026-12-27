@@ -2511,7 +2511,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "Zrychluje seznamy a vyhledávání. V noci počká, až se dokončí prohledávání a nikdo nebude nic přehrávat.",
   "Keeps the match it has. Only the song lengths are unusual": "Stávající přiřazení zůstává. Neobvyklé jsou jen délky skladeb",
   "Kept on this device": "Uloženo v tomto zařízení",
-  "Kept on this device @ where the sound comes from": "Uloženo v tomto zařízení",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "Uchovávají se pro rychlé přetáčení a opakované přehrání. Když se mezipaměť zaplní, nejdřív se smažou nejstarší soubory.",
   "Kept the match of “{title}”.": "Přiřazení titulu „{title}“ zůstalo zachované.",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5774,9 +5773,7 @@
   "The small pictures you see while you drag along the timeline.": "Malé náhledy, které vidíš při posouvání po časové ose.",
   "The song has the same length": "Skladba má stejnou délku",
   "The song that begins has no steady beat.": "Skladba, která začíná, nemá pravidelný rytmus.",
-  "The song that begins is not on this device.": "Skladba, která začíná, v tomhle zařízení není.",
   "The song that ends has no steady beat.": "Skladba, která končí, nemá pravidelný rytmus.",
-  "The song that ends is not on this device.": "Skladba, která končí, v tomhle zařízení není.",
   "The songs after the playing one in the queue.": "Skladby ve frontě za tou, která právě hraje.",
   "The songs differ": "Skladby se liší",
   "The songs you gave a heart": "Skladby označené srdíčkem",

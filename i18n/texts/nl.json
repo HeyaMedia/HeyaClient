@@ -2437,7 +2437,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "Houdt lijsten en zoekopdrachten snel. Het nachtelijke onderhoud wacht tot er geen scan loopt en niemand iets afspeelt.",
   "Keeps the match it has. Only the song lengths are unusual": "De huidige koppeling blijft behouden. Alleen de speelduren van de nummers wijken af",
   "Kept on this device": "Bewaard op dit apparaat",
-  "Kept on this device @ where the sound comes from": "Op dit apparaat",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "Bewaard zodat vooruitspoelen, terugspoelen en opnieuw afspelen meteen werken. Als de cache vol is, gaan de oudste bestanden als eerste weg.",
   "Kept the match of “{title}”.": "De match voor ‘{title}’ is behouden.",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5600,9 +5599,7 @@
   "The small pictures you see while you drag along the timeline.": "De miniaturen die je ziet als je over de tijdlijn sleept.",
   "The song has the same length": "Het nummer heeft dezelfde speelduur",
   "The song that begins has no steady beat.": "Het volgende nummer heeft geen vaste beat.",
-  "The song that begins is not on this device.": "Het volgende nummer staat niet op dit apparaat.",
   "The song that ends has no steady beat.": "Het eerste nummer heeft geen vaste beat.",
-  "The song that ends is not on this device.": "Het eerste nummer staat niet op dit apparaat.",
   "The songs after the playing one in the queue.": "De nummers die na het huidige nummer in de wachtrij staan.",
   "The songs differ": "De nummers wijken af",
   "The songs you gave a heart": "De nummers die je een hartje gaf",

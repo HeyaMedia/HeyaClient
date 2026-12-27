@@ -11,7 +11,6 @@ export type ChangeReason =
   | { code: "tempos_apart"; song: number; next: number }
   | { code: "no_steady_beat"; which: "song" | "next" }
   | { code: "beats_not_measured"; which: "song" | "next" }
-  | { code: "not_on_device"; which: "song" | "next" }
   | { code: "no_place" }
   | { code: "dj_off" }
   | { code: "ends_not_measured"; which: "song" | "next" }
@@ -42,7 +41,7 @@ export interface SongChange {
 
 export interface EngineFacts {
   source?: {
-    from: "disk" | "cache" | "network";
+    from: "disk" | "network";
     /** From 0 to 1. */
     loaded?: number;
     bytes?: number;

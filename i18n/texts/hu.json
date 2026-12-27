@@ -2437,7 +2437,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "Gyorsítja a listák és a keresési találatok betöltését. Éjszaka csak akkor indul el, ha nem fut átvizsgálás, és senki sem játszik le semmit.",
   "Keeps the match it has. Only the song lengths are unusual": "A meglévő egyezés megmarad. Csak a dalok időtartama szokatlan",
   "Kept on this device": "Ezen az eszközön tárolva",
-  "Kept on this device @ where the sound comes from": "Ezen az eszközön",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "Ezek a fájlok gyorsítják a tekerést és az újrajátszást. Ha betelik a hely, először a legrégebbiek törlődnek.",
   "Kept the match of “{title}”.": "Az egyezés megmaradt ennél a címnél: „{title}”.",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5600,9 +5599,7 @@
   "The small pictures you see while you drag along the timeline.": "Az idővonalon tekerve megjelenő előnézeti képek.",
   "The song has the same length": "A dal időtartama egyezik",
   "The song that begins has no steady beat.": "A kezdődő dal ritmusa nem egyenletes.",
-  "The song that begins is not on this device.": "A kezdődő dal nincs ezen az eszközön.",
   "The song that ends has no steady beat.": "A véget érő dal ritmusa nem egyenletes.",
-  "The song that ends is not on this device.": "A véget érő dal nincs ezen az eszközön.",
   "The songs after the playing one in the queue.": "Ennyi dalt tölt be előre a lejátszási sorból az éppen szóló dal után.",
   "The songs differ": "A dalok eltérnek",
   "The songs you gave a heart": "Dalok, amiket szívvel jelöltél meg",

@@ -2400,7 +2400,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "让列表和搜索保持快速响应。夜间若有扫描或播放，任务会等待它们结束。",
   "Keeps the match it has. Only the song lengths are unusual": "保留现有匹配，仅歌曲时长存在差异",
   "Kept on this device": "保存在此设备上",
-  "Kept on this device @ where the sound comes from": "已保存在此设备上",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "缓存可加快进度跳转和重播。空间满时，会优先移除最早的文件。",
   "Kept the match of “{title}”.": "已保留《{title}》的匹配。",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5513,9 +5512,7 @@
   "The small pictures you see while you drag along the timeline.": "拖动播放进度时显示的小缩略图。",
   "The song has the same length": "歌曲时长一致",
   "The song that begins has no steady beat.": "下一首歌的节拍不稳定。",
-  "The song that begins is not on this device.": "下一首歌没保存在此设备上。",
   "The song that ends has no steady beat.": "前一首歌的节拍不稳定。",
-  "The song that ends is not on this device.": "前一首歌没保存在此设备上。",
   "The songs after the playing one in the queue.": "从播放队列中提前加载接下来要播的歌曲。",
   "The songs differ": "歌曲不同",
   "The songs you gave a heart": "你加过爱心的歌曲",

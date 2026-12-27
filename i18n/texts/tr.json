@@ -2437,7 +2437,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "Listelerin ve aramaların hızlı kalmasını sağlar. Gece, taramalar bitene ve kimse içerik oynatmayana kadar bekler.",
   "Keeps the match it has. Only the song lengths are unusual": "Mevcut eşleşme korunur. Yalnızca şarkı süreleri olağan dışı",
   "Kept on this device": "Bu cihazda saklanıyor",
-  "Kept on this device @ where the sound comes from": "Bu cihazda",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "İleri geri sarma ve tekrar oynatma gecikmesin diye dosyalar önbellekte tutulur. Alan dolunca önce en eski dosyalar silinir.",
   "Kept the match of “{title}”.": "“{title}” eşleşmesi korundu.",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5600,9 +5599,7 @@
   "The small pictures you see while you drag along the timeline.": "Zaman çizelgesinde sürüklerken gördüğün küçük görseller.",
   "The song has the same length": "Şarkının süresi aynı",
   "The song that begins has no steady beat.": "Başlayan şarkının ritmi düzenli değil.",
-  "The song that begins is not on this device.": "Başlayan şarkı bu cihazda yok.",
   "The song that ends has no steady beat.": "Biten şarkının ritmi düzenli değil.",
-  "The song that ends is not on this device.": "Biten şarkı bu cihazda yok.",
   "The songs after the playing one in the queue.": "Kuyrukta çalan şarkıdan sonra gelenler.",
   "The songs differ": "Şarkılar farklı",
   "The songs you gave a heart": "Kalple işaretlediğin şarkılar",

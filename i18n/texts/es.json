@@ -2437,7 +2437,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "Mantiene ágiles las listas y las búsquedas. Por la noche espera a que terminen los escaneos y las reproducciones.",
   "Keeps the match it has. Only the song lengths are unusual": "Conserva la coincidencia. Solo difiere la duración de las canciones",
   "Kept on this device": "Guardado en este dispositivo",
-  "Kept on this device @ where the sound comes from": "Guardado en este dispositivo",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "Se guarda para que puedas avanzar, retroceder o volver a reproducir al instante. Cuando se llena la caché, se borran primero los archivos más antiguos.",
   "Kept the match of “{title}”.": "Se ha conservado la coincidencia de «{title}».",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5600,9 +5599,7 @@
   "The small pictures you see while you drag along the timeline.": "Las miniaturas que aparecen al arrastrar por la barra de reproducción.",
   "The song has the same length": "La duración de la canción coincide",
   "The song that begins has no steady beat.": "La canción que empieza no tiene un pulso regular.",
-  "The song that begins is not on this device.": "La canción que empieza no está en este dispositivo.",
   "The song that ends has no steady beat.": "La canción que termina no tiene un pulso regular.",
-  "The song that ends is not on this device.": "La canción que termina no está en este dispositivo.",
   "The songs after the playing one in the queue.": "Las canciones de la cola que van después de la actual.",
   "The songs differ": "Las canciones son distintas",
   "The songs you gave a heart": "Las canciones que has marcado con «Me encanta»",

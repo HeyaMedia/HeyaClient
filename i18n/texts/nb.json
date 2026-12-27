@@ -2437,7 +2437,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "Gjør at lister og søk svarer raskt. Om natta venter jobben til ingen skanninger eller avspillinger pågår.",
   "Keeps the match it has. Only the song lengths are unusual": "Beholder treffet. Bare varigheten på låtene skiller seg ut",
   "Kept on this device": "Lagres på denne enheten",
-  "Kept on this device @ where the sound comes from": "Lagret på enheten",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "Filene beholdes så du kan spole og spille av på nytt med en gang. Når lageret er fullt, fjernes de eldste først.",
   "Kept the match of “{title}”.": "Beholdt treffet for «{title}».",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5600,9 +5599,7 @@
   "The small pictures you see while you drag along the timeline.": "Miniatyrbildene du ser når du drar langs tidslinjen.",
   "The song has the same length": "Låten har samme varighet",
   "The song that begins has no steady beat.": "Den neste låta har ingen jevn puls.",
-  "The song that begins is not on this device.": "Den neste låta ligger ikke på denne enheten.",
   "The song that ends has no steady beat.": "Den første låta har ingen jevn puls.",
-  "The song that ends is not on this device.": "Den første låta ligger ikke på denne enheten.",
   "The songs after the playing one in the queue.": "Velg hvor mange låter i køen som skal lastes inn før de spilles av.",
   "The songs differ": "Låtene er forskjellige",
   "The songs you gave a heart": "Låtene du har merket som favoritter",

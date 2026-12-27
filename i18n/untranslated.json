@@ -457,6 +457,10 @@
     "pages/settings/path.ts": [
       "Dashboard"
     ],
+    "player/EngineDetails.tsx": [
+      " LUFS",
+      "MixRamp"
+    ],
     "player/Stats.tsx": [
       " Hz",
       " fps",

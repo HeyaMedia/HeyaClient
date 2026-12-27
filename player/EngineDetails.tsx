@@ -70,10 +70,6 @@ export function reasonText(reason?: ChangeReason) {
       return reason.which === "song"
         ? t("The beats of the song that ends are not measured yet.")
         : t("The beats of the song that begins are not measured yet.");
-    case "not_on_device":
-      return reason.which === "song"
-        ? t("The song that ends is not on this device.")
-        : t("The song that begins is not on this device.");
     case "no_place":
       return t("No place in the two songs fits a mix.");
     case "dj_off":
@@ -117,7 +113,6 @@ function changeGroup(id: string, title: string, change?: SongChange): Group {
 
 const from = {
   disk: () => t("This device"),
-  cache: () => tx("where the sound comes from", "Kept on this device"),
   network: () => tx("where the sound comes from", "Network"),
 };
 

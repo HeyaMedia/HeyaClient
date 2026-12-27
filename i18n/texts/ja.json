@@ -2400,7 +2400,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "リストの表示や検索を高速に保ちます。夜間の処理は、スキャンと再生が終わるまで待機します。",
   "Keeps the match it has. Only the song lengths are unusual": "再生時間だけが異なるため、現在の照合先を維持",
   "Kept on this device": "このデバイスに保存",
-  "Kept on this device @ where the sound comes from": "このデバイスに保存済み",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "再生位置を移動したり、再生し直したりするときにすぐ使えるように保存します。上限に達すると古いファイルから削除します。",
   "Kept the match of “{title}”.": "「{title}」の照合先を維持しました。",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5513,9 +5512,7 @@
   "The small pictures you see while you drag along the timeline.": "再生位置をドラッグするときに表示される小さなプレビュー画像です。",
   "The song has the same length": "曲の再生時間が一致",
   "The song that begins has no steady beat.": "次の曲はビートが安定していません。",
-  "The song that begins is not on this device.": "次の曲はこのデバイスにありません。",
   "The song that ends has no steady beat.": "前の曲はビートが安定していません。",
-  "The song that ends is not on this device.": "前の曲はこのデバイスにありません。",
   "The songs after the playing one in the queue.": "再生キューで、今の曲の次から何曲読み込むかを設定します。",
   "The songs differ": "曲が異なります",
   "The songs you gave a heart": "ハートを付けた曲",

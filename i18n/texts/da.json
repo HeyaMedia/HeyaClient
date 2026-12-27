@@ -2437,7 +2437,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "Holder lister og søgninger hurtige. Om natten venter Heya, til der hverken scannes eller afspilles noget.",
   "Keeps the match it has. Only the song lengths are unusual": "Beholder det nuværende match. Kun sangenes varigheder afviger",
   "Kept on this device": "Gemt på denne enhed",
-  "Kept on this device @ where the sound comes from": "Gemt på denne enhed",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "Gemmes, så du straks kan springe i videoen eller afspille igen. De ældste filer ryddes først, når cachen er fuld.",
   "Kept the match of “{title}”.": "Beholdt matchet for »{title}«.",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5600,9 +5599,7 @@
   "The small pictures you see while you drag along the timeline.": "Små billeder, der vises, når du spoler på tidslinjen.",
   "The song has the same length": "Sangen har samme varighed",
   "The song that begins has no steady beat.": "Den næste sang har ingen fast puls.",
-  "The song that begins is not on this device.": "Den næste sang ligger ikke på denne enhed.",
   "The song that ends has no steady beat.": "Den første sang har ingen fast puls.",
-  "The song that ends is not on this device.": "Den første sang ligger ikke på denne enhed.",
   "The songs after the playing one in the queue.": "Sangene efter den aktuelle sang i køen.",
   "The songs differ": "Sangene afviger",
   "The songs you gave a heart": "Sange, du har gemt med hjertet",

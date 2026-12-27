@@ -2511,7 +2511,6 @@
   "Keeps lists and searches fast. At night, it waits until no scan runs and nobody plays.": "Пришвидшує відкриття списків і пошук. Уночі оптимізація чекає на завершення сканувань і відтворень.",
   "Keeps the match it has. Only the song lengths are unusual": "Поточний збіг збережеться. Незвична лише тривалість пісень",
   "Kept on this device": "Збережено на цьому пристрої",
-  "Kept on this device @ where the sound comes from": "На цьому пристрої",
   "Kept so that seeking and replaying start at once. The oldest files go first when it is full.": "Зберігається для швидкого перемотування й повторного відтворення. Коли кеш заповнюється, найстаріші файли видаляються першими.",
   "Kept the match of “{title}”.": "Збіг для «{title}» збережено.",
   "Kept the matches of {n} song. | Kept the matches of {n} songs.": {
@@ -5774,9 +5773,7 @@
   "The small pictures you see while you drag along the timeline.": "Мініатюри, що з’являються, коли пересуваєш повзунок відтворення.",
   "The song has the same length": "Тривалість пісні збігається",
   "The song that begins has no steady beat.": "У пісні, що починається, немає рівного ритму.",
-  "The song that begins is not on this device.": "Пісні, що починається, немає на цьому пристрої.",
   "The song that ends has no steady beat.": "У пісні, що закінчується, немає рівного ритму.",
-  "The song that ends is not on this device.": "Пісні, що закінчується, немає на цьому пристрої.",
   "The songs after the playing one in the queue.": "Скільки пісень після поточної завантажувати з черги заздалегідь.",
   "The songs differ": "Пісні відрізняються",
   "The songs you gave a heart": "Пісні з позначкою «Улюблене»",
