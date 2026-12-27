@@ -54,7 +54,7 @@ When the server has an OpenSubtitles account, you can also search for subtitles 
 
 ## Listen
 
-Open an album, artist, playlist or mix, and choose **Play** or **Shuffle**. The queue holds up to 500 songs.
+Open an album, artist, playlist or mix, and choose **Play** or **Shuffle**.
 
 - **Gaps and crossfade:** Albums in their order play without gaps. With **Automatic** crossfade, other songs flow into each other at a fitting loudness.
 - **Sound:** The equalizer button opens the equalizer, headphone profiles, crossfeed, bass boost and volume leveling. Hold **Compare** to hear the original.
