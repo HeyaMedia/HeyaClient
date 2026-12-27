@@ -51,5 +51,5 @@ A packaged app tries its own copy first: in `Contents/Frameworks` on macOS, and 
 ## Source
 
 - Video: [`ext/heya-native/src/video.rs`](../ext/heya-native/src/video.rs) and the files in `ext/heya-native/src/video/`
-- Music: [`ext/heya-native/src/audio.rs`](../ext/heya-native/src/audio.rs) over the crate [heya-audio](https://github.com/HeyaMedia/heya-audio), which the server shares
+- Music: [`ext/heya-native/src/audio.rs`](../ext/heya-native/src/audio.rs) over the crate [heya-audio](https://github.com/HeyaMedia/HeyaShared/tree/main/crates/heya-audio), which the server shares
 - Browser: [`player/WebVideo.tsx`](../player/WebVideo.tsx) and [`player/browserAudio.ts`](../player/browserAudio.ts)

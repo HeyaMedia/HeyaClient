@@ -8,7 +8,7 @@ The app keeps answers of the server with [TanStack Query](https://github.com/Tan
 
 On Windows and Linux, headings use [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) 2.304, copyright 2020 The JetBrains Mono Project Authors. It is unmodified in `assets/fonts/`, under the [SIL Open Font License 1.1](packaging/licenses/OFL-1.1-JetBrains-Mono.txt).
 
-The audio engine is the crate [heya-audio](https://github.com/HeyaMedia/heya-audio) (MIT), which the server shares. The server finds the beats for DJ mixing; its own list names the model.
+The audio engine is the crate [heya-audio](https://github.com/HeyaMedia/HeyaShared/tree/main/crates/heya-audio) (MIT), which the server shares. The server finds the beats for DJ mixing; its own list names the model.
 
 Heya checks the signature of a server with [ring](https://github.com/briansmith/ring) 0.17.14, which its TLS library uses too. It is under the Apache License 2.0 and the ISC license.
 
