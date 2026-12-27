@@ -1177,6 +1177,7 @@ const keyText = "-----BEGIN PRIVATE KEY-----\nNO REAL KEY\n-----END PRIVATE KEY-
 test("Certificate takes two files, forgets them, and offers the https address", async () => {
   const state = serverState();
   const { app } = await admin("Network", state);
+  await press(app, "certificate-add");
   await app.waitFor("id:certificate-save");
   expect(app.enabled("id:certificate-save")).toBe(false);
   // Some tools write the key into the file of the certificate too.
@@ -1224,7 +1225,7 @@ test("Certificate takes two files, forgets them, and offers the https address", 
   expect(sent(app, "DELETE", certificate).length).toBe(0);
   await press(app, "confirm-action");
   await app.waitFor("text:Removed the certificate.");
-  await app.waitFor("id:certificate-chain");
+  await app.waitFor("id:certificate-add");
 });
 
 test("Certificate says what to do about files that do not fit", async () => {
@@ -1238,9 +1239,10 @@ test("Certificate says what to do about files that do not fit", async () => {
     certificate_expired: "This certificate is too old",
     invalid_input: "This text is too long",
   };
+  await press(app, "certificate-add");
+  await app.waitFor("id:certificate-chain");
   for (const [code, text] of Object.entries(cases)) {
     state.engine.certificateRefusal = code;
-    await app.waitFor("id:certificate-chain");
     await app.type("id:certificate-chain", chainText);
     await app.type("id:certificate-key", keyText);
     await press(app, "certificate-save");
@@ -1286,7 +1288,7 @@ test("Certificate names a lost key, and does not show for an older server", asyn
   state.engine.certificate = { certificate: null, problem: "key_lost" };
   const { app } = await admin("Network", state);
   await app.waitUntil(() => shown(app, "its data folder is another one"));
-  await app.waitFor("id:certificate-key");
+  await app.waitFor("id:certificate-add");
   await press(app, "certificate-remove");
   await press(app, "confirm-action");
   await app.waitFor("text:Removed the certificate.");

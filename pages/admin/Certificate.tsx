@@ -52,7 +52,7 @@ export function OwnCertificate() {
   // Only here: the key goes nowhere but to the server, and away with this page.
   const chain = signal("");
   const key = signal("");
-  const replacing = signal(false);
+  const entering = signal(false);
   const busy = signal(false);
   const empty = () => {
     chain.set("");
@@ -65,7 +65,7 @@ export function OwnCertificate() {
     try {
       state.set(await setCertificate(untracked(chain), untracked(key)));
       empty();
-      replacing.set(false);
+      entering.set(false);
       say.say(t("Heya uses the certificate now."));
     } catch (e) {
       const { code, status } = failure(e);
@@ -105,7 +105,7 @@ export function OwnCertificate() {
       cancel: t("Cancel"),
       run: async () => {
         state.set(await removeCertificate());
-        replacing.set(false);
+        entering.set(false);
         empty();
         say.say(t("Removed the certificate."));
       },
@@ -178,20 +178,16 @@ export function OwnCertificate() {
           disabled={busy() || !chain().trim() || !key().trim()}
           press={() => void save()}
         />
-        {replacing()
-          ? (
-            <Button
-              quiet
-              id="certificate-cancel"
-              label={t("Cancel")}
-              disabled={busy()}
-              press={() => {
-                empty();
-                replacing.set(false);
-              }}
-            />
-          )
-          : null}
+        <Button
+          quiet
+          id="certificate-cancel"
+          label={t("Cancel")}
+          disabled={busy()}
+          press={() => {
+            empty();
+            entering.set(false);
+          }}
+        />
       </View>
     </View>
   );
@@ -233,23 +229,21 @@ export function OwnCertificate() {
                 )}
               </Text>
             )}
-            {now() && !replacing()
-              ? (
-                <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-                  <Button
-                    id="certificate-replace"
-                    label={t("Replace")}
-                    about={t("Certificate")}
-                    press={() => {
-                      say.clear();
-                      replacing.set(true);
-                    }}
-                  />
-                  {removal()}
-                </View>
-              )
-              : form()}
-            {now() && !replacing() ? <Offer names={now()!.names} /> : null}
+            {entering() ? form() : (
+              <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+                <Button
+                  id={now() ? "certificate-replace" : "certificate-add"}
+                  label={now() ? t("Replace") : t("Add a certificate")}
+                  about={now() ? t("Certificate") : undefined}
+                  press={() => {
+                    say.clear();
+                    entering.set(true);
+                  }}
+                />
+                {now() ? removal() : null}
+              </View>
+            )}
+            {now() && !entering() ? <Offer names={now()!.names} /> : null}
           </Part>
         )
         : null}
