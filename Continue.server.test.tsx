@@ -263,7 +263,9 @@ serverTest(
 
 serverTest("an open menu stays when the banner of Home arrives late", async () => {
   // A row of its own: Continue comes together with the banner.
-  const poster = "id:movies-" + seededItem("blade-runner");
+  const { items } = await (await device())
+    .call<BrowsePage>("GET", "/v1/browse?view=home&section=movies&limit=1");
+  const poster = "id:movies-" + items[0].id;
   await setFaults({ path: "/v1/browse", query: { view: "home", part: "banner" }, delay: 3000 });
   try {
     const app = await serverApp();
