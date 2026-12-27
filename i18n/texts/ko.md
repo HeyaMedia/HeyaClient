@@ -15,6 +15,7 @@
 | Cast to a device | 기기로 전송 |
 | Crew | 제작진 |
 | Skip intro | 오프닝 건너뛰기 |
+| Skip recap | 지난 이야기 건너뛰기 |
 | Skip credits | 크레딧 건너뛰기 |
 | Season | 시즌 |
 | Episode | 에피소드 |
@@ -35,6 +36,7 @@
 | Chapter | 챕터 |
 | Shuffle | 셔플 |
 | Repeat | 반복 |
+| Volume leveling | 음량 정규화 |
 | Lyrics | 가사 |
 | Subtitles | 자막 |
 | Audio track | 오디오 트랙 |
@@ -51,7 +53,7 @@
 | Sign in | 로그인 |
 | Sign out | 로그아웃 |
 | Settings | 설정 |
-| Appearance | 화면 스타일 |
+| Appearance | 화면 |
 | Home | 홈 |
 | Search | 검색 |
 | Filter | 필터 |
@@ -60,6 +62,7 @@
 | Loved (heart) | 즐겨찾기 |
 | Thumbs up / Favorite (thumb) | 좋아요 |
 | Favorite (radio or visualizer heart) | 즐겨찾기 |
+| Remove from a list or queue | 목록이나 대기열에서 빼기 |
 | Collection | 컬렉션 |
 | Match | 매칭 |
 | Metadata | 메타데이터 |
@@ -69,7 +72,7 @@
 | Folder | 폴더 |
 | Scan | 스캔 |
 | Job | 작업 |
-| Task | 작업 항목 |
+| Task (scheduled) | 예약 작업 |
 | Work (server tab) | 작업 |
 | Run now | 지금 실행 |
 | Schedule | 일정 |
