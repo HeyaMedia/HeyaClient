@@ -5,6 +5,7 @@ import { fromServer } from "../i18n/server";
 import { hydrate } from "../api/catalog";
 import { describe } from "../api/client";
 import type { KnownForTitle } from "../api/person";
+import { leadArtist, type Playable } from "../library";
 import { openTitle } from "../store";
 import { compact, ink, radius, rounding, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
@@ -25,6 +26,13 @@ export async function openById(id: string) {
   } finally {
     opening.set("");
   }
+}
+
+/** Opens the page of who performs a song. */
+export function openArtistOf(item: Playable) {
+  const lead = leadArtist(item);
+  if (lead && lead.id !== item.artist?.id) void openById(lead.id);
+  else if (item.artist) openTitle(item.artist);
 }
 
 function Known(p: { item: KnownForTitle; width: number }) {

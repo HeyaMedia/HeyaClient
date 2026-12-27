@@ -14,7 +14,15 @@ import { cancelStart, pressing, startingLabel, startsAt } from "../starting";
 import { StartRing } from "./StartRing";
 import { toneScope } from "./ArtTone";
 import { capitals, later, plural, said, t, tx } from "../i18n";
-import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
+import {
+  count,
+  leadArtist,
+  longDate,
+  type Playable,
+  shortDate,
+  time,
+  trackQuality,
+} from "../library";
 import { latest, type MissingSong } from "../api/catalog";
 import {
   canUnlearn,
@@ -22,7 +30,6 @@ import {
   isLoved,
   isUnlearned,
   openAlbum,
-  openTitle,
   playing,
   react,
   reactions,
@@ -47,6 +54,7 @@ import {
   PlaylistActions,
 } from "./Cards";
 import { ArtView, Circle, Glow, Tap } from "./Controls";
+import { openArtistOf } from "./KnownFor";
 import { seedRadio } from "./PlayFrom";
 import { columnWidth, showsColumn, type TrackColumn } from "./Columns";
 import { Icon } from "./Icon";
@@ -334,8 +342,8 @@ export function SongEntries(p: {
           />
         )
         : null}
-      {p.item.artist && !onPage(p.item.artist.id)
-        ? <Action icon="user" label={t("Go to artist")} run={() => openTitle(p.item.artist!)} />
+      {leadArtist(p.item) && !onPage(leadArtist(p.item)!.id)
+        ? <Action icon="user" label={t("Go to artist")} run={() => openArtistOf(p.item)} />
         : null}
       {song() ? <Action icon="info" label={t("Song details")} run={() => p.details()} /> : null}
       {p.more && !p.queued

@@ -33,8 +33,10 @@ import {
   type Playable,
   seasonName,
   seriesEpisodes,
+  songArtists,
   time,
 } from "../library";
+import { openById } from "./KnownFor";
 import type { Art, Artist, Audiobook, Book, ScreenTitle, Season, Series, Title } from "../model";
 import {
   addUpNext,
@@ -837,14 +839,19 @@ export function PlaylistCardActions(p: {
     const items = tracks();
     if (!items) return undefined;
     const unique = new Map<string, { id: string; label: string; open: () => void }>();
-    for (const { artist, album } of items) {
+    for (const item of items) {
+      const { artist, album } = item;
       if (!artist) continue;
-      const target = kind === "album" ? album : artist;
-      if (!target || unique.has(target.id)) continue;
-      const open = kind === "album" && album
-        ? () => openAlbum(artist, album)
-        : () => openTitle(artist);
-      unique.set(target.id, { id: target.id, label: target.title, open });
+      const targets = kind === "album" ? album ? [album] : [] : songArtists(item);
+      for (const { id, title } of targets) {
+        if (unique.has(id)) continue;
+        const open = kind === "album"
+          ? () => openAlbum(artist, album!)
+          : id === artist.id
+          ? () => openTitle(artist)
+          : () => void openById(id);
+        unique.set(id, { id, label: title, open });
+      }
     }
     return [...unique.values()];
   };

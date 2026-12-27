@@ -10244,6 +10244,11 @@ export interface components {
             /** Format: uuid */
             parent_id?: string | null;
             parent_title?: string | null;
+            /**
+             * @description Who performs a song, in the credited order, when that is not only the
+             *     artist of its album.
+             */
+            performers: components["schemas"]["SongPerformer"][];
             /** Format: int64 */
             play_count?: number | null;
             /** @description Whether a media item has a non-retired, successfully inspected source. */
@@ -16642,6 +16647,12 @@ export interface components {
             sort?: string | null;
             view: string;
         };
+        /** @description An artist who performs a song. */
+        SongPerformer: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
         SongStatus: ("ready" | "unavailable") | "preparing";
         SongToPrepare: {
             /**
@@ -18022,6 +18033,11 @@ export interface components {
             /** Format: uuid */
             parent_id?: string | null;
             parent_title?: string | null;
+            /**
+             * @description Who performs a song, in the credited order, when that is not only the
+             *     artist of its album.
+             */
+            performers: components["schemas"]["SongPerformer"][];
             /** Format: int64 */
             play_count?: number | null;
             /** @description Whether a media item has a non-retired, successfully inspected source. */

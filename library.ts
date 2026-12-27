@@ -286,6 +286,17 @@ export const songArtist = (item: Playable) =>
     ? performerOf(item.serverAudio.creator, item.artist?.title)
     : item.artist?.title ?? "";
 
+/** The artists that a song leads to. An older server names performers without their pages. */
+export function songArtists(item: Playable): { id: string; title: string }[] {
+  const performers = item.serverAudio?.kind === "track" ? item.serverAudio.performers : undefined;
+  return performers?.length ? performers : item.artist ? [item.artist] : [];
+}
+/** The one that stands for all of them: the album's own artist, or who is credited first. */
+export const leadArtist = (item: Playable) => {
+  const all = songArtists(item);
+  return all.find((one) => one.id === item.artist?.id) ?? all[0];
+};
+
 export function albumQueue(artist: Artist, album: Album): Playable[] {
   return album.tracks.map((track) => ({
     id: [artist.id, album.id, track.id].join("/"),

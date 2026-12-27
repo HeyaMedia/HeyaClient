@@ -34,7 +34,6 @@ import {
   openAlbum,
   openAudiobook,
   openStation,
-  openTitle,
   paused,
   playing,
   position,
@@ -58,6 +57,7 @@ import {
   volume,
 } from "../store";
 import { crossfade, outputName, toneShaped } from "./sound";
+import { openArtistOf } from "../components/KnownFor";
 import { seedRadio } from "../components/PlayFrom";
 import {
   center,
@@ -282,13 +282,13 @@ function NowPlaying() {
             : p().artist
             ? (
               <Tap
-                label={t("Open {title}", { title: p().artist!.title })}
-                press={() => openTitle(p().artist!)}
+                label={t("Open {title}", { title: songArtist(p()) })}
+                press={() => openArtistOf(p())}
                 hover={{ opacity: 0.75 }}
                 style={{ flexShrink: known() ? 20 : 1, minWidth: 0 }}
               >
                 <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
-                  {p().artist!.title}
+                  {songArtist(p())}
                 </Text>
               </Tap>
             )
