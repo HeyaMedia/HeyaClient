@@ -8647,6 +8647,8 @@ export interface components {
         } | {
             /** @constant */
             command: "start";
+            /** @description Only for a device, as `mixing`. Without it nothing changes. */
+            dj_mixing?: boolean | null;
             /** Format: uint64 */
             position_ms?: number | null;
             /** @description Only for a device. Without it nothing changes. */
@@ -8684,6 +8686,10 @@ export interface components {
             /** @constant */
             command: "repeat";
             repeat: components["schemas"]["DeviceRepeat"];
+        } | {
+            /** @constant */
+            command: "mixing";
+            dj_mixing: boolean;
         };
         CompatibleApps: {
             enabled: boolean;
@@ -14165,6 +14171,8 @@ export interface components {
         PlayerView: {
             /** Format: int32 */
             audio_track?: number | null;
+            /** @description Whether a device mixes songs by their beats. Absent for an app. */
+            dj_mixing?: boolean | null;
             /** Format: uint64 */
             duration_ms?: number | null;
             /** Format: uuid */
