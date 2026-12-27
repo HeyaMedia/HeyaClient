@@ -2,7 +2,7 @@
 
 Okura “sen” diye hitap et. Düğmelerde “Oynat”, “Kaydet” ve “Tekrar dene” gibi kısa, doğrudan ifadeler kullan. Açıklamalar günlük, sade ve samimi olsun. “Sen” zamirini yalnızca anlamı belirginleştirmek için yaz.
 
-Yer tutuculara ek getirme. Bir menü etiketi veya ad cümleye uymuyorsa “Sırala: {sortName}” gibi iki noktalı bir ifade kullan. Müzik filtrelerinde kalp için “Sevilen”, başparmak için “Beğeni” kullan.
+Yer tutuculara ek getirme. Bir menü etiketi veya ad cümleye uymuyorsa “Sırala: {sortName}” gibi iki noktalı bir ifade kullan. Kalp simgesi için “Sevilen” veya “Sevilenler”, başparmak simgesi için “Beğeni” veya “Beğen” kullan. İngilizcede “Favorite” yazsa bile hangi simgenin kullanıldığına bak.
 
 | İngilizce | Türkçe |
 | --- | --- |
@@ -56,9 +56,11 @@ Yer tutuculara ek getirme. Bir menü etiketi veya ad cümleye uymuyorsa “Sıra
 | Search | Ara / Arama |
 | Filter | Filtrele / Filtre |
 | Sort | Sırala / Sıralama |
-| Rating | Puan |
+| Rating (score) | Puan |
+| Age rating / Content rating | Yaş sınıflandırması |
 | Loved | Sevilen |
-| Thumbs up / Favorite | Beğeni |
+| Thumbs up / Favorite (thumb icon) | Beğeni |
+| Favorites (heart icon) | Sevilenler |
 | Collection | Koleksiyon |
 | Match | Eşleştir / Eşleşme |
 | Metadata | Üst veri |
@@ -86,7 +88,7 @@ Yer tutuculara ek getirme. Bir menü etiketi veya ad cümleye uymuyorsa “Sıra
 | Crossfade | Yumuşak geçiş |
 | Crossfeed | Kanal harmanlama |
 | Loudness | Algılanan ses düzeyi |
-| Volume leveling | Ses düzeyi dengeleme |
+| Volume leveling | Ses dengeleme |
 | Remux | Yeniden paketleme |
 | Transcode | Yeniden kodlama |
 | Preset | Ön ayar |
