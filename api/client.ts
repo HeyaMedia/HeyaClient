@@ -121,6 +121,7 @@ const messages: Record<string, string> = {
   too_fast: later("That was a lot at once. Wait a moment, then try again."),
   party_link: later("This is not a link to a party. Copy the whole link again."),
   party_empty: later("Nothing plays in this party."),
+  places_unreachable: later("The weather service does not answer. Try again later."),
   playlist_listen_only: later("You can listen to this playlist, but not change it."),
   playlist_not_yours: later("Only the owner of this playlist can add or remove people."),
   playlist_full: later("This playlist is full. It can be shared with 50 people."),

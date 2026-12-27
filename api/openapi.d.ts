@@ -5799,6 +5799,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assistant/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find the town whose weather the radio host can mention */
+        get: operations["searchPlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assistant/breaks": {
         parameters: {
             query?: never;
@@ -5810,7 +5827,7 @@ export interface paths {
         put?: never;
         /**
          * Let the radio host speak between two songs
-         * @description It takes about five seconds, so ask while the song before still plays. The same two songs give the same break again for an hour. Ending the request does not stop it.
+         * @description It takes about eight seconds, so ask while the song before still plays. The same two songs give the same break again for an hour. Ending the request does not stop it.
          */
         post: operations["speakBreak"];
         delete?: never;
@@ -5830,7 +5847,7 @@ export interface paths {
         put?: never;
         /**
          * Hear how a voice of the radio host sounds
-         * @description The host speaks between two invented songs. It need not be turned on. The server keeps each sample, so that it is paid for once. A new one takes about five seconds. Ending the request does not stop it.
+         * @description The host speaks between two invented songs. It need not be turned on. The server keeps each sample, so that it is paid for once. A new one takes about eight seconds. Ending the request does not stop it.
          */
         post: operations["sampleVoice"];
         delete?: never;
@@ -12976,11 +12993,21 @@ export interface components {
             w?: number | null;
         };
         Place: "home" | "outside";
+        Place2: {
+            country?: string | null;
+            id: string;
+            name: string;
+            region?: string | null;
+        };
         Placed: {
             /** Format: uuid */
             file_id: string;
             /** Format: uuid */
             item_id: string;
+        };
+        Places: {
+            /** @description At most ten. */
+            items: components["schemas"]["Place2"][];
         };
         /** @description The artwork of an item, for answers that list something else. */
         Play: {
@@ -14435,8 +14462,13 @@ export interface components {
             stations: number;
         };
         RadioHost: {
+            /** @description How it talks: a code. */
+            character: string;
+            characters: string[];
             language?: string | null;
             on: boolean;
+            /** @description The town whose weather it can mention. */
+            place?: components["schemas"]["Place2"] | null;
             /**
              * Format: int32
              * @description The client picks a new number from this to `songs_to` after each break.
@@ -14448,9 +14480,20 @@ export interface components {
             voices: string[];
         };
         RadioHostChange: {
+            /**
+             * @description One of `characters`. Left out, it stays as it is.
+             * @default null
+             */
+            character?: string | null;
             /** @description A code such as `da`. Null is the language of the app. */
             language?: string | null;
             on: boolean;
+            /**
+             * @description The ID of a town that was found in the last hour, or the one that is
+             *     chosen. Null removes it. Left out, it stays as it is.
+             * @default null
+             */
+            place?: string | null;
             /**
              * Format: int32
              * @description It speaks after so many songs, by chance from this to `songs_to`. 1 to 50.
@@ -15625,6 +15668,12 @@ export interface components {
             total: number;
             /** @description A section stopped counting: there are at least `total` results. */
             total_capped?: boolean;
+        };
+        Search2: {
+            /** @description A code such as `da`: the names come in this language, where there is one. */
+            language: string;
+            /** @description The beginning of its name, 2 to 60 characters. */
+            q: string;
         };
         SearchDestination: {
             genre?: string | null;
@@ -17754,6 +17803,11 @@ export interface components {
         };
         View: ("home" | "dashboard" | "library" | "search" | "detail" | "saved" | "lists" | "music" | "shuffle" | "playlist" | "person" | "facets") | "smart";
         VoiceWish: {
+            /**
+             * @description One of `characters`. Left out, it is the first.
+             * @default null
+             */
+            character?: string | null;
             /** @description A code such as `da`. */
             language: string;
             /** @description One of `voices` of the radio host. */
@@ -43839,6 +43893,73 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    searchPlaces: {
+        parameters: {
+            query: {
+                /** @description A code such as `da`: the names come in this language, where there is one. */
+                language: string;
+                /** @description The beginning of its name, 2 to 60 characters. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Places"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_allowed, off_for_account. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include off, places_unreachable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

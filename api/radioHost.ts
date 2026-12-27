@@ -5,6 +5,7 @@ import { request, type Schema, way } from "./client";
 
 export type RadioHost = Schema["RadioHost"];
 export type RadioHostChange = Schema["RadioHostChange"];
+export type Place = NonNullable<RadioHost["place"]>;
 
 /** What the account chose, once a server that has a host said it. */
 export const radioHost = signal<RadioHost | null>(null);
@@ -17,9 +18,24 @@ export async function readRadioHost() {
 
 /** Saves the settings with `part` in place of what they were. */
 export async function changeRadioHost(part: Partial<RadioHostChange>) {
-  const { on, songs_from, songs_to, voice, language } = untracked(radioHost)!;
-  const body = { on, songs_from, songs_to, voice, language, ...part };
+  const { on, songs_from, songs_to, voice, language, character, place } = untracked(radioHost)!;
+  const body = {
+    on,
+    songs_from,
+    songs_to,
+    voice,
+    language,
+    // An older server knows neither.
+    ...(character ? { character, place: place?.id ?? null } : {}),
+    ...part,
+  };
   radioHost.set(await request("PUT", "/v1/account/radio-host", { body }));
+}
+
+/** Towns by the beginning of their name. The server asks the weather service. */
+export async function findPlaces(q: string, language: string, signal: AbortSignal) {
+  const query = { q, language };
+  return (await request("GET", "/v1/assistant/places", { query, signal, timeout: 15_000 })).items;
 }
 
 /** The words for the break between two songs, and the address of their sound. */
@@ -45,20 +61,23 @@ export async function makeBreak(
 export async function sampleVoice(
   voice: string,
   language: string,
+  character: string | undefined,
   signal: AbortSignal,
 ) {
   const base = untracked(way);
   return spoken(
     base,
     await request("POST", "/v1/assistant/voices", {
-      body: { voice, language },
+      body: { voice, language, character },
       signal,
       timeout: 90_000,
     }),
   );
 }
 
-const spoken = (base: string, { text, url }: Schema["RadioBreak"]) => ({
+const spoken = (base: string, { text, url, duration_ms }: Schema["RadioBreak"]) => ({
   text,
+  /** In milliseconds, when it is known. */
+  length: duration_ms ?? 0,
   url: url.startsWith("/v1/") ? base + url : "",
 });

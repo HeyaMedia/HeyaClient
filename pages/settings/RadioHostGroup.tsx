@@ -1,7 +1,7 @@
 // Settings › AI › For me: the voice that speaks between songs.
 import { cleanup, Text, untracked, View, type ViewRef } from "nsh";
 import { RadioGroup } from "nsh/base";
-import { shownLanguage, t } from "../../i18n";
+import { later, shownLanguage, t } from "../../i18n";
 import { type Language, languages } from "../../i18n/rules";
 import { failure } from "../../api/client";
 import {
@@ -14,13 +14,24 @@ import { Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Spinner } from "../../components/StartRing";
 import { notify } from "../../components/Toast";
-import { stopTrial, trialWaits, triedVoice, tryVoice } from "../../player/RadioHost";
+import { stopTrial, trialText, trialWaits, triedVoice, tryVoice } from "../../player/RadioHost";
 import { center, eases, ink, radius, rounding, row, type } from "../../theme";
 import { Pick } from "../admin/parts";
+import { WeatherTown } from "./WeatherTown";
 import { Choice, divided, Group, Label, Row, Segment, SwitchChoice } from "./controls";
 
 const often: [number, number][] = [[3, 5], [5, 8], [8, 12], [12, 20]];
 const said = ([from, to]: [number, number]) => from + "–" + to;
+
+/** The characters by the code of the server. */
+const characters: Record<string, string> = {
+  easy_going: later("Easy-going"),
+  cheeky: later("Cheeky"),
+  late_night: later("Late night", "a calm radio host"),
+  big_energy: later("Big energy"),
+  just_the_facts: later("Just the facts"),
+};
+const characterName = (code: string) => characters[code] ?? code;
 
 export function RadioHostGroup() {
   void readRadioHost().catch(() => {});
@@ -44,7 +55,7 @@ export function RadioHostGroup() {
               id="radio-host"
               name={t("A host speaks between songs")}
               description={t(
-                "An AI voice says a few words about the songs. The AI provider gets the names of both songs with their artists, albums and years, and the description of the artist. How often you played a song goes only if AI may know your history. An hour of music costs a few cents.",
+                "An AI voice talks over the beginning of a song. The AI provider gets the names of both songs, what Heya knows about them and their artists, and the date and time. How often you played a song goes only if AI may know your history. An hour of music costs less than 10 cents.",
               )}
               checked={now().on}
               change={(on) => change({ on })}
@@ -69,11 +80,27 @@ export function RadioHostGroup() {
                 />
               )
               : null}
+            {now().characters?.length
+              ? (
+                <Choice
+                  id="radio-host-character"
+                  name={t("Character")}
+                  description={t("How the host talks. Play a voice below to hear it.")}
+                  options={now().characters.map(characterName)}
+                  value={characterName(now().character)}
+                  choose={(name) => {
+                    const character = now().characters.find((code) => characterName(code) === name);
+                    if (character) change({ character });
+                  }}
+                />
+              )
+              : null}
             <Voices
               voices={now().voices}
               value={now().voice}
               choose={(voice) => change({ voice })}
               language={now().language ?? shownLanguage()}
+              character={now().character}
             />
             <Row name={t("Language")}>
               <Pick
@@ -91,6 +118,9 @@ export function RadioHostGroup() {
                   })}
               />
             </Row>
+            {now().characters?.length
+              ? <WeatherTown place={now().place ?? null} choose={(place) => change({ place })} />
+              : null}
           </Group>
         )
         : null}
@@ -107,6 +137,7 @@ function Voices(
     value: string;
     choose: (voice: string) => void;
     language: string;
+    character?: string;
   },
 ) {
   let group: ViewRef | undefined;
@@ -118,7 +149,7 @@ function Voices(
       <Label
         name={t("Voice")}
         description={t(
-          "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.",
+          "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs up to 3 cents. The server keeps the sound for everybody.",
         )}
       />
       <RadioGroup
@@ -170,7 +201,12 @@ function Voices(
                   about={nameOf(voice())}
                   tip
                   selected={tried()}
-                  press={() => void tryVoice(voice(), untracked(() => p.language))}
+                  press={() =>
+                    void tryVoice(
+                      voice(),
+                      untracked(() => p.language),
+                      untracked(() => p.character),
+                    )}
                   style={[center, {
                     width: 44,
                     height: 44,
@@ -190,6 +226,17 @@ function Voices(
           }}
         </Each>
       </RadioGroup>
+      {trialText()
+        ? (
+          <Text
+            testID="radio-host-words"
+            accessibilityLiveRegion="polite"
+            style={[type.meta, { fontSize: 13, lineHeight: 19 }]}
+          >
+            {t("Radio host (AI voice): {text}", { text: trialText() })}
+          </Text>
+        )
+        : null}
     </View>
   );
 }

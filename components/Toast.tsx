@@ -139,7 +139,8 @@ function Toast(p: { note: Note }) {
         row,
         {
           gap: 10,
-          maxWidth: 560,
+          // Words that stay are longer: wide, so that they cover less of the page.
+          maxWidth: p.note.stays ? 760 : 560,
           minHeight: 52,
           paddingVertical: 5,
           paddingLeft: 16,

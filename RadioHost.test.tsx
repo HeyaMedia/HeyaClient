@@ -10,26 +10,10 @@ import { openArea } from "./testing/settings";
 const opening = "/v1/play/audio";
 type Request = { method: string; url: string; body?: string | null };
 type Response = { status?: number; body?: unknown };
-const item = (
-  id: string,
-  kind: string,
-  title: string,
-  extra: Partial<ServerItem> = {},
-) =>
-  ({
-    id,
-    kind,
-    title,
-    library_id: "records",
-    children: 0,
-    ...extra,
-  }) as ServerItem;
+const item = (id: string, kind: string, title: string, extra: Partial<ServerItem> = {}) =>
+  ({ id, kind, title, library_id: "records", children: 0, ...extra }) as ServerItem;
 const song = (id: string, number: number, title: string) =>
-  item(id, "track", title, {
-    parent_id: "album",
-    number,
-    duration_ms: 240_000,
-  });
+  item(id, "track", title, { parent_id: "album", number, duration_ms: 240_000 });
 const rows = [
   item("artist", "artist", "The Band", { children: 1 }),
   item("album", "album", "The Album", { parent_id: "artist", children: 3 }),
@@ -78,6 +62,8 @@ function answer(input: AudioIntent): AudioPlay {
   };
 }
 
+const town = { id: "7", name: "Seaside", region: "The Coast", country: "Nowhere" };
+
 async function listen(
   host: { on: boolean },
   breaks: () => Response = () => ({ body: made }),
@@ -93,6 +79,9 @@ async function listen(
     voice: "marin",
     language: null as string | null,
     voices: ["marin", "cedar"],
+    character: "easy_going",
+    characters: ["easy_going", "cheeky"],
+    place: null as typeof town | null,
     ...host,
   };
   const app = await open("./testing/RadioHostApp.tsx", {
@@ -113,30 +102,16 @@ async function listen(
       },
     },
     network: browseNetwork(
-      {
-        libraries: [{
-          id: "records",
-          name: "Records",
-          kind: "music",
-          roots: 1,
-        }],
-        items: rows,
-      },
+      { libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }], items: rows },
       (r: Request) => {
         const path = new URL(r.url).pathname;
         if (path === "/v1/account/ai") {
-          return {
-            body: {
-              on: true,
-              may_use_history: false,
-              state: "ready",
-              tasks: ["host"],
-            },
-          };
+          return { body: { on: true, may_use_history: false, state: "ready", tasks: ["host"] } };
         }
         if (path === "/v1/account/radio-host") {
           if (r.method === "PUT") {
-            settings = { ...settings, ...JSON.parse(r.body!) };
+            const change = JSON.parse(r.body!);
+            settings = { ...settings, ...change, place: change.place ? town : null };
           }
           return { body: settings };
         }
@@ -144,16 +119,13 @@ async function listen(
           asked.push(JSON.parse(r.body!));
           return breaks();
         }
+        if (path === "/v1/assistant/places") return { body: { items: [town] } };
         if (path === "/v1/assistant/voices") {
           samples.push(JSON.parse(r.body!));
           return sample();
         }
-        if (path === opening) {
-          return { status: 201, body: answer(JSON.parse(r.body!)) };
-        }
-        if (path === opening + "/order") {
-          return { body: answer(JSON.parse(r.body!)) };
-        }
+        if (path === opening) return { status: 201, body: answer(JSON.parse(r.body!)) };
+        if (path === opening + "/order") return { body: answer(JSON.parse(r.body!)) };
         return path.startsWith("/v1/playback/") ? { status: 204 } : undefined;
       },
     ),
@@ -164,7 +136,7 @@ async function listen(
   await app.waitFor("id:track-artist/album/first");
   await app.press("id:track-artist/album/first");
   await app.waitUntil(() => played.length === 1);
-  return { app, played, volumes, asked, samples };
+  return { app, played, volumes, asked, samples, settings: () => settings };
 }
 const made = {
   id: "break",
@@ -175,39 +147,29 @@ const made = {
 };
 const sampled = { ...made, id: "sample", text: "Hello from an AI voice." };
 
-test(
-  "the host is asked while a song plays, and speaks over the next one",
-  async () => {
-    const { app, asked, played, volumes } = await listen({ on: true });
-    await app.clock!.runFor(5_000);
-    expect(asked).toEqual([]);
-    await app.clock!.runFor(5_000);
-    await app.waitUntil(() => asked.length === 1);
-    expect(asked[0]).toEqual({
-      after: "first",
-      before: "second",
-      language: "en",
-    });
-    expect(app.shows("id:toast")).toBe(false);
-    await app.fake("heya-native/media-session", "next");
-    await app.waitUntil(() => played.includes("second"));
-    await app.waitFor(
-      "text:Radio host (AI voice): That was First. Now comes Second.",
-    );
-    const full = volumes.at(-1)!;
-    // The music stays as it is until the voice can be heard.
-    await app.clock!.runFor(1_000);
-    expect(volumes.at(-1)).toBe(full);
-    await app.clock!.runFor(4_000);
-    expect(Math.round(volumes.at(-1)! / full * 100)).toBe(12);
-    expect(app.shows("id:toast")).toBe(true);
-    await app.clock!.runFor(5_500);
-    expect(volumes.at(-1)).toBe(full);
-    // The words go with the voice.
-    expect(app.shows("id:toast")).toBe(false);
-  },
-  30000,
-);
+test("the host is asked while a song plays, and speaks over the next one", async () => {
+  const { app, asked, played, volumes } = await listen({ on: true });
+  await app.clock!.runFor(5_000);
+  expect(asked).toEqual([]);
+  await app.clock!.runFor(5_000);
+  await app.waitUntil(() => asked.length === 1);
+  expect(asked[0]).toEqual({ after: "first", before: "second", language: "en" });
+  expect(app.shows("id:toast")).toBe(false);
+  await app.fake("heya-native/media-session", "next");
+  await app.waitUntil(() => played.includes("second"));
+  await app.waitFor("text:Radio host (AI voice): That was First. Now comes Second.");
+  const full = volumes.at(-1)!;
+  // The music stays as it is until the voice can be heard.
+  await app.clock!.runFor(1_000);
+  expect(volumes.at(-1)).toBe(full);
+  await app.clock!.runFor(4_000);
+  expect(Math.round(volumes.at(-1)! / full * 100)).toBe(12);
+  expect(app.shows("id:toast")).toBe(true);
+  await app.clock!.runFor(7_500);
+  expect(volumes.at(-1)).toBe(full);
+  // The words go with the voice.
+  expect(app.shows("id:toast")).toBe(false);
+}, 30000);
 
 test("the music goes on without a word when nothing was made", async () => {
   const { app, asked, played } = await listen(
@@ -228,43 +190,39 @@ test("nothing is asked while the host is off", async () => {
   expect(asked).toEqual([]);
 }, 30000);
 
-/** Settings, AI, For me, while a song plays. */
+/** Settings, AI, while a song plays. */
 async function openVoices(app: Awaited<ReturnType<typeof listen>>["app"]) {
   await app.press("id:settings");
   await openArea(app, "AI");
   await app.waitFor("id:radio-host-try-marin");
 }
 
-test(
-  "a voice can be tried before the host is on, over quieter music",
-  async () => {
-    const { app, asked, samples, volumes } = await listen({ on: false });
-    await app.clock!.runFor(4_000);
-    await openVoices(app);
-    const full = volumes.at(-1)!;
-    await app.press("id:radio-host-try-cedar");
-    await app.waitFor("text:Radio host (AI voice): Hello from an AI voice.");
-    expect(samples).toEqual([{ voice: "cedar", language: "en" }]);
-    await app.clock!.runFor(1_500);
-    expect(Math.round(volumes.at(-1)! / full * 100)).toBe(12);
-    // The same button stops it, and the music comes back.
-    await app.press("id:radio-host-try-cedar");
-    await app.clock!.runFor(1_500);
-    expect(volumes.at(-1)).toBe(full);
-    expect(app.shows("id:toast")).toBe(false);
-    // Another voice takes the place of the first, and ends by itself.
-    await app.press("id:radio-host-try-cedar");
-    await app.waitUntil(() => samples.length === 2);
-    await app.press("id:radio-host-try-marin");
-    await app.waitUntil(() => samples.length === 3);
-    await app.waitFor("id:toast");
-    await app.clock!.runFor(8_000);
-    expect(app.shows("id:toast")).toBe(false);
-    expect(volumes.at(-1)).toBe(full);
-    expect(asked).toEqual([]);
-  },
-  30000,
-);
+test("a voice can be tried before the host is on, over the music", async () => {
+  const { app, asked, samples, volumes } = await listen({ on: false });
+  await app.clock!.runFor(4_000);
+  await openVoices(app);
+  const full = volumes.at(-1)!;
+  await app.press("id:radio-host-try-cedar");
+  await app.waitFor("text:Radio host (AI voice): Hello from an AI voice.");
+  expect(samples).toEqual([{ voice: "cedar", language: "en", character: "easy_going" }]);
+  await app.clock!.runFor(1_500);
+  expect(Math.round(volumes.at(-1)! / full * 100)).toBe(12);
+  // The same button stops it, and the music comes back.
+  await app.press("id:radio-host-try-cedar");
+  await app.clock!.runFor(2_500);
+  expect(volumes.at(-1)).toBe(full);
+  expect(app.shows("id:radio-host-words")).toBe(false);
+  // Another voice takes the place of the first, and ends by itself.
+  await app.press("id:radio-host-try-cedar");
+  await app.waitUntil(() => samples.length === 2);
+  await app.press("id:radio-host-try-marin");
+  await app.waitUntil(() => samples.length === 3);
+  await app.waitFor("id:radio-host-words");
+  await app.clock!.runFor(9_000);
+  expect(app.shows("id:radio-host-words")).toBe(false);
+  expect(volumes.at(-1)).toBe(full);
+  expect(asked).toEqual([]);
+}, 30000);
 
 test("a voice that cannot be made says why", async () => {
   const { app, volumes } = await listen(
@@ -278,4 +236,40 @@ test("a voice that cannot be made says why", async () => {
   await app.press("id:radio-host-try-marin");
   await app.waitFor("text:This server has used its money for AI this month.");
   expect(volumes.at(-1)).toBe(full);
+}, 30000);
+
+test("the host gets a character, and a town for the weather", async () => {
+  const { app, samples, settings } = await listen({ on: false });
+  await openVoices(app);
+  await app.press("id:radio-host-character-Cheeky");
+  await app.waitUntil(() => settings().character === "cheeky");
+  await app.press("id:radio-host-try-marin");
+  await app.waitUntil(() => samples.length === 1);
+  expect(samples[0]).toEqual({ voice: "marin", language: "en", character: "cheeky" });
+  await app.type("id:weather-town-find", "Sea");
+  await app.clock!.runFor(500);
+  await app.waitFor("text:Seaside, The Coast, Nowhere");
+  await app.press("id:weather-town-7");
+  await app.waitFor("id:weather-town");
+  expect(settings().place).toEqual(town);
+  // Another setting keeps the town.
+  await app.press("id:radio-host-character-Easy-going");
+  await app.waitUntil(() => settings().character === "easy_going");
+  expect(settings().place).toEqual(town);
+  await app.press("id:weather-town-remove");
+  await app.waitFor("id:weather-town-find");
+  expect(settings().place).toBe(null);
+}, 30000);
+
+test("a break that would not end before the song is left out", async () => {
+  const { app, asked, played } = await listen(
+    { on: true },
+    () => ({ body: { ...made, duration_ms: 232_000 } }),
+  );
+  await app.clock!.runFor(10_000);
+  await app.waitUntil(() => asked.length === 1);
+  await app.fake("heya-native/media-session", "next");
+  await app.waitUntil(() => played.includes("second"));
+  await app.clock!.runFor(3_000);
+  expect(app.shows("id:toast")).toBe(false);
 }, 30000);
