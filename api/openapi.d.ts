@@ -1388,7 +1388,7 @@ export interface paths {
         get?: never;
         /**
          * Report the Chromecasts that this app sees on its network
-         * @description The list replaces the last one of this sign-in. Send it when it changes and every five minutes. A device is a player of the account while one of its apps sees it, and while the server plays there. `not_a_private_address` means that a device is not at home.
+         * @description The list replaces the last one of this sign-in. Send it when it changes and every five minutes, also when it is empty: an app at home then gets the devices that an administrator added by hand. Devices that the account may not use are left out. A device is a player of the account while one of its apps sees it, and while the server plays there. `not_a_private_address` means that a device is not at home.
          */
         put: operations["reportNearbyDevices"];
         post?: never;
@@ -3736,6 +3736,51 @@ export interface paths {
         put: operations["adminSetCasting"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the Chromecasts that apps reported or somebody typed */
+        get: operations["adminDevices"];
+        put?: never;
+        /**
+         * Add a Chromecast by its address
+         * @description The server connects to it and asks for its name, for at most five seconds. Apps at home then show the device without finding it themselves.
+         */
+        post: operations["adminAddDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/devices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose which accounts may use a device
+         * @description Administrators always may. What another account plays there stops.
+         */
+        put: operations["adminChangeDevice"];
+        post?: never;
+        /**
+         * Forget a device
+         * @description What plays there stops. A device that an app still sees comes back, open to everyone.
+         */
+        delete: operations["adminRemoveDevice"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6792,6 +6837,18 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
+        AddDevice: {
+            /**
+             * Format: ip
+             * @description An IP address of the home network.
+             */
+            address: string;
+            /**
+             * Format: uint16
+             * @description 8009 without one.
+             */
+            port?: number | null;
+        };
         AddServiceServer: {
             name: string;
             service: components["schemas"]["ServiceName"];
@@ -8103,6 +8160,27 @@ export interface components {
              */
             progress: number;
         };
+        CastDevice: {
+            accounts: string[];
+            address: string;
+            /** @description Somebody typed its address. */
+            by_hand: boolean;
+            /** @description Every account may use it. Otherwise only `accounts` and administrators. */
+            everyone: boolean;
+            /** Format: uuid */
+            id: string;
+            model: string;
+            name: string;
+            /** Format: int32 */
+            port: number;
+            /**
+             * Format: date-time
+             * @description When an app last reported it, to the hour.
+             */
+            seen_at: string;
+            /** @description Whether it has a screen. */
+            video: boolean;
+        };
         Casting: {
             /**
              * @description Null: the address that the app uses when it is an IP address at home,
@@ -8525,13 +8603,41 @@ export interface components {
             command: "start";
             /** Format: uint64 */
             position_ms?: number | null;
+            /** @description Only for a device. Without it nothing changes. */
+            repeat?: components["schemas"]["DeviceRepeat"] | null;
         } | {
+            /**
+             * Format: int32
+             * @description As in `GET /v1/items/{id}/tracks`.
+             */
+            audio_track?: number | null;
             /** @constant */
             command: "open";
+            /** Format: uuid */
+            file_id?: string | null;
             /** Format: uuid */
             item: string;
             /** Format: uint64 */
             position_ms?: number | null;
+            /**
+             * Format: int32
+             * @description -1 turns subtitles off.
+             */
+            subtitle_track?: number | null;
+        } | {
+            /** Format: int32 */
+            audio_track?: number | null;
+            /** @constant */
+            command: "tracks";
+            /**
+             * Format: int32
+             * @description -1 turns subtitles off.
+             */
+            subtitle_track?: number | null;
+        } | {
+            /** @constant */
+            command: "repeat";
+            repeat: components["schemas"]["DeviceRepeat"];
         };
         CompatibleApps: {
             enabled: boolean;
@@ -9002,8 +9108,21 @@ export interface components {
             index: number;
             name: string;
         };
+        DeviceAccess: {
+            /**
+             * @description Who may use it when `everyone` is false.
+             * @default []
+             */
+            accounts?: string[];
+            everyone: boolean;
+        };
         /** @enum {string} */
         DeviceKind: "cast";
+        /**
+         * @description What follows the last song, or this one.
+         * @enum {string}
+         */
+        DeviceRepeat: "off" | "one" | "all";
         DeviceSession: {
             /** @description The kind of app: `jellyfin` or `subsonic`. Null for Heya's own clients. */
             app?: string | null;
@@ -13893,9 +14012,14 @@ export interface components {
         };
         /** @enum {string} */
         PlayerKind: "app" | "cast";
+        /** @description The file of a film on a device and the tracks that play. */
         PlayerView: {
+            /** Format: int32 */
+            audio_track?: number | null;
             /** Format: uint64 */
             duration_ms?: number | null;
+            /** Format: uuid */
+            file_id?: string;
             /** Format: uuid */
             id: string;
             /**
@@ -13915,8 +14039,15 @@ export interface components {
              * @default 0
              */
             position_ms?: number;
+            /** @description What follows in the queue on a device. Absent for an app. */
+            repeat?: components["schemas"]["DeviceRepeat"] | null;
             /** @description Absent for an app. */
             state?: components["schemas"]["DeviceState"] | null;
+            /**
+             * Format: int32
+             * @description Null without subtitles.
+             */
+            subtitle_track?: number | null;
             /** @description Whether this is the player of the session that asks. */
             this: boolean;
             /** @description Whether the device shows films. Absent for an app. */
@@ -36022,6 +36153,263 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CastDevice"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminAddDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddDevice"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CastDevice"];
+                };
+            };
+            /** @description Problem codes include not_a_private_address, invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include device_unreachable. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminChangeDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceAccess"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include service_unavailable. */
