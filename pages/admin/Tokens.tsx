@@ -273,14 +273,14 @@ export function Tokens() {
 }
 
 /** The tokens of AI apps. `connecting` is the address for an app that gets a new one. */
-export function AppTokens(p: { connecting: Signal<string> }) {
+export function AppTokens(p: { connecting: Signal<string>; shown: () => boolean }) {
   const { tokens, ask, line, add } = tokenList();
   // One that was made just now has no app yet.
   const fresh = signal<string[]>([]);
   const own = computed(() =>
     (tokens.data() ?? []).filter((item) => item.app || fresh().includes(item.id))
   );
-  const some = computed(() => own().length > 0);
+  const some = computed(() => p.shown() && own().length > 0);
   return (
     <>
       {some()

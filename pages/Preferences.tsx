@@ -37,7 +37,6 @@ import { TrickplayPanel } from "./admin/Trickplay";
 import { SkipMarkersPanel } from "./admin/SkipMarkers";
 import { HardwarePanel } from "./admin/Hardware";
 import { AiPanel } from "./admin/Ai";
-import { AiAppsPanel } from "./settings/AiApps";
 import { AiForMePanel } from "./settings/AiForMe";
 import { ConversionsPanel } from "./admin/Conversions";
 import { GlancePanel } from "./admin/Glance";
@@ -128,6 +127,13 @@ const groups: SideGroup[] = [
       { name: later("Metadata"), icon: "globe", tint: "previews" },
       { name: later("Music analysis"), icon: "equalizer", tint: "analysis" },
       {
+        name: later("AI"),
+        key: "AI provider",
+        id: "side-AI provider",
+        icon: "autopilot",
+        tint: "markers",
+      },
+      {
         name: later("Users"),
         key: "Accounts",
         id: "side-Accounts",
@@ -161,11 +167,6 @@ const together: SideLink[][] = [
     { name: later("About"), icon: "info" },
   ],
   [
-    { name: later("AI"), icon: "autopilot" },
-    { name: later("AI apps"), icon: "devices" },
-    { name: later("AI provider"), icon: "globe" },
-  ],
-  [
     { name: later("Network"), icon: "globe" },
     { name: later("Server addresses"), icon: "server" },
     { name: later("From outside"), icon: "globe" },
@@ -183,9 +184,6 @@ const together: SideLink[][] = [
 /** Tabs with another name than their page. */
 const tabNames: Record<string, string> = {
   Diagnostics: later("Overview"),
-  AI: later("For me"),
-  "AI apps": later("Apps"),
-  "AI provider": later("Provider"),
 };
 /** What stands on the screen for the page of an area. */
 const titleOf = (area: string) => said(titles[area] ?? area);
@@ -195,9 +193,12 @@ const tabsOf = (area: string) =>
   (together.find((pages) => pages.some((x) => areaOf(x) === area)) ?? [])
     .filter((x) => !plain() || !administration.includes(areaOf(x)));
 /** Pages that were split or renamed, for a place that this device remembers. */
-const moved: Record<string, string> = { Streaming: "Conversions" };
+const moved: Record<string, string> = { Streaming: "Conversions", "AI apps": "AI" };
 /** The areas that have another name on the screen. */
-const titles: Record<string, string> = { Accounts: later("Users") };
+const titles: Record<string, string> = {
+  Accounts: later("Users"),
+  "AI provider": later("AI"),
+};
 const descriptions: Record<string, string> = {
   Server: later("The Heya server this app connects to."),
   "Import and export": later(
@@ -220,9 +221,10 @@ const descriptions: Record<string, string> = {
   "Metadata editor": later("Every title of a library, with its details, pictures and files."),
   Accounts: later("Who can sign in, what they can open and on which devices they are."),
   "Music analysis": later("How Heya listens to your music for mixes, similar songs and search."),
-  AI: later("Whether Heya may ask an AI for you, and what it may know."),
-  "AI apps": later("Use Heya from an AI app, such as Claude Code."),
-  "AI provider": later("Which AI provider Heya may ask, and how much that may cost."),
+  AI: later("What AI does for you, and what it may know. This is only for your account."),
+  "AI provider": later(
+    "AI for the whole server: the provider, the cost, the features and who may use it.",
+  ),
   Conversions: later("Video that the server changes while it plays, for players that need it."),
   Hardware: later(
     "The graphics cards and the processor that convert video, and how fast they are.",
@@ -528,7 +530,7 @@ export function Preferences(p: { profile: boolean }) {
   const active = p.profile ? "Profile" : moved[page.area] ?? (page.area || "Appearance");
   const admin = administration.includes(active);
   const tabs = tabsOf(active);
-  const path = settingsPath(active, admin && active !== "AI provider", tabs[0]?.name);
+  const path = settingsPath(active, admin, tabs[0]?.name);
   const y = createAnimatedValue(page.offsets.page ?? 0);
   // Nothing of a page's own actions here: the bar only says where a long page is.
   const bar = collapseBar({
@@ -616,8 +618,6 @@ export function Preferences(p: { profile: boolean }) {
             ? <ServerPanel />
             : active === "AI"
             ? (signedIn() ? <AiForMePanel /> : <ServerPanel />)
-            : active === "AI apps"
-            ? (signedIn() ? <AiAppsPanel /> : <ServerPanel />)
             : active === "Import and export"
             ? (signedIn() ? <ServicesPanel /> : <ServerPanel />)
             : admin

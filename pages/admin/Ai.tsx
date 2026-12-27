@@ -1,4 +1,5 @@
-// Settings › AI › Provider, for administrators: the provider and its key, what a month may cost, and a model for each task.
+// Administration › AI: the provider and its key, what a month may cost, a model for each task, AI
+// apps, and the way to who may use it. What a person chooses is in Settings › AI.
 import { computed, signal, Text, untracked, View } from "nsh";
 import { later, number, said, t } from "../../i18n";
 import {
@@ -20,6 +21,7 @@ import { longDate } from "../../library";
 import { openSection } from "../../store";
 import { ink, row, type } from "../../theme";
 import { Group, Row, SwitchChoice } from "../settings/controls";
+import { AllowAiApps } from "./CompatibleApps";
 import { type Tone } from "./format";
 import { SecretDialog } from "./SecretDialog";
 import { Badge, Choices, Field, Notice, outcome, Panel, Pending, Switch } from "./parts";
@@ -403,7 +405,7 @@ export function AiPanel() {
                     ? t("The server keeps the key encrypted and never shows it.")
                     : t("The provider gives you a key on its website.")}
                 >
-                  <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+                  <View style={[row, { gap: 10, flexWrap: "wrap", alignContent: "center" }]}>
                     <Badge id="ai-state" label={status()[0]} tone={status()[1]} />
                     <Button
                       small
@@ -459,6 +461,7 @@ export function AiPanel() {
                   )}
                 </Each>
               </Group>
+              <AllowAiApps />
               <Group title={t("What leaves your server")}>
                 <Row
                   id="ai-leaves"

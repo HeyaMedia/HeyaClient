@@ -1,5 +1,5 @@
 // Whether other apps may use this server: those made for Jellyfin or Subsonic (Administration ›
-// Network) and AI apps (Settings › AI › Apps).
+// Network) and AI apps (Administration › AI).
 import { computed, View } from "nsh";
 import { later, plural, said, sentences, t } from "../../i18n";
 import * as admin from "../../api/admin";
@@ -43,7 +43,7 @@ const aiApps: (typeof kinds)[number] = {
 };
 
 function AppSwitch(
-  p: { kind: (typeof kinds)[number]; say: ReturnType<typeof outcome>; changed?: () => void },
+  p: { kind: (typeof kinds)[number]; say: ReturnType<typeof outcome> },
 ) {
   const { id, name, signIn, load } = p.kind;
   const state = live(load, onNews);
@@ -63,7 +63,6 @@ function AppSwitch(
     void change.run(id, async () => {
       await admin.setCompatibleApps(id, enabled);
       refreshRights();
-      p.changed?.();
       if (id === "mcp") {
         return enabled
           ? t("AI apps can now use this server.")
@@ -102,14 +101,14 @@ export function CompatibleApps() {
   );
 }
 
-/** The same for AI apps. `changed` runs once the server took the choice. */
-export function AllowAiApps(p: { changed: () => void }) {
+/** The same for AI apps. */
+export function AllowAiApps() {
   const say = outcome();
   return (
     <View style={{ gap: 12 }}>
       {say.view("apps-outcome")}
-      <Group title={t("For everyone")}>
-        <AppSwitch kind={aiApps} say={say} changed={p.changed} />
+      <Group title={t("AI apps")}>
+        <AppSwitch kind={aiApps} say={say} />
       </Group>
     </View>
   );

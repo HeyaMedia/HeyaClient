@@ -1,4 +1,5 @@
-// Settings › AI › For me: whether this account uses AI, and what may be sent for it.
+// Settings › AI: whether this account uses AI, what may be sent for it, its radio host and its AI
+// apps. What counts for the whole server is in Administration › AI.
 import { computed, untracked, View } from "nsh";
 import { t } from "../../i18n";
 import { accountAi, setAccountAi } from "../../api/ai";
@@ -9,14 +10,28 @@ import { Button } from "../../components/Controls";
 import { notify } from "../../components/Toast";
 import { openSection } from "../../store";
 import { Notice, Panel, Pending } from "../admin/parts";
+import { MyAiApps } from "./AiApps";
 import { Group, Row, SwitchChoice } from "./controls";
 import { RadioHostGroup } from "./RadioHostGroup";
 
+/** The way to the page of the server, for administrators. */
+function OpenServerAi(p: { label: string }) {
+  return (
+    <Button
+      small
+      id="my-ai-server"
+      label={p.label}
+      about={t("AI for the whole server")}
+      press={() => openSection("Settings", "AI provider")}
+    />
+  );
+}
+
 export function AiForMePanel() {
   const state = live(() => accountAi());
-  const offered = computed(() =>
-    !!state.data() && !["not_allowed", "off"].includes(state.data()!.state)
-  );
+  // Without a key nothing works, so it counts as off.
+  const off = computed(() => !!state.data() && ["off", "no_key"].includes(state.data()!.state));
+  const offered = computed(() => !!state.data() && !off() && state.data()!.state !== "not_allowed");
   const refused = computed(() => !!state.data() && !offered());
   const admin = computed(() => !!rights()?.admin);
   const hosts = computed(() =>
@@ -49,25 +64,11 @@ export function AiForMePanel() {
             <Group>
               <Row
                 id="my-ai-off"
-                name={state.data()!.state === "off"
-                  ? t("Off for this server")
-                  : t("Not for your account")}
-                description={state.data()!.state !== "off"
-                  ? t("The administrator does not allow it for your account.")
-                  : admin()
-                  ? t("Add a key and turn it on in the tab Provider.")
-                  : t("The administrator has not turned this on.")}
+                name={off()
+                  ? t("AI is off on this server.")
+                  : t("The administrator does not allow AI for your account.")}
               >
-                {admin() && state.data()!.state === "off"
-                  ? (
-                    <Button
-                      small
-                      id="my-ai-provider"
-                      label={t("Open Provider")}
-                      press={() => openSection("Settings", "AI provider")}
-                    />
-                  )
-                  : null}
+                {admin() ? <OpenServerAi label={t("Set up AI")} /> : null}
               </Row>
             </Group>
           )
@@ -99,6 +100,21 @@ export function AiForMePanel() {
           )
           : null}
         {hosts() ? <RadioHostGroup /> : null}
+        <MyAiApps />
+        {admin() && offered()
+          ? (
+            <Group>
+              <Row
+                name={t("AI for the whole server")}
+                description={t(
+                  "The provider and its key, the cost, the features and who may use AI.",
+                )}
+              >
+                <OpenServerAi label={t("Open")} />
+              </Row>
+            </Group>
+          )
+          : null}
       </View>
     </Panel>
   );

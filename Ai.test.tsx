@@ -1,4 +1,4 @@
-// Settings › AI: the switches of an account, its AI apps, and the provider for administrators.
+// Settings › AI, with the choices of a person, and Administration › AI, with those of the server.
 import { expect, open, test } from "nsh/test";
 import { openArea } from "./testing/settings";
 import { network, origin, serverState, signedInStorage } from "./fixtures/server";
@@ -164,14 +164,15 @@ test("an account turns AI off for itself, and allows its history on its own", as
 
 test("an account that may not use AI sees no switch for it", async () => {
   const { app } = await launch("AI", { mine: { state: "not_allowed" } });
-  await app.waitFor("text:The administrator does not allow it for your account.");
+  await app.waitFor("text:The administrator does not allow AI for your account.");
   expect(app.shows("id:my-ai")).toBe(false);
+  expect(app.shows("id:my-mcp")).toBe(false);
 });
 
 test("an AI app gets a token that may only read, and the text to paste", async () => {
   const state = serverState();
   state.mcp.enabled = true;
-  const { app, sent, shown } = await launch("AI apps", { state });
+  const { app, sent, shown } = await launch("AI", { state });
   await app.waitFor("id:mcp-connect");
   expect(shown(origin + "/mcp")).toBe(true);
   await app.press("id:mcp-connect");
@@ -200,22 +201,32 @@ test("an AI app gets a token that may only read, and the text to paste", async (
 });
 
 test("AI apps are off for the server until an administrator turns them on", async () => {
-  const { app, sent } = await launch("AI apps");
+  const { app, sent } = await launch("AI");
+  await app.waitFor("id:my-ai");
+  expect(app.shows("id:my-mcp")).toBe(false);
+  await app.press("id:my-ai-server");
   await app.waitFor("id:mcp");
-  expect(app.shows("id:mcp-connect")).toBe(false);
   await app.press("id:mcp");
   await app.waitFor("text:AI apps can now use this server.");
   expect(sent("PUT", "/v1/admin/apps/mcp")).toEqual([{ enabled: true }]);
+  await openArea(app, "AI");
   await app.waitFor("id:mcp-connect");
 });
 
-test("other people see no provider, and who has to turn AI on", async () => {
-  const { app, shown } = await launch("AI", { admin: false, mine: { state: "off" } });
-  await app.waitFor("id:my-ai-off");
-  expect(shown("The administrator has not turned this on.")).toBe(true);
-  expect(app.shows("id:my-ai-provider")).toBe(false);
-  await app.waitUntil(() => !app.shows("id:area-AI provider"));
-  await app.press("id:area-AI apps");
-  await app.waitFor("id:mcp-off");
-  expect(app.shows("id:mcp")).toBe(false);
+test("without AI on the server, a page says so in one sentence and shows no switches", async () => {
+  const { app } = await launch("AI", { admin: false, mine: { state: "off" } });
+  await app.waitFor("text:AI is off on this server.");
+  await app.waitUntil(() => !app.shows("id:side-AI provider"));
+  for (const id of ["my-ai", "my-ai-history", "my-mcp", "my-ai-server"]) {
+    expect(app.shows("id:" + id)).toBe(false);
+  }
+});
+
+test("an administrator sets AI up from the own page, also when only the key is missing", async () => {
+  const { app } = await launch("AI", { mine: { state: "no_key" } });
+  await app.waitFor("text:AI is off on this server.");
+  expect(app.shows("id:my-ai")).toBe(false);
+  await app.press("id:my-ai-server");
+  await app.waitFor("id:ai-key-change");
+  await app.waitFor("id:ai-users");
 });

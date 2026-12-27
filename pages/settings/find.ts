@@ -215,8 +215,7 @@ const pages: Record<string, Entry[]> = {
         "other words people search for",
       ),
     ],
-  ],
-  "AI apps": [
+    [later("Radio host"), later("voice speaks between songs", "other words people search for")],
     [
       later("Connect an app"),
       later("mcp claude code cursor token", "other words people search for"),
@@ -225,6 +224,11 @@ const pages: Record<string, Entry[]> = {
   "AI provider": [
     [later("API key"), later("openai provider secret", "other words people search for")],
     [later("Spent this month"), later("cost price money limit", "other words people search for")],
+    [later("Features"), later("artificial intelligence model", "other words people search for")],
+    [
+      later("AI apps"),
+      later("mcp claude code cursor token", "other words people search for"),
+    ],
   ],
   Accounts: [
     [later("Create account"), later("user new", "other words people search for")],
