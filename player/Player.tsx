@@ -57,7 +57,7 @@ import {
   trackId,
   volume,
 } from "../store";
-import { audioOutput, crossfade, toneShaped } from "./sound";
+import { crossfade, outputName, toneShaped } from "./sound";
 import { seedRadio } from "../components/PlayFrom";
 import {
   center,
@@ -350,7 +350,7 @@ function SoundPopover() {
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text role="header" style={type.label}>{t("Sound")}</Text>
           <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
-            {audioOutput()?.name ?? t("No output detected")}
+            {outputName() ?? t("No output detected")}
           </Text>
         </View>
         <Compare />
@@ -386,7 +386,7 @@ function Equalizer() {
           <Modal
             label={t("Sound")}
             title={t("Sound")}
-            eyebrow={audioOutput()?.name}
+            eyebrow={outputName()}
             closeId="close-equalizer"
             close={() => eqOpen.set(false)}
             width={720}

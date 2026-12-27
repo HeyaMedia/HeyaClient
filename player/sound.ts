@@ -2,7 +2,7 @@
 import { bass, crossfeed } from "../preferences";
 import { inBrowser } from "./audio";
 import { computed, signal, untracked } from "nsh";
-import { later, t } from "../i18n";
+import { later, said, t } from "../i18n";
 import { type AudioOutputDevice } from "heya-native";
 import type { HeadphoneCorrection } from "../api/autoEq";
 
@@ -35,6 +35,16 @@ export interface OutputEqualizerProfile {
 }
 
 export const audioOutput = signal<AudioOutputDevice | null>(null);
+const outputNames: Record<string, string> = {
+  "This browser": later("This browser"),
+  Headphones: later("Headphones"),
+  "System default": later("System default", "the sound output of the computer"),
+};
+/** The name of the output. The names of devices stay as they are. */
+export const outputName = () => {
+  const name = audioOutput()?.name;
+  return name && Object.hasOwn(outputNames, name) ? said(outputNames[name]) : name;
+};
 export const outputProfilesReady = signal(false);
 export const outputProfiles = signal<Record<string, OutputEqualizerProfile>>({});
 export const profileOutputId = computed(() => {

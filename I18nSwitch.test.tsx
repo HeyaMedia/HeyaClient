@@ -1,6 +1,8 @@
 // The language saved on this device shows from the first page on.
 import { expect, open, test } from "nsh/test";
 import { network, serverState, signedInStorage } from "./fixtures/server";
+import { showLanguage } from "./i18n";
+import { appMenu } from "./shell/menus";
 import { openArea } from "./testing/settings";
 
 const viewport = { width: 1360, height: 980, platform: "macos" } as const;
@@ -29,4 +31,16 @@ test("without a choice the client is English", async () => {
   const texts = await hardware();
   expect(texts.includes("Processor only")).toBe(true);
   expect(texts.includes("1,180 ms")).toBe(true);
+});
+
+test("every entry of the menu bar follows the language, and English keeps the system's own names", async () => {
+  type Entry = { label?: string; role?: string; submenu?: unknown[]; type?: string };
+  const entries = (items: unknown[]): Entry[] =>
+    (items.filter(Boolean) as Entry[]).flatMap((item) => [item, ...entries(item.submenu ?? [])]);
+  const roles = () => entries(appMenu(null, false)).filter((item) => item.role);
+  expect(roles().some((item) => item.role === "copy" && !item.label)).toBe(true);
+  await showLanguage("pseudo");
+  expect(roles().filter((item) => !item.label?.startsWith("[")).map((item) => item.role))
+    .toEqual([]);
+  await showLanguage("en");
 });

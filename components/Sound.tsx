@@ -9,6 +9,7 @@ import {
   bands,
   crossfade,
   outputCorrection,
+  outputName,
   outputTone,
   outputToneSaved,
   presets,
@@ -358,7 +359,7 @@ function EqualizerCard(p: { prefix: string }) {
           <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
             <Text style={[note, { flex: 1, minWidth: 180 }]}>
               {outputToneSaved()
-                ? t("Plays on {name} only.", { name: audioOutput()?.name ?? t("this output") })
+                ? t("Plays on {name} only.", { name: outputName() ?? t("this output") })
                 : t("Plays on every output.")}
             </Text>
             <Button
@@ -386,7 +387,7 @@ function HeadphonesCard(p: { prefix: string; choosing?: () => void; chosen?: () 
   const chosen = computed(() => !!outputCorrection());
   const known = computed(() => !!profileOutputId());
   const on = () => !!outputCorrection()?.enabled;
-  const place = () => inBrowser ? t("this browser") : audioOutput()?.name ?? t("this output");
+  const place = () => inBrowser ? t("this browser") : outputName() ?? t("this output");
   return (
     <View style={card}>
       <Name

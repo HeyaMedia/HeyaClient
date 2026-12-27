@@ -4,7 +4,7 @@ import type { Playable } from "../library";
 import { activeAudio } from "../api/music";
 import { audioRate, volume } from "../store";
 import { inBrowser } from "./audio";
-import { audioOutput, outputCorrection, outputTone } from "./sound";
+import { outputCorrection, outputName, outputTone } from "./sound";
 import { bass, normalize } from "../preferences";
 import { ink, row, type } from "../theme";
 import { engineFormat, nativeActive } from "./engine";
@@ -18,7 +18,7 @@ export function SignalPath(p: { item: Playable }) {
     return signalSteps({
       quality: own?.quality,
       engine: nativeActive() ? engineFormat() : undefined,
-      device: audioOutput()?.name,
+      device: outputName(),
       gainSource: own?.loudness?.gain_source,
       gainMode: own?.loudness?.mode,
       peakLimited: own?.loudness?.peak_limited,

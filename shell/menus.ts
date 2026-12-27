@@ -1,6 +1,6 @@
 import { computed, platform } from "nsh";
 import type { MenuItem, WindowRef } from "nsh/desktop";
-import { said, t } from "../i18n";
+import { later, said, shownLanguage, t } from "../i18n";
 import { signedIn } from "../api/client";
 import { overlayOpen } from "../components/Escape";
 import { hasSidebar } from "../components/Sidebar";
@@ -53,6 +53,26 @@ export const checkForUpdates = onPage(() => {
 });
 export const openShortcuts = goTo("Settings", "Keyboard");
 
+/** The entries that every program has. NSH knows their names in some languages only. */
+const common = {
+  about: later("About Heya", "in the menu bar, as the system says it"),
+  hide: later("Hide Heya", "in the menu bar, as the system says it"),
+  hideOthers: later("Hide Others", "in the menu bar, as the system says it"),
+  showAll: later("Show All", "in the menu bar, as the system says it"),
+  quit: later("Quit Heya", "in the menu bar, as the system says it"),
+  undo: later("Undo", "in the menu bar, as the system says it"),
+  redo: later("Redo", "in the menu bar, as the system says it"),
+  cut: later("Cut", "in the menu bar, as the system says it"),
+  copy: later("Copy", "in the menu bar, as the system says it"),
+  paste: later("Paste", "in the menu bar, as the system says it"),
+  selectAll: later("Select All", "in the menu bar, as the system says it"),
+  minimize: later("Minimize", "in the menu bar, as the system says it"),
+  zoom: later("Zoom", "in the menu bar, as the system says it"),
+};
+/** One of them. In English it keeps the name that the system gives it. */
+const own = (role: keyof typeof common): MenuItem =>
+  shownLanguage() === "en" ? { role } : { role, label: said(common[role]) };
+
 export function nudgeVolume(by: number) {
   volume.set(Math.round(Math.max(0, Math.min(1, volume() + by)) * 100) / 100);
 }
@@ -101,16 +121,16 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
     mac && {
       label: "Heya",
       submenu: [
-        { role: "about" },
+        own("about"),
         newer,
         separator,
         settings,
         separator,
-        { role: "hide" },
-        { role: "hideOthers" },
-        { role: "showAll" },
+        own("hide"),
+        own("hideOthers"),
+        own("showAll"),
         separator,
-        { role: "quit" },
+        own("quit"),
       ],
     },
     {
@@ -120,19 +140,19 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
         !mac && settings,
         separator,
         { label: t("Close window"), role: "close" },
-        !mac && { role: "quit" },
+        !mac && own("quit"),
       ],
     },
     {
       label: t("Edit"),
       submenu: [
-        { role: "undo" },
-        { role: "redo" },
+        own("undo"),
+        own("redo"),
         separator,
-        { role: "cut" },
-        { role: "copy" },
-        { role: "paste" },
-        { role: "selectAll" },
+        own("cut"),
+        own("copy"),
+        own("paste"),
+        own("selectAll"),
       ],
     },
     {
@@ -152,11 +172,16 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
         item(t("Actual size"), "mod+0", () => textScale.set(0), !textScale()),
         separator,
         // macOS names and checks its own item. Elsewhere the item follows the window.
-        mac || !win ? { role: "toggleFullScreen" } : {
-          label: fullScreen ? t("Exit full screen") : t("Enter full screen"),
-          shortcut: "f11",
-          onSelect: () => win.setMode(fullScreen ? "normal" : "fullScreen"),
-        },
+        mac || !win
+          ? shownLanguage() === "en" ? { role: "toggleFullScreen" } : {
+            role: "toggleFullScreen",
+            label: fullScreen ? t("Exit full screen") : t("Enter full screen"),
+          }
+          : {
+            label: fullScreen ? t("Exit full screen") : t("Enter full screen"),
+            shortcut: "f11",
+            onSelect: () => win.setMode(fullScreen ? "normal" : "fullScreen"),
+          },
       ],
     },
     {
@@ -192,7 +217,7 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
         ...tabs.map((tab, i) => item(said(tab), "mod+" + (i + 1), goTo(tab))),
       ],
     },
-    { label: t("Window"), submenu: [{ role: "minimize" }, { role: "zoom" }] },
+    { label: t("Window"), submenu: [own("minimize"), own("zoom")] },
     {
       label: t("Help"),
       submenu: [
