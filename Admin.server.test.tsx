@@ -481,7 +481,9 @@ isolatedServerTest(
     await press(app, "users-tab-devices");
     await press(app, "revoke-" + session.id);
     await waitFor(app, "confirm-action");
-    expect(shown(app, "Revoke the session of " + viewer.username)).toBe(true);
+    expect(shown(app, "What it plays stops, and signing in again there needs the password.")).toBe(
+      true,
+    );
     await press(app, "confirm-action");
     await app.waitFor("id:revoke-" + session.id, { state: "gone" });
     await press(app, "users-tab-accounts");

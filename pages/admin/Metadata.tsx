@@ -120,7 +120,7 @@ function Choose(
       <Scroll style={{ flex: 1 }} contentStyle={{ padding: 20, gap: 12 }}>
         <Text style={type.meta}>
           {t(
-            "Compare each candidate with the local {kind}. Choose the one that matches the file. Suggestions expire after 15 minutes.",
+            "Choose the suggestion that is really your {kind}. Heya then takes its title, pictures and description from there. After 15 minutes, search again.",
             { kind: inside(named(p.item.kind)) },
           )}
         </Text>

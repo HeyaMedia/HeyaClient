@@ -631,17 +631,10 @@ function Devices(p: { leave: () => Promise<void> }) {
       })
       : ask.ask({
         title: t("Sign out {name}", { name: name(s) }),
-        text: s.valid_tickets
-          ? plural(
-            s.valid_tickets,
-            "Sign out {name}? Its session and {n} open file link end now. Signing in again there needs your password.",
-            "Sign out {name}? Its session and {n} open file links end now. Signing in again there needs your password.",
-            { name: name(s) },
-          )
-          : t(
-            "Sign out {name}? Its session ends now. Signing in again there needs your password.",
-            { name: name(s) },
-          ),
+        text: t(
+          "Sign out {name}? What it plays stops, and signing in again there needs your password.",
+          { name: name(s) },
+        ),
         action: t("Sign out device"),
         run: async () => {
           await revokeSession(s.id);
@@ -670,19 +663,17 @@ function Devices(p: { leave: () => Promise<void> }) {
           <Group
             title={t("Signed-in devices")}
             note={String(sorted().length)}
-            footer={t("Signing out a device ends its session and the file links it opened.")}
+            footer={t("What a device plays stops when you sign it out.")}
           >
             <Each of={sorted()} key={(s) => s.id}>
               {(s) => (
                 <Row
                   id={"session-" + s().id}
                   name={name(s())}
-                  description={plural(
-                    s().valid_tickets,
-                    "Signed in {createdAt}  ·  Expires {expiresAt}  ·  {n} open file link",
-                    "Signed in {createdAt}  ·  Expires {expiresAt}  ·  {n} open file links",
-                    { createdAt: when(s().created_at), expiresAt: when(s().expires_at) },
-                  )}
+                  description={t("Signed in {createdAt}  ·  Expires {expiresAt}", {
+                    createdAt: when(s().created_at),
+                    expiresAt: when(s().expires_at),
+                  })}
                 >
                   <View style={[row, { gap: 10 }]}>
                     {s().current

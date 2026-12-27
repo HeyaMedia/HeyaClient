@@ -1001,7 +1001,7 @@ export function MatchQueue(p: {
       } while (after);
       if (!found.length) {
         return result.say(
-          t("No item has just one candidate that fits. Each needs a look."),
+          t("No title has just one suggestion that fits. Each needs a look."),
           "quiet",
         );
       }

@@ -118,11 +118,11 @@ export function JobList(
           now === "cancelled"
             ? t("Job {id} is cancelled.", { id: j.id })
             : jobFinal(now)
-            ? t("Job {id} ended as {now} before the cancellation arrived.", {
+            ? t("Job {id} was already {now}.", {
               id: j.id,
               now: inside(jobState(now)[0]),
             })
-            : t("Cancellation requested. Job {id} is still {now}; it stops at its next check.", {
+            : t("Job {id} is still {now}. It stops in a moment.", {
               id: j.id,
               now: inside(jobState(now)[0]),
             }),
@@ -392,7 +392,7 @@ export function JobList(
                             title: t("Cancel job {id}", { id: j.id }),
                             text: j.state === "running"
                               ? t(
-                                "Cancel job {id} ({title})? It is running, so it stops at its next check.",
+                                "Cancel job {id} ({title})? It is already running, so it can take a moment to stop.",
                                 { id: j.id, title: title(j) },
                               )
                               : t("Cancel job {id} ({title})? It will not start.", {

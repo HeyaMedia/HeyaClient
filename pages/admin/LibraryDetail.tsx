@@ -537,7 +537,7 @@ function PathEditor(
             ? (
               <Text style={type.meta}>
                 {t(
-                  "A folder with indexed files keeps its location. You can still change its network sign-in, and the path on the server of a network share.",
+                  "A folder that Heya already has files from keeps its location. You can still change its network sign-in, and the path on the server of a network share.",
                 )}
               </Text>
             )
@@ -945,7 +945,7 @@ export function SettingsTab(p: {
         >
           <Text style={type.meta}>
             {t(
-              "Only folders without indexed files or unfinished scans can be moved or removed. Each library needs at least one folder.",
+              "You can move or remove a folder only when Heya has no files from it and no scan is unfinished. Each library needs at least one folder.",
             )}
           </Text>
           {l().shares_folders_with.length

@@ -358,7 +358,7 @@ export function LibrariesPanel() {
           ? (
             <Text style={type.body}>
               {t(
-                "Add a library with a folder on the server or an SMB share to start indexing media.",
+                "Add a library with a folder on the server or on your network. Heya then looks for your media there.",
               )}
             </Text>
           )

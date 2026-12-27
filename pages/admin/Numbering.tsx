@@ -30,7 +30,7 @@ const clues = (f: matching.NumberedFile) =>
 /** How many files of a season have which clue. */
 const strength = (s: matching.SeasonIssue) =>
   [
-    s.both_files && plural(s.both_files, "{n} with two clues", "{n} with two clues"),
+    s.both_files && plural(s.both_files, "{n} sure", "{n} sure"),
     s.video_title_files &&
     plural(s.video_title_files, "{n} by the title in the video", "{n} by the title in the video"),
     s.id_files && plural(s.id_files, "{n} by the ID only", "{n} by the ID only"),
@@ -178,7 +178,7 @@ function SeasonFiles(p: {
       <View style={{ gap: 14, padding: 20, flex: 1, minHeight: 0 }}>
         <Text style={type.body}>
           {t(
-            "Files with two matching clues are ticked. Play the start of the others before you tick them.",
+            "Heya thinks these files have the wrong episode number. It is sure of the ticked ones. Play the start of the others before you tick them.",
           )}
         </Text>
         <Pending live={state} id="numbering" what={t("the episodes of this season")} />

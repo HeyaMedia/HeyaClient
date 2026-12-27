@@ -113,7 +113,10 @@ export function ScanTracker(
                     press={() =>
                       confirm.ask({
                         title: t("Cancel scan?"),
-                        text: t("Stop the scan of {name}?", { name: p.library().name }),
+                        text: t(
+                          "Heya stops looking through {name}. Titles it already added stay. The next scan finds the rest.",
+                          { name: p.library().name },
+                        ),
                         action: t("Cancel scan"),
                         run: async () => {
                           await admin.jobAction(p.job, "cancel");

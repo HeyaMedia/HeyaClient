@@ -454,7 +454,7 @@ export function EditUser(p: {
                 id="user-enabled"
                 name={t("Can sign in")}
                 description={t(
-                  "Off ends every session of this account. Its progress and lists stay.",
+                  "Off signs this account out on every device. Its progress and lists stay.",
                 )}
                 on={enabled()}
                 disabled={!!locked()}

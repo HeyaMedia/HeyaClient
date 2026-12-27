@@ -264,12 +264,12 @@ export function Playing(p: {
           who: who(s),
           time: when(s.created_at),
         }),
-        t("The player can still play what it buffered."),
+        t("It can go on for a few seconds."),
       ),
       action: t("Stop playback"),
       run: async () => {
         await admin.stopPlayback(s.id);
-        p.say.say(t("The playback session of {username} is stopped.", { username: s.username }));
+        p.say.say(t("Stopped playback for {username}.", { username: s.username }));
         await p.sessions.refresh();
       },
     });

@@ -2,7 +2,7 @@
 // sessions; new standard accounts; role, state, password and grant changes;
 // and every unexpired sign-in with a revoke action.
 import { computed, signal, Text, untracked, View } from "nsh";
-import { plural, t } from "../../i18n";
+import { t } from "../../i18n";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -168,7 +168,7 @@ function ResetPassword(p: { user: User; close: () => void; done: (text: string) 
       await admin.changeUser(p.user.id, { password: untracked(password) });
       password.set("");
       p.done(
-        t("The password of {username} is reset. Every session of the account ended.", {
+        t("The password of {username} is reset. The account is signed out on every device.", {
           username: p.user.username,
         }),
       );
@@ -241,7 +241,7 @@ export function AccountsPanel() {
     confirm.ask({
       title: t("Delete {username}?", { username: u.username }),
       text: t(
-        "This permanently removes the account, saved progress, library access, and all sessions. Media files stay on disk.",
+        "This removes the account for good, with its watch progress, history and lists. It signs out on every device. Your media files stay where they are.",
       ),
       action: t("Delete account"),
       run: async () => {
@@ -262,7 +262,7 @@ export function AccountsPanel() {
         value: count(disabledCount),
         color: disabledCount ? ink.poor : undefined,
       },
-      { label: t("Active sessions"), value: count(sessionList.length) },
+      { label: t("Signed-in devices"), value: count(sessionList.length) },
     ];
   };
   return (
@@ -370,7 +370,7 @@ export function AccountsPanel() {
                         text: (u) => u.played_ms_30d ? playedTime(u.played_ms_30d) : "–",
                       },
                       {
-                        label: t("Sessions"),
+                        label: t("Devices"),
                         flex: 0.9,
                         figure: true,
                         text: (u) => count(u.sessions),
@@ -401,7 +401,7 @@ export function AccountsPanel() {
               title={t("Signed-in devices")}
               note={sessions.data() ? count(sessions.data()!.length) : undefined}
             >
-              <Pending live={sessions} id="sessions" what={t("sessions")} />
+              <Pending live={sessions} id="sessions" what={t("the signed-in devices")} />
               <Freshness live={sessions} id="sessions" />
               {sessions.data()
                 ? (
@@ -410,7 +410,7 @@ export function AccountsPanel() {
                     long
                     rows={sessions.data()!}
                     keyOf={(s) => s.id}
-                    empty={t("No active sessions.")}
+                    empty={t("No device is signed in.")}
                     actionsWidth={110}
                     columns={[
                       {
@@ -435,25 +435,19 @@ export function AccountsPanel() {
                         text: (s) =>
                           s.expires_at.startsWith("9999") ? t("Never") : when(s.expires_at),
                       },
-                      {
-                        label: t("File links"),
-                        flex: 0.7,
-                        figure: true,
-                        text: (s) => count(s.valid_tickets),
-                      },
                     ]}
                     actions={(s) => (
                       <Button
                         small
                         id={"revoke-" + s.id}
-                        label={t("Revoke")}
+                        label={s.api_token ? t("Revoke") : t("Sign out")}
                         about={t("{username}, signed in {createdAt}", {
                           username: s.username,
                           createdAt: when(s.created_at),
                         })}
                         press={() =>
                           confirm.ask({
-                            title: s.api_token ? t("Revoke API token") : t("Revoke session"),
+                            title: s.api_token ? t("Revoke API token") : t("Sign out this device?"),
                             text: s.api_token
                               ? t(
                                 "Revoke the token “{client}” of {username}? Whatever uses it loses access at once.",
@@ -461,26 +455,18 @@ export function AccountsPanel() {
                               )
                               : s.current
                               ? t(
-                                "Revoke the session this app uses? The app signs out, and you need to sign in again in Settings › Server.",
+                                "This is the app you use now. You need your password to sign in again.",
                               )
-                              : (s.client_name
-                                ? plural(
-                                  s.valid_tickets,
-                                  "Revoke the session of {username} on {client} from {createdAt}? That device signs out, and its {n} open file links stop working.",
-                                  "Revoke the session of {username} on {client} from {createdAt}? That device signs out, and its {n} open file links stop working.",
-                                  {
-                                    username: s.username,
-                                    client: s.client_name,
-                                    createdAt: when(s.created_at),
-                                  },
-                                )
-                                : plural(
-                                  s.valid_tickets,
-                                  "Revoke the session of {username} from {createdAt}? That device signs out, and its {n} open file links stop working.",
-                                  "Revoke the session of {username} from {createdAt}? That device signs out, and its {n} open file links stop working.",
-                                  { username: s.username, createdAt: when(s.created_at) },
-                                )),
-                            action: s.api_token ? t("Revoke token") : t("Revoke session"),
+                              : s.client_name
+                              ? t(
+                                "Sign out {username} on {client}? What it plays stops, and signing in again there needs the password.",
+                                { username: s.username, client: s.client_name },
+                              )
+                              : t(
+                                "Sign out this device of {username}? What it plays stops, and signing in again there needs the password.",
+                                { username: s.username },
+                              ),
+                            action: s.api_token ? t("Revoke token") : t("Sign out"),
                             run: async () => {
                               await admin.revokeSession(s.id);
                               say.say(
@@ -489,10 +475,7 @@ export function AccountsPanel() {
                                     username: s.username,
                                     createdAt: when(s.created_at),
                                   })
-                                  : t("The session of {username} from {createdAt} is revoked.", {
-                                    username: s.username,
-                                    createdAt: when(s.created_at),
-                                  }),
+                                  : t("Signed out {name}.", { name: s.client_name || s.username }),
                               );
                               refresh();
                             },

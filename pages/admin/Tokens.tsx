@@ -63,7 +63,7 @@ function Create(p: { close: (made?: ApiToken) => void }) {
           ? (
             <>
               <Text style={type.body}>
-                {t("Copy it now. The server keeps only a fingerprint and cannot show it again.")}
+                {t("Copy it now. Heya cannot show it again.")}
               </Text>
               <View
                 style={{
