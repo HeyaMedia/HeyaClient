@@ -1,6 +1,6 @@
 import { ranges } from "../library";
 import { computed, effect, signal, Text, untracked, View } from "nsh";
-import { capitals, inside, plural, t } from "../i18n";
+import { capitals, inside, plural, t, tx } from "../i18n";
 import { type Schema, sessionVersion } from "../api/client";
 import { serverDetail } from "../api/library";
 import type { Playable } from "../library";
@@ -21,7 +21,10 @@ export const roles = (): Record<MusicRole, [one: string, many: string]> => ({
   orchestra: [t("Orchestra"), t("Orchestras")],
   ensemble: [t("Ensemble"), t("Ensembles")],
   performer: [t("Performer"), t("Performers")],
-  featured: [t("Guest"), t("Guests")],
+  featured: [
+    tx("an artist on the song of another", "Guest"),
+    tx("artists on the song of another", "Guests"),
+  ],
   arranger: [t("Arranger"), t("Arrangers")],
   remixer: [t("Remixer"), t("Remixers")],
   producer: [t("Producer"), t("Producers")],

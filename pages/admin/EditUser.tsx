@@ -3,7 +3,7 @@
 import { musicBitrates, pictureLimits } from "../../preferences";
 import { bitrate } from "../../library";
 import { computed, signal, Text, untracked, View } from "nsh";
-import { plural, sentences, t } from "../../i18n";
+import { plural, sentences, t, tx } from "../../i18n";
 import * as admin from "../../api/admin";
 import type { AdminLibrary } from "../../api/admin";
 import { describe } from "../../api/client";
@@ -277,7 +277,10 @@ export function EditUser(p: {
           id="user-tab"
           items={[
             { id: "access", label: t("Access") },
-            { id: "streaming", label: t("Streaming") },
+            {
+              id: "streaming",
+              label: tx("playback from the server, with its limits", "Streaming"),
+            },
             { id: "account", label: t("Account") },
           ]}
           value={tab()}

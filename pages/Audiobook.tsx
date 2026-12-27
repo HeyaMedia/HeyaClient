@@ -60,8 +60,14 @@ import { ListenFrame } from "./podcasts/Frame";
 import { Notice } from "./admin/parts";
 import { Retry } from "../components/Retry";
 
-const sleepChoices =
-  () => [later("Off"), "15 min", "30 min", "45 min", "60 min", later("End of chapter")];
+const sleepChoices = () => [
+  later("Off"),
+  later("15 min"),
+  later("30 min"),
+  later("45 min"),
+  later("60 min"),
+  later("End of chapter"),
+];
 function sleepChoice() {
   const entry = sleep();
   if (!entry) return "Off";

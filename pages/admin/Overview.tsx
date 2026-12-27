@@ -263,7 +263,7 @@ export function Load(p: { samples: Live<LoadSample[]> }) {
           title={t("Media read")}
           icon="activity"
           points={sent()}
-          say={(n) => bytes(n) + "/s"}
+          say={(n) => t("{size}/s", { size: bytes(n) })}
         />
         <Trend
           id="load-streams"

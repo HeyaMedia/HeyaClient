@@ -2,7 +2,7 @@
 // sessions; new standard accounts; role, state, password and grant changes;
 // and every unexpired sign-in with a revoke action.
 import { computed, signal, Text, untracked, View } from "nsh";
-import { t } from "../../i18n";
+import { t, tx } from "../../i18n";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -30,7 +30,7 @@ import { count, span, when } from "./format";
 
 /** Hours keep counting past a day, so accounts compare at a glance. */
 const playedTime = (ms: number) =>
-  ms < 3_600_000 ? span(ms / 1000) : count(Math.round(ms / 3_600_000)) + " h";
+  ms < 3_600_000 ? span(ms / 1000) : t("{n} h", { n: count(Math.round(ms / 3_600_000)) });
 
 export function passwordError(value: string) {
   const bytes = new TextEncoder().encode(value).length;
@@ -357,7 +357,11 @@ export function AccountsPanel() {
                         text: (u) =>
                           accessText(u, libraries.data()?.length ?? u.library_ids.length),
                       },
-                      { label: t("Streaming"), flex: 1.1, text: (u) => limitsText(u.streaming) },
+                      {
+                        label: tx("playback from the server, with its limits", "Streaming"),
+                        flex: 1.1,
+                        text: (u) => limitsText(u.streaming),
+                      },
                       {
                         label: t("Last played"),
                         flex: 1,

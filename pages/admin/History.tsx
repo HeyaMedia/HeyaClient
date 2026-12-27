@@ -104,7 +104,7 @@ function Charts(p: { range: Range }) {
           points={disk()}
           step={step()}
           basis={290}
-          say={(n) => bytes(n) + "/s"}
+          say={(n) => t("{size}/s", { size: bytes(n) })}
         />
         <Trend
           id="history-network"
@@ -114,7 +114,7 @@ function Charts(p: { range: Range }) {
           points={network()}
           step={step()}
           basis={290}
-          say={(n) => bytes(n) + "/s"}
+          say={(n) => t("{size}/s", { size: bytes(n) })}
         />
         <Trend
           id="history-streams"
