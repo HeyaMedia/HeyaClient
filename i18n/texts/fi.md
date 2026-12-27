@@ -1,6 +1,6 @@
 # Suomenkieliset käännökset
 
-Sinuttele lukijaa. Käytä lyhyitä, ystävällisiä virkkeitä ja kerro suoraan, mitä tapahtui tai mitä käyttäjä voi tehdä. Kirjoita painikkeisiin lyhyt verbi. Anna aaltosulkeissa olevan nimen seistä omillaan, tarvittaessa kaksoispisteen jälkeen.
+Sinuttele lukijaa. Kerro lyhyesti, mitä tapahtui tai mitä käyttäjä voi tehdä. Käytä painikkeissa lyhyitä käskyjä. Muotoile virke niin, että aaltosulkeissa annettu nimi tai valikkoteksti sopii siihen sellaisenaan.
 
 | Englanti | Suomi |
 | --- | --- |
@@ -25,9 +25,9 @@ Sinuttele lukijaa. Käytä lyhyitä, ystävällisiä virkkeitä ja kerro suoraan
 | Single | Single |
 | Playlist | Soittolista |
 | Smart playlist | Älysoittolista |
-| Mix | Miksaus |
+| Mix | Mix (suosituksista koottu kappalevalikoima), miksaus (äänen tuotanto) |
 | Radio | Radio |
-| Station | Asema |
+| Station | Radioasema (lyhyissä valikoissa Asema) |
 | Podcast | Podcast |
 | Audiobook | Äänikirja |
 | Chapter | Luku |
@@ -36,6 +36,7 @@ Sinuttele lukijaa. Käytä lyhyitä, ystävällisiä virkkeitä ja kerro suoraan
 | Lyrics | Sanoitukset |
 | Subtitles | Tekstitys |
 | Audio track | Ääniraita |
+| Audio output | Äänilähtö |
 | Dubbed | Dubattu |
 | Version / Edition | Versio |
 | Quality | Laatu |
@@ -50,7 +51,7 @@ Sinuttele lukijaa. Käytä lyhyitä, ystävällisiä virkkeitä ja kerro suoraan
 | Sign out | Kirjaudu ulos |
 | Settings | Asetukset |
 | Appearance | Ulkoasu |
-| Home | Koti |
+| Home | Etusivu |
 | Search | Haku (painikkeessa Hae) |
 | Filter | Suodatin (painikkeessa Suodata) |
 | Sort | Lajittelu (painikkeessa Lajittele) |
@@ -82,3 +83,4 @@ Sinuttele lukijaa. Käytä lyhyitä, ystävällisiä virkkeitä ja kerro suoraan
 | Up next | Seuraavaksi |
 | Client device | Laite |
 | Bookmarks | Kirjanmerkit |
+| Reader | Lukunäkymä |
