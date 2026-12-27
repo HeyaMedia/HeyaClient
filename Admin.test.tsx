@@ -1141,6 +1141,38 @@ test("Network lets new devices find the server on the home network", async () =>
   expect(app.shows("id:discovery-local")).toBe(false);
 });
 
+test("Network gets a certificate for a domain, and says what stands in the way", async () => {
+  const state = serverState();
+  state.engine.domain = { domain: null };
+  const { app } = await admin("Network", state);
+  await press(app, "domain-add");
+  await app.waitFor("id:domain-name");
+  await app.type("id:domain-name", "nonsense");
+  // Nothing goes out before somebody agrees.
+  expect(app.enabled("id:domain-save")).toBe(false);
+  await press(app, "domain-terms");
+  await press(app, "domain-save");
+  await app.waitUntil(() => shown(app, "Enter a domain, such as heya.example.com."));
+  await app.clear("id:domain-name");
+  await app.type("id:domain-name", "https://Heya.example.com/");
+  await press(app, "domain-save");
+  await app.waitFor("id:domain-current");
+  expect(sent(app, "PUT", "/v1/admin/network/domain").at(-1))
+    .toEqual({ name: "heya.example.com", terms_agreed: true });
+  expect(shown(app, "Heya gets the certificate now.")).toBe(true);
+  // The page looks again by itself until there is an answer.
+  state.engine.domain = {
+    domain: { name: "heya.example.com", ready: false, problem: "refused", detail: "Timeout" },
+  };
+  await app.waitFor("id:domain-problem", { timeout: 9000 });
+  expect(shown(app, "Let's Encrypt says: Timeout")).toBe(true);
+  await press(app, "domain-again");
+  await app.waitFor("id:domain-problem", { state: "gone" });
+  await press(app, "domain-remove");
+  await press(app, "confirm-action");
+  await app.waitFor("id:domain-add");
+});
+
 test("Network says why devices do not find the server", async () => {
   const reasons = [
     [{ state: "only_here" }, "listen on its network address"],

@@ -284,8 +284,11 @@ function Current(p: { certificate: Certificate }) {
   );
 }
 
-/** The https address of the certificate, for a list of addresses that has none yet. */
-function Offer(p: { names: string[] }) {
+/**
+ * The https address of the certificate, for a list of addresses that has none yet. `port` is what
+ * comes after the name when it is not the port of the server.
+ */
+export function Offer(p: { names: string[]; port?: string }) {
   const list = addressList();
   const all = () => [...list.state.data()?.own ?? [], ...list.state.data()?.found ?? []];
   const missing = () => !!list.state.data() && !all().some((a) => covers(p.names, a.url));
@@ -300,7 +303,7 @@ function Offer(p: { names: string[] }) {
     const host = name();
     if (!host) return "";
     return "https://" + (host.includes(":") ? "[" + host + "]" : host) +
-      (port() ? ":" + port() : "");
+      (p.port ?? (port() ? ":" + port() : ""));
   };
   return (
     <>

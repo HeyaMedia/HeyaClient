@@ -7,6 +7,7 @@ import { Button } from "../../components/Controls";
 import { OwnCertificate } from "./Certificate";
 import { CompatibleApps } from "./CompatibleApps";
 import { Discovery } from "./Discovery";
+import { OwnDomain } from "./Domain";
 import { HomeNetwork } from "./HomeNetwork";
 import { Explain, Panel } from "./parts";
 
@@ -23,6 +24,7 @@ export function NetworkPanel() {
       <Discovery />
       <CompatibleApps />
       <HomeNetwork />
+      <OwnDomain />
       <OwnCertificate />
       <View style={row}>
         <Button
