@@ -19,6 +19,7 @@ import { row, type } from "../../theme";
 import { Group, SwitchChoice } from "../settings/controls";
 import { Offer } from "./Certificate";
 import { Cloudflare } from "./Cloudflare";
+import { DomainCheck } from "./DomainCheck";
 import { stamp } from "./format";
 import { confirmation, Field, Notice, outcome, Part, Pending } from "./parts";
 
@@ -247,6 +248,15 @@ export function OwnDomain() {
           press={() => remove(untracked(domain))}
         />
       </View>
+      {domain().ready && state.data()?.cloudflare !== undefined
+        ? (
+          <DomainCheck
+            name={() => domain().name}
+            port={() => state.data()?.cloudflare ? port() : 443}
+            proxied={() => !!state.data()?.cloudflare?.proxied}
+          />
+        )
+        : null}
       {domain().ready
         ? (
           <Offer

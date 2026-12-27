@@ -1205,6 +1205,25 @@ test("Network lets Heya keep a domain at Cloudflare, and asks before it replaces
   expect(shown(app, "Delete them there: home.heya.example.com.")).toBe(true);
 });
 
+test("Network follows the way to a domain, and stops where it breaks", async () => {
+  const state = serverState();
+  state.engine.domain = { domain: { name: "heya.example.com", ready: true }, cloudflare: null };
+  const reach = { address: "203.0.113.7", open: true, same_address: false };
+  const answer = (now: object) => void (state.engine.reach = { ...reach, ...now } as never);
+  const { app } = await admin("Network", state);
+  answer({ leads_here: false, secure: null });
+  await press(app, "domain-check");
+  await app.waitUntil(() => shown(app, "heya.example.com does not lead to your home yet."));
+  expect(app.shows("id:domain-step-port")).toBe(false);
+  expect(sent(app, "POST", "/v1/admin/network/reach").at(-1)).toEqual({ port: 443, domain: true });
+  answer({ leads_here: true, secure: false });
+  await press(app, "domain-check");
+  await app.waitUntil(() => shown(app, "The certificate is not right for heya.example.com yet."));
+  answer({ leads_here: true, secure: true });
+  await press(app, "domain-check");
+  await app.waitUntil(() => shown(app, "Devices outside reach Heya."));
+});
+
 test("Network requires https outside, but never without a certificate", async () => {
   const state = serverState();
   state.engine.secure = { secure: "off", possible: false, you: true };

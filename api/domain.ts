@@ -1,5 +1,5 @@
 // The domain for which the server gets a certificate from Let's Encrypt by itself.
-import { request as typed } from "./client";
+import { request as typed, type Schema } from "./client";
 
 export interface Domain {
   name: string;
@@ -38,11 +38,11 @@ export interface SetCloudflare {
   proxied: boolean;
 }
 // The types of the server do not have these addresses yet.
-const request = typed as unknown as (
+const request = typed as unknown as <T = DomainAnswer>(
   method: string,
   route: string,
-  options?: { body: unknown },
-) => Promise<DomainAnswer>;
+  options?: { body: unknown; timeout?: number },
+) => Promise<T>;
 const route = "/v1/admin/network/domain";
 
 export const TERMS = "https://letsencrypt.org/repository/";
@@ -55,6 +55,18 @@ export const setDomain = (name: string) =>
 export const setCloudflare = (body: SetCloudflare) =>
   request("PUT", "/v1/admin/network/domain/cloudflare", { body });
 export const removeCloudflare = () => request("DELETE", "/v1/admin/network/domain/cloudflare");
+
+/** What heya.media found on the way to the domain. Null is what nobody can tell from there. */
+export type DomainReach = Schema["Reach"] & {
+  leads_here?: boolean | null;
+  secure?: boolean | null;
+};
+/** heya.media calls the domain at this port, for up to 9 seconds. */
+export const tryDomain = (port: number) =>
+  request<DomainReach>("POST", "/v1/admin/network/reach", {
+    body: { port, domain: true },
+    timeout: 15_000,
+  });
 
 /** The bare name of what somebody types or pastes, such as an address with https. */
 export const domainOf = (text: string) =>
