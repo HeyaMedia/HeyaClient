@@ -2,7 +2,7 @@ import { playFrom, seedRadio, working } from "../components/PlayFrom";
 import { useArtTone } from "../components/ArtTone";
 import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View } from "nsh";
-import { capitals, later, number, plural, t } from "../i18n";
+import { capitals, later, number, plural, t, tx } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { albumQueue, count, longDate, type Playable, runtime, trackQuality } from "../library";
 import type { Album, Artist, Rating } from "../model";
@@ -343,7 +343,11 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
       note: plural(songCount(), "{n} song", "{n} songs"),
     });
     if (artist().area) {
-      cells.push({ label: t("From"), value: artist().area!, note: artist().category });
+      cells.push({
+        label: tx("the place an artist comes from", "From"),
+        value: artist().area!,
+        note: artist().category,
+      });
     }
     if (artist().rating) {
       cells.push({
