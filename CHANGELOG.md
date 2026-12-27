@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.8 (2026-12-27)
+
 The new features need server 0.1.15, unless an entry names another version.
 
 - Music has a page **Collections** with series of albums, such as Dream Dance Vol. 1 to 95. A series opens with all its covers in order, marks each year, and shows the missing volumes in their place. Play the whole series, a radio of it, one song of each album through the years, or only the years you choose.
