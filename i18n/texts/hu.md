@@ -42,7 +42,8 @@ Tegező, közvetlen és barátságos hangon szólunk az olvasóhoz. A gombokon r
 | Quality | Minőség |
 | Conversion | Átalakítás |
 | Direct play | Közvetlen lejátszás |
-| Stream | Adatfolyam |
+| Stream (technical) | Adatfolyam |
+| Stream (live radio) | Adás |
 | Server | Szerver |
 | Client | Kliens |
 | Account | Fiók |
@@ -79,3 +80,6 @@ Tegező, közvetlen és barátságos hangon szólunk az olvasóhoz. A gombokon r
 | Log | Napló |
 | Work (server tab) | Feladatok |
 | Run now | Futtatás |
+| Import and export (settings) | Import és export |
+| Show notes (podcast heading) | Epizódjegyzetek |
+| Played (podcast mark) | Meghallgatva |
