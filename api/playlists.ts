@@ -3,7 +3,12 @@ import { signal, untracked } from "nsh";
 import { t } from "../i18n";
 import { describe, failure } from "./client";
 import type { SmartRules } from "./smart";
-import { ownedSection, ProfileConflict, type ProfileOperation } from "./profile";
+import {
+  ownedSection,
+  ProfileConflict,
+  type ProfileOperation,
+  type SharedPlaylist,
+} from "./profile";
 import { attempt, type EditFailure, unconfirmed } from "./edits";
 
 export interface Playlist {
@@ -23,10 +28,17 @@ export interface Playlist {
   tags?: string[];
   /** Plays of its songs do not shape what Heya picks. */
   unlearned?: boolean;
+  /** Other accounts have it too. */
+  shared?: SharedPlaylist;
 }
 
+/** Somebody else made it, and shares it with this account. */
+export const fromOthers = (p: Playlist) => !!p.shared && !p.shared.mine;
+/** Whether this account may change its songs, name and cover. */
+export const mayChange = (p: Playlist) => !fromOthers(p) || p.shared!.may_change;
+
 /** The playlists that songs can be added to. */
-export const songPlaylists = () => playlists().filter((p) => !p.rules);
+export const songPlaylists = () => playlists().filter((p) => !p.rules && mayChange(p));
 
 export const playlists = signal<Playlist[]>([]);
 
@@ -45,6 +57,7 @@ export const playlistSection = ownedSection(
         description: p.description,
         tags: p.tags,
         unlearned: p.unlearned,
+        shared: p.shared,
       })).sort((a, b) => (a.pinned ?? Infinity) - (b.pinned ?? Infinity) || 0),
     ),
   () => {

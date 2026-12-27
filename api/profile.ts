@@ -331,6 +331,20 @@ export interface PlaylistEntry {
   tags?: string[];
   /** Plays of its songs do not shape what Heya picks. */
   unlearned?: boolean;
+  /** Other accounts have it too. */
+  shared?: SharedPlaylist;
+}
+export interface SharedPlaylist {
+  owner: { id: string; name: string };
+  /** This account made it. */
+  mine: boolean;
+  may_change: boolean;
+  /** The accounts besides its owner. */
+  people: number;
+  /** Songs that this account cannot open. */
+  hidden: number;
+  /** Who added a song, by its ID, when it was not the owner. */
+  added: Record<string, string>;
 }
 export type MusicSource = Schema["MusicSource"];
 

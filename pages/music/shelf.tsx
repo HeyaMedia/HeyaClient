@@ -1,7 +1,7 @@
 // The playlists as every page shows them: loved songs, automatic lists and the listener's own.
 import { computed } from "nsh";
 import { plural, t } from "../../i18n";
-import { type Playlist, playlistArea, playlists } from "../../api/playlists";
+import { mayChange, type Playlist, playlistArea, playlists } from "../../api/playlists";
 import { autoArea, type AutoList, autoLists, autoPreview, smartPreview } from "../../api/smart";
 import { Card } from "../../components/Cards";
 import { LiquidArt, type LiquidMark } from "../../components/PlaylistArt";
@@ -92,7 +92,7 @@ const serverCards = (): ShelfPlaylist[] =>
       collage: coversOf(p.tracks),
       picture: p.cover,
       pinned: p.pinned !== undefined,
-      own: p.id,
+      own: mayChange(p) ? p.id : undefined,
     })
   );
 

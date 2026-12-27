@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Several people can have one playlist. Choose **Share with people** in its menu, and let each person listen, or also change it. The playlist names who added a song. Anyone can leave, and only its owner can delete it for everybody. Needs a newer server.
 - **Who is on screen?** While a movie or episode plays, a button lists the people in the picture, from left to right, and the others of the scene. Press one to open their page. The server looks through a title after somebody starts it. A library's settings can turn it off. Needs a newer server.
 - Two people can share a mix of what both play: **Mix with someone**, beside the mixes. It starts when both agree, and either can end it. Needs a newer server.
 - A smart playlist can draw its songs from your favorites, from what you have not heard for a while and from what is new to you, and change them on the days you choose. Needs a newer server.

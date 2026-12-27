@@ -10,7 +10,7 @@ import {
   playlistPage,
   shuffledSongs,
 } from "../../api/catalog";
-import { type Playlist, playlistSection } from "../../api/playlists";
+import { mayChange, type Playlist, playlistSection } from "../../api/playlists";
 import { autoArea, type AutoList, type SoundList } from "../../api/smart";
 import { ListEnd, PageStatus } from "../../components/BrowseControls";
 import { softEnds } from "../../components/Layout";
@@ -40,7 +40,7 @@ import {
 } from "../../store";
 import { compact, inset, type } from "../../theme";
 import { Notice } from "../admin/parts";
-import { playlistEditor, PlaylistHeader, PlaylistMenu, PlaylistRow } from "./PlaylistEdit";
+import { addedBy, playlistEditor, PlaylistHeader, PlaylistMenu, PlaylistRow } from "./PlaylistEdit";
 import { PlaylistHero, usePlaylistBackdrop } from "./PlaylistHero";
 import { smartArea, startSmart } from "./Smart";
 import { playlistRadio, shuffle } from "./play";
@@ -170,6 +170,9 @@ export function ServerTracks(p: {
   const own = () => p.list?.();
   // A new copy of the playlist from the server keeps the same page and menu.
   const mine = computed(() => !!own());
+  /** Somebody else can share a playlist only to listen. */
+  const changes = computed(() => !!own() && mayChange(own()!));
+  const shared = () => own()?.shared;
   /** Rules pick the songs, here and in the automatic lists. */
   const smart = computed(() => !!own()?.rules);
   const ruled = () => !!p.auto || smart();
@@ -323,6 +326,17 @@ export function ServerTracks(p: {
               ...(missing()
                 ? [{ label: capitals(t("Not in your library")), value: number(missing()) }]
                 : []),
+              ...(shared()
+                ? [
+                  shared()!.mine
+                    ? { label: capitals(t("Shared with")), value: number(shared()!.people) }
+                    : { label: capitals(t("Shared by")), value: shared()!.owner.name },
+                ]
+                : []),
+              // Songs of libraries that this account cannot open.
+              ...(shared()?.hidden
+                ? [{ label: capitals(t("Hidden from you")), value: number(shared()!.hidden) }]
+                : []),
             ]}
             query={typed()}
             search={search}
@@ -376,7 +390,7 @@ export function ServerTracks(p: {
                     />
                   )
                   : null}
-                {smart()
+                {smart() && changes()
                   ? (
                     <Button
                       id="edit-rules"
@@ -396,7 +410,7 @@ export function ServerTracks(p: {
             empty={!items().length}
             extra={<ColumnsButton />}
           />
-          <PlaylistHeader own={mine() && !smart()} sort={sort} />
+          <PlaylistHeader own={changes() && !smart()} sort={sort} />
         </View>
       }
       footer={
@@ -438,7 +452,7 @@ export function ServerTracks(p: {
           {gapsAt(item())?.before.length
             ? <MissingRows songs={() => gapsAt(item())?.before ?? []} />
             : null}
-          {mine() && !smart()
+          {changes() && !smart()
             ? (
               <PlaylistRow
                 edit={edit}
@@ -454,6 +468,7 @@ export function ServerTracks(p: {
                 item={item()}
                 showArt
                 columns
+                reason={addedBy(own(), item())}
                 selection={selection}
                 press={() => play(index())}
               />

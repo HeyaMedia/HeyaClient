@@ -892,6 +892,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/playlists/{id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List who has a playlist */
+        get: operations["playlistPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/playlists/{id}/people/found": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find accounts that the owner can add to a playlist */
+        get: operations["findPlaylistPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/playlists/{id}/people/{account}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add an account to a playlist, or set what it may do */
+        put: operations["setPlaylistPerson"];
+        post?: never;
+        /** Take an account off a playlist, or leave it */
+        delete: operations["removePlaylistPerson"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sessions/{id}": {
         parameters: {
             query?: never;
@@ -9303,6 +9355,13 @@ export interface components {
             count: number;
             id: string;
         };
+        FindPlaylistPeople: {
+            /**
+             * @description A part of the name.
+             * @default
+             */
+            q?: string;
+        };
         /** @description How one fingerprint review candidate compares with the local file. */
         FingerprintCandidate: {
             /** @description What agreed: duration, title, artist, album or recording_id. */
@@ -9492,6 +9551,15 @@ export interface components {
              * @description Asked for with `count`, and left out when counting takes too long.
              */
             total?: number | null;
+        };
+        FoundPlaylistPeople: {
+            /** @description At most 50, by name. More letters find the rest. */
+            people: components["schemas"]["FoundPlaylistPerson"][];
+        };
+        FoundPlaylistPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         FoundRow: {
             /** @description A person changed a field or picture. */
@@ -13559,6 +13627,26 @@ export interface components {
             state: string;
             title: string;
         };
+        PlaylistPeople: {
+            /** @description The account that asks is the owner, who alone adds and removes people. */
+            mine: boolean;
+            owner: components["schemas"]["PlaylistPerson"];
+            /** @description The others who have the playlist, at most 50. */
+            people: components["schemas"]["PlaylistPerson"][];
+        };
+        PlaylistPerson: {
+            /** Format: uuid */
+            id: string;
+            /** @description False for who only listens. */
+            may_change: boolean;
+            name: string;
+        };
+        PlaylistPersonPath: {
+            /** Format: uuid */
+            account: string;
+            /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+            id: string;
+        };
         PlaylistResults: {
             items: components["schemas"]["PlaylistHit"][];
             more?: components["schemas"]["SearchDestination"] | null;
@@ -16045,6 +16133,9 @@ export interface components {
             /** @description Left out, it stays as it is. */
             may_use_mcp?: boolean | null;
         };
+        SetPlaylistPerson: {
+            may_change: boolean;
+        };
         SetPreviews: {
             generation: components["schemas"]["Generation"];
         };
@@ -16105,6 +16196,10 @@ export interface components {
         Severity: "debug" | "info" | "warn" | "error";
         SharedPath: {
             role: components["schemas"]["Role"];
+        };
+        SharedPlaylistPath: {
+            /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+            id: string;
         };
         SharedQuery: {
             /** @description The picture, from the answer that named it. */
@@ -21063,6 +21158,243 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    playlistPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistPeople"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    findPlaylistPeople: {
+        parameters: {
+            query?: {
+                /** @description A part of the name. */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundPlaylistPeople"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setPlaylistPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: string;
+                /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPlaylistPerson"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaylistPeople"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    removePlaylistPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account: string;
+                /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

@@ -7,8 +7,10 @@ import { live } from "../../api/live";
 import {
   deletePlaylist,
   followingTrack,
+  fromOthers,
   insertIntoPlaylist,
   learnFrom,
+  mayChange,
   moveInPlaylist,
   pinPlaylist,
   type Playlist,
@@ -23,6 +25,7 @@ import { Action, Divider, MoreActions, PlaylistCardActions, tell } from "../../c
 import { Circle } from "../../components/Controls";
 import { DescribePlaylist, SyncPlaylist } from "../../components/PlaylistDetails";
 import { PaintCover } from "../../components/PaintCover";
+import { PlaylistPeople } from "../../components/PlaylistPeople";
 import { PlexPlaylist } from "../../components/PlexPlaylist";
 import { DropLine, PlaylistName } from "../../components/SongTools";
 import { notify } from "../../components/Toast";
@@ -75,6 +78,12 @@ export function playlistEditor(list: () => Playlist | undefined, songs: () => re
   return { list, songs, over, from, move, remove };
 }
 
+/** "Added by Ben", for a song that somebody else than the owner added. */
+export const addedBy = (list: Playlist | undefined, song: Playable) => {
+  const name = list?.shared?.added[trackId(song)];
+  return name && t("Added by {name}", { name });
+};
+
 type PlaylistEditor = ReturnType<typeof playlistEditor>;
 
 // A song in one of the listener's playlists. It moves by drag, or with Move
@@ -120,6 +129,7 @@ export function PlaylistRow(
           item={p.song}
           showArt
           columns
+          reason={addedBy(edit.list(), p.song)}
           press={p.press}
           selection={p.selection}
           fixed
@@ -176,7 +186,7 @@ export function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
  */
 export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }) {
   const renaming = signal(false);
-  const editing = signal<"" | "details" | "sync" | "plex" | "file" | "paint">("");
+  const editing = signal<"" | "details" | "sync" | "plex" | "file" | "paint" | "people">("");
   const link = p.linked && untracked(plexOpen)
     ? live(() => readLink(untracked(p.list).id))
     : undefined;
@@ -206,10 +216,15 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
       ));
   };
   const remove = () => {
-    const { id, name, count: songs, rules } = untracked(p.list);
+    const { id, name, count: songs, rules, shared } = untracked(p.list);
     confirm.ask({
       title: t("Delete playlist"),
-      text: rules
+      text: shared
+        ? t(
+          "Delete {name} for everybody who has it? The songs stay in the library. Undo makes it again for you alone.",
+          { name },
+        )
+        : rules
         ? t("Delete {name}? The songs stay in your library.", { name })
         : t("Delete {name} ({songs})? The songs stay in your library.", {
           name,
@@ -232,9 +247,58 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
       },
     });
   };
-  const entries = () => (
+  /** Takes a playlist of somebody else off this account. It stays with the others. */
+  const leave = () => {
+    const { id, name } = untracked(p.list);
+    confirm.ask({
+      title: t("Leave playlist"),
+      text: t(
+        "{name} goes from your playlists. The others keep it, and its owner can add you again.",
+        {
+          name,
+        },
+      ),
+      action: t("Leave playlist"),
+      run: async () => {
+        if (untracked(current).area === playlistArea(id)) {
+          if (nav.canBack()) nav.back();
+          else openSection("Music");
+        }
+        const gone = await deletePlaylist(id);
+        if ("text" in gone) return tell(gone, t("Could not leave {name}.", { name }));
+        notify(t("You left {name}", { name }));
+      },
+    });
+  };
+  /** What somebody who only listens can do. */
+  const listening = () => (
+    <>
+      <Action icon="users" label={t("People")} run={() => editing.set("people")} />
+      <Action
+        icon="pin"
+        label={p.list().pinned === undefined ? t("Pin") : t("Unpin")}
+        run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
+      />
+      <Action
+        icon="right"
+        label={t("Export as M3U8")}
+        run={() => void exportPlaylist(untracked(p.list))}
+      />
+      <Action danger icon="close" label={t("Leave playlist")} run={leave} />
+    </>
+  );
+  // The side menu makes these for every list, also for those of the server.
+  const changes = computed(() => !!p.list() && mayChange(p.list()));
+  const theirs = computed(() => !!p.list() && fromOthers(p.list()));
+  const entries = () => <>{changes() ? changing() : listening()}</>;
+  const changing = () => (
     <>
       <Action icon="queue" label={t("Rename")} run={() => renaming.set(true)} />
+      <Action
+        icon="users"
+        label={theirs() ? t("People") : t("Share with people")}
+        run={() => editing.set("people")}
+      />
       <>
         <Action
           icon="edit"
@@ -247,7 +311,7 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
         {fromFile()
           ? <Action icon="info" label={t("Songs from the file")} run={() => editing.set("file")} />
           : null}
-        {p.list().rules || fromPlex() ? null : (
+        {p.list().rules || fromPlex() || theirs() ? null : (
           <Action
             icon="restart"
             label={t("Sync with ListenBrainz")}
@@ -259,7 +323,7 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
           label={p.list().pinned === undefined ? t("Pin") : t("Unpin")}
           run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
         />
-        {canUnlearn() && !p.list().rules
+        {canUnlearn() && !p.list().rules && !theirs()
           ? (
             <Action
               icon="autopilot"
@@ -310,7 +374,9 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
         label={t("Export as M3U8")}
         run={() => void exportPlaylist(untracked(p.list))}
       />
-      <Action danger icon="close" label={t("Delete playlist")} run={remove} />
+      {theirs()
+        ? <Action danger icon="close" label={t("Leave playlist")} run={leave} />
+        : <Action danger icon="close" label={t("Delete playlist")} run={remove} />}
     </>
   );
   const dialogs = () => (
@@ -345,6 +411,9 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
         : null}
       {editing() === "paint"
         ? <PaintCover list={untracked(p.list)} close={() => editing.set("")} />
+        : null}
+      {editing() === "people"
+        ? <PlaylistPeople list={untracked(p.list)} close={() => editing.set("")} />
         : null}
       {editing() === "file"
         ? (
