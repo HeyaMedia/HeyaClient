@@ -14,7 +14,8 @@ Dai del tu. Usa frasi brevi e naturali, con un tono amichevole e diretto. Usa ve
 | Cast to a device | Trasmetti |
 | Crew | Troupe |
 | Skip intro | Salta sigla |
-| Skip credits | Salta titoli |
+| Skip credits | Salta i titoli |
+| Skip preview | Salta anticipazioni |
 | Season | Stagione |
 | Episode | Episodio |
 | Specials | Speciali |
@@ -59,8 +60,10 @@ Dai del tu. Usa frasi brevi e naturali, con un tono amichevole e diretto. Usa ve
 | Filter | Filtra, Filtro |
 | Sort | Ordina, Ordinamento |
 | Rating | Valutazione |
-| Loved | Preferito |
-| Thumbs up | Mi piace |
+| Content rating | Classificazione per età |
+| Loved (heart) | Preferito |
+| Favorite / Thumbs up (thumb) | Mi piace |
+| Favorite station / preset (heart) | Stazione preferita / preset preferito |
 | Collection | Raccolta |
 | Match | Corrispondenza, Abbina |
 | Metadata | Metadati |
