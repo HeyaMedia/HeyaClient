@@ -747,6 +747,16 @@ export const compact = computed(() => width() < scaled(710));
 export const low = computed(() => windowSize().height < scaled(560));
 /** A phone-width window: the main sections move to a tab bar at the bottom. */
 export const phone = computed(() => width() < scaled(600));
+/**
+ * The one rule for the phone layout: a phone, or a browser as narrow as one. A narrow window of
+ * the desktop apps keeps their own bars, which hold the window's buttons.
+ */
+export const handheld = computed(() =>
+  !["macos", "windows", "linux"].includes(platform.os) &&
+  (phone() || platform.idiom === "phone")
+);
+/** The slim bar above the pages on a phone. */
+export const phoneBarHeight = 52;
 /** Between a phone and a desktop window. The sidebar is narrower here. */
 export const tablet = computed(() => !phone() && width() < scaled(1100));
 /** The ten-foot layout that someone chose. A TV device always uses it. */
@@ -780,7 +790,7 @@ export const limitWidth = {
   },
 };
 export const sideWidth = () => {
-  if (compact() || sidebarHidden()) return 0;
+  if (compact() || handheld() || sidebarHidden()) return 0;
   if (tv()) return 290;
   const chosen = widths().side;
   return chosen ? limitWidth.side(chosen) : width() > 1100 ? 224 : 185;

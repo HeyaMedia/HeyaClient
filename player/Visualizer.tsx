@@ -46,6 +46,7 @@ import {
   compact,
   curve,
   fill,
+  handheld,
   ink,
   inset,
   radius,
@@ -59,6 +60,7 @@ import {
   type,
 } from "../theme";
 import { waveform } from "../api/music";
+import { now } from "./controls";
 import { isMusic, nativeActive } from "./engine";
 import {
   followCoverColors,
@@ -399,12 +401,13 @@ function Scope(p: { style?: StyleProp<ViewStyle> }) {
 /** The waveform of the file the engine plays for the current item; empty while it loads or where none plays. */
 function useWaveform() {
   const loaded = signal<{ id: string; levels: number[] }>({ id: "", levels: [] });
-  const item = computed(() => (nativeActive() ? playing()?.id : undefined));
+  // A phone shows the wave of a song that waits, and of one that the browser plays.
+  const item = computed(() => nativeActive() ? playing()?.id : handheld() ? now().id : undefined);
   effect(() => {
     const id = item();
     if (!id) return;
     let live = true;
-    const track = untracked(playing)?.serverAudio;
+    const track = untracked(() => playing() ?? now()).serverAudio;
     if (!track) return;
     waveform(track.id, () => live).then(
       (levels) => {
@@ -424,7 +427,12 @@ function useWaveform() {
  * the accent color. It seeks like the plain timeline (pointer and keyboard)
  * and shows a plain track until the waveform is ready.
  */
-export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number }) {
+export function WaveformSeek(p: {
+  style?: StyleProp<ViewStyle>;
+  height?: number;
+  /** The times stand below the wave, which then takes the whole width. */
+  below?: boolean;
+}) {
   const tone = toneScope();
   const height = p.height ?? 40;
   const peaks = useWaveform();
@@ -434,10 +442,13 @@ export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number 
       style={[
         row,
         { gap: 9, flexGrow: 1, flexShrink: 1, minWidth: 0, height: height + 2 },
+        p.below && { height: height + 20, alignItems: "flex-start" },
         p.style,
       ]}
     >
-      <Text style={type.time}>{time(position())}</Text>
+      <Text style={[type.time, p.below && { position: "absolute", left: 0, bottom: 0 }]}>
+        {time(position())}
+      </Text>
       <View style={{ flex: 1, height }}>
         <Canvas
           style={[fill, { pointerEvents: "none" }]}
@@ -486,7 +497,9 @@ export function WaveformSeek(p: { style?: StyleProp<ViewStyle>; height?: number 
           thumbClass={thumbRing()}
         />
       </View>
-      <Text style={type.time}>{time(length())}</Text>
+      <Text style={[type.time, p.below && { position: "absolute", right: 0, bottom: 0 }]}>
+        {time(length())}
+      </Text>
     </View>
   );
 }

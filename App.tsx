@@ -18,6 +18,8 @@ import { onPageEnd } from "./components/Layout";
 import { useBrowseRecords } from "./api/browseList";
 import { followPages, pageArea } from "./shell/focus";
 import { Bar, TabBar } from "./shell/Bar";
+import { MenuEdge, PhoneBar, PhoneMenu, phoneShift, PhoneTabs } from "./shell/Phone";
+import { MiniPlayer, PhonePlayer, phonePlayer } from "./player/Phone";
 import { CommandPalette } from "./shell/CommandPalette";
 import { navigationInputs } from "./shell/inputs";
 import { appMenu } from "./shell/menus";
@@ -88,7 +90,18 @@ import {
   resetPreferencesForLibrary,
   type Route,
 } from "./store";
-import { barHeight, center, ink, inset, phone, stageWhile, standsBeside, type } from "./theme";
+import {
+  barHeight,
+  center,
+  handheld,
+  ink,
+  inset,
+  low,
+  phone,
+  stageWhile,
+  standsBeside,
+  type,
+} from "./theme";
 
 function Content(props: { route: Route }) {
   const r = props.route;
@@ -284,7 +297,7 @@ const barOpen = computed(() =>
 );
 standsBeside(() => barOpen() ? sidePanelWidth() : 0);
 const remoteOpen = computed(() => signedIn() && !!remotePlayer());
-stageWhile(() => expanded() || visualizerOpen() || nowOpen());
+stageWhile(() => expanded() || visualizerOpen() || nowOpen() || (handheld() && phonePlayer.open()));
 function Shell() {
   const inputs = navigationInputs();
   useMusicPanel();
@@ -300,7 +313,7 @@ function Shell() {
     });
   }
   // A phone-width window keeps the main sections in a tab bar at the bottom.
-  const tabBar = () => phone() && placeKnown() && !expanded() && signedIn();
+  const tabBar = () => (phone() || handheld()) && placeKnown() && !expanded() && signedIn();
   // The visualizer takes the whole window, like a playing video: no bars, one set of controls.
   const visualizing = computed(() =>
     audioActive() && current().views?.["now-playing"] === "visualizer"
@@ -364,8 +377,19 @@ function Shell() {
             {() => (
               <View style={{ flex: 1, minHeight: 0 }}>
                 <Backdrop />
-                <Bar />
-                <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
+                {handheld()
+                  ? (
+                    <View style={[{ zIndex: 2 }, phoneShift(true)]}>
+                      <PhoneBar />
+                    </View>
+                  )
+                  : <Bar />}
+                <View
+                  style={[
+                    { flex: 1, minHeight: 0, flexDirection: "row" },
+                    handheld() && phoneShift(),
+                  ]}
+                >
                   <View
                     ref={area.ref}
                     focusable={area.focusable()}
@@ -400,20 +424,29 @@ function Shell() {
                     <StartNotice />
                     <Toasts />
                   </View>
-                  {barOpen() ? <PlayerSidePanel /> : null}
+                  {barOpen() && !handheld() ? <PlayerSidePanel /> : null}
                 </View>
                 {barOpen()
-                  ? <AudioBar />
+                  ? handheld() ? <MiniPlayer /> : <AudioBar />
                   : remoteOpen()
                   ? <RemoteBar />
                   : activeSection() === "Music" && signedIn()
                   ? <IdleBar shuffle={shuffleLibrary} />
                   : null}
-                {tabBar() ? <TabBar /> : null}
+                {tabBar() ? handheld() ? <PhoneTabs flat={low()} /> : <TabBar /> : null}
+                {handheld() && signedIn() ? <MenuEdge /> : null}
               </View>
             )}
           </Each>
         )}
+      {handheld() && signedIn() && !expanded()
+        ? (
+          <>
+            {barOpen() ? <PhonePlayer /> : null}
+            <PhoneMenu />
+          </>
+        )
+        : null}
       {platform.os === "macos" ? <HistorySwipes onBack={back} onForward={forward} /> : null}
       <StationSound />
       {signedIn()

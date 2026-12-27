@@ -1,11 +1,11 @@
 // What is known about the playing song: its format, analysis and path to the speakers.
-import { computed, effect, Scroll, signal, Text, View, windowSize } from "nsh";
+import { computed, effect, Scroll, signal, Text, untracked, View, windowSize } from "nsh";
 import { Popover } from "nsh/base";
 import { number, t, tx } from "../i18n";
 import { type Playable, trackQuality } from "../library";
 import { type SongInfoTab, songInfoTab } from "../preferences";
 import { queue, start } from "../store";
-import { center, eases, ink, popupGlass, radius, row, type } from "../theme";
+import { center, eases, handheld, ink, popupGlass, radius, row, type } from "../theme";
 import { toneScope } from "../components/ArtTone";
 import { Circle, menuRing, Tap } from "../components/Controls";
 import { Facts, Section } from "../components/Details";
@@ -14,6 +14,7 @@ import { hydrate } from "../api/catalog";
 import { activeAudio, type Analysis, analysis, audioQuality, similar } from "../api/music";
 import { Icon } from "../components/Icon";
 import { PanelHead, panelSurface } from "../components/Panel";
+import { PhoneSheet } from "../components/PhoneSheet";
 import { TrackFacts } from "../components/TrackDetails";
 import { TrackRow } from "../components/Tracks";
 import { engineFormat, nativeActive } from "./engine";
@@ -160,6 +161,27 @@ export function AudioInfo() {
       : "";
     return [t("Song info"), format(), source].filter(Boolean).join(", ");
   };
+  if (untracked(handheld)) {
+    return (
+      <>
+        <Tap
+          id="track-info"
+          label={label()}
+          press={() => open.set(true)}
+          style={[center, { width: 48, height: 48, borderRadius: radius.round }]}
+        >
+          <Icon name="info" size={20} />
+        </Tap>
+        {open()
+          ? (
+            <PhoneSheet label={t("Song information")} close={() => open.set(false)} tall>
+              <TrackInfo close={() => open.set(false)} />
+            </PhoneSheet>
+          )
+          : null}
+      </>
+    );
+  }
   return (
     <Popover
       testID="track-info"
@@ -248,7 +270,9 @@ function TrackInfo(p: { close: () => void }) {
   return (
     <View
       testID="track-info-panel"
-      style={{ height: Math.max(260, Math.min(BOX.height, windowSize().height - 130)) }}
+      style={handheld()
+        ? { flex: 1, minHeight: 0 }
+        : { height: Math.max(260, Math.min(BOX.height, windowSize().height - 130)) }}
     >
       <PanelHead title={t("Song information")}>
         <Circle

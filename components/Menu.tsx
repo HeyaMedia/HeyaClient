@@ -19,6 +19,7 @@ import { t } from "../i18n";
 import {
   curve,
   eases,
+  handheld,
   ink,
   pane,
   popupGlass,
@@ -32,6 +33,7 @@ import {
 import { toneScope } from "./ArtTone";
 import { cornersOf, Glow, menuRing } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
+import { PhoneMenuButton } from "./PhoneMenu";
 
 export interface MenuChoice {
   /** What `onSelect` hears. */
@@ -268,6 +270,7 @@ export interface MenuButtonProps {
  * chosen row, and has a search field when it is long.
  */
 export function MenuButton(p: MenuButtonProps) {
+  if (untracked(handheld)) return <PhoneMenuButton {...p} />;
   const query = signal("");
   const open = signal(false);
   const focus = menuRing();

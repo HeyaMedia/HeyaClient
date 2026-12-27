@@ -1,11 +1,12 @@
 // A button in the player bar with a panel above it.
-import { type JSX, type Signal, View } from "nsh";
+import { type JSX, type Signal, untracked, View } from "nsh";
 import { toneScope } from "../components/ArtTone";
 import { Popover } from "nsh/base";
-import { menuRing } from "../components/Controls";
+import { menuRing, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
 import { panelSurface } from "../components/Panel";
-import { center, eases, ink, popupGlass, radius } from "../theme";
+import { PhoneSheet } from "../components/PhoneSheet";
+import { center, eases, handheld, ink, popupGlass, radius } from "../theme";
 
 export function BarPopover(p: {
   id: string;
@@ -19,6 +20,27 @@ export function BarPopover(p: {
 }) {
   const tone = toneScope();
   const focus = menuRing();
+  if (untracked(handheld)) {
+    return (
+      <>
+        <Tap
+          id={p.id}
+          label={p.label}
+          press={() => p.open.set(true)}
+          style={[center, { width: 48, height: 48, borderRadius: radius.round }]}
+        >
+          <Icon name={p.icon} size={20} color={p.on ? tone().accent : ink.text} />
+        </Tap>
+        {p.open()
+          ? (
+            <PhoneSheet label={p.label} close={() => p.open.set(false)} scroll>
+              {p.children}
+            </PhoneSheet>
+          )
+          : null}
+      </>
+    );
+  }
   return (
     <Popover
       accessibilityLabel={p.label}

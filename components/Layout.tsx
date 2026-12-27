@@ -20,8 +20,10 @@ import { current, type Entry, horizontal } from "../store";
 import {
   compact,
   gap,
+  handheld,
   ink,
   inset,
+  phoneBarHeight,
   radius,
   reduceMotion,
   rounding,
@@ -34,6 +36,7 @@ import {
 import { Button, Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { StripArrows, stripStop } from "./StripArrows";
+import { scrolledTo } from "../shell/scrollAway";
 
 // A screen that loads more as its page nears the end registers here.
 const ends = new WeakMap<Entry, () => void>();
@@ -70,7 +73,8 @@ export function Page(p: {
   const places = p.places ?? page.offsets;
   const offset = places[id] ?? 0;
   const padTop = p.flush ? 0 : 30;
-  const padBottom = 46;
+  // The bar above slides away over the page's last rows, so they get its room.
+  const padBottom = 46 + (untracked(handheld) ? phoneBarHeight : 0);
   const waitForContent = !!p.restoreAfterLayout && offset > 0;
   let restoring = waitForContent;
   let viewport = 0;
@@ -115,6 +119,7 @@ export function Page(p: {
         if (restoring && Math.abs(e.offset.y - offset) < 1) restoring = false;
         if (!restoring) places[id] = e.offset.y;
         p.onOffset?.(e.offset.y);
+        if (handheld()) scrolledTo(e.offset.y, e.contentSize.height - e.size.height);
         if (e.offset.y + e.size.height * 2 >= e.contentSize.height) ends.get(page)?.();
       }}
       // The end of a fast scroll falls within the pause between two events.
@@ -274,7 +279,8 @@ export function Rail<T>(p: {
   /** The items are on their way: empty tiles hold their place until the first one is here. */
   waiting?: boolean;
 }) {
-  const open = computed(() => isOpen(p.id));
+  // A phone swipes its rows.
+  const open = computed(() => !handheld() && isOpen(p.id));
   const mono = p.mono ?? true;
   const page = untracked(current);
   const guard = scrollGuard();
@@ -325,6 +331,8 @@ export function Rail<T>(p: {
           paddingRight: p.flush ? 0 : Math.max(8, inset() - 10),
           minHeight: 45,
           gap: 4,
+          // On a phone the controls go below a title that needs the row.
+          flexWrap: handheld() ? "wrap" : undefined,
         }]}
       >
         {p.more
@@ -333,7 +341,13 @@ export function Rail<T>(p: {
               id={p.id + "-heading"}
               label={p.title}
               press={() => p.more?.()}
-              style={[row, { gap: 5, flexShrink: 1, borderRadius: 5, minHeight: 42 }]}
+              style={[row, {
+                gap: 5,
+                flexShrink: handheld() ? 0 : 1,
+                maxWidth: "100%",
+                borderRadius: 5,
+                minHeight: 42,
+              }]}
               hover={{ opacity: 0.8 }}
             >
               <Heading title={p.title} mono={mono} note={p.note} />
@@ -342,16 +356,19 @@ export function Rail<T>(p: {
             </Tap>
           )
           : (
-            <View testID={p.id + "-heading"} style={{ flexShrink: 1 }}>
+            <View
+              testID={p.id + "-heading"}
+              style={{ flexShrink: handheld() ? 0 : 1, maxWidth: "100%" }}
+            >
               <Heading title={p.title} mono={mono} note={p.note} />
             </View>
           )}
         <View style={{ flex: 1 }} />
         {p.extra ?? null}
-        {max() > 1 && !open()
+        {max() > 1 && !open() && !handheld()
           ? <StripArrows id={p.id} title={p.title} x={x()} max={max()} move={move} />
           : null}
-        {max() > 1 || open() ? <OpenButton id={p.id} title={p.title} /> : null}
+        {(max() > 1 || open()) && !handheld() ? <OpenButton id={p.id} title={p.title} /> : null}
       </View>
       {mono
         ? (
