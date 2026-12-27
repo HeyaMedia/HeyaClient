@@ -274,12 +274,24 @@ export function movieItem(
 export const trackQuality = (item: Playable) =>
   item.serverAudio ? item.serverAudio.quality : item.album?.quality;
 
+/** Who performs a song. On a compilation, or a remix on the album of who made it, that is not the
+ * artist of the album. Without credits, the album's artist has to do. */
+export function performerOf(creator: string | null | undefined, artist: string | undefined) {
+  const own = artist ?? "";
+  // The server joins several with a comma. A guest beside the album's artist changes nothing here.
+  return !creator || (own && `, ${creator}, `.includes(`, ${own}, `)) ? own : creator;
+}
+export const songArtist = (item: Playable) =>
+  item.serverAudio?.kind === "track"
+    ? performerOf(item.serverAudio.creator, item.artist?.title)
+    : item.artist?.title ?? "";
+
 export function albumQueue(artist: Artist, album: Album): Playable[] {
   return album.tracks.map((track) => ({
     id: [artist.id, album.id, track.id].join("/"),
     title: track.title,
     serverAudio: track.server,
-    subtitle: artist.title,
+    subtitle: performerOf(track.server?.creator, artist.title),
     image: album.cover,
     duration: track.seconds,
     artist,

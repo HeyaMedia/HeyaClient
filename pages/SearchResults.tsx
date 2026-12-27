@@ -10,7 +10,7 @@ import { playFrom, seedRadio } from "../components/PlayFrom";
 import { PersonChip } from "../components/Details";
 import { Icon, type SymbolName } from "../components/Icon";
 import { MenuRow, menuSurface } from "../components/Menu";
-import { cover, landscape, type Playable, time } from "../library";
+import { cover, landscape, type Playable, songArtist, time } from "../library";
 import type { Art } from "../model";
 import {
   canPlay,
@@ -169,7 +169,7 @@ export function facts(
       return {
         kind: t("Song"),
         title: hit.item.title,
-        note: [hit.item.artist?.title, hit.item.album?.title].filter(Boolean).join("  ·  "),
+        note: [songArtist(hit.item), hit.item.album?.title].filter(Boolean).join("  ·  "),
         art: hit.item.album?.cover,
       };
   }
@@ -341,7 +341,11 @@ export function TopResult(p: { hit: SearchHit }) {
                   icon="radio"
                   label={t("Radio")}
                   about={it().title}
-                  press={() => seedRadio(p.hit.id, source())}
+                  press={() =>
+                    seedRadio(
+                      p.hit.id,
+                      queueSourceForPage(t("{title} radio", { title: it().title })),
+                    )}
                 />
               )
               : null}
@@ -543,7 +547,7 @@ export function SearchResult(p: { hit: SearchHit }) {
           <Hit
             id={"song-hit-" + p.hit.id}
             title={p.hit.item.title}
-            note={p.hit.item.artist!.title + "  ·  " + p.hit.item.album!.title}
+            note={songArtist(p.hit.item) + "  ·  " + p.hit.item.album!.title}
             art={p.hit.item.album!.cover}
             press={() => openSearchHit(p.hit)}
           />

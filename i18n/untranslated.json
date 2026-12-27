@@ -4,6 +4,9 @@
     "api/admin.ts": [
       "DELETE"
     ],
+    "api/ai.ts": [
+      "POST"
+    ],
     "api/artworkCache.ts": [
       "Artwork stays in memory: "
     ],

@@ -15,6 +15,7 @@ import { lift, motion } from "../../components/Cards";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Heading, Rail } from "../../components/Layout";
+import { songArtist } from "../../library";
 import { openSection, queueSourceForPage, trackId } from "../../store";
 import {
   accentPresets,
@@ -155,7 +156,7 @@ export async function findSeeds(kind: SeedKind, query: string): Promise<Choice[]
       return [{
         id,
         title: hit.item.title,
-        note: [hit.item.artist?.title, hit.item.album?.title].filter(Boolean).join(" · "),
+        note: [songArtist(hit.item), hit.item.album?.title].filter(Boolean).join(" · "),
         seed: { kind, id },
       }];
     }

@@ -2,6 +2,7 @@
 import { computed, effect, Notifications, signal, untracked } from "nsh";
 import { focusedWindow } from "nsh/desktop";
 import { t } from "../i18n";
+import { songArtist } from "../library";
 import { paused, playing, spoken } from "../store";
 import { songNotices } from "../preferences";
 
@@ -36,7 +37,7 @@ export function SongNotices(p: { away?: () => boolean }) {
     const timer = setTimeout(() => {
       const item = untracked(playing);
       if (!item || untracked(paused) || !untracked(away)) return;
-      const body = [item.artist?.title, item.album?.title].filter(Boolean).join("  ·  ");
+      const body = [songArtist(item), item.album?.title].filter(Boolean).join("  ·  ");
       void Notifications.show({ id, title: item.title, body, silent: true })
         .then(shown.set, () => {});
     }, SETTLE);

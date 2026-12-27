@@ -185,7 +185,15 @@ export function AlbumCard(
           songs((items) => shuffle(items, source));
         }}
       />
-      <Action icon="radio" label={t("Album radio")} run={() => seedRadio(p.album.id)} />
+      <Action
+        icon="radio"
+        label={t("Album radio")}
+        run={() =>
+          seedRadio(p.album.id, {
+            ...playbackSource(),
+            name: t("{title} radio", { title: p.album.title }),
+          })}
+      />
       <Action icon="playNext" label={t("Play next")} run={() => songs(addNext)} />
       <Action icon="queue" label={t("Add to queue")} run={() => songs(addToQueue)} />
       <PlaylistActions add={(list) => songs((items) => void addSongs(list, items.map(trackId)))} />

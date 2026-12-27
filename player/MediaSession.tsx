@@ -9,7 +9,7 @@ import { useArt } from "../api/artwork";
 import { pageWindow } from "../api/page";
 import { songOnAir } from "../api/onAir";
 import { stationAbout } from "../components/ListeningControls";
-import type { Playable } from "../library";
+import { type Playable, songArtist } from "../library";
 import {
   advance,
   canAdvance,
@@ -169,7 +169,7 @@ export function nowLines(item: Playable) {
   const airing = broadcast();
   // The line that the player bar shows below the title: a podcast's show, and for a station
   // without a song what it is, so that its name does not stand twice.
-  const artist = series?.title ?? item.artist?.title ?? item.podcast?.title ??
+  const artist = series?.title ?? (songArtist(item) || undefined) ?? item.podcast?.title ??
     item.audiobook?.author ??
     (airing
       ? airing.artist || (item.station?.title ?? "")

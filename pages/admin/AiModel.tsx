@@ -77,7 +77,7 @@ const marks: Record<string, [string, Tone]> = {
   cheapest: [later("Cheapest"), "quiet"],
   best: [later("Best"), "quiet"],
 };
-const another = "another model";
+const another = "another";
 /** With more than this, a field to search them helps. */
 const many = 10;
 

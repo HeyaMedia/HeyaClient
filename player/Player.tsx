@@ -19,7 +19,7 @@ import { capitals, t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
 import { WidthHandle } from "../components/WidthHandle";
 import { AutopilotButton, AutopilotWindow, choosingMode, queueTakesSongs } from "./Autopilot";
-import { longDate, time } from "../library";
+import { longDate, songArtist, time } from "../library";
 import {
   audioRate,
   back,
@@ -1058,7 +1058,7 @@ function PlayingPage() {
               )
               : null}
             <Text style={[type.title, { color: ink.secondary }]}>
-              {[p().artist?.title ?? p().subtitle, p().album?.title].filter(Boolean).join("  ·  ")}
+              {[songArtist(p()) || p().subtitle, p().album?.title].filter(Boolean).join("  ·  ")}
             </Text>
             <PlayingFrom id="now-playing-source" />
             {playingQuality(p())
@@ -1150,7 +1150,7 @@ function PlayingPage() {
                           p().serverAudio?.parent_title ??
                             (p().album ? p().album!.title + "  ·  " + p().album!.year : ""),
                         ],
-                        [t("Artist"), p().serverAudio?.creator ?? p().artist?.title ?? ""],
+                        [t("Artist"), p().serverAudio?.creator ?? songArtist(p())],
                         [t("Length"), time(length())],
                         [t("Quality"), playingQuality(p()) ?? ""],
                         [t("Playback"), playbackPlan()],

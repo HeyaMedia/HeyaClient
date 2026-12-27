@@ -19,7 +19,7 @@ import { Icon, sectionIcons, type SymbolName } from "../components/Icon";
 import { playFrom, seedRadio } from "../components/PlayFrom";
 import { toggleList, toggleWatched } from "../components/Cards";
 import { namedLists } from "../api/lists";
-import { albumQueue, cover } from "../library";
+import { albumQueue, cover, songArtist } from "../library";
 import type { Art, Title } from "../model";
 import { openList } from "../pages/Lists";
 import { artistQueue, artistSongs } from "../pages/music/play";
@@ -165,7 +165,7 @@ function searchEntry(hit: SearchHit, group: string): Entry {
         id,
         hit.item.title,
         run,
-        [t("Song"), hit.item.artist?.title].filter(Boolean).join(" · "),
+        [t("Song"), songArtist(hit.item)].filter(Boolean).join(" · "),
         { art: hit.item.image ?? hit.item.album?.cover, icon: "music" },
       );
     case "episode":
@@ -423,7 +423,13 @@ function here(): Entry[] {
       album.title,
     );
     if (album.server) {
-      add("radio", t("Radio from this album"), "radio", () => seedRadio(album.id), album.title);
+      add(
+        "radio",
+        t("Radio from this album"),
+        "radio",
+        () => seedRadio(album.id, queueSourceForPage(t("{title} radio", { title: album.title }))),
+        album.title,
+      );
     }
   }
   if (route.page !== "detail") return rows;
@@ -433,7 +439,13 @@ function here(): Entry[] {
     add("play", t("Play this artist"), "play", () => {
       void playFrom(() => artistQueue(title.id), source);
     }, title.title);
-    add("radio", t("Radio from this artist"), "radio", () => seedRadio(title.id), title.title);
+    add(
+      "radio",
+      t("Radio from this artist"),
+      "radio",
+      () => seedRadio(title.id, queueSourceForPage(t("{title} radio", { title: title.title }))),
+      title.title,
+    );
   }
   if (title.kind === "movie" || title.kind === "tv" || title.kind === "anime") {
     const next = nextItem(title);

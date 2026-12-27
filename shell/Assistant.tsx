@@ -31,6 +31,7 @@ import type { AssistantPart } from "../api/events";
 import { saveSongs } from "../components/Cards";
 import { Button, Circle, iconTip, menuRing, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
+import { songArtist } from "../library";
 import { start } from "../store";
 import {
   center,
@@ -433,7 +434,7 @@ function Proposal(p: { it: Extract<AssistantPart, { kind: "proposal" }>; leave: 
           {(song, at) => (
             <TrackLine
               title={song().title}
-              artist={song().artist?.title ?? ""}
+              artist={songArtist(song())}
               press={() => start(untracked(songs), at(), true, { source })}
             />
           )}

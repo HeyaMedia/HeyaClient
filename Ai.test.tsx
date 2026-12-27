@@ -141,7 +141,7 @@ test("each task has a model, and an unknown model needs its prices", async () =>
   expect(shown("$2.00 to read, $12.50 to write.")).toBe(true);
   // An older server cannot try a model.
   expect(app.shows("id:ai-model-try")).toBe(false);
-  await app.press("id:ai-model-another model");
+  await app.press("id:ai-model-another");
   await app.type("id:ai-model-name", "home-1");
   await app.press("id:ai-model-save");
   expect(shown("Enter all three prices")).toBe(true);

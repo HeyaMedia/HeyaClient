@@ -26,7 +26,7 @@ import { currentWindow, isAvailable } from "nsh/desktop";
 import { capitals, later, plural, said, t } from "../i18n";
 import { Audio, inBrowser } from "./audio";
 import classicManifest from "../ext/heya-presets/presets";
-import { time } from "../library";
+import { songArtist, time } from "../library";
 import {
   advance,
   canAdvance,
@@ -1629,9 +1629,10 @@ export function VisualizerView(props: { close?: () => void } = {}) {
           >
             <Text style={[type.label, { numberOfLines: 1 }]}>{p()?.title ?? ""}</Text>
             <Text style={[type.meta, { numberOfLines: 1 }]}>
-              {[p()?.artist?.title ?? p()?.subtitle, p()?.album?.title].filter(Boolean).join(
-                "  ·  ",
-              )}
+              {[p() ? songArtist(p()!) || p()!.subtitle : "", p()?.album?.title].filter(Boolean)
+                .join(
+                  "  ·  ",
+                )}
             </Text>
           </View>
           {compact() ? null : transport()}

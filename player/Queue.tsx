@@ -22,7 +22,7 @@ import { Action, Actions, saveSongs, tell } from "../components/Cards";
 import { ArtView, Button, Circle, Glow, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
 import { notify } from "../components/Toast";
-import { type Playable, time } from "../library";
+import { type Playable, songArtist, time } from "../library";
 import {
   clearUpcoming,
   length,
@@ -250,7 +250,7 @@ function QueueLine(
             )
             : null}
           <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1 }]}>
-            {[p.item.serverAudio?.known_as, p.item.artist?.title || p.item.subtitle]
+            {[p.item.serverAudio?.known_as, songArtist(p.item) || p.item.subtitle]
               .filter(Boolean).join("  ·  ")}
           </Text>
         </View>
