@@ -69,6 +69,7 @@ export const usualRights = {
   may_translate: true,
   may_fetch_subtitles: true,
   may_share_playing: true,
+  may_use_ai: false,
 };
 type Limits = User["streaming"];
 const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
@@ -615,6 +616,18 @@ export function EditUser(p: {
                     disabled={limiting()}
                     change={(may_share_playing) => right({ may_share_playing })}
                   />
+                  {/* An older server does not know this right, and would refuse it. */}
+                  {rights().may_use_ai === undefined ? null : (
+                    <Switch
+                      id="right-ai"
+                      name={t("May use AI")}
+                      description={t(
+                        "Each answer costs money, up to the limit that you set under AI.",
+                      )}
+                      on={rights().may_use_ai}
+                      change={(may_use_ai) => right({ may_use_ai })}
+                    />
+                  )}
                 </View>
               )}
               <View style={[row, { gap: 10, flexWrap: "wrap" }]}>

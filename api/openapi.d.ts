@@ -3865,6 +3865,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read how Heya may use an AI provider and what it cost */
+        get: operations["adminAi"];
+        /**
+         * Turn AI on or off, and choose the provider, the models and the limit
+         * @description Another address removes the stored key.
+         */
+        put: operations["adminSetAi"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Store the API key of the AI provider */
+        put: operations["adminSetAiKey"];
+        post?: never;
+        /** Remove the API key of the AI provider */
+        delete: operations["adminRemoveAiKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the AI provider one short question
+         * @description It costs a fraction of a cent, which counts for the limit. It works while AI is off.
+         */
+        post: operations["adminTestAi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/trash": {
         parameters: {
             query?: never;
@@ -5416,6 +5475,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read whether this account can use AI */
+        get: operations["accountAi"];
+        /** Turn AI on or off for this account */
+        put: operations["setAccountAi"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/play/audio": {
         parameters: {
             query?: never;
@@ -6012,6 +6089,22 @@ export interface components {
         Access: {
             ticket?: string | null;
         };
+        AccountAi: {
+            /** @description What the account played and watched may be sent to the provider. */
+            may_use_history: boolean;
+            /** @description The account's own switch. Off sends nothing for it. */
+            on: boolean;
+            /**
+             * @description `ready`, or why not: `not_allowed` (an administrator has to allow it),
+             *     `off_for_account`, `off`, `no_key`, `limit_reached`, `key_refused`,
+             *     `no_credit` or `waiting`.
+             */
+            state: string;
+        };
+        AccountAiChange: {
+            may_use_history: boolean;
+            on: boolean;
+        };
         AccountChanges: {
             admin?: boolean | null;
             /**
@@ -6191,6 +6284,107 @@ export interface components {
              *     shows its US rating.
              */
             country: string;
+        };
+        AiChange: {
+            /**
+             * @description HTTPS, or HTTP to a machine of the home network. The provider must have
+             *     the Responses interface of OpenAI.
+             */
+            address: string;
+            /**
+             * Format: int64
+             * @description Whole cents. 0 allows nothing.
+             */
+            cents_per_month: number;
+            on: boolean;
+            /** @description Those that are left out stay as they are. */
+            tasks?: components["schemas"]["AiChoice"][];
+        };
+        AiChoice: {
+            model: string;
+            name: string;
+            /** @description Needed for a model that is not listed: without a price no limit holds. */
+            prices?: components["schemas"]["AiPrices"] | null;
+        };
+        AiKey: {
+            /** @description It is stored encrypted and sent to the chosen address only. */
+            key: string;
+        };
+        /** @description Cents for a million tokens. */
+        AiModel: {
+            /**
+             * Format: double
+             * @description Input that the provider still has from the question before.
+             */
+            cached_cents: number;
+            /** Format: double */
+            input_cents: number;
+            model: string;
+            /** Format: double */
+            output_cents: number;
+        };
+        /** @description Cents for a million tokens. */
+        AiPrices: {
+            /**
+             * Format: double
+             * @description Input that the provider still has from the question before.
+             */
+            cached_cents: number;
+            /** Format: double */
+            input_cents: number;
+            /** Format: double */
+            output_cents: number;
+        };
+        AiSettings: {
+            address: string;
+            /**
+             * Format: int64
+             * @description Nothing is asked once this much is used in a month. 0 allows nothing.
+             */
+            cents_per_month: number;
+            /**
+             * Format: int64
+             * @description Rounded up.
+             */
+            cents_used: number;
+            has_key: boolean;
+            /** @description The models that need no prices. */
+            models: components["schemas"]["AiModel"][];
+            /**
+             * Format: date-time
+             * @description When the next month begins (UTC).
+             */
+            month_ends_at: string;
+            on: boolean;
+            /**
+             * @description `ready`, `off`, `no_key`, `key_refused`, `no_credit`, `limit_reached`
+             *     or `waiting`. The key itself is never returned.
+             */
+            state: string;
+            tasks: components["schemas"]["AiTask"][];
+        };
+        /** @description Cents for a million tokens. */
+        AiTask: {
+            /**
+             * Format: double
+             * @description Input that the provider still has from the question before.
+             */
+            cached_cents: number;
+            /** Format: double */
+            input_cents: number;
+            model: string;
+            name: string;
+            /** Format: double */
+            output_cents: number;
+            /** @description In English, for a client that does not know the name. */
+            title: string;
+        };
+        AiTest: {
+            /**
+             * @description `ready`, `no_key`, `key_refused`, `no_credit`, `limit_reached`,
+             *     `model_unknown`, `waiting`, `unreachable` or `failed`.
+             */
+            result: string;
         };
         Airing: {
             /**
@@ -7301,6 +7495,14 @@ export interface components {
             /** Format: uuid */
             stationuuid: string;
         };
+        Clock: {
+            /**
+             * Format: int32
+             * @description Minutes the listener's clock is ahead of UTC. With it the list begins
+             *     with a mix for this time of the day, if the account has such a habit.
+             */
+            utc_offset?: number | null;
+        };
         /** @description How the domain stands at Cloudflare. */
         Cloudflare: {
             /**
@@ -7344,8 +7546,7 @@ export interface components {
             more: components["schemas"]["CollectionDestination"];
             name: string;
         };
-        CollectionOrder: "radio" | "trip" | "series";
-        CollectionOrder2: {
+        CollectionOrder: {
             description?: string | null;
             /**
              * Format: uuid
@@ -7410,7 +7611,7 @@ export interface components {
              * @description The first order is the default. Empty for a collection without viewing
              *     orders, which is watched by release date.
              */
-            orders: components["schemas"]["CollectionOrder2"][];
+            orders: components["schemas"]["CollectionOrder"][];
         };
         CollectionPosterPath: {
             /** @description The collection ID that browsing returns. */
@@ -10881,8 +11082,7 @@ export interface components {
             id: string;
             role: components["schemas"]["CoverRole"];
         };
-        /** @enum {string} */
-        MixKind: "daily" | "favorites" | "rediscover" | "discovery" | "genre" | "mood" | "decade" | "artist" | "sound" | "unplayed" | "fresh" | "surprise";
+        MixKind: ("daily" | "favorites" | "rediscover" | "discovery" | "genre" | "mood" | "decade" | "artist" | "sound" | "unplayed" | "fresh" | "surprise") | "moment";
         MixLoudness: {
             /** Format: double */
             integrated_lufs: number;
@@ -10944,6 +11144,13 @@ export interface components {
             made_at: string;
             /** @description The `mix` value of its queue. `made` also takes `mix_id`. */
             mix: components["schemas"]["Mix"];
+            /**
+             * @description Why a song is in the mix, by its ID. A song without one was drawn by
+             *     chance, or before the server kept reasons.
+             */
+            reasons: {
+                [key: string]: components["schemas"]["Say"];
+            };
             /**
              * Format: int32
              * @description Grows each time the list is drawn anew.
@@ -11172,6 +11379,11 @@ export interface components {
             /** Format: int32 */
             year?: number | null;
         };
+        MusicCollectionOrder: "radio" | "trip" | "series";
+        MusicCollectionPath: {
+            /** Format: uuid */
+            id: string;
+        };
         MusicCollectionShelf: {
             entries: components["schemas"]["MusicCollectionEntry"][];
             kind: components["schemas"]["MusicCollectionShelfKind"];
@@ -11295,7 +11507,7 @@ export interface components {
             id: string;
             /** @constant */
             kind: "collection";
-            order?: components["schemas"]["CollectionOrder"];
+            order?: components["schemas"]["MusicCollectionOrder"];
             /** Format: int32 */
             to_year?: number | null;
         };
@@ -11861,6 +12073,8 @@ export interface components {
             may_share_playing: boolean;
             /** @description Have lyrics translated by the services that the server is set up for. */
             may_translate: boolean;
+            /** @description Use what asks an AI provider, which costs the owner of the server money. */
+            may_use_ai: boolean;
         };
         Person: {
             also_known_as: string[];
@@ -15042,6 +15256,8 @@ export interface components {
             /** @description Left out, it stays as it is. */
             may_share_playing?: boolean | null;
             may_translate: boolean;
+            /** @description Left out, it stays as it is. */
+            may_use_ai?: boolean | null;
         };
         SetPreviews: {
             generation: components["schemas"]["Generation"];
@@ -16733,10 +16949,6 @@ export interface components {
         Which: {
             /** @description `deepl` or `google`. */
             translator: string;
-        };
-        Which2: {
-            /** Format: uuid */
-            id: string;
         };
         Window: {
             /** Format: date */
@@ -35049,6 +35261,306 @@ export interface operations {
             };
         };
     };
+    adminAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettings"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettings"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetAiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiKey"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettings"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveAiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminTestAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTest"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminTrash: {
         parameters: {
             query?: {
@@ -38295,7 +38807,13 @@ export interface operations {
     };
     musicMixes: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Minutes the listener's clock is ahead of UTC. With it the list begins
+                 *     with a mix for this time of the day, if the account has such a habit.
+                 */
+                utc_offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -38308,6 +38826,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MixOption"][];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             401: {
@@ -38330,7 +38857,13 @@ export interface operations {
     };
     refreshMusicMixes: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Minutes the listener's clock is ahead of UTC. With it the list begins
+                 *     with a mix for this time of the day, if the account has such a habit.
+                 */
+                utc_offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -38343,6 +38876,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MixOption"][];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             401: {
@@ -40949,6 +41491,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    accountAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAi"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setAccountAi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountAiChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountAi"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };

@@ -207,6 +207,17 @@ const pages: Record<string, Entry[]> = {
       later("speed memory faster slow ram", "other words people search for"),
     ],
   ],
+  AI: [
+    [
+      later("AI"),
+      later(
+        "artificial intelligence assistant openai chatgpt gpt model",
+        "other words people search for",
+      ),
+    ],
+    [later("API key"), later("openai provider secret", "other words people search for")],
+    [later("Spent this month"), later("cost price money limit", "other words people search for")],
+  ],
   Accounts: [
     [later("Create account"), later("user new", "other words people search for")],
     [later("Library access"), later("user permissions rights", "other words people search for")],

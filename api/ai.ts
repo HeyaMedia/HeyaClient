@@ -1,0 +1,18 @@
+// The AI provider that an administrator chose, and what each account allows (/v1/admin/ai,
+// /v1/account/ai).
+import { request, type Schema } from "./client";
+
+export type AiSettings = Schema["AiSettings"];
+export type AiTask = Schema["AiTask"];
+export type AiChoice = Schema["AiChoice"];
+
+export const aiSettings = () => request("GET", "/v1/admin/ai");
+export const setAi = (body: Schema["AiChange"]) => request("PUT", "/v1/admin/ai", { body });
+export const setAiKey = (key: string) => request("PUT", "/v1/admin/ai/key", { body: { key } });
+export const removeAiKey = () => request("DELETE", "/v1/admin/ai/key");
+/** Asks the provider one short question. It costs a fraction of a cent. */
+export const testAi = () => request("POST", "/v1/admin/ai/test", { timeout: 60_000 });
+
+export const accountAi = () => request("GET", "/v1/account/ai");
+export const setAccountAi = (body: Schema["AccountAiChange"]) =>
+  request("PUT", "/v1/account/ai", { body });

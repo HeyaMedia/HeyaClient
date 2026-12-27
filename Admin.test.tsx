@@ -1034,6 +1034,7 @@ test("an account gets the right to correct titles", async () => {
   await press(app, "edit-user-viewer");
   await press(app, "user-tab-account");
   await press(app, "right-edit");
+  await press(app, "right-ai");
   await press(app, "user-save");
   const id = state.users.find((u) => u.username === "viewer")!.id;
   await app.waitUntil(() => sent(app, "PATCH", "/v1/admin/users/" + id).length === 1);
@@ -1045,6 +1046,7 @@ test("an account gets the right to correct titles", async () => {
       may_translate: true,
       may_fetch_subtitles: true,
       may_share_playing: true,
+      may_use_ai: true,
     },
   }]);
 });
@@ -1073,6 +1075,7 @@ test("an age limit takes the right to correct titles", async () => {
       may_translate: true,
       may_fetch_subtitles: true,
       may_share_playing: false,
+      may_use_ai: false,
     },
     age: { max_age: 13, show_unrated: true },
   }]);

@@ -36,6 +36,7 @@ import { SonicPanel } from "./admin/Sonic";
 import { TrickplayPanel } from "./admin/Trickplay";
 import { SkipMarkersPanel } from "./admin/SkipMarkers";
 import { HardwarePanel } from "./admin/Hardware";
+import { AiPanel } from "./admin/Ai";
 import { ConversionsPanel } from "./admin/Conversions";
 import { GlancePanel } from "./admin/Glance";
 import { DatabasePanel } from "./admin/Queries";
@@ -79,6 +80,7 @@ const administration = [
   "Metadata",
   "Metadata editor",
   "Music analysis",
+  "AI",
   "Trickplay",
   "Skip intro/credits",
   "Hardware",
@@ -122,6 +124,7 @@ const groups: SideGroup[] = [
       { name: later("Clean up"), icon: "check", tint: "streams" },
       { name: later("Metadata"), icon: "globe", tint: "previews" },
       { name: later("Music analysis"), icon: "equalizer", tint: "analysis" },
+      { name: later("AI"), icon: "autopilot", tint: "matching" },
       {
         name: later("Users"),
         key: "Accounts",
@@ -203,6 +206,7 @@ const descriptions: Record<string, string> = {
   "Metadata editor": later("Every title of a library, with its details, pictures and files."),
   Accounts: later("Who can sign in, what they can open and on which devices they are."),
   "Music analysis": later("How Heya listens to your music for mixes, similar songs and search."),
+  AI: later("Which AI provider Heya may ask, and how much that may cost."),
   Conversions: later("Video that the server changes while it plays, for players that need it."),
   Hardware: later(
     "The graphics cards and the processor that convert video, and how fast they are.",
@@ -307,6 +311,8 @@ function Administration(p: { area: string }) {
       ? <MetadataEditorPanel />
       : p.area === "Music analysis"
       ? <SonicPanel />
+      : p.area === "AI"
+      ? <AiPanel />
       : p.area === "Trickplay"
       ? <TrickplayPanel />
       : p.area === "Skip intro/credits"

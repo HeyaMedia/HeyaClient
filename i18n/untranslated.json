@@ -319,6 +319,9 @@
       "Screenplay",
       "Writer"
     ],
+    "pages/admin/Ai.tsx": [
+      "another model"
+    ],
     "pages/admin/Certificate.tsx": [
       "-----BEGIN CERTIFICATE-----",
       "-----BEGIN PRIVATE KEY-----"

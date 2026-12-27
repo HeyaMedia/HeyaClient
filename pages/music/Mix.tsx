@@ -49,6 +49,7 @@ export interface MixEntry {
 }
 
 const eyebrows: Record<Schema["MixKind"], string> = {
+  moment: later("For this time of day"),
   daily: later("Today"),
   favorites: later("Your favorites"),
   rediscover: later("Rediscover"),

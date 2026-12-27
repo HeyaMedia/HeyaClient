@@ -1,0 +1,152 @@
+// AI: the provider, its key and limit in Administration, and the switches of an account.
+import { expect, open, test } from "nsh/test";
+import { network, origin, serverState, signedInStorage } from "./fixtures/server";
+
+const model = (name: string, input: number, output: number) => ({
+  model: name,
+  input_cents: input,
+  cached_cents: input / 10,
+  output_cents: output,
+});
+const provider = "https://api.openai.com/v1";
+
+async function launch(area: string, change: { ai?: object; mine?: object } = {}) {
+  const models = [model("small-1", 20, 125), model("large-1", 200, 1250)];
+  const ai = {
+    on: false,
+    address: provider,
+    state: "off",
+    has_key: false,
+    cents_per_month: 500,
+    cents_used: 123,
+    month_ends_at: "2027-01-01T00:00:00Z",
+    models,
+    tasks: [
+      { name: "assistant", title: "Assistant", ...models[1]! },
+      { name: "poems", title: "Write a poem", ...models[0]! },
+    ],
+    ...change.ai,
+  };
+  const mine = { on: true, may_use_history: false, state: "ready", ...change.mine };
+  const path = origin + "/v1/admin/ai";
+  const own = origin + "/v1/account/ai";
+  const answer = (body: unknown) => ({ body: JSON.stringify(body) });
+  const app = await open("./App.tsx", {
+    width: 1380,
+    height: 1100,
+    platform: "macos",
+    network: {
+      ["GET " + path]: () => answer(ai),
+      ["PUT " + path]: (request) => {
+        const { tasks, ...rest } = JSON.parse(request.body ?? "{}");
+        if (rest.address !== ai.address) ai.has_key = false;
+        Object.assign(ai, rest);
+        for (const task of tasks ?? []) {
+          Object.assign(ai.tasks.find((t) => t.name === task.name)!, { model: task.model });
+        }
+        ai.state = !ai.on ? "off" : ai.has_key ? "ready" : "no_key";
+        return answer(ai);
+      },
+      ["PUT " + path + "/key"]: () => {
+        ai.has_key = true;
+        return answer(ai);
+      },
+      ["POST " + path + "/test"]: () => answer({ result: "no_credit" }),
+      ["GET " + own]: () => answer(mine),
+      ["PUT " + own]: (request) => answer(Object.assign(mine, JSON.parse(request.body ?? "{}"))),
+      // The first route that fits answers.
+      ...network(serverState()),
+    },
+    storage: signedInStorage,
+  });
+  await app.waitFor("id:settings");
+  await app.press("id:settings");
+  await app.press("id:side-" + area);
+  const sent = (method: string, where: string) =>
+    app.requests().filter((r) => r.method === method && r.url === origin + where)
+      .map((r) => JSON.parse(r.body ?? "null"));
+  const shown = (part: string) => app.texts().some((text) => text.includes(part));
+  return { app, sent, shown };
+}
+
+test("AI is off at first, and gets a key that is never shown", async () => {
+  const { app, sent, shown } = await launch("AI");
+  await app.waitFor("id:ai-on");
+  expect(app.accessibility("id:ai-on")?.checked).toBe("false");
+  expect(shown("$1.23 of $5.00")).toBe(true);
+  await app.press("id:ai-key-change");
+  await app.type("id:ai-key-text", "secret-key");
+  await app.press("id:ai-key-save");
+  await app.waitUntil(() => sent("PUT", "/v1/admin/ai/key").length === 1);
+  expect(sent("PUT", "/v1/admin/ai/key")).toEqual([{ key: "secret-key" }]);
+  expect(shown("secret-key")).toBe(false);
+  await app.press("id:ai-on");
+  await app.waitUntil(() => app.accessibility("id:ai-on")?.checked === "true");
+  expect(sent("PUT", "/v1/admin/ai")).toEqual([
+    { on: true, address: provider, cents_per_month: 500 },
+  ]);
+  await app.press("id:ai-test");
+  await app.waitUntil(() => shown("has no credit left"));
+});
+
+test("the limit is an amount in dollars, and a new address says that the key goes", async () => {
+  const { app, sent, shown } = await launch("AI", { ai: { has_key: true } });
+  await app.waitFor("id:ai-limit");
+  await app.clear("id:ai-limit");
+  await app.press("id:ai-save");
+  expect(shown("Enter the limit as an amount")).toBe(true);
+  expect(sent("PUT", "/v1/admin/ai")).toEqual([]);
+  await app.type("id:ai-limit", "7,50");
+  expect(app.shows("id:ai-moved")).toBe(false);
+  await app.clear("id:ai-address");
+  await app.type("id:ai-address", "http://ai.local:1234/v1");
+  await app.waitFor("id:ai-moved");
+  await app.press("id:ai-save");
+  await app.waitUntil(() => sent("PUT", "/v1/admin/ai").length === 1);
+  expect(sent("PUT", "/v1/admin/ai")).toEqual([
+    { on: false, address: "http://ai.local:1234/v1", cents_per_month: 750 },
+  ]);
+});
+
+test("each task has a model, and an unknown model needs its prices", async () => {
+  const { app, sent, shown } = await launch("AI");
+  // A task that this app does not know has the server's name.
+  await app.waitFor("text:Write a poem");
+  await app.press("id:ai-choose-assistant");
+  await app.waitFor("id:ai-price");
+  expect(shown("A million tokens, about 750,000 words, cost $2.00 to read and $12.50 to write."))
+    .toBe(true);
+  await app.press("id:ai-model-another model");
+  await app.type("id:ai-model-name", "home-1");
+  await app.press("id:ai-model-save");
+  expect(shown("Enter all three prices")).toBe(true);
+  await app.type("id:ai-price-input", "0.05");
+  await app.type("id:ai-price-cached", "0.005");
+  await app.type("id:ai-price-output", "0.4");
+  await app.press("id:ai-model-save");
+  await app.waitUntil(() => sent("PUT", "/v1/admin/ai").length === 1);
+  expect(sent("PUT", "/v1/admin/ai")[0].tasks).toEqual([{
+    name: "assistant",
+    model: "home-1",
+    prices: { input_cents: 5, cached_cents: 0.5, output_cents: 40 },
+  }]);
+});
+
+test("an account turns AI off for itself, and allows its history on its own", async () => {
+  const { app, sent } = await launch("Server");
+  await app.waitFor("id:my-ai-history");
+  await app.press("id:my-ai-history");
+  await app.waitUntil(() => app.accessibility("id:my-ai-history")?.checked === "true");
+  await app.press("id:my-ai");
+  await app.waitUntil(() => !app.shows("id:my-ai-history"));
+  expect(sent("PUT", "/v1/account/ai")).toEqual([
+    { on: true, may_use_history: true },
+    { on: false, may_use_history: true },
+  ]);
+});
+
+test("an account that may not use AI sees no switch for it", async () => {
+  const { app } = await launch("Server", { mine: { state: "not_allowed" } });
+  await app.waitFor("id:token-create");
+  expect(app.shows("id:my-ai")).toBe(false);
+});
