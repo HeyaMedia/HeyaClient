@@ -1,3 +1,4 @@
+import { time } from "../../library";
 import { Text, View } from "nsh";
 import { later, number, plural, said, t } from "../../i18n";
 import { Button } from "../../components/Controls";
@@ -58,10 +59,6 @@ const offBy = (ms: number | null | undefined) =>
     : ms < 1000
     ? t("same length")
     : t("{ms} s difference", { ms: number(ms / 1000, 1) });
-const clock = (ms: number) => {
-  const s = Math.round(ms / 1000);
-  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-};
 
 /** Why a track was matched by its sound. */
 function SoundMatch(p: { match: Schema["FingerprintMatch"] }) {
@@ -97,7 +94,7 @@ export function SoundCandidate(p: { hit: Hit; compared?: Schema["FingerprintCand
   const albums = (recording.release_groups ?? []).slice(0, 3).map((g) => g.title);
   const facts = [
     t("{score}% sound match", { score: Math.round(recording.score * 100) }),
-    recording.duration_ms ? clock(recording.duration_ms) : "",
+    recording.duration_ms ? time(Math.round(recording.duration_ms / 1000)) : "",
     offBy(p.compared?.duration_difference_ms),
   ].filter(Boolean);
   return (

@@ -1,6 +1,6 @@
 // Who plays what now: a card for each stream with its artwork, its place in
 // the title and how the server delivers it. Dashboard and Streaming share it.
-import { bitrate } from "../../library";
+import { bitrate, time } from "../../library";
 import { signal, Text, untracked, View } from "nsh";
 import { plural, sentences, t } from "../../i18n";
 import { ink, radius, rounding, row, slab, type } from "../../theme";
@@ -43,14 +43,6 @@ function describePlan(p: Playback) {
     p.plan.action === "transcode" && p.plan.deinterlace ? t("deinterlaced") : "",
   ].filter(Boolean).join(" · ");
 }
-
-const clock = (ms: number) => {
-  const all = Math.floor(ms / 1000);
-  const hours = Math.floor(all / 3600);
-  const rest = String(all % 60).padStart(2, "0");
-  const minutes = Math.floor(all / 60) % 60;
-  return hours ? hours + ":" + String(minutes).padStart(2, "0") + ":" + rest : minutes + ":" + rest;
-};
 
 interface Actions {
   stop: (s: Playback) => void;
@@ -112,9 +104,9 @@ function Stream(p: { s: Playback; actions: Actions }) {
               <>
                 <Meter label={t("Place in the title")} fraction={place()! / length()} />
                 <View style={[row, { justifyContent: "space-between" }]}>
-                  <Text style={[type.time, { fontSize: 11 }]}>{clock(place()!)}</Text>
+                  <Text style={[type.time, { fontSize: 11 }]}>{time(place()! / 1000)}</Text>
                   <Text style={[type.time, { fontSize: 11, color: ink.muted }]}>
-                    {clock(length())}
+                    {time(length() / 1000)}
                   </Text>
                 </View>
               </>

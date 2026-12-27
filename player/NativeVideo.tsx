@@ -1,11 +1,10 @@
+import { EdrSurface, Surface } from "./surfaces";
 import {
   cleanup,
   computed,
   effect,
-  gpuView,
   Image,
   lifecycle,
-  nativeComponent,
   platform,
   type Signal,
   signal,
@@ -41,10 +40,6 @@ import type { RendererStats } from "./Stats";
 // plays a server stream or sample, drawn into a GPU view under the
 // player's controls. The store keeps the transport state; mpv reports the
 // position, duration, pauses, tracks and the end.
-
-/** The GPU view that shows a session's frames. */
-const Surface = gpuView<{ session: number }>("heya-native/video", { props: ["session"] });
-const EdrSurface = nativeComponent<{ session: number }>("heya-native/edr", { props: ["session"] });
 
 export interface NativeSession {
   remote: ServerPlayback;

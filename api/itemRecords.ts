@@ -1,3 +1,4 @@
+import { isRecord } from "./record";
 import type { AirDate, ArtistDetails, Credit, Details, Rating } from "../model";
 import type { Schema } from "./client";
 import type { SkipMarker } from "./types";
@@ -106,10 +107,6 @@ export interface MediaSource extends Omit<Schema["Source"], "probe"> {
       disposition?: { attached_pic?: number };
     }[];
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 const object = (value: unknown) => isRecord(value) ? value : undefined;

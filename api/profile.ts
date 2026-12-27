@@ -2,6 +2,7 @@ import { computed, signal, untracked } from "nsh";
 import { later, t } from "../i18n";
 import { ApiError, describe, failure, onLibraryChange, request, sessionVersion } from "./client";
 import type { Schema } from "./client";
+import { isRecord } from "./record";
 import { type AccentName, isAccent } from "../theme";
 import { START_WITHIN } from "../starting";
 
@@ -99,8 +100,6 @@ const profileTransport = {
 type Send = typeof profileTransport;
 
 const invalidResponse = () => new ApiError("server", 0, "server");
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
 const isString = (value: unknown): value is string => typeof value === "string";
 const isNumber = (value: unknown): value is number => typeof value === "number";
 const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";

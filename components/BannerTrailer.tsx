@@ -1,10 +1,10 @@
 // A local trailer over the banner's artwork. It starts after a moment, without
 // sound, and never counts as a play.
+import { Surface } from "../player/surfaces";
 import {
   cleanup,
   computed,
   effect,
-  gpuView,
   lifecycle,
   signal,
   untracked,
@@ -19,8 +19,6 @@ import type { Schema } from "../api/client";
 import { bannerTrailer, expanded, paused as mainPaused, playing, volume } from "../store";
 import { fill, reduceMotion, width } from "../theme";
 import { Circle } from "./Controls";
-
-const Surface = gpuView<{ session: number }>("heya-native/video", { props: ["session"] });
 
 /** Time to read the title before its picture moves. */
 const DELAY = 2500;

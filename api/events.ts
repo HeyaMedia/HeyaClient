@@ -1,4 +1,5 @@
 // One foreground stream per signed-in app.
+import { isRecord as record } from "./record";
 import { batch, computed, effect, lifecycle, signal, untracked, wakeCount } from "nsh";
 import {
   carryReports,
@@ -348,8 +349,6 @@ export function onSongMeasured(listener: (item: string, file: string) => void) {
   };
 }
 
-const record = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
 const oneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
   values.some((choice) => choice === value);
 const uuid = (value: unknown): value is string =>

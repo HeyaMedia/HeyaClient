@@ -1,4 +1,5 @@
 // The songs of a library whose file is much shorter than the matched record.
+import { time } from "../../library";
 import { computed, signal, Text, untracked, View } from "nsh";
 import { plural, t, tx } from "../../i18n";
 import { row, type } from "../../theme";
@@ -11,13 +12,6 @@ import { Badge, Choices, More, Notice, Part, Table } from "./parts";
 import { Retry } from "../../components/Retry";
 
 const pageSize = 50;
-const clock = (ms: number) => {
-  const s = Math.round(ms / 1000);
-  const two = (n: number) => String(n).padStart(2, "0");
-  return s >= 3600
-    ? Math.floor(s / 3600) + ":" + two(Math.floor(s / 60) % 60) + ":" + two(s % 60)
-    : Math.floor(s / 60) + ":" + two(s % 60);
-};
 
 export function ShortSongs(p: { library: string }) {
   const library = untracked(() => p.library);
@@ -166,13 +160,13 @@ export function ShortSongs(p: { library: string }) {
                   label: t("File"),
                   figure: true,
                   flex: 0.6,
-                  text: (song) => clock(song.duration_ms),
+                  text: (song) => time(Math.round(song.duration_ms / 1000)),
                 },
                 {
                   label: t("Record"),
                   figure: true,
                   flex: 0.6,
-                  text: (song) => clock(song.record_length_ms),
+                  text: (song) => time(Math.round(song.record_length_ms / 1000)),
                 },
                 {
                   label: tx("how the sound of a song ends", "Ending"),

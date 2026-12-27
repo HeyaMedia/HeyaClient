@@ -1,12 +1,11 @@
 // Trailers, deleted scenes and other extra videos that are stored with a movie
 // or series. They play in a dialog over the page and never change the watch
 // state or the queue.
+import { EdrSurface, Surface } from "../player/surfaces";
 import {
   cleanup,
   effect,
-  gpuView,
   Image,
-  nativeComponent,
   platform,
   signal,
   Text,
@@ -254,9 +253,6 @@ interface Playback {
   length: { set: (seconds: number) => void };
   seek: { set: (seek: (seconds: number) => void) => void };
 }
-
-const Surface = gpuView<{ session: number }>("heya-native/video", { props: ["session"] });
-const EdrSurface = nativeComponent<{ session: number }>("heya-native/edr", { props: ["session"] });
 
 function NativePicture(p: Playback) {
   const id = Video.create();

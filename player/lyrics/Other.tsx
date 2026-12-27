@@ -1,4 +1,5 @@
 // The other lyrics that the server has for a song. One press shows them instead.
+import { time } from "../../library";
 import { Scroll, Text, View } from "nsh";
 import { later, said, t } from "../../i18n";
 import { fromServer } from "../../i18n/server";
@@ -13,14 +14,10 @@ const timings: Record<string, string> = {
   plain: later("Without times"),
   instrumental: later("Instrumental"),
 };
-const clock = (ms: number) => {
-  const seconds = Math.round(ms / 1000);
-  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-};
 const about = (other: Sheet["others"][number]) =>
   [
     other.title,
-    other.duration_ms ? clock(other.duration_ms) : "",
+    other.duration_ms ? time(Math.round(other.duration_ms / 1000)) : "",
     said(timings[other.timing ?? ""]),
   ].filter(Boolean).join(" · ");
 

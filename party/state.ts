@@ -1,6 +1,7 @@
 // The party this account is in: who is there, what plays and what was said.
 // Shapes and rules: notes/ROOMS-API.md and notes/ROOMS-DESIGN.md.
 // Nothing of it shows until a source is set. The server's routes become one.
+import { time as clockOf } from "../library";
 import { batch, computed, signal, untracked } from "nsh";
 import { later, said, t } from "../i18n";
 import type { Art } from "../model";
@@ -257,20 +258,12 @@ const doing: Record<string, [you: string, other: string]> = {
   waiting: [later("You are loading"), later("{name} is loading")],
   went_on: [later("You went on without waiting"), later("{name} went on without waiting")],
 };
-const clock = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  const rest = String(s % 60).padStart(2, "0");
-  const minutes = Math.floor(s / 60) % 60;
-  return s >= 3600
-    ? Math.floor(s / 3600) + ":" + String(minutes).padStart(2, "0") + ":" + rest
-    : minutes + ":" + rest;
-};
 /** "Anna paused · 1:12:04". An action this app does not know shows nothing. */
 export function actionText(message: RoomMessage) {
   const who = memberOf(message.account_id);
   const line = doing[message.text]?.[who?.you ? 0 : 1];
   if (!line) return "";
-  const time = message.place_ms == null ? "" : clock(message.place_ms);
+  const time = message.place_ms == null ? "" : clockOf(message.place_ms / 1000);
   const text = said(line, { name: who?.name ?? t("Someone"), time }).trimEnd();
   return message.text === "paused" && time ? text + "  ·  " + time : text;
 }
