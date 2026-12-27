@@ -112,6 +112,7 @@ const pages: Record<string, Entry[]> = {
     [later("Skip previews of the next episode")],
     [later("Preferred edition"), later("director's cut", "other words people search for")],
     [later("Crossfade"), later("gapless music", "other words people search for")],
+    [later("DJ mixing"), later("beat matching automix", "other words people search for")],
     [later("Equalizer"), later("eq sound bass treble", "other words people search for")],
     [
       later("Volume leveling"),

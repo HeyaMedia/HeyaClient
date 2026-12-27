@@ -325,7 +325,7 @@ fn mixramp_measures_songs_on_disk_and_leaves_their_silence_out() {
     write_wav(&a, RATE, 2, &placed(6.0, 0.0..4.0, 0.3));
     write_wav(&b, RATE, 2, &placed(6.0, 1.0..6.0, 0.3));
     let rig = Rig::new();
-    rig.engine.set_crossfade(0.0, false, true);
+    rig.engine.set_crossfade(0.0, false, true, false);
     rig.engine.play(level(&a, "a"), 0.0);
     rig.playing();
     rig.engine.pause();
@@ -351,6 +351,66 @@ fn mixramp_measures_songs_on_disk_and_leaves_their_silence_out() {
     ));
 }
 
+/// Finds the beats of two songs in the real way, some seconds of work.
+#[test]
+fn dj_mixing_lays_beats_on_beats() {
+    let dir = Dir::new("dj");
+    let (a, b) = (dir.file("a.wav"), dir.file("b.wav"));
+    let both = |mono: Vec<f32>| mono.into_iter().flat_map(|s| [s, s]).collect::<Vec<_>>();
+    write_wav(
+        &a,
+        RATE,
+        2,
+        &both(super::beats::drums(RATE, 124.0, 100, 0.3)),
+    );
+    write_wav(
+        &b,
+        RATE,
+        2,
+        &both(super::beats::drums(RATE, 128.0, 100, 0.5)),
+    );
+    let rig = Rig::new();
+    rig.engine.set_crossfade(0.0, false, true, true);
+    rig.engine.play(level(&a, "a"), 60.0);
+    rig.playing();
+    rig.engine.pause();
+    rig.engine.queue_next(Some(level(&b, "b")));
+    rig.until(5.0, |e| e.queued().as_deref() == Some("b"));
+    rig.until(90.0, |_| rig.engine.songs_with_beats() == 2);
+    rig.engine.resume();
+    let before = rig.until(60.0, |e| e.status().2.as_deref() == Some("b"));
+    let mix = rig.render(RATE as usize * 15);
+    // Where the sound jumps up, in both songs together. All of it lies on the beats of the first.
+    let hop = RATE as usize / 500 * 2;
+    let loud: Vec<f32> = mix.chunks_exact(hop).map(rms).collect();
+    let mut hits = Vec::new();
+    for i in 5..loud.len() {
+        let quiet = loud[i - 5..i].iter().sum::<f32>() / 5.0;
+        if loud[i] > quiet * 1.8 + 0.02 && hits.last().is_none_or(|h| i - h > 40) {
+            hits.push(i);
+        }
+    }
+    let off: Vec<f64> = hits
+        .iter()
+        .map(|i| {
+            let beat = (i * hop / 2) as f64 / f64::from(RATE) * 124.0 / 60.0;
+            (beat - beat.round()) * 60_000.0 / 124.0
+        })
+        .collect();
+    assert!(before.len() > RATE as usize, "{}", before.len());
+    assert!(
+        hits.len() >= 28 && hits.len() <= 32,
+        "{} hits: {off:?}",
+        hits.len()
+    );
+    // The first block shifts all of them alike. The first hits are the present
+    // song's, the last ones the next song's.
+    let (least, most) = off
+        .iter()
+        .fold((f64::MAX, f64::MIN), |(a, b), ms| (a.min(*ms), b.max(*ms)));
+    assert!(most - least < 6.0, "{off:?}");
+}
+
 #[test]
 fn mixramp_uses_the_values_of_the_server() {
     let dir = Dir::new("mixramp-server");
@@ -365,7 +425,7 @@ fn mixramp_uses_the_values_of_the_server() {
     };
     let quiet = [vec![-10.0; 40], vec![-40.0; 20]].concat();
     let rig = Rig::new();
-    rig.engine.set_crossfade(0.0, false, true);
+    rig.engine.set_crossfade(0.0, false, true, false);
     let mut first = level(&a, "a");
     first.edges = Some(edges(quiet));
     let mut second = level(&b, "b");
@@ -672,7 +732,7 @@ fn adjacent_album_tracks_keep_their_boundary_with_crossfade_enabled() {
         ..track(path, id)
     };
     let rig = Rig::new();
-    rig.engine.set_crossfade(1.0, false, false);
+    rig.engine.set_crossfade(1.0, false, false, false);
     rig.engine.play(on_album(&a, "a"), 3.2);
     rig.playing();
     rig.engine.pause();
@@ -694,7 +754,7 @@ fn a_crossfade_overlaps_the_end_and_the_next_start() {
     write_wav(&b, RATE, 2, &sine(660.0, 0.3, 0, RATE as usize * 4));
     let rig = Rig::new();
     rig.engine.set_normalization(false);
-    rig.engine.set_crossfade(1.0, false, false);
+    rig.engine.set_crossfade(1.0, false, false, false);
     rig.engine.play(track(&a, "a"), 0.0);
     rig.playing();
     // The test renderer runs faster than real time. Hold the outgoing
@@ -1050,7 +1110,7 @@ fn server_gain_is_applied_once_on_each_deck() {
             "gain {actual}, expected {expected}"
         );
     };
-    rig.engine.set_crossfade(1.0, false, false);
+    rig.engine.set_crossfade(1.0, false, false, false);
     rig.engine.play(on_album("a", -6.0), 0.0);
     rig.playing();
     rig.render(fade_frames);

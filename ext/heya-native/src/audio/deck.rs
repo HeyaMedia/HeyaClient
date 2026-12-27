@@ -3,6 +3,7 @@
 
 use std::collections::VecDeque;
 
+use super::blend::Blend;
 use super::crossfade::GainCurve;
 use super::envelope::PlaybackEnvelope;
 use super::stretch::Stretch;
@@ -64,6 +65,8 @@ pub struct DeckState {
     pub playback_id: u64,
     pub played_frames: u64,
     pub stretch: Stretch,
+    /// The DJ mix that this song is in.
+    pub blend: Option<Blend>,
     pub start_reported: bool,
     pub end_reported: bool,
     /// Interleaved PCM from `sample_offset` on; played samples are trimmed.
@@ -102,6 +105,7 @@ impl DeckState {
             playback_id: 0,
             played_frames: 0,
             stretch: Stretch::default(),
+            blend: None,
             start_reported: false,
             end_reported: false,
             samples: VecDeque::new(),
@@ -166,6 +170,11 @@ impl DeckState {
             .min(u64::MAX as u128) as u64
     }
 
+    /// How fast the song plays when the listener chose `rate`.
+    pub fn tempo(&self, rate: f64) -> f64 {
+        self.blend.as_ref().map_or(rate, |b| rate * b.speed())
+    }
+
     pub fn renderable(&self, rate: f64) -> usize {
         if !self.loaded || self.channels == 0 {
             return 0;
@@ -175,7 +184,7 @@ impl DeckState {
         self.stretch.renderable(
             available,
             self.sample_rate,
-            rate,
+            self.tempo(rate),
             self.fully_decoded || self.decode_error.is_some(),
         )
     }

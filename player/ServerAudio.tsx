@@ -61,7 +61,7 @@ import {
   volume,
 } from "../store";
 import { crossfade, duck, fixedFade, LONGEST_RAMP } from "./sound";
-import { loudnessMode, loudnessTarget, musicQuality } from "../preferences";
+import { djMixing, loudnessMode, loudnessTarget, musicQuality } from "../preferences";
 
 const pendingAudio = signal(false);
 /** The song should sound, and its audio has not arrived yet. */
@@ -893,7 +893,7 @@ export function ServerAudio() {
   effect(() => {
     if (!active()) return;
     const song = playing()?.serverAudio?.kind === "track";
-    Audio.setCrossfade(song ? fixedFade() : 0, false, song && !crossfade());
+    Audio.setCrossfade(song ? fixedFade() : 0, false, song && !crossfade(), djMixing());
   });
   // Songs play at the music speed. Spoken items (episodes and audiobook
   // chapters) play at the spoken speed, capped at the engine's 2× limit.

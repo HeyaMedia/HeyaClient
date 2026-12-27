@@ -29,6 +29,10 @@ use nsh_core::{JsonValue, fake::Fake, prelude::*};
 #[cfg(not(target_arch = "wasm32"))]
 mod bass;
 #[cfg(not(target_arch = "wasm32"))]
+mod beats;
+#[cfg(not(target_arch = "wasm32"))]
+mod blend;
+#[cfg(not(target_arch = "wasm32"))]
 mod callback;
 #[cfg(target_os = "macos")]
 mod coreaudio_route;
@@ -534,14 +538,25 @@ impl Audio {
 
     /// Sets the crossfade, 0 (gapless) to 12 seconds. With `sameAlbum`
     /// false, album playback keeps the album's gaps. With `ramp`, the loudness
-    /// of both songs decides where the next one starts, and `seconds` is not used.
-    pub fn set_crossfade(seconds: f64, same_album: Option<bool>, ramp: Option<bool>) {
+    /// of both songs decides where the next one starts, and `seconds` is not used. With
+    /// `dj` too, songs with steady beats in a near tempo are mixed on their beats.
+    pub fn set_crossfade(
+        seconds: f64,
+        same_album: Option<bool>,
+        ramp: Option<bool>,
+        dj: Option<bool>,
+    ) {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(engine) = live::running() {
-            engine.set_crossfade(seconds, same_album.unwrap_or(false), ramp.unwrap_or(false));
+            engine.set_crossfade(
+                seconds,
+                same_album.unwrap_or(false),
+                ramp.unwrap_or(false),
+                dj.unwrap_or(false),
+            );
         }
         #[cfg(target_arch = "wasm32")]
-        let _ = (seconds, same_album, ramp);
+        let _ = (seconds, same_album, ramp, dj);
     }
 
     /// What plays now; null before the engine started.

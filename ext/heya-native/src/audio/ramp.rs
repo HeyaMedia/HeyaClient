@@ -59,7 +59,7 @@ pub struct Ramp {
 }
 
 /// Where the next song starts.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Meeting {
     /// Seconds into the present song.
     pub at: f32,
@@ -70,6 +70,19 @@ pub struct Meeting {
 }
 
 impl Edges {
+    /// The song's own level: a fifth of what is measured is louder.
+    pub fn own(&self) -> Option<f32> {
+        let mut heard: Vec<f32> = self
+            .opening
+            .iter()
+            .chain(&self.ending)
+            .copied()
+            .filter(|level| *level > -60.0)
+            .collect();
+        heard.sort_by(f32::total_cmp);
+        heard.get(heard.len() * 4 / 5).copied()
+    }
+
     /// Curves as the server gives them: half a LUFS a step above -70.
     pub fn levels(steps: &[u32]) -> Vec<f32> {
         steps

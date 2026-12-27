@@ -76,14 +76,22 @@ fn next_frame(deck: &mut DeckState, rate: f64) -> [f32; 2] {
         return [0.0; 2];
     }
     deck.played_frames = deck.played_frames.saturating_add(1);
-    deck.stretch.next(
+    let frame = deck.stretch.next(
         &deck.samples,
         deck.sample_offset,
         &mut deck.position,
         usize::from(deck.channels),
         deck.sample_rate,
-        rate,
-    )
+        deck.blend.as_ref().map_or(rate, |b| rate * b.speed()),
+    );
+    let Some(blend) = &mut deck.blend else {
+        return frame;
+    };
+    let frame = blend.next(frame, rate, deck.sample_rate);
+    if blend.finished() {
+        deck.blend = None;
+    }
+    frame
 }
 
 #[cfg(test)]

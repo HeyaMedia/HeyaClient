@@ -14,9 +14,12 @@ use std::{
 
 use crossbeam_channel::{Receiver, Sender};
 
+use super::beats::{self, Plan};
+use super::blend::Blend;
 use super::crossfade::{
     CrossfadeParams, CrossfadeSettings, Scheduler, SchedulerAction, SchedulerMode, TransitionPlan,
-    compute_skip_duck, compute_transition, ramp_transition, should_suppress_crossfade,
+    compute_skip_duck, compute_transition, dj_transition, ramp_transition,
+    should_suppress_crossfade,
 };
 use super::deck::{DeckManager, DeckState, FadeCurve};
 use super::dsp::{DspChain, EqScene};
@@ -172,6 +175,8 @@ pub struct AudioCallbackState {
     pub scheduler: Scheduler,
     pub crossfade_settings: CrossfadeSettings,
     scheduled_transition: Option<TransitionPlan>,
+    /// The beats of that transition, for a DJ mix.
+    scheduled_mix: Option<Plan>,
     pub is_crossfading: bool,
     crossfade_out_key: u64,
     crossfade_out_reason: TrackEndReason,
@@ -218,6 +223,7 @@ impl AudioCallbackState {
             scheduler: Scheduler::new(),
             crossfade_settings: CrossfadeSettings::default(),
             scheduled_transition: None,
+            scheduled_mix: None,
             is_crossfading: false,
             crossfade_out_key: 0,
             crossfade_out_reason: TrackEndReason::Natural,
@@ -415,8 +421,11 @@ impl AudioCallbackState {
                     .scheduler
                     .frames_until_crossfade(position_frames, active.sample_rate)
                 {
-                    frames =
-                        frames.min(active.stretch.until_source_frame(until, self.playback_rate));
+                    frames = frames.min(
+                        active
+                            .stretch
+                            .until_source_frame(until, active.tempo(self.playback_rate)),
+                    );
                 }
             }
             if frames == 0 {
@@ -777,6 +786,21 @@ impl AudioCallbackState {
                     self.compute_and_set_schedule();
                 }
             }
+            AudioCommand::SetTrackBeats { key, beats } => {
+                for id in [DeckId::A, DeckId::B] {
+                    let deck = self.deck_mgr.deck_mut(id);
+                    if deck.loaded
+                        && deck.key() == key
+                        && let Some(meta) = &mut deck.meta
+                    {
+                        meta.beats = Some(beats);
+                        break;
+                    }
+                }
+                if !self.is_crossfading {
+                    self.compute_and_set_schedule();
+                }
+            }
             AudioCommand::UpdateCrossfade(settings) => {
                 self.crossfade_settings = settings;
                 if !self.is_crossfading {
@@ -895,6 +919,7 @@ impl AudioCallbackState {
         let duration = active.meta.as_ref().map_or(0, |m| m.duration_ms);
         let mut buffering = false;
         active.stretch = Default::default();
+        active.blend = None;
         if active.loaded && active.channels > 0 && active.sample_rate > 0 {
             let target = ((position_ms as u128 * active.sample_rate as u128 / 1000)
                 * active.channels as u128)
@@ -1012,7 +1037,11 @@ impl AudioCallbackState {
             return;
         }
         if pending.position >= pending.samples.len() && !pending.fully_decoded {
-            // Its decoder has not reached the cue yet: ask again shortly.
+            // Its decoder has not reached the cue yet: ask again shortly. The
+            // beats would be off by then.
+            if self.scheduled_mix.take().is_some() {
+                self.scheduled_transition = Some(ramp_transition(&ramp::Meeting::default()));
+            }
             let now = self.deck_mgr.active_deck().position_ms() as f32 / 1000.0;
             self.scheduler.set_transition_point(now + 0.02);
             return;
@@ -1029,6 +1058,12 @@ impl AudioCallbackState {
                 (remaining / self.playback_rate).ceil().max(1.0) as u64;
             let (active, old) = self.deck_mgr.both_decks_mut();
             apply_fade_start(active, old, &plan, self.crossfade_remaining_frames as usize);
+            old.blend = None;
+            active.blend = None;
+            if let Some(mix) = self.scheduled_mix.take() {
+                old.blend = Some(Blend::new(mix, false, old.sample_rate));
+                active.blend = Some(Blend::new(mix, true, active.sample_rate));
+            }
             self.compute_and_set_schedule();
         }
     }
@@ -1067,6 +1102,10 @@ impl AudioCallbackState {
             let active = self.deck_mgr.active_deck_mut();
             active.fade_gain = 1.0;
             active.fade_curve = None;
+            // A mix that was cut short: the song that stays gets its bass at once.
+            if active.blend.as_ref().is_some_and(Blend::cut_short) {
+                active.blend = None;
+            }
         }
     }
 
@@ -1175,6 +1214,7 @@ impl AudioCallbackState {
 
     fn compute_and_set_schedule(&mut self) {
         self.scheduled_transition = None;
+        self.scheduled_mix = None;
         self.scheduler.reset();
         if self.waiting_for_play || self.is_crossfading {
             return;
@@ -1204,7 +1244,19 @@ impl AudioCallbackState {
             .and_then(|m| m.ramp.as_ref())
             .zip(pending.meta.as_ref().and_then(|m| m.ramp.as_ref()))
             .filter(|_| self.crossfade_settings.ramp && !skip);
-        let (plan, start_ms) = if let Some((song, next)) = ramps {
+        let position = active.position_ms() as f64 / 1000.0;
+        let mix = active
+            .meta
+            .as_ref()
+            .and_then(|m| m.beats.as_ref())
+            .zip(pending.meta.as_ref().and_then(|m| m.beats.as_ref()))
+            .filter(|_| self.crossfade_settings.ramp && self.crossfade_settings.dj && !skip)
+            .and_then(|(song, next)| beats::plan(song, next))
+            // A bar that has passed is no place to begin.
+            .filter(|mix| mix.at > position + 0.1);
+        let (plan, start_ms) = if let Some(mix) = &mix {
+            (Some(dj_transition(mix)), (mix.from * 1000.0).round() as u64)
+        } else if let Some((song, next)) = ramps {
             let meeting = ramp::meet(song, next);
             (
                 Some(ramp_transition(&meeting)),
@@ -1239,6 +1291,7 @@ impl AudioCallbackState {
             });
             (plan, start_ms)
         };
+        self.scheduled_mix = mix;
         self.cue_pending(if plan.is_some() { start_ms } else { 0 });
         match plan {
             Some(plan) => {

@@ -2,6 +2,7 @@
 //! the messages between the control thread, the decoders and the render
 //! callback. Ported from Hibiki's `audio_engine/{types,command,event}.rs`.
 
+use super::beats::Beats;
 use super::crossfade::CrossfadeSettings;
 use super::ramp::Ramp;
 
@@ -84,6 +85,8 @@ pub struct TrackMeta {
     pub gain_db: Option<f32>,
     /// How loud its ends are, once the server or this device has measured them.
     pub ramp: Option<Ramp>,
+    /// Its beats, when DJ mixing is on and this device has looked.
+    pub beats: Option<Beats>,
     /// Where the track is first and last audible, when the server has read it.
     pub audible_start_ms: Option<u32>,
     pub audible_end_ms: Option<u32>,
@@ -175,6 +178,10 @@ pub enum AudioCommand {
     SetTrackRamp {
         key: u64,
         ramp: Ramp,
+    },
+    SetTrackBeats {
+        key: u64,
+        beats: Beats,
     },
     UpdateCrossfade(CrossfadeSettings),
 }

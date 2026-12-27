@@ -75,6 +75,8 @@ pub struct CrossfadeSettings {
     pub window_ms: u32,
     /// MixRamp instead of a fixed overlap.
     pub ramp: bool,
+    /// Lay beats on beats where they fit, and MixRamp elsewhere.
+    pub dj: bool,
     /// Crossfade between tracks of the same album during album playback too.
     pub same_album: bool,
 }
@@ -84,6 +86,7 @@ impl Default for CrossfadeSettings {
         Self {
             window_ms: 0,
             ramp: false,
+            dj: false,
             same_album: false,
         }
     }
@@ -184,6 +187,15 @@ pub fn ramp_transition(meeting: &Meeting) -> TransitionPlan {
         fade_out_curve: flat,
         fade_in_curve: flat,
     }
+}
+
+/// Both songs sound for the whole mix; [`super::blend`] shapes them.
+pub fn dj_transition(plan: &super::beats::Plan) -> TransitionPlan {
+    ramp_transition(&Meeting {
+        at: plan.at as f32,
+        from: plan.from as f32,
+        overlap: (plan.beats as f64 * plan.beat) as f32,
+    })
 }
 
 /// A short equal-power duck for a track the listener chose (next, previous, a row).
@@ -295,6 +307,7 @@ mod tests {
             settings: CrossfadeSettings {
                 window_ms,
                 ramp: false,
+                dj: false,
                 same_album: false,
             },
         }

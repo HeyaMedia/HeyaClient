@@ -207,5 +207,5 @@ test("the engine gets how a song begins and ends, and MixRamp is on without a se
   const { played, fades } = await playFirst("one");
   expect(played[0].edges?.endingStartMs).toBe(180_000);
   expect(played[0].edges?.soundStartMs).toBe(90);
-  expect(fades.at(-1)).toEqual([0, false, true]);
+  expect(fades.at(-1)).toEqual([0, false, true, false]);
 });

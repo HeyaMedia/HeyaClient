@@ -35,6 +35,7 @@ import {
   bass,
   comparing,
   crossfeed,
+  djMixing,
   type LoudnessMode,
   loudnessMode,
   loudnessTarget,
@@ -400,7 +401,8 @@ function EqualizerPart(p: { prefix: string }) {
   const color = toneScope();
   const flat = () => tone().gains.every((gain) => !gain);
   // A curve drawn by hand carries its name in the language of that day.
-  const preset = () => presets[tone().preset] ? tone().preset : flat() ? "Flat" : "Custom";
+  const preset = () =>
+    presets[tone().preset] ? tone().preset : flat() ? later("Flat") : later("Custom");
   return (
     <View style={[part(), { borderTopWidth: 0 }]}>
       <View style={[row, { gap: 10, minHeight: 39 }]}>
@@ -649,6 +651,30 @@ function CrossfadePart(p: { prefix: string }) {
         )
         : null}
       <Text style={note()}>{said(fadeNotes[kind()])}</Text>
+      {kind() === 0 && !inBrowser
+        ? (
+          <View
+            role="switch"
+            testID={p.prefix + "dj-mixing"}
+            focusable
+            accessibilityLabel={t("DJ mixing")}
+            accessibilityState={{ selected: djMixing(), checked: djMixing() }}
+            onPress={() => djMixing.update((v) => !v)}
+            focusVisibleStyle={ring()}
+            style={[row, { gap: 12, cursor: "pointer" }]}
+          >
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={type.label}>{t("DJ mixing")}</Text>
+              <Text style={note()}>
+                {t(
+                  "Mixes songs beat on beat when their tempos fit. Other songs follow each other as usual.",
+                )}
+              </Text>
+            </View>
+            <Knob on={djMixing()} />
+          </View>
+        )
+        : null}
     </View>
   );
 }

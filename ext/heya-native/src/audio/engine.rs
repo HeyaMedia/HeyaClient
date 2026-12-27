@@ -21,6 +21,7 @@ use std::{
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, bounded, unbounded};
 
+use super::beats::{Beats, Finder};
 use super::callback::{AudioCallbackState, SharedAtomics};
 use super::crossfade::CrossfadeSettings;
 use super::decode::{self, DecoderSetup, StereoDownmix};
@@ -37,6 +38,7 @@ use super::types::{
     TrackMeta,
 };
 use super::{AudioDeviceEq, AudioOutputDevice, AudioToneEq};
+use std::collections::VecDeque;
 
 /// How far a decoder runs ahead of its deck's play position.
 const AHEAD_SECONDS: u64 = 20;
@@ -44,6 +46,8 @@ const AHEAD_SECONDS: u64 = 20;
 const DECODER_REST: Duration = Duration::from_millis(100);
 /// How often the end of a download is looked for.
 const DOWNLOAD_REST: Duration = Duration::from_secs(1);
+/// Songs whose beats are remembered, for a repeat.
+const BEATS_KEPT: usize = 40;
 /// How often listeners hear the position while it changes.
 const TIME_INTERVAL: Duration = Duration::from_millis(250);
 
@@ -127,6 +131,10 @@ struct Shared {
     /// Measured track gains by file.
     gains: Mutex<HashMap<PathBuf, f32>>,
     alive: AtomicBool,
+    /// DJ mixing is on: the beats of songs are wanted.
+    dj: AtomicBool,
+    #[cfg(test)]
+    beats_found: std::sync::atomic::AtomicUsize,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -284,6 +292,9 @@ impl Engine {
             next_key: AtomicU64::new(1),
             gains: Mutex::new(HashMap::new()),
             alive: AtomicBool::new(true),
+            dj: AtomicBool::new(false),
+            #[cfg(test)]
+            beats_found: Default::default(),
         });
         let (control_tx, control_rx) = unbounded();
         let (gain_tx, gain_rx) = unbounded::<(PathBuf, u64)>();
@@ -504,9 +515,15 @@ impl Engine {
         }
     }
 
+    #[cfg(test)]
+    pub fn songs_with_beats(&self) -> usize {
+        self.shared.beats_found.load(Ordering::Acquire)
+    }
+
     /// The crossfade length in seconds (0: gapless), whether tracks of one
-    /// album crossfade during album playback, and MixRamp in place of the length.
-    pub fn set_crossfade(&self, seconds: f64, same_album: bool, ramp: bool) {
+    /// album crossfade during album playback, MixRamp in place of the length, and
+    /// DJ mixing where the beats fit.
+    pub fn set_crossfade(&self, seconds: f64, same_album: bool, ramp: bool, dj: bool) {
         let window_ms = if seconds.is_finite() {
             (seconds.clamp(0.0, 12.0) * 1000.0) as u32
         } else {
@@ -515,8 +532,10 @@ impl Engine {
         self.command(AudioCommand::UpdateCrossfade(CrossfadeSettings {
             window_ms,
             ramp,
+            dj,
             same_album,
         }));
+        self.shared.dj.store(ramp && dj, Ordering::Relaxed);
     }
 
     pub fn state(&self) -> EngineState {
@@ -685,6 +704,9 @@ struct Worker {
 struct EdgeJob {
     /// Its file on this device, which may still be downloading.
     path: PathBuf,
+    /// What is still to do. The beats wait until DJ mixing is on.
+    ramp: bool,
+    beats: bool,
     trim: Option<(u32, u32)>,
     key: u64,
     /// Dead once the deck let the song go.
@@ -895,6 +917,7 @@ impl Worker {
             album_playback: track.album_playback,
             gain_db,
             ramp,
+            beats: None,
             audible_start_ms: track.audible_start_ms,
             audible_end_ms: track.audible_end_ms,
             skip_crossfade: false,
@@ -913,9 +936,11 @@ impl Worker {
                 .is_none()
                 .then_some(&track.path),
         };
-        if let Some(path) = file.filter(|_| measure) {
+        if let Some(path) = file {
             let _ = self.edge_jobs.send(EdgeJob {
                 path: path.clone(),
+                ramp: measure,
+                beats: true,
                 trim: track.trim,
                 key,
                 held: Arc::downgrade(&held),
@@ -1178,6 +1203,8 @@ fn measure(jobs: Receiver<(PathBuf, u64)>, shared: Arc<Shared>, commands: Comman
 /// Measures the ends of songs on this device, as soon as their file is whole.
 fn measure_edges(jobs: Receiver<EdgeJob>, shared: Arc<Shared>, commands: Commands) {
     let mut waiting: Vec<EdgeJob> = Vec::new();
+    let mut finder: Option<Finder> = None;
+    let mut known: VecDeque<(PathBuf, Beats)> = VecDeque::new();
     loop {
         let next = if waiting.is_empty() {
             jobs.recv().map_err(|_| RecvTimeoutError::Disconnected)
@@ -1189,25 +1216,70 @@ fn measure_edges(jobs: Receiver<EdgeJob>, shared: Arc<Shared>, commands: Command
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
-        waiting.retain(|job| {
-            let gone = || job.held.strong_count() == 0 || !shared.alive.load(Ordering::Acquire);
-            if gone() {
-                return false;
+        let gone =
+            |held: &Weak<()>| held.strong_count() == 0 || !shared.alive.load(Ordering::Acquire);
+        waiting.retain(|job| !gone(&job.held) && (job.ramp || job.beats));
+        let open = |job: &EdgeJob| {
+            let mut song = decode::probe_file(&job.path).ok()?;
+            if let Some((delay, padding)) = job.trim {
+                song.trim(delay, padding);
             }
-            if !job.path.is_file() {
-                return true;
-            }
-            let ramp = decode::probe_file(&job.path).ok().and_then(|mut song| {
-                if let Some((delay, padding)) = job.trim {
-                    song.trim(delay, padding);
-                }
-                Ramp::new(&Edges::read(&mut song, gone)?)
-            });
+            Some(song)
+        };
+        for job in waiting
+            .iter_mut()
+            .filter(|job| job.ramp && job.path.is_file())
+        {
+            job.ramp = false;
+            let ramp = open(job)
+                .and_then(|mut song| Edges::read(&mut song, || gone(&job.held)))
+                .and_then(|edges| Ramp::new(&edges));
             if let Some(ramp) = ramp {
                 commands.try_send(AudioCommand::SetTrackRamp { key: job.key, ramp });
             }
-            false
-        });
+        }
+        // One song a turn: it takes some seconds, and curves come first.
+        let dj = shared.dj.load(Ordering::Relaxed);
+        let job = waiting
+            .iter_mut()
+            .find(|job| dj && job.beats && job.path.is_file());
+        if let Some(job) = job {
+            job.beats = false;
+            let mut beats = known
+                .iter()
+                .find(|(path, _)| *path == job.path)
+                .map(|(_, beats)| beats.clone());
+            if beats.is_none() {
+                if finder.is_none() {
+                    finder = Finder::new();
+                }
+                beats = finder
+                    .as_mut()
+                    .zip(open(job))
+                    .and_then(|(finder, mut song)| {
+                        finder.read(&mut song, || {
+                            gone(&job.held) || !shared.dj.load(Ordering::Relaxed)
+                        })
+                    });
+                if let Some(beats) = &beats {
+                    known.push_back((job.path.clone(), beats.clone()));
+                    if known.len() > BEATS_KEPT {
+                        known.pop_front();
+                    }
+                }
+            }
+            if let Some(beats) = beats {
+                commands.try_send(AudioCommand::SetTrackBeats {
+                    key: job.key,
+                    beats,
+                });
+                #[cfg(test)]
+                shared.beats_found.fetch_add(1, Ordering::AcqRel);
+            }
+        }
+        if !dj {
+            finder = None;
+        }
     }
 }
 
