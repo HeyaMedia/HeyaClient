@@ -113,7 +113,8 @@ function CollectionTile(p: { of: MusicCollection }) {
   const over = signal(false);
   const covers = computed(() => p.of.covers.map(trackCover));
   const height = tileHeight;
-  const share = () => p.of.total ? Math.min(1, p.of.owned / p.of.total) : 0;
+  // Only a series with missing volumes has a bar.
+  const share = () => p.of.total && p.of.total > p.of.owned ? p.of.owned / p.of.total : 0;
   const facts = () => [yearSpan(p.of), ownedAlbums(p.of)].filter(Boolean);
   return (
     // The button lies on the tile, not in it, so each is a control of its own.
