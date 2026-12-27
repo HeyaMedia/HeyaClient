@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Pulsa una emisora para escucharla y el botón «+» para guardarla. Si ya conoces su URL de emisión, también puedes añadirla.",
   "Press a station to hear it. Add the ones you like to your stations.": "Pulsa una emisora para escucharla. Añade a tus emisoras las que te gusten.",
   "Press play": "Dale al play",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Pulsa «Reproducir» para oír la voz en el idioma elegido, al mismo volumen que entre tus canciones. La primera reproducción de esa voz en ese idioma cuesta alrededor de un céntimo por servidor. El servidor guarda el audio para todos.",
   "Press the heart under a station to keep it here.": "Pulsa el corazón debajo de una emisora para guardarla aquí.",
   "Preview": "Vista previa",
   "Preview again": "Volver a previsualizar",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Este título no está disponible.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Este token da acceso a más de un dominio. Crea uno que solo tenga acceso a la zona de tu dominio.",
   "This video could not be played.": "No se ha podido reproducir este vídeo.",
+  "This voice could not be played.": "No se ha podido reproducir esta voz.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Esta tarea usa muchos recursos del procesador y de la tarjeta gráfica. No hay trabajos en espera.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Esta tarea usa muchos recursos del procesador y de la tarjeta gráfica. Hay {n} trabajo listo para empezar.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Ya compartes el máximo de mixes que permite este servidor. Finaliza uno primero.",
   "You skipped": "Has saltado el título",
   "You took something out of the queue": "Has quitado algo de la cola",
+  "You tried many new voices. Wait an hour, then try more.": "Ya has probado muchas voces nuevas. Espera una hora antes de probar más.",
   "You turned AI off in Settings, AI.": "Has desactivado la IA en Ajustes > IA.",
   "You went on without waiting": "Has continuado sin esperar",
   "You went to {time}": "Has saltado a {time}",

@@ -5,7 +5,9 @@ import { AudioPlayer, cleanup, computed, effect, signal, untracked } from "nsh";
 import { shownLanguage, t } from "../i18n";
 import { aiTasks } from "../api/ai";
 import { activeAudio } from "../api/music";
-import { makeBreak, radioHost, readRadioHost } from "../api/radioHost";
+import { aiTrouble } from "../api/aiTrouble";
+import { failure } from "../api/client";
+import { makeBreak, radioHost, readRadioHost, sampleVoice } from "../api/radioHost";
 import { notify } from "../components/Toast";
 import { paused, playing, queue, trackId, volume } from "../store";
 import { engineState } from "./engine";
@@ -35,6 +37,67 @@ export interface Voice {
 export const voiceOf = signal<(url: string) => Voice>((url) =>
   new AudioPlayer(url) as unknown as Voice
 );
+
+/** The voice that somebody tries in the settings. `sound` is there once the server sent it. */
+const trial = signal<{ name: string; sound: Voice | null } | null>(null);
+const trialHeard = signal(false);
+let trying: AbortController | undefined;
+let trialNotice: (() => void) | undefined;
+/** Which voice is tried, and whether it still waits for its sound. */
+export const triedVoice = computed(() => trial()?.name);
+export const trialWaits = computed(() => !!trial() && !trial()!.sound);
+
+export function stopTrial() {
+  trying?.abort();
+  trying = undefined;
+  trialNotice?.();
+  trialNotice = undefined;
+  untracked(trial)?.sound?.dispose();
+  trial.set(null);
+  trialHeard.set(false);
+}
+
+/** Lets one voice say a few words as the host would. The same voice again stops it. */
+export async function tryVoice(name: string, language: string) {
+  const same = untracked(triedVoice) === name;
+  stopTrial();
+  if (same) return;
+  const mine = trying = new AbortController();
+  trial.set({ name, sound: null });
+  try {
+    const { text, url } = await sampleVoice(name, language, mine.signal);
+    if (trying !== mine) return;
+    const failed = () => {
+      if (trying !== mine) return;
+      stopTrial();
+      notify(t("This voice could not be played."), { tone: "poor" });
+    };
+    if (!url) return failed();
+    const sound = untracked(voiceOf)(url);
+    let watch = setTimeout(failed, SILENT * 2);
+    mine.signal.addEventListener("abort", () => clearTimeout(watch));
+    sound.on("progress", () => {
+      if (trying !== mine) return;
+      trialHeard.set(true);
+      clearTimeout(watch);
+      watch = setTimeout(failed, SILENT);
+    });
+    sound.on("end", () => {
+      if (trying === mine) stopTrial();
+    });
+    sound.on("error", failed);
+    trial.set({ name, sound });
+    trialNotice = notify(t("Radio host (AI voice): {text}", { text }), {
+      action: { label: t("Stop"), run: stopTrial },
+      stays: true,
+    });
+    await sound.play().catch(failed);
+  } catch (e) {
+    if (trying !== mine) return;
+    stopTrial();
+    notify(aiTrouble(failure(e).code), { tone: "poor" });
+  }
+}
 
 const songKey = () => {
   const now = playing();
@@ -98,6 +161,7 @@ export function RadioHost() {
     left = said || left <= 1 ? draw(now.songs_from, now.songs_to) : left - 1;
     due.set(left === 1);
     if (!said) return;
+    stopTrial();
     speaks.set(said.voice);
     quiet = notify(t("Radio host (AI voice): {text}", { text: said.text }), {
       action: { label: t("Stop"), run: hush },
@@ -149,9 +213,15 @@ export function RadioHost() {
     voice.on("end", hush);
     voice.on("error", hush);
   });
+  // Only one of them speaks.
   effect(() => {
-    const voice = speaks();
-    if (voice) voice.volume = Math.min(1, volume() ** 3);
+    if (trial()) untracked(hush);
+  });
+  effect(() => {
+    const loud = Math.min(1, volume() ** 3);
+    for (const voice of [speaks(), trial()?.sound]) {
+      if (voice) voice.volume = loud;
+    }
   });
   effect(() => {
     const voice = speaks();
@@ -167,7 +237,7 @@ export function RadioHost() {
     cleanup(() => clearTimeout(timer));
   });
   effect(() => {
-    const goal = speaks() && heard() ? UNDER : 1;
+    const goal = (speaks() && heard()) || trialHeard() ? UNDER : 1;
     const timer = setInterval(() => {
       const now = untracked(duck);
       const to = goal < now ? Math.max(goal, now - STEP) : Math.min(goal, now + STEP);
@@ -179,6 +249,7 @@ export function RadioHost() {
   cleanup(() => {
     forget();
     hush();
+    stopTrial();
     duck.set(1);
   });
   return null;

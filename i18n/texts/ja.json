@@ -3808,6 +3808,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "放送局を選ぶと再生します。「＋」を押すと保存できます。ストリームURLを入力して放送局を追加することもできます。",
   "Press a station to hear it. Add the ones you like to your stations.": "放送局を選ぶと再生します。気に入った局はマイ放送局に追加できます。",
   "Press play": "さあ、再生",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "再生ボタンを押すと、選んだ言語で声を試聴できます。音量は曲の合間と同じです。声と言語の組み合わせごとに、このサーバーでの初回再生に約1セントかかります。音声はサーバーに保存され、誰でも聴けます。",
   "Press the heart under a station to keep it here.": "放送局の下にあるハートを押すと、ここに保存できます。",
   "Preview": "プレビュー",
   "Preview again": "もう一度プレビュー",
@@ -5665,6 +5666,7 @@
   "This title is not available.": "この作品は利用できません。",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "このトークンでは複数のドメインにアクセスできます。使うドメインのゾーンだけにアクセスできるトークンを作成してください。",
   "This video could not be played.": "この動画を再生できませんでした。",
+  "This voice could not be played.": "この声を再生できませんでした。",
   "This work uses a lot of processor and graphics power. No job waits now.": "このタスクはCPUやGPUを多く使います。現在、待機中のジョブはありません。",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "other": "このタスクはCPUやGPUを多く使います。{n}件のジョブがすぐに開始できます。"
@@ -6216,6 +6218,7 @@
   "You share as many mixes as this server allows. End one first.": "このサーバーで共有できるミックスの上限に達しました。先に1つ終了してください。",
   "You skipped": "スキップしました",
   "You took something out of the queue": "再生キューから外しました",
+  "You tried many new voices. Wait an hour, then try more.": "新しい声をたくさん試しました。1時間待ってから、ほかの声を試してください。",
   "You turned AI off in Settings, AI.": "「設定」→「AI」でAIをオフにしています。",
   "You went on without waiting": "待たずに再生を続けました",
   "You went to {time}": "{time}に移動しました",

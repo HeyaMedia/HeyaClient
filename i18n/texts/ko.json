@@ -3808,6 +3808,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "방송국을 누르면 들을 수 있어요. 더하기 버튼을 누르면 방송국을 저장해요. 아는 방송국의 스트리밍 주소를 직접 추가할 수도 있어요.",
   "Press a station to hear it. Add the ones you like to your stations.": "방송국을 누르면 바로 들을 수 있어요. 마음에 드는 방송국은 내 방송국에 추가해 보세요.",
   "Press play": "재생을 눌러 보세요",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "재생 버튼을 누르면 선택한 언어로 목소리를 들어 볼 수 있어요. 음량은 곡 사이에 들리는 목소리와 같아요. 이 서버에서 같은 목소리를 같은 언어로 처음 재생할 때만 약 1센트가 들어요. 음성은 서버에 저장돼 누구나 들을 수 있어요.",
   "Press the heart under a station to keep it here.": "방송국 아래의 하트를 누르면 즐겨찾기에 추가돼요.",
   "Preview": "미리보기",
   "Preview again": "다시 미리보기",
@@ -5665,6 +5666,7 @@
   "This title is not available.": "이 콘텐츠를 이용할 수 없어요.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "이 토큰으로 여러 도메인에 접근할 수 있어요. 사용할 도메인의 영역에만 권한이 있는 토큰을 만들어 주세요.",
   "This video could not be played.": "이 동영상을 재생하지 못했어요.",
+  "This voice could not be played.": "이 목소리를 재생할 수 없었어요.",
   "This work uses a lot of processor and graphics power. No job waits now.": "이 작업은 CPU와 GPU 리소스를 많이 사용해요. 지금 대기 중인 작업은 없어요.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "other": "이 작업은 CPU와 GPU 리소스를 많이 사용해요. 지금 시작할 수 있는 작업은 {n}개예요."
@@ -6216,6 +6218,7 @@
   "You share as many mixes as this server allows. End one first.": "이 서버의 믹스 공유 한도에 도달했어요. 먼저 믹스 하나를 종료해 주세요.",
   "You skipped": "건너뛰었어요",
   "You took something out of the queue": "재생 대기열에서 뺐어요",
+  "You tried many new voices. Wait an hour, then try more.": "새 목소리를 많이 들어 봤어요. 한 시간 뒤에 다른 목소리도 들어 보세요.",
   "You turned AI off in Settings, AI.": "설정의 AI 메뉴에서 AI 사용을 껐어요.",
   "You went on without waiting": "기다리지 않고 계속 재생했어요",
   "You went to {time}": "재생 위치를 옮겼어요: {time}",

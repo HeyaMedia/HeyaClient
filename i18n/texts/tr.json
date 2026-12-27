@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Dinlemek için istasyonu seç. Buraya kaydetmek için artı düğmesine bas. Bildiğin bir istasyonun akış adresini de ekleyebilirsin.",
   "Press a station to hear it. Add the ones you like to your stations.": "Dinlemek için bir istasyon seç. Hoşuna gidenleri istasyonlarına ekle.",
   "Press play": "Oynat düğmesine bas",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Sesi seçtiğin dilde duymak için “Oynat”a bas. Ses düzeyi şarkı aralarındakiyle aynı. Sunucuda ilk dinleme yaklaşık bir sent tutar. Sunucu kaydı herkes için saklar.",
   "Press the heart under a station to keep it here.": "İstasyonu sevilenlere eklemek için altındaki kalbe dokun.",
   "Preview": "Önizleme",
   "Preview again": "Yeniden önizle",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Bu içerik kullanılamıyor.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Bu belirteç birden fazla alan adına erişim veriyor. Yalnızca kendi alan adının DNS bölgesine erişen bir belirteç oluştur.",
   "This video could not be played.": "Bu video oynatılamadı.",
+  "This voice could not be played.": "Bu ses oynatılamadı.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Bu görev işlemci ve ekran kartına ağır yük bindirir. Şu anda bekleyen iş yok.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Bu görev işlemci ve ekran kartına ağır yük bindirir. Şimdi {n} iş başlayabilir.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Bu sunucuda paylaşabileceğin miks sayısının sınırına ulaştın. Önce birini bitir.",
   "You skipped": "Atladın",
   "You took something out of the queue": "Kuyruktan bir içerik çıkardın",
+  "You tried many new voices. Wait an hour, then try more.": "Çok fazla yeni ses denedin. Bir saat bekle, sonra başka sesler dene.",
   "You turned AI off in Settings, AI.": "Yapay zekâyı “Ayarlar” → “Yapay zekâ” bölümünden kapattın.",
   "You went on without waiting": "Beklemeden devam ettin",
   "You went to {time}": "Bu konuma atladın: {time}",

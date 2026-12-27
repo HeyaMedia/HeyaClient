@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Seleziona una stazione per ascoltarla e premi + per salvarla qui. Puoi anche inserire l’indirizzo del flusso di una stazione che conosci.",
   "Press a station to hear it. Add the ones you like to your stations.": "Seleziona una stazione per ascoltarla. Puoi salvare quelle che ti piacciono tra le tue stazioni.",
   "Press play": "Premi play",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Premi play per ascoltare la voce nella lingua scelta, allo stesso volume che ha tra un brano e l’altro. Il primo ascolto di quella voce in quella lingua costa circa un centesimo per server. Il server salva l’audio per tutti.",
   "Press the heart under a station to keep it here.": "Seleziona il cuore sotto una stazione per ritrovarla qui.",
   "Preview": "Anteprima",
   "Preview again": "Nuova anteprima",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Il titolo non è disponibile.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Questo token dà accesso a più domini. Creane uno che abbia accesso solo alla zona del tuo dominio.",
   "This video could not be played.": "Impossibile riprodurre il video.",
+  "This voice could not be played.": "Non è stato possibile riprodurre questa voce.",
   "This work uses a lot of processor and graphics power. No job waits now.": "L’attività usa molte risorse del processore e della scheda grafica. Al momento non ci sono processi in attesa.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "L’attività usa molte risorse del processore e della scheda grafica. Può partire {n} processo.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Hai raggiunto il limite di mix condivisi su questo server. Terminane uno prima.",
   "You skipped": "Hai saltato il titolo",
   "You took something out of the queue": "Hai rimosso un contenuto dalla coda",
+  "You tried many new voices. Wait an hour, then try more.": "Hai già provato tante voci nuove. Aspetta un’ora prima di provarne altre.",
   "You turned AI off in Settings, AI.": "Hai disattivato l’IA in Impostazioni > IA.",
   "You went on without waiting": "Hai proseguito senza aspettare",
   "You went to {time}": "Hai spostato la riproduzione al punto {time}",

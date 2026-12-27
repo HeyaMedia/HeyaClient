@@ -3808,6 +3808,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "選擇電台試聽，按加號即可加入。也可以直接輸入電台的串流位址。",
   "Press a station to hear it. Add the ones you like to your stations.": "選個電台試聽，遇到喜歡的就加入你的電台。",
   "Press play": "按下播放",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "按播放就能用選好的語言試聽，音量跟主持人在歌曲之間說話時一樣。同一個聲音用同一種語言在這台伺服器上第一次播放時，大約要花 1 美分。伺服器會儲存這段音訊，大家都能聽。",
   "Press the heart under a station to keep it here.": "按電台下方的愛心，就能把它留在這裡。",
   "Preview": "預覽",
   "Preview again": "重新預覽",
@@ -5665,6 +5666,7 @@
   "This title is not available.": "這個項目目前無法播放。",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "這個權杖能存取多個網域。請建立只限你的網域所屬區域使用的權杖。",
   "This video could not be played.": "無法播放這部影片。",
+  "This voice could not be played.": "這個聲音無法播放。",
   "This work uses a lot of processor and graphics power. No job waits now.": "此工作會占用大量 CPU 和 GPU 資源。目前沒有等候中的作業。",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "other": "此工作會占用大量 CPU 和 GPU 資源。現在有 {n} 項作業可啟動。"
@@ -6216,6 +6218,7 @@
   "You share as many mixes as this server allows. End one first.": "你共享的精選歌單已達伺服器上限。請先結束一份。",
   "You skipped": "你已略過",
   "You took something out of the queue": "你從播放佇列移除了項目",
+  "You tried many new voices. Wait an hour, then try more.": "你已經試聽了不少新聲音。等一小時再試試其他聲音吧。",
   "You turned AI off in Settings, AI.": "你在設定的「AI」頁面關閉了 AI。",
   "You went on without waiting": "你略過等候，繼續播放",
   "You went to {time}": "你跳到 {time}",

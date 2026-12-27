@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Selecione uma emissora para ouvir e use o botão de mais para salvar. Você também pode inserir o endereço de uma transmissão que conhece.",
   "Press a station to hear it. Add the ones you like to your stations.": "Selecione uma emissora para ouvir. Adicione à sua lista as que você gostar.",
   "Press play": "Dê o play",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Aperte o play para ouvir a voz no idioma escolhido, no mesmo volume usado entre as suas músicas. A primeira reprodução dessa voz nesse idioma no servidor custa cerca de um centavo. O servidor guarda o áudio para todo mundo.",
   "Press the heart under a station to keep it here.": "Use o coração abaixo da emissora para curtir.",
   "Preview": "Prévia",
   "Preview again": "Refazer prévia",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Este título está indisponível.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Este token dá acesso a mais de um domínio. Crie um token que só tenha acesso à zona do seu domínio.",
   "This video could not be played.": "Não deu para reproduzir o vídeo.",
+  "This voice could not be played.": "Não foi possível reproduzir esta voz.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Esta tarefa exige muito do processador e da placa de vídeo. Não há processos aguardando agora.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Esta tarefa exige muito do processador e da placa de vídeo. {n} processo pode começar agora.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Você já atingiu o limite de mixes compartilhados neste servidor. Encerre um primeiro.",
   "You skipped": "Você pulou",
   "You took something out of the queue": "Você removeu um item da fila",
+  "You tried many new voices. Wait an hour, then try more.": "Você já testou muitas vozes novas. Espere uma hora antes de testar outras.",
   "You turned AI off in Settings, AI.": "Você desativou a IA em Configurações > IA.",
   "You went on without waiting": "Você continuou sem esperar",
   "You went to {time}": "Você foi para {time}",

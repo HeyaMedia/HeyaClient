@@ -5819,6 +5819,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assistant/voices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hear how a voice of the radio host sounds
+         * @description The host speaks between two invented songs. It need not be turned on. The server keeps each sample, so that it is paid for once. A new one takes about five seconds. Ending the request does not stop it.
+         */
+        post: operations["sampleVoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assistant/breaks/{id}/sound": {
         parameters: {
             query?: never;
@@ -17733,6 +17753,12 @@ export interface components {
             width?: number | null;
         };
         View: ("home" | "dashboard" | "library" | "search" | "detail" | "saved" | "lists" | "music" | "shuffle" | "playlist" | "person" | "facets") | "smart";
+        VoiceWish: {
+            /** @description A code such as `da`. */
+            language: string;
+            /** @description One of `voices` of the radio host. */
+            voice: string;
+        };
         Volume: {
             /** Format: uint64 */
             available_bytes: number;
@@ -43874,6 +43900,81 @@ export interface operations {
                 };
             };
             /** @description Problem codes include host_off, host_busy, host_resting, off, no_key, limit_reached, key_refused, no_credit, model_unknown, declined, waiting, unreachable, failed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    sampleVoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceWish"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioBreak"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_allowed, off_for_account. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include host_resting, off, no_key, limit_reached, key_refused, no_credit, model_unknown, declined, waiting, unreachable, failed. */
             409: {
                 headers: {
                     [name: string]: unknown;

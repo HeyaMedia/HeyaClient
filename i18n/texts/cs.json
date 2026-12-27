@@ -3973,6 +3973,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Vyber stanici a poslechni si ji. Tlačítkem s plusem ji přidáš sem. Známou stanici můžeš přidat i zadáním adresy streamu.",
   "Press a station to hear it. Add the ones you like to your stations.": "Vyber stanici a poslechni si ji. Ty, které se ti líbí, si přidej mezi své stanice.",
   "Press play": "Stačí dát „Přehrát“",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Stiskni „Přehrát“ a uslyšíš hlas ve zvoleném jazyce stejně hlasitě jako mezi skladbami. První přehrání tohoto hlasu v daném jazyce na serveru stojí asi jeden cent. Server zvuk uloží pro všechny.",
   "Press the heart under a station to keep it here.": "Stiskni srdíčko u stanice a objeví se tady.",
   "Preview": "Ukázka",
   "Preview again": "Znovu zobrazit náhled",
@@ -5923,6 +5924,7 @@
   "This title is not available.": "Tento titul není dostupný.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Tento token umožňuje přístup k více doménám. Vytvoř token jen pro zónu své domény.",
   "This video could not be played.": "Video se nepodařilo přehrát.",
+  "This voice could not be played.": "Tenhle hlas se nepodařilo přehrát.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Tato úloha silně zatěžuje procesor i grafickou kartu. Teď nečeká žádný běh.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Tato úloha silně zatěžuje procesor i grafickou kartu. Hned se může spustit {n} běh.",
@@ -6501,6 +6503,7 @@
   "You share as many mixes as this server allows. End one first.": "Na tomhle serveru už máš maximum společných mixů. Nejdřív jeden ukonči.",
   "You skipped": "Přeskočení: ty",
   "You took something out of the queue": "Odebrání z fronty: ty",
+  "You tried many new voices. Wait an hour, then try more.": "Už máš vyzkoušenou spoustu nových hlasů. Počkej hodinu a pak zkus další.",
   "You turned AI off in Settings, AI.": "AI máš vypnutou (Nastavení → AI).",
   "You went on without waiting": "Pokračuješ bez čekání",
   "You went to {time}": "Posun na {time}: ty",

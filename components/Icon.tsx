@@ -19,6 +19,7 @@ import autopilot from "../assets/icons/autopilot.svg";
 import { Image, View } from "nsh";
 import play from "../assets/icons/play.svg";
 import pause from "../assets/icons/pause.svg";
+import stop from "../assets/icons/stop.svg";
 import search from "../assets/icons/search.svg";
 import bookmark from "../assets/icons/bookmark.svg";
 import check from "../assets/icons/check.svg";
@@ -83,6 +84,7 @@ const icons = {
   autopilot,
   play,
   pause,
+  stop,
   search,
   bookmark,
   check,
@@ -138,7 +140,9 @@ const icons = {
 export type SymbolName = keyof typeof icons;
 
 /** An icon in the fixed color of its kind, on a soft tile of that color. */
-export function KindIcon(p: { name: SymbolName; tint: TintName; size?: number }) {
+export function KindIcon(
+  p: { name: SymbolName; tint: TintName; size?: number },
+) {
   const size = () => p.size ?? 34;
   return (
     <View
@@ -149,12 +153,18 @@ export function KindIcon(p: { name: SymbolName; tint: TintName; size?: number })
         backgroundColor: tintWash(p.tint),
       }]}
     >
-      <Icon name={p.name} size={Math.round(size() * 0.55)} color={tint(p.tint)} />
+      <Icon
+        name={p.name}
+        size={Math.round(size() * 0.55)}
+        color={tint(p.tint)}
+      />
     </View>
   );
 }
 
-export function Icon(props: { name: SymbolName; size?: number; color?: string }) {
+export function Icon(
+  props: { name: SymbolName; size?: number; color?: string },
+) {
   return (
     <Image
       src={icons[props.name]}

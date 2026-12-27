@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Tryk på en radiostation for at lytte og på plusknappen for at gemme den her. Du kan også tilføje streamadressen til en station, du kender.",
   "Press a station to hear it. Add the ones you like to your stations.": "Tryk på en radiostation for at lytte. Gem dem, du kan lide, under »Mine stationer«.",
   "Press play": "Tryk på »Afspil«",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Tryk på »Afspil« for at høre en stemme på det valgte sprog med samme lydstyrke som mellem dine sange. Første gang en stemme afspilles på det sprog, koster det cirka én cent. Serveren gemmer lyden til alle.",
   "Press the heart under a station to keep it here.": "Tryk på hjertet under en radiostation for at gemme den her.",
   "Preview": "Forhåndsvisning",
   "Preview again": "Vis nyt overblik",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Titlen er ikke tilgængelig.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Dette token giver adgang til mere end ét domæne. Opret et token, der kun giver adgang til dit domænes zone.",
   "This video could not be played.": "Videoen kunne ikke afspilles.",
+  "This voice could not be played.": "Denne stemme kunne ikke afspilles.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Arbejdet bruger mange processor- og grafikressourcer. Ingen job venter lige nu.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Arbejdet bruger mange processor- og grafikressourcer. {n} job kan starte nu.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Du har nået grænsen for delte mix på den her server. Afslut et først.",
   "You skipped": "Du sprang over",
   "You took something out of the queue": "Du fjernede noget fra køen",
+  "You tried many new voices. Wait an hour, then try more.": "Du har prøvet mange nye stemmer. Vent en time, før du prøver flere.",
   "You turned AI off in Settings, AI.": "Du har slået AI fra under Indstillinger → AI.",
   "You went on without waiting": "Du fortsatte uden at vente",
   "You went to {time}": "Du sprang til {time}",

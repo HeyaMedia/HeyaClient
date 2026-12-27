@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Settings, AI has a play button beside each voice of the radio host. It says a few words in the chosen language, over your music as between two songs, also before you turn the host on. It needs server 0.1.16.
+
 ## 0.1.8 (2026-12-27)
 
 The new features need server 0.1.15, unless an entry names another version.

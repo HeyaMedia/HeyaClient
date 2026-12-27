@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Trykk på en stasjon for å lytte, og på plussknappen for å lagre den. Du kan også legge inn strømadressen til en stasjon du kjenner.",
   "Press a station to hear it. Add the ones you like to your stations.": "Trykk på en radiostasjon for å lytte. Legg til stasjonene du liker.",
   "Press play": "Trykk på «Spill av»",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Trykk på avspillingsknappen for å høre en stemme på språket du har valgt, med samme volum som mellom låtene dine. Første gang en stemme spilles av på det språket, koster det omtrent én cent. Serveren lagrer lyden for alle.",
   "Press the heart under a station to keep it here.": "Trykk på hjertet under en stasjon for å lagre den her.",
   "Preview": "Forhåndsvisning",
   "Preview again": "Forhåndsvis på nytt",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Tittelen er utilgjengelig.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Dette tilgangstokenet gir tilgang til flere domener. Opprett et token som bare gir tilgang til sonen for domenet ditt.",
   "This video could not be played.": "Videoen kunne ikke spilles av.",
+  "This voice could not be played.": "Kunne ikke spille av denne stemmen.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Oppgaven bruker mye prosessor- og grafikkapasitet. Ingen jobber venter nå.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Oppgaven bruker mye prosessor- og grafikkapasitet. {n} jobb kan starte nå.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Du har nådd grensen for delte mikser på denne serveren. Avslutt en først.",
   "You skipped": "Du hoppet over",
   "You took something out of the queue": "Du fjernet noe fra køen",
+  "You tried many new voices. Wait an hour, then try more.": "Du har prøvd mange nye stemmer. Vent en time før du prøver flere.",
   "You turned AI off in Settings, AI.": "Du har slått av KI under Innstillinger → KI.",
   "You went on without waiting": "Du fortsatte uten å vente",
   "You went to {time}": "Du spolte til {time}",

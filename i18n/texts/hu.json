@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Koppints vagy kattints egy állomásra a hallgatáshoz. A pluszgombbal mentheted, de az adás címét közvetlenül is hozzáadhatod.",
   "Press a station to hear it. Add the ones you like to your stations.": "Válassz egy állomást a hallgatáshoz. Amelyik tetszik, add hozzá az állomásaidhoz.",
   "Press play": "Indíts egy dalt",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Nyomd meg a lejátszás gombot, hogy meghallgasd a hangot a kiválasztott nyelven, ugyanolyan hangerőn, mint a dalok között. Egy hang első lejátszása az adott nyelven a szerveren kb. egy centbe kerül. A szerver elmenti a hangmintát, így bárki meghallgathatja.",
   "Press the heart under a station to keep it here.": "Nyomd meg a szívet az állomás alatt, hogy ide kerüljön.",
   "Preview": "Előnézet",
   "Preview again": "Új előnézet",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Ez a cím nem érhető el.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Ez a token több domainhez is hozzáférést ad. Hozz létre egyet, amely csak a saját domained zónájához fér hozzá.",
   "This video could not be played.": "Nem sikerült lejátszani ezt a videót.",
+  "This voice could not be played.": "Ezt a hangot nem sikerült lejátszani.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Ez a feladat sok processzor- és grafikus kapacitást használ. Most nincs várakozó művelet.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Ez a feladat sok processzor- és grafikus kapacitást használ. Most {n} művelet indulhat el.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Elérted a közös mixek megengedett számát ezen a szerveren. Előbb zárj le egyet.",
   "You skipped": "Átugrottad",
   "You took something out of the queue": "Kivettél valamit a lejátszási sorból",
+  "You tried many new voices. Wait an hour, then try more.": "Sok új hangot kipróbáltál. Várj egy órát, aztán próbálj ki még párat.",
   "You turned AI off in Settings, AI.": "Kikapcsoltad az MI-t a Beállítások → MI menüben.",
   "You went on without waiting": "Várakozás nélkül folytattad",
   "You went to {time}": "Ide ugrottál: {time}",

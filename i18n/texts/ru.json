@@ -3973,6 +3973,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Нажми на станцию, чтобы послушать, или на плюс, чтобы сохранить её здесь. Можно также ввести адрес потока знакомой станции.",
   "Press a station to hear it. Add the ones you like to your stations.": "Нажми на станцию, чтобы послушать. Понравившиеся станции можно добавить к себе.",
   "Press play": "Жми «Включить»",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Нажми «Воспроизвести», чтобы услышать голос на выбранном языке. Громкость будет такой же, как между песнями. Первое прослушивание на сервере стоит около цента. Сервер сохраняет запись для всех.",
   "Press the heart under a station to keep it here.": "Нажми на сердечко у станции, чтобы добавить её сюда.",
   "Preview": "Предпросмотр",
   "Preview again": "Обновить предпросмотр",
@@ -5923,6 +5924,7 @@
   "This title is not available.": "Этот материал недоступен.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Этот токен даёт доступ к нескольким доменам. Создай токен с доступом только к зоне твоего домена.",
   "This video could not be played.": "Не удалось воспроизвести это видео.",
+  "This voice could not be played.": "Не удалось воспроизвести этот голос.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Эта задача сильно нагружает процессор и видеокарту. Сейчас в очереди нет заданий.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Эта задача сильно нагружает процессор и видеокарту. Сейчас можно запустить {n} задание.",
@@ -6501,6 +6503,7 @@
   "You share as many mixes as this server allows. End one first.": "У тебя уже максимум общих миксов на этом сервере. Сначала заверши один из них.",
   "You skipped": "Ты пропускаешь материал",
   "You took something out of the queue": "Ты убираешь материал из очереди",
+  "You tried many new voices. Wait an hour, then try more.": "Слишком много новых голосов за раз. Подожди час и попробуй другие.",
   "You turned AI off in Settings, AI.": "У тебя выключен ИИ в разделе «Настройки» → «ИИ».",
   "You went on without waiting": "Ты продолжаешь без ожидания",
   "You went to {time}": "Твоя перемотка: {time}",

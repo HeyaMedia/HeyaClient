@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Valitse asema, niin voit kuunnella sitä. Tallenna asema pluspainikkeella. Voit myös lisätä tuntemasi aseman lähetysosoitteen.",
   "Press a station to hear it. Add the ones you like to your stations.": "Valitse asema, niin kuulet sen lähetyksen. Lisää mieluisat omiin asemiisi.",
   "Press play": "Paina toistopainiketta",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Paina toistopainiketta, niin kuulet äänen valitsemallasi kielellä. Äänenvoimakkuus on sama kuin kappaleiden välissä. Ensimmäinen toisto palvelimella maksaa noin sentin. Palvelin tallentaa ääninäytteen kaikkien käyttöön.",
   "Press the heart under a station to keep it here.": "Paina aseman alla olevaa sydäntä, niin asema näkyy täällä.",
   "Preview": "Esikatselu",
   "Preview again": "Esikatsele uudelleen",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Nimike ei ole saatavilla.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Tunniste antaa pääsyn useampaan kuin yhteen verkkotunnukseen. Luo tunniste, joka antaa pääsyn vain oman verkkotunnuksesi DNS-vyöhykkeeseen.",
   "This video could not be played.": "Videota ei voitu toistaa.",
+  "This voice could not be played.": "Tätä ääntä ei voitu toistaa.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Tehtävä kuormittaa suoritinta ja näytönohjainta. Yksikään työ ei odota juuri nyt.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Tehtävä kuormittaa suoritinta ja näytönohjainta. {n} työ voidaan aloittaa nyt.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Olet saavuttanut jaettujen mixien rajan tällä palvelimella. Lopeta ensin yksi.",
   "You skipped": "Ohitit",
   "You took something out of the queue": "Poistit jonosta",
+  "You tried many new voices. Wait an hour, then try more.": "Kokeilit monta uutta ääntä. Odota tunti ja kokeile sitten muita.",
   "You turned AI off in Settings, AI.": "Otit tekoälyn pois käytöstä kohdassa Asetukset → Tekoäly.",
   "You went on without waiting": "Jatkoit odottamatta",
   "You went to {time}": "Siirryit kohtaan {time}",

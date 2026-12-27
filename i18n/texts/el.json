@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Πάτησε έναν σταθμό για να τον ακούσεις και το «+» για να τον κρατήσεις εδώ. Μπορείς επίσης να προσθέσεις τη διεύθυνση ροής ενός σταθμού που ξέρεις.",
   "Press a station to hear it. Add the ones you like to your stations.": "Πάτησε έναν σταθμό για να τον ακούσεις. Πρόσθεσε όσους σου αρέσουν στους σταθμούς σου.",
   "Press play": "Πάτα το play",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Πάτησε «Αναπαραγωγή» για να ακούσεις τη φωνή στη γλώσσα που επέλεξες. Η ένταση είναι ίδια με αυτή που ακούς ανάμεσα στα τραγούδια. Η πρώτη αναπαραγωγή στον διακομιστή κοστίζει περίπου ένα σεντ. Ο διακομιστής αποθηκεύει τον ήχο για όλους.",
   "Press the heart under a station to keep it here.": "Πάτησε την καρδιά κάτω από έναν σταθμό για να τον βάλεις στο «Μου αρέσει».",
   "Preview": "Προεπισκόπηση",
   "Preview again": "Νέα προεπισκόπηση",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Αυτός ο τίτλος δεν είναι διαθέσιμος.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Αυτό το διακριτικό δίνει πρόσβαση σε πάνω από ένα όνομα χώρου. Δημιούργησε ένα νέο, μόνο για τη ζώνη του ονόματος χώρου σου.",
   "This video could not be played.": "Δεν ήταν δυνατή η αναπαραγωγή του βίντεο.",
+  "This voice could not be played.": "Δεν ήταν δυνατή η αναπαραγωγή αυτής της φωνής.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Η εκτέλεση απαιτεί πολλούς πόρους του επεξεργαστή και της κάρτας γραφικών. Αυτή τη στιγμή δεν εκκρεμεί καμία εργασία.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Απαιτούνται πολλοί πόροι του επεξεργαστή και της κάρτας γραφικών. Μπορεί να ξεκινήσει τώρα {n} εργασία.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Έφτασες το όριο για κοινά μιξ σε αυτόν τον διακομιστή. Κλείσε πρώτα ένα.",
   "You skipped": "Έκανες παράλειψη",
   "You took something out of the queue": "Αφαίρεσες κάτι από την ουρά",
+  "You tried many new voices. Wait an hour, then try more.": "Δοκίμασες πολλές νέες φωνές. Περίμενε μία ώρα και δοκίμασε κι άλλες.",
   "You turned AI off in Settings, AI.": "Απενεργοποίησες την ΤΝ από τις «Ρυθμίσεις» → «ΤΝ».",
   "You went on without waiting": "Συνέχισες χωρίς να περιμένεις",
   "You went to {time}": "Μετακινήθηκες στο {time}",

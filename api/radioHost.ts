@@ -35,5 +35,30 @@ export async function makeBreak(
     signal,
     timeout: 90_000,
   });
-  return { text: made.text, url: made.url.startsWith("/v1/") ? base + made.url : "" };
+  return spoken(base, made);
 }
+
+/**
+ * A few words by one voice about two invented songs. The server has each voice speak once in each
+ * language and keeps it for everybody, so the first time takes a few seconds.
+ */
+export async function sampleVoice(
+  voice: string,
+  language: string,
+  signal: AbortSignal,
+) {
+  const base = untracked(way);
+  return spoken(
+    base,
+    await request("POST", "/v1/assistant/voices", {
+      body: { voice, language },
+      signal,
+      timeout: 90_000,
+    }),
+  );
+}
+
+const spoken = (base: string, { text, url }: Schema["RadioBreak"]) => ({
+  text,
+  url: url.startsWith("/v1/") ? base + url : "",
+});

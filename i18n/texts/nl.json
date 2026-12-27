@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Kies een zender om te luisteren en gebruik de plusknop om hem hier te bewaren. Je kunt ook het streamadres van een zender toevoegen.",
   "Press a station to hear it. Add the ones you like to your stations.": "Kies een zender om te luisteren. Voeg de zenders die je bevallen toe aan ‘Je zenders’.",
   "Press play": "Druk op afspelen",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Druk op de afspeelknop om een stem in de gekozen taal te horen, op hetzelfde volume als tussen je nummers. De eerste keer dat een stem in die taal wordt afgespeeld, kost ongeveer één cent. De server bewaart het geluid voor iedereen.",
   "Press the heart under a station to keep it here.": "Kies het hartje onder een zender om die hier te bewaren.",
   "Preview": "Voorbeeld",
   "Preview again": "Nieuw voorbeeld",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Deze titel is niet beschikbaar.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Dit token geeft toegang tot meerdere domeinen. Maak een token aan dat alleen toegang geeft tot de zone van je domein.",
   "This video could not be played.": "Deze video kon niet worden afgespeeld.",
+  "This voice could not be played.": "Deze stem kon niet worden afgespeeld.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Deze taak belast de processor en videokaart flink. Er staat nu geen opdracht in de wachtrij.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Deze taak belast de processor en videokaart flink. Er kan nu {n} opdracht starten.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Je deelt al zoveel mixen als deze server toestaat. Beëindig er eerst één.",
   "You skipped": "Je hebt overgeslagen",
   "You took something out of the queue": "Je hebt iets uit de wachtrij gehaald",
+  "You tried many new voices. Wait an hour, then try more.": "Je hebt veel nieuwe stemmen geprobeerd. Wacht een uur voordat je er meer probeert.",
   "You turned AI off in Settings, AI.": "Je hebt AI uitgezet via ‘Instellingen’ → ‘AI’.",
   "You went on without waiting": "Je bent verdergegaan zonder te wachten",
   "You went to {time}": "Je bent naar {time} gegaan",

@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Choisis une station pour l’écouter et appuie sur le bouton « + » pour l’enregistrer ici. Tu peux aussi saisir l’adresse du flux d’une station que tu connais.",
   "Press a station to hear it. Add the ones you like to your stations.": "Choisis une station pour l’écouter. Tu peux ensuite l’ajouter à tes stations.",
   "Press play": "Lance la lecture",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Appuie sur le bouton de lecture pour écouter une voix dans la langue choisie, au même volume qu’entre tes morceaux. La première lecture d’une voix dans cette langue coûte environ un centime. Le serveur garde l’audio pour tout le monde.",
   "Press the heart under a station to keep it here.": "Appuie sur le cœur sous une station pour la retrouver ici.",
   "Preview": "Aperçu",
   "Preview again": "Relancer l’aperçu",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Ce titre est indisponible.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Ce jeton donne accès à plusieurs domaines. Crée un jeton qui donne uniquement accès à la zone de ton domaine.",
   "This video could not be played.": "Impossible de lire cette vidéo.",
+  "This voice could not be played.": "Impossible d’écouter cette voix.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Cette tâche sollicite fortement le processeur et la carte graphique. Aucun traitement n’est en attente.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Cette tâche sollicite fortement le processeur et la carte graphique. {n} traitement peut démarrer.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Tu partages déjà autant de mix que ce serveur le permet. Mets d’abord fin à l’un d’eux.",
   "You skipped": "Tu as passé le titre",
   "You took something out of the queue": "Tu as retiré un titre de la file d’attente",
+  "You tried many new voices. Wait an hour, then try more.": "Tu as essayé beaucoup de nouvelles voix. Attends une heure avant d’en essayer d’autres.",
   "You turned AI off in Settings, AI.": "Tu as désactivé l’IA dans « Paramètres » → « IA ».",
   "You went on without waiting": "Tu as continué sans attendre",
   "You went to {time}": "Tu as repris la lecture à {time}",

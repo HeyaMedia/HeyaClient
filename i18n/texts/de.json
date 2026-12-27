@@ -3863,6 +3863,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Wähle einen Sender zum Anhören und speichere ihn mit der Plustaste. Du kannst einen Sender auch über seine Streamadresse hinzufügen.",
   "Press a station to hear it. Add the ones you like to your stations.": "Wähle einen Sender, um ihn anzuhören. Speichere Sender, die dir gefallen, unter „Deine Sender“.",
   "Press play": "Drück auf Play",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Drück auf „Abspielen“. Du hörst die Stimme in der gewählten Sprache und in derselben Lautstärke wie zwischen deinen Songs. Die erste Wiedergabe pro Stimme und Sprache kostet etwa einen Cent. Der Server speichert den Ton für alle.",
   "Press the heart under a station to keep it here.": "Wähle das Herz unter einem Sender, um ihn hier zu speichern.",
   "Preview": "Vorschau",
   "Preview again": "Neue Vorschau",
@@ -5751,6 +5752,7 @@
   "This title is not available.": "Dieser Titel ist nicht verfügbar.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Dieser Token gewährt Zugriff auf mehrere Domains. Erstelle einen Token, der nur für die Zone deiner Domain gilt.",
   "This video could not be played.": "Dieses Video konnte nicht abgespielt werden.",
+  "This voice could not be played.": "Diese Stimme konnte nicht abgespielt werden.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Diese Aufgabe braucht viel Prozessor- und Grafikleistung. Gerade wartet kein Auftrag.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Diese Aufgabe braucht viel Prozessor- und Grafikleistung. {n} Auftrag kann jetzt starten.",
@@ -6311,6 +6313,7 @@
   "You share as many mixes as this server allows. End one first.": "Du teilst schon so viele Mixe, wie dieser Server erlaubt. Beende zuerst einen.",
   "You skipped": "Du hast übersprungen",
   "You took something out of the queue": "Du hast einen Titel aus der Warteschlange entfernt",
+  "You tried many new voices. Wait an hour, then try more.": "Du hast viele neue Stimmen ausprobiert. Warte eine Stunde, bevor du weitere ausprobierst.",
   "You turned AI off in Settings, AI.": "Du hast KI unter „Einstellungen“ → „KI“ ausgeschaltet.",
   "You went on without waiting": "Du hast weitergemacht, ohne zu warten",
   "You went to {time}": "Du bist zu {time} gesprungen",

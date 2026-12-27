@@ -3973,6 +3973,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Натисни станцію, щоб послухати, або «+», щоб зберегти її тут. Можна також додати станцію за адресою потоку.",
   "Press a station to hear it. Add the ones you like to your stations.": "Натисни станцію, щоб послухати її. Якщо сподобається, додай до своїх станцій.",
   "Press play": "Натисни «Відтворити»",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Натисни «Відтворити», щоб почути голос вибраною мовою. Гучність буде така сама, як між піснями. Перше відтворення цього голосу вибраною мовою на сервері коштує близько цента. Сервер зберігає запис для всіх.",
   "Press the heart under a station to keep it here.": "Натисни серце під станцією, щоб поставити позначку «Подобається».",
   "Preview": "Попередній перегляд",
   "Preview again": "Переглянути знову",
@@ -5923,6 +5924,7 @@
   "This title is not available.": "Цей матеріал недоступний.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Цей токен дає доступ до кількох доменів. Створи токен із доступом лише до зони свого домену.",
   "This video could not be played.": "Не вдалося відтворити це відео.",
+  "This voice could not be played.": "Не вдалося відтворити цей голос.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Це завдання сильно навантажує процесор і відеокарту. Зараз у черзі порожньо.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Це завдання сильно навантажує процесор і відеокарту. Зараз може запуститися {n} операція.",
@@ -6501,6 +6503,7 @@
   "You share as many mixes as this server allows. End one first.": "На цьому сервері в тебе вже максимум спільних міксів. Спочатку заверши один із них.",
   "You skipped": "Ти пропустив",
   "You took something out of the queue": "Ти прибрав позицію з черги",
+  "You tried many new voices. Wait an hour, then try more.": "Забагато нових голосів за раз. Зачекай годину й спробуй інші.",
   "You turned AI off in Settings, AI.": "У тебе вимкнено ШІ (Налаштування → ШІ).",
   "You went on without waiting": "Ти продовжив без очікування",
   "You went to {time}": "Ти перейшов до {time}",

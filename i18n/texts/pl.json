@@ -3973,6 +3973,7 @@
   "Press a station to hear it, and its plus button to keep it here. You can also add the stream address of one you know.": "Wybierz stację, aby jej posłuchać, i naciśnij plus, aby ją zapisać. Możesz też dodać adres strumienia, który znasz.",
   "Press a station to hear it. Add the ones you like to your stations.": "Wybierz stację, aby jej posłuchać. Te, które ci się spodobają, dodaj do swojej listy.",
   "Press play": "Czas na muzykę",
+  "Press play to hear a voice in the chosen language, as loud as between your songs. The first time costs about a cent. The server keeps the sound for everybody.": "Naciśnij „Odtwórz”, żeby usłyszeć głos w wybranym języku. Głośność będzie taka sama jak między utworami. Pierwsze odtworzenie tego głosu w tym języku na serwerze kosztuje około centa. Serwer zapisuje nagranie dla wszystkich.",
   "Press the heart under a station to keep it here.": "Wybierz serce pod stacją, aby pojawiła się tutaj.",
   "Preview": "Podgląd",
   "Preview again": "Odśwież podgląd",
@@ -5923,6 +5924,7 @@
   "This title is not available.": "Ten tytuł jest niedostępny.",
   "This token opens more than one domain. Make one that is only for the zone of your domain.": "Ten token daje dostęp do więcej niż jednej domeny. Utwórz token, który daje dostęp wyłącznie do strefy DNS twojej domeny.",
   "This video could not be played.": "Nie udało się odtworzyć tego wideo.",
+  "This voice could not be played.": "Nie udało się odtworzyć tego głosu.",
   "This work uses a lot of processor and graphics power. No job waits now.": "Te zadania mocno obciążają procesor i kartę graficzną. Teraz żadne nie czeka w kolejce.",
   "This work uses a lot of processor and graphics power. {n} job can start now. | This work uses a lot of processor and graphics power. {n} jobs can start now.": {
     "one": "Ta praca mocno obciąża procesor i kartę graficzną. {n} zadanie może się teraz rozpocząć.",
@@ -6501,6 +6503,7 @@
   "You share as many mixes as this server allows. End one first.": "Masz już maksymalną liczbę wspólnych miksów na tym serwerze. Najpierw zakończ jeden z nich.",
   "You skipped": "Pominięto na twoje polecenie",
   "You took something out of the queue": "Usunięto z kolejki na twoje polecenie",
+  "You tried many new voices. Wait an hour, then try more.": "Za tobą już sporo prób nowych głosów. Odczekaj godzinę i wypróbuj kolejne.",
   "You turned AI off in Settings, AI.": "Masz wyłączoną AI (Ustawienia → AI).",
   "You went on without waiting": "Kontynuujesz bez czekania",
   "You went to {time}": "Przewinięto na twoje polecenie do {time}",
