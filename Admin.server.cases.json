@@ -23,5 +23,6 @@
   "markers",
   "library-detail",
   "smb-servers",
-  "smb-library"
+  "smb-library",
+  "network"
 ]

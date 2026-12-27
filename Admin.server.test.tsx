@@ -1026,3 +1026,56 @@ isolatedServerTest(
     expect(rows.some((row) => row.name === "Network Films")).toBe(false);
   },
 );
+
+isolatedServerTest(
+  "network",
+  "https outside and a port at the router work with the real server, and close again",
+  async () => {
+    const app = await adminApp("From outside");
+    await press(app, "secure-required");
+    await app.waitUntil(() => shown(app, "Add a domain or a certificate first."));
+    await waitFor(app, "router-missing");
+    expect(app.enabled("id:router-on")).toBe(false);
+
+    const files: Record<string, string> = {
+      Certificates: serverFixture("chain"),
+      Keys: serverFixture("key"),
+    };
+    app.onPick(({ filters }) => [{
+      name: "test.pem",
+      type: "application/x-pem-file",
+      data: new TextEncoder().encode(files[filters[0].name]),
+    }]);
+    await press(app, "certificate-add");
+    await press(app, "certificate-chain-file");
+    await app.waitUntil(() => !!app.value("id:certificate-chain")?.includes("BEGIN CERTIFICATE"));
+    await press(app, "certificate-key-file");
+    await app.waitUntil(() => !!app.value("id:certificate-key")?.includes("PRIVATE KEY"));
+    await press(app, "certificate-save");
+    await app.waitFor("text:heya.test", { timeout: 10000 });
+
+    await press(app, "secure-required");
+    await app.waitUntil(() => shown(app, "Outside your home, Heya only answers over https."));
+    await app.waitUntil(() => app.enabled("id:router-on"), { timeout: 10000 });
+    // This server listens on this computer only, so somebody has to say where it is.
+    await press(app, "router-details");
+    await app.type("id:router-address", "192.168.1.10");
+    await app.type("id:router-inside", "3070");
+    await press(app, "router-on");
+    await app.waitUntil(
+      () => shown(app, "Your router sends port 443 of 8.8.4.4 to Heya."),
+      { timeout: 15000 },
+    );
+
+    // Without https for everybody outside, the server closes the port by itself.
+    await press(app, "secure-off");
+    await app.waitUntil(
+      () => shown(app, "Heya closed the port, because something is missing:"),
+      { timeout: 15000 },
+    );
+    const open = async () =>
+      (await api<{ open?: unknown }>(app, admin + "network/router")).open ?? null;
+    for (let i = 0; i < 20 && await open(); i++) await app.wait(500);
+    expect(await open()).toBe(null);
+  },
+);
