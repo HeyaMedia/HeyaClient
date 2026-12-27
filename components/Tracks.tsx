@@ -17,8 +17,10 @@ import { capitals, later, plural, said, t, tx } from "../i18n";
 import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
 import { latest, type MissingSong } from "../api/catalog";
 import {
+  canUnlearn,
   current,
   isLoved,
+  isUnlearned,
   openAlbum,
   openTitle,
   playing,
@@ -38,6 +40,7 @@ import {
   addSongs,
   addToQueue,
   Divider,
+  learn,
   love,
   MoreActions,
   onPage,
@@ -308,6 +311,17 @@ export function SongEntries(p: {
             icon={loved() ? "heartFilled" : "heart"}
             label={loved() ? t("Remove from loved songs") : t("Love")}
             run={() => love(p.item)}
+          />
+        )
+        : null}
+      {song() && canUnlearn()
+        ? (
+          <Action
+            icon="autopilot"
+            label={isUnlearned(trackId(p.item))
+              ? t("Learn from this again")
+              : t("Do not learn from this")}
+            run={() => learn(p.item)}
           />
         )
         : null}

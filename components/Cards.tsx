@@ -41,6 +41,7 @@ import {
   current,
   enqueue,
   isLovedArtist,
+  isUnlearned,
   isWatched,
   listening,
   lovedSection,
@@ -71,6 +72,7 @@ import {
   toggleLoved,
   toggleLovedArtist,
   toggleSaved,
+  toggleUnlearned,
   trackId,
   type WatchedUndo,
 } from "../store";
@@ -159,6 +161,22 @@ export async function addSongs(list: string | undefined, ids: string[]) {
 /** Loves or unloves a song, and says why when the server refuses. */
 export function love(item: Playable) {
   void toggleLoved(trackId(item)).then((failed) => tell(failed));
+}
+/** Leaves the plays of a song out of what Heya learns, or takes them in again. */
+export function learn(item: Playable) {
+  const id = trackId(item);
+  const off = !isUnlearned(id);
+  void toggleUnlearned(id).then((failed) =>
+    tell(failed, "", () =>
+      notify(
+        off
+          ? t("Heya does not learn from {name}. New mixes pass over its plays.", {
+            name: item.title,
+          })
+          : t("Heya learns from {name} again", { name: item.title }),
+        { action: { label: t("Undo"), run: () => learn(item) } },
+      ))
+  );
 }
 /** Apply a single loved state, even to a mixed selection. */
 export async function loveSongs(ids: string[], on: boolean) {

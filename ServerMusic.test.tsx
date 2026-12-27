@@ -1052,6 +1052,8 @@ test("a song goes from the queue to a playlist, and both have a menu", async () 
   await app.rightClick("id:queue-row-0");
   await app.waitFor("id:action-Remove from queue");
   expect(app.shows("id:action-Go to artist")).toBe(true);
+  // This server is older and cannot leave a song out of what it learns.
+  expect(app.shows("id:action-Do not learn from this")).toBe(false);
   await app.press("id:action-Song details");
   await app.waitUntil(() => !app.shows("id:action-Remove from queue"));
   await app.keyboard.press("escape");
@@ -1061,6 +1063,43 @@ test("a song goes from the queue to a playlist, and both have a menu", async () 
   expect(app.shows("id:action-Delete playlist")).toBe(true);
   await app.press("id:action-Rename");
   await app.waitFor("Rename playlist");
+}, 60000);
+
+test("a song and a playlist can be left out of what Heya learns", async () => {
+  const { app } = await client(1440, {
+    lists: { p1: ["t1", "t2", "t3"] },
+    profile: {
+      unlearned: { t3: true },
+      playlists: { p1: { name: "Drive", tracks: ["t1", "t2", "t3"] } },
+    },
+  });
+  const sent = () =>
+    app.requests().flatMap(({ url, body }) => {
+      const { op, id, item, items, learn } = JSON.parse(body || "{}");
+      const section = /profile\/(\w+)\/ops/.exec(url)?.[1];
+      return section ? [[section, op, id ?? item ?? items.join(), learn].join(" ").trim()] : [];
+    });
+  await app.press("id:tab-Music");
+  await app.waitFor("Drive");
+  await app.press("Drive >> nth=0");
+  await app.waitFor("id:playlist-search");
+  await app.waitUntil(() => app.shows("RUNTIME"));
+
+  await app.rightClick("Dark Chest of Wonders");
+  await app.press("id:action-Do not learn from this");
+  await app.waitUntil(() => sent().includes("unlearned add t1"));
+  await app.press("Undo");
+  await app.waitUntil(() => sent().includes("unlearned remove t1"));
+  await app.rightClick("Amaranth >> nth=0");
+  await app.waitFor("id:action-Learn from this again");
+  await app.keyboard.press("escape");
+
+  await app.rightClick("id:playlist/p1");
+  await app.press("id:action-Do not learn from this");
+  await app.waitUntil(() => sent().includes("playlists learn p1 false"));
+  await app.rightClick("id:playlist/p1");
+  await app.press("id:action-Learn from this again");
+  await app.waitUntil(() => sent().includes("playlists learn p1 true"));
 }, 60000);
 
 test("automatic lists fill themselves, and a smart playlist keeps its rules", async () => {

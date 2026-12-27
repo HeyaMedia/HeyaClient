@@ -7,6 +7,7 @@ import {
   deletePlaylist,
   followingTrack,
   insertIntoPlaylist,
+  learnFrom,
   moveInPlaylist,
   pinPlaylist,
   type Playlist,
@@ -26,7 +27,7 @@ import { notify } from "../../components/Toast";
 import { type TrackSelection } from "../../components/TrackSelection";
 import { DragLabel, TrackHeader, TrackRow, type TrackSortControls } from "../../components/Tracks";
 import { type Playable } from "../../library";
-import { current, nav, openSection, trackId } from "../../store";
+import { canUnlearn, current, nav, openSection, trackId } from "../../store";
 import { center, ink, inset, row } from "../../theme";
 import { confirmation } from "../admin/parts";
 import { FilePlaylist } from "../settings/FileImport";
@@ -193,6 +194,15 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
   };
   const change = async (run: (id: string) => ReturnType<typeof renamePlaylist>) =>
     tell(await run(untracked(p.list).id));
+  const learn = async () => {
+    const { id, name, unlearned } = untracked(p.list);
+    tell(await learnFrom(id, !!unlearned), "", () =>
+      notify(
+        unlearned
+          ? t("Heya learns from {name} again", { name })
+          : t("Heya does not learn from {name}. New mixes pass over plays of its songs.", { name }),
+      ));
+  };
   const remove = () => {
     const { id, name, count: songs, rules } = untracked(p.list);
     confirm.ask({
@@ -247,6 +257,15 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
           label={p.list().pinned === undefined ? t("Pin") : t("Unpin")}
           run={() => void change(p.list().pinned === undefined ? pinPlaylist : unpinPlaylist)}
         />
+        {canUnlearn() && !p.list().rules
+          ? (
+            <Action
+              icon="autopilot"
+              label={p.list().unlearned ? t("Learn from this again") : t("Do not learn from this")}
+              run={() => void learn()}
+            />
+          )
+          : null}
         {p.list().pinned
           ? (
             <Action

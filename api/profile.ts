@@ -304,7 +304,9 @@ export const listeningHistory = profile.listeningHistory;
 // applies name rules, removes duplicates, orders, counts and limits, and its
 // answer replaces the local copy. The change feed brings other devices' edits.
 export type LovedSection = "loved" | "loved_albums" | "loved_artists";
-export type OwnedSection = "lists" | "playlists" | LovedSection | "queue";
+/** Sections that hold one mark for each song, album or artist. */
+export type MarkSection = LovedSection | "unlearned";
+export type OwnedSection = "lists" | "playlists" | MarkSection | "queue";
 export interface ListEntry {
   name: string;
   items: string[];
@@ -327,6 +329,8 @@ export interface PlaylistEntry {
   cover?: string;
   description?: string;
   tags?: string[];
+  /** Plays of its songs do not shape what Heya picks. */
+  unlearned?: boolean;
 }
 export type MusicSource = Schema["MusicSource"];
 
@@ -362,6 +366,7 @@ export interface OwnedEntries {
   loved: Record<string, true>;
   loved_albums: Record<string, true>;
   loved_artists: Record<string, true>;
+  unlearned: Record<string, true>;
   queue: { active?: QueueEntry };
 }
 
@@ -379,6 +384,7 @@ function isOwnedEntries<S extends OwnedSection>(
     case "loved":
     case "loved_albums":
     case "loved_artists":
+    case "unlearned":
       return Object.values(entries).every((entry) => entry === true);
     case "queue": {
       const entry = entries.active;
@@ -735,7 +741,7 @@ export function ownedSection<S extends OwnedSection>(
     if (!latest || page.revision !== reply.applied_revision) return;
     const step = Number(page.revision) - Number(latest.revision);
     if (step !== (reply.unchanged ? 0 : 1)) return;
-    if (oneOf(section, "loved", "loved_albums", "loved_artists")) {
+    if (oneOf(section, "loved", "loved_albums", "loved_artists", "unlearned")) {
       const head = page.order ?? [];
       const removed = new Set(
         reply.body.op === "remove" ? [reply.body.item, ...reply.body.items ?? []] : [],

@@ -47,6 +47,7 @@ import {
   stop,
   subscriptions,
   trackId,
+  unlearnedSection,
 } from "../store";
 import { audioBookmarks, bookmarks } from "../reading";
 import { playlistSection } from "./playlists";
@@ -307,6 +308,7 @@ const owned: Record<OwnedSection, OwnedSectionStore<any>> = {
   loved: lovedSection,
   loved_albums: lovedAlbumsSection,
   loved_artists: lovedArtistsSection,
+  unlearned: unlearnedSection,
   queue: queueSection,
 };
 const patchSections = new Map<string, (page: SectionPage) => Promise<void> | undefined>();

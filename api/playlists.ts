@@ -21,6 +21,8 @@ export interface Playlist {
   cover?: string;
   description?: string;
   tags?: string[];
+  /** Plays of its songs do not shape what Heya picks. */
+  unlearned?: boolean;
 }
 
 /** The playlists that songs can be added to. */
@@ -42,6 +44,7 @@ export const playlistSection = ownedSection(
         cover: p.cover?.replace("?v=", "?w=480&v="),
         description: p.description,
         tags: p.tags,
+        unlearned: p.unlearned,
       })).sort((a, b) => (a.pinned ?? Infinity) - (b.pinned ?? Infinity) || 0),
     ),
   () => {
@@ -168,6 +171,18 @@ export async function unpinPlaylist(id: string): Promise<EditFailure | null> {
   );
   if (!failed) await playlistSection.load();
   return failed;
+}
+
+/** Says whether plays of the playlist's songs shape what Heya picks. */
+export function learnFrom(id: string, learn: boolean): Promise<EditFailure | null> {
+  return attempt(
+    () =>
+      playlistSection.run(
+        { op: "learn", id, learn },
+        () => reshape(id, (p) => ({ ...p, unlearned: !learn })),
+      ),
+    (e) => playlistError(e),
+  );
 }
 
 /** Changes the rules of a smart playlist. Resolves to null, or to why it failed. */

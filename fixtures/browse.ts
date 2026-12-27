@@ -1468,7 +1468,7 @@ function operationsPage(c: Catalog, section: string) {
     const members = record[key] ?? [];
     return { ...record, [key]: members, count: members.length };
   };
-  if (section === "loved") {
+  if (section === "loved" || section === "unlearned") {
     const order = Object.keys(entries);
     return { revision, entries, order, count: order.length, next: null };
   }
@@ -1484,18 +1484,22 @@ function operationsPage(c: Catalog, section: string) {
 const songPages = new WeakMap<Catalog, Schema["SongPage"]>();
 
 // Loved songs, with several added or removed at once.
-function lovedOperation(c: Catalog, op: { op: string; items?: string[]; item?: string | null }) {
+function markOperation(
+  c: Catalog,
+  section: "loved" | "unlearned",
+  op: { op: string; items?: string[]; item?: string | null },
+) {
   const profile = (c.profile ??= {});
   const revisions = (c.profileRevisions ??= {});
   const named = op.items ?? (op.item ? [op.item] : []);
-  const rest = Object.keys(profile.loved ?? {}).filter((id) => !named.includes(id));
+  const rest = Object.keys(profile[section] ?? {}).filter((id) => !named.includes(id));
   const ids = op.op === "add" ? [...named, ...rest] : rest;
-  profile.loved = Object.fromEntries(ids.map((id) => [id, true]));
-  revisions.loved = (revisions.loved ?? 0) + 1;
-  const state = operationsPage(c, "loved");
+  profile[section] = Object.fromEntries(ids.map((id) => [id, true]));
+  revisions[section] = (revisions[section] ?? 0) + 1;
+  const state = operationsPage(c, section);
   return {
     body: {
-      section: "loved",
+      section,
       applied_revision: state.revision,
       unchanged: false,
       id: null,
@@ -1598,12 +1602,24 @@ function queueOperation(
 /** Saves a smart playlist or its rules. Its songs are those of `smart:<id>`, or of `smart:rules`. */
 function smartOperation(
   c: Catalog,
-  op: { op: string; id?: string; op_id: string; name?: string; rules?: Schema["SmartRules"] },
+  op: {
+    op: string;
+    id?: string;
+    op_id: string;
+    name?: string;
+    rules?: Schema["SmartRules"];
+    learn?: boolean;
+  },
 ) {
-  if (!op.rules) return undefined;
+  if (!op.rules && op.learn === undefined) return undefined;
   const id = op.id ?? "playlist-" + op.op_id;
   const all = ((c.profile ??= {}).playlists ??= {}) as Record<string, { name: string }>;
-  const entry = { tracks: [], ...all[id], name: all[id]?.name ?? op.name!, rules: op.rules };
+  const entry = {
+    tracks: [],
+    ...all[id],
+    name: all[id]?.name ?? op.name!,
+    ...(op.rules ? { rules: op.rules } : { unlearned: !op.learn }),
+  };
   all[id] = entry;
   (c.lists ??= {})["smart:" + id] ??= c.lists["smart:rules"] ?? [];
   const revisions = (c.profileRevisions ??= {});
@@ -1729,7 +1745,13 @@ export function browseAnswer(
     // rules. The other operations are refused, as the real-server tests cover
     // them.
     if (section === "queue/ops") return queueOperation(c, JSON.parse(r.body ?? "{}"));
-    if (section === "loved/ops") return lovedOperation(c, JSON.parse(r.body ?? "{}"));
+    if (section === "loved/ops" || section === "unlearned/ops") {
+      return markOperation(
+        c,
+        section === "loved/ops" ? "loved" : "unlearned",
+        JSON.parse(r.body ?? "{}"),
+      );
+    }
     if (section === "playlists/ops") {
       const saved = smartOperation(c, JSON.parse(r.body ?? "{}"));
       if (saved) return saved;
@@ -1737,7 +1759,9 @@ export function browseAnswer(
     if (section.endsWith("/ops")) return no(501, "not_implemented");
     if (section === "changes") {
       const sections = Object.fromEntries([
-        ...owned.map((name) => [name, operationsPage(c, name)]),
+        // Older servers do not know of songs left out of what Heya learns.
+        ...[...owned, ...(c.profile?.unlearned ? ["unlearned"] : [])]
+          .map((name) => [name, operationsPage(c, name)]),
         ...plain.map((name) => [name, plainPage(c, name)]),
       ]);
       let sum = 0;

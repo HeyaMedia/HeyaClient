@@ -22,7 +22,7 @@ import {
   signedIn,
 } from "./api/client";
 import {
-  type LovedSection,
+  type MarkSection,
   ownedSection,
   ProfileConflict,
   type ProfileOperation,
@@ -1298,7 +1298,7 @@ function announce(text: string, tone?: "good" | "fair" | "poor", again?: () => v
   notice.set({ id: ++notices, text, tone, again });
 }
 
-function lovedMusic<S extends LovedSection>(section: S, label: string) {
+function marks<S extends MarkSection>(section: S, label: string) {
   const ids = signal<string[]>([]);
   const members = computed(() => new Set(ids()));
   const store = ownedSection(
@@ -1325,7 +1325,7 @@ function lovedMusic<S extends LovedSection>(section: S, label: string) {
   return { ids, has, store, toggle };
 }
 
-export const { ids: loved, has: isLoved, store: lovedSection, toggle: toggleLoved } = lovedMusic(
+export const { ids: loved, has: isLoved, store: lovedSection, toggle: toggleLoved } = marks(
   "loved",
   later("Loved songs"),
 );
@@ -1334,13 +1334,22 @@ export const {
   has: isLovedAlbum,
   store: lovedAlbumsSection,
   toggle: toggleLovedAlbum,
-} = lovedMusic("loved_albums", later("Loved albums"));
+} = marks("loved_albums", later("Loved albums"));
 export const {
   ids: lovedArtists,
   has: isLovedArtist,
   store: lovedArtistsSection,
   toggle: toggleLovedArtist,
-} = lovedMusic("loved_artists", later("Loved artists"));
+} = marks("loved_artists", later("Loved artists"));
+/** Songs whose plays do not shape what Heya picks. Older servers have no such section. */
+export const {
+  ids: unlearned,
+  has: isUnlearned,
+  store: unlearnedSection,
+  toggle: toggleUnlearned,
+} = marks("unlearned", later("what Heya learns"));
+/** Whether the server can leave songs out of what it learns. */
+export const canUnlearn = () => unlearnedSection.ready();
 let ordered: Playable[] = [];
 // Shuffle reorders what comes after the playing item; turning it off
 // restores the original order around the same item. The server shuffles a
@@ -2482,6 +2491,7 @@ export function resetPreferencesForLibrary() {
   loved.set([]);
   lovedAlbums.set([]);
   lovedArtists.set([]);
+  unlearned.set([]);
   playlists.set([]);
   serverQueue.set(undefined);
   places.set({});
