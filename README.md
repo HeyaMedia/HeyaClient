@@ -3,7 +3,7 @@
 Heya plays the films, series, anime, music and books on your own server.
 This repository holds the client: a native app for macOS, Windows and Linux, which also runs in a browser.
 
-![The Home page of Heya, with a large picture of a featured title, its Play button, and rows of posters below](docs/images/home.webp)
+![The home page of Heya in dark colors: a large picture of the film Sintel with a button to resume it, and a row of titles to continue below](docs/images/home.webp)
 
 ## What it can do
 
@@ -39,8 +39,10 @@ This repository holds the client: a native app for macOS, Windows and Linux, whi
 
 | | |
 | --- | --- |
-| ![The page of a film, with its poster, facts, cast and the choice of version, sound and subtitles](docs/images/film.webp) | ![The Music page, with rows of mixes, albums and artists](docs/images/music.webp) |
-| ![The large music player, with the cover of the song, its lyrics and the queue](docs/images/player.webp) | ![The reader, with the page of a book and the reading progress](docs/images/reader.webp) |
+| ![The page of the film Sintel, with its poster, description, Play button, and facts about its video and sound](docs/images/film.webp) | ![The music page, with five mixes on colorful covers, and a row of playlists](docs/images/music.webp) |
+| ![The large music player, with the album cover, the song's waveform and the songs that come next](docs/images/player.webp) | ![The reader, with the first page of Alice's Adventures in Wonderland](docs/images/reader.webp) |
+
+The films in these pictures are open films by the [Blender Foundation](https://studio.blender.org/films/) and inventions. [Pictures](docs/images/SOURCES.md) names every source.
 
 ## Get it running
 

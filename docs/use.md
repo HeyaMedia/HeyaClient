@@ -23,6 +23,8 @@ The settings under **This device** stay on the device.
 
 ## Find a title
 
+![The Books page, with books to continue and a row of new books](images/books.webp)
+
 - Press Command+K, or Ctrl+K on Windows and Linux, to open the command palette. It finds titles, pages, playlists and settings.
 - Open the search page for all results with filters.
 - Open **Movies**, **TV**, **Music**, **Books**, **Podcasts** or **Radio** in the top bar. The side menu shows your libraries, collections and lists.
@@ -31,6 +33,8 @@ The settings under **This device** stay on the device.
 The Back button returns you to the same place in the list.
 
 ## Watch
+
+![The page of a documentary series about the planets, with a large picture of Saturn, the next episode and two seasons](images/series.webp)
 
 1. Open a movie, or a series and an episode.
 2. Check the version, sound and subtitles in the bar below the title.
@@ -54,6 +58,8 @@ When the server has an OpenSubtitles account, you can also search for subtitles 
 
 ## Listen
 
+![The page of an album, with its cover, its facts and its songs, and the playbar below](images/album.webp)
+
 Open an album, artist, playlist or mix, and choose **Play** or **Shuffle**.
 
 - **Gaps and crossfade:** Albums in their order play without gaps. With **Automatic** crossfade, other songs flow into each other at a fitting loudness.
@@ -67,6 +73,8 @@ To keep the original levels, turn off volume leveling, the equalizer, crossfeed,
 The engine mixes in stereo and may change the sample rate for your device. It does not promise bit-perfect output.
 
 ## Read
+
+![The comic reader, with a page of Little Nemo in Slumberland and small pictures of the other pages](images/comic.webp)
 
 Open a book in **Books**. The reader opens EPUB books and CBZ comics. PDF files open only in the macOS app.
 CBR comics do not open. Convert them to CBZ first. A book can have up to 256 MiB.
@@ -118,6 +126,8 @@ Search the settings by name or by another word, such as "scrobble".
 
 ## Manage the server
 
+![The page Libraries in the administration, with four libraries, their sizes and their last scans](images/admin.webp)
+
 Administrators see **Administration** in the settings.
 
 | Task | Page |
@@ -142,3 +152,5 @@ The [Heya Server documentation](https://github.com/HeyaMedia/HeyaServer) explain
 | Video does not start on Linux with the tar.gz package | [Install libmpv](playback.md#libmpv). |
 | The browser cannot play a file | Open the title in the desktop app. |
 | The connection is too slow for a video | Choose a lower quality in the player. |
+
+[Pictures](images/SOURCES.md) names where the art in these pictures comes from.
