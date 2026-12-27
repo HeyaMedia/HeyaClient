@@ -5,7 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- Administration › Clean up can delete unused data: pictures, previews and loudness that Heya made for files that are gone. It says how many files and how much before you confirm. No media file is touched.
+- Administration › Clean up can delete unused data: Trickplay pictures, loudness and subtitles that Heya made for files that are gone. It says how many files and how much before you confirm. No media file is touched. Needs server 0.1.13.
 
 ## 0.1.7 (2026-12-27)
 
