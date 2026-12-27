@@ -10,6 +10,7 @@ import { Discovery } from "./Discovery";
 import { OwnDomain } from "./Domain";
 import { HomeNetwork } from "./HomeNetwork";
 import { Explain, Panel } from "./parts";
+import { SecureConnections } from "./SecureConnections";
 
 export function NetworkPanel() {
   return (
@@ -26,6 +27,7 @@ export function NetworkPanel() {
       <HomeNetwork />
       <OwnDomain />
       <OwnCertificate />
+      <SecureConnections />
       <View style={row}>
         <Button
           small

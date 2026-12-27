@@ -88,6 +88,9 @@ const messages: Record<string, string> = {
   ),
   player_unreachable: later("That player is not connected any more."),
   forbidden: later("The server refused this request (HTTP 403)."),
+  https_required: later(
+    "This server only answers over https from outside your home. Use its https address.",
+  ),
   admin_required: later(
     "The server refused this request (HTTP 403): this account is not a server administrator.",
   ),

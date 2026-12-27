@@ -1173,6 +1173,19 @@ test("Network gets a certificate for a domain, and says what stands in the way",
   await app.waitFor("id:domain-add");
 });
 
+test("Network requires https outside, but never without a certificate", async () => {
+  const state = serverState();
+  state.engine.secure = { secure: "off", possible: false, you: true };
+  const { app } = await admin("Network", state);
+  await press(app, "secure-required");
+  await app.waitUntil(() => shown(app, "Add a domain or a certificate first."));
+  expect(shown(app, "Heya works over http and https from everywhere.")).toBe(true);
+  state.engine.secure.possible = true;
+  await press(app, "secure-required");
+  await app.waitUntil(() => shown(app, "Outside your home, Heya only answers over https."));
+  expect(sent(app, "PUT", "/v1/admin/network/secure").at(-1)).toEqual({ secure: "required" });
+});
+
 test("Network says why devices do not find the server", async () => {
   const reasons = [
     [{ state: "only_here" }, "listen on its network address"],

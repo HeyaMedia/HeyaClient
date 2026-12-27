@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Administration › Network can require https for devices outside your home. At home, http always works. Needs server 0.1.14.
 - Administration › Network gets a certificate for your own domain from Let's Encrypt, and says what stands in the way. Needs server 0.1.14.
 - Administration › Network takes a certificate of your own, so that devices reach the server over https. It says in time when the certificate ends, and offers to add the https address to Server addresses. Needs server 0.1.14.
 - **Play** waits up to 90 seconds for a busy server, not 15. The button that you pressed shows a ring until sound or picture comes, and what plays goes on meanwhile. The playbar comes with the first sound.
