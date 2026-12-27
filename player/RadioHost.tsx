@@ -60,6 +60,8 @@ export function RadioHost() {
   const speaks = signal<Voice | null>(null);
   const heard = signal(false);
   let watch: ReturnType<typeof setTimeout> | undefined;
+  /** Takes the notice with the words back. It shows as long as the host speaks. */
+  let quiet: (() => void) | undefined;
 
   function forget() {
     asked?.abort();
@@ -70,6 +72,8 @@ export function RadioHost() {
   }
   function hush() {
     clearTimeout(watch);
+    quiet?.();
+    quiet = undefined;
     untracked(speaks)?.dispose();
     speaks.set(null);
     heard.set(false);
@@ -95,8 +99,9 @@ export function RadioHost() {
     due.set(left === 1);
     if (!said) return;
     speaks.set(said.voice);
-    notify(t("Radio host (AI voice): {text}", { text: said.text }), {
+    quiet = notify(t("Radio host (AI voice): {text}", { text: said.text }), {
       action: { label: t("Stop"), run: hush },
+      stays: true,
     });
   }
   effect(() => {

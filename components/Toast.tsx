@@ -14,6 +14,8 @@ export interface NotifyOptions {
   action?: { label: string; run: () => void };
   /** The outcome's color: good, fair or poor. None: neutral. */
   tone?: "good" | "fair" | "poor";
+  /** It stays until it is taken back, a minute at most. */
+  stays?: boolean;
 }
 interface Note extends NotifyOptions {
   id: number;
@@ -44,7 +46,7 @@ export function notify(text: string, opts: NotifyOptions = {}): () => void {
   actionNode = undefined;
   const id = ++serial;
   note.set({ id, text, ...opts });
-  left = opts.action ? actionLife : life;
+  left = opts.stays ? 60_000 : opts.action ? actionLife : life;
   stop();
   settle();
   return () => {
@@ -139,6 +141,7 @@ function Toast(p: { note: Note }) {
           gap: 10,
           maxWidth: 560,
           minHeight: 52,
+          paddingVertical: 5,
           paddingLeft: 16,
           paddingRight: 4,
           ...rounding.button,
@@ -159,7 +162,9 @@ function Toast(p: { note: Note }) {
           />
         )
         : null}
-      <Text style={[type.label, { flexShrink: 1, fontWeight: 520 }]}>{p.note.text}</Text>
+      <Text style={[type.label, { flexShrink: 1, fontWeight: 520, paddingVertical: 5 }]}>
+        {p.note.text}
+      </Text>
       {action
         ? (
           <Tap

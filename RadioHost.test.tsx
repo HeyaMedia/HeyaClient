@@ -144,8 +144,11 @@ test("the host is asked while a song plays, and speaks over the next one", async
   expect(volumes.at(-1)).toBe(full);
   await app.clock!.runFor(4_000);
   expect(Math.round(volumes.at(-1)! / full * 100)).toBe(12);
-  await app.clock!.runFor(8_000);
+  expect(app.shows("id:toast")).toBe(true);
+  await app.clock!.runFor(5_500);
   expect(volumes.at(-1)).toBe(full);
+  // The words go with the voice.
+  expect(app.shows("id:toast")).toBe(false);
 }, 30000);
 
 test("the music goes on without a word when nothing was made", async () => {
