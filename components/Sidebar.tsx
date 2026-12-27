@@ -360,7 +360,12 @@ export function Sidebar(p: {
                                 paddingVertical: pointed ? 7 : 9,
                               }]}
                             >
-                              <Text style={[type.eyebrow, { color: ink.muted, flexShrink: 1 }]}>
+                              <Text
+                                style={[type.eyebrow, {
+                                  color: ink.muted,
+                                  flexShrink: titleOf(group()).includes(" ") ? 1 : 0,
+                                }]}
+                              >
                                 {capitals(titleOf(group()))}
                               </Text>
                               <View
