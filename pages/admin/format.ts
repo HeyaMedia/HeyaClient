@@ -276,6 +276,7 @@ const kindNames: Record<string, string> = {
   library_scan: later("Library scan"),
   markers: later("Skip markers"),
   detect_markers: later("Find skip markers"),
+  on_screen: later("Find out who is on screen"),
   save_beside: later("Save beside the media"),
   metadata_refresh: later("Metadata refresh"),
   maintenance: later("Maintenance"),

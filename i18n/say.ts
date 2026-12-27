@@ -41,6 +41,12 @@ const texts: Record<string, string> = {
   song_genre: later("From the genre {genre}"),
   song_style: later("From the style {style}"),
   song_decade: later("From the {decade}s"),
+  // A mix of two accounts.
+  you_and_person: later("You and {person}"),
+  songs_you_both_play: later("Songs that you and {person} play"),
+  song_both_play: later("You and {person} both play it"),
+  song_you_play: later("You play it"),
+  song_from_person: later("{person} plays it"),
   // The name of a party, and who wrote down the lyrics.
   party_of: later("{name}'s party"),
   submitted_by: later("submitted by {name}"),
