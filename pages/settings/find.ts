@@ -2,7 +2,6 @@
 // of Settings and what is on it, so add a line's entry with the setting itself.
 import type { SideGroup, SideLink } from "../../components/Sidebar";
 import { later, said } from "../../i18n";
-import { offersLanguages } from "../../i18n/choice";
 import { inBrowser } from "../../player/audio";
 
 /** What a page holds: the name on the page, and other words people look for. */
@@ -363,9 +362,7 @@ export function findSettings(query: string, groups: readonly SideGroup[]): SideL
       // The page itself matches by its own name.
       const area = page.key ?? page.name;
       const own: Entry[] = [[page.name]];
-      const rest = (pages[area] ?? []).filter(([name]) =>
-        name !== page.name && (name !== "Language" || offersLanguages())
-      );
+      const rest = (pages[area] ?? []).filter(([name]) => name !== page.name);
       const also = pages[area]?.find(([name]) => name === page.name)?.[1];
       if (also) own[0][1] = also;
       return [...own, ...rest].flatMap(([name, other]) => {

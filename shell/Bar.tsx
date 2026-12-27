@@ -1,7 +1,7 @@
 import { computed, Image, Scroll, signal, Text, View } from "nsh";
 import { MenuBar, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable, Menu, titleBar } from "nsh/desktop";
-import { said, t } from "../i18n";
+import { said, t, tx } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
 import mark from "../assets/mark.svg";
 import {
@@ -162,7 +162,9 @@ export function TabBar() {
                   },
                 ]}
               >
-                {said(tab())}
+                {tab() === "Podcasts"
+                  ? tx("in the narrow bar at the bottom of a phone", "Podcasts")
+                  : said(tab())}
               </Text>
               <View style={{ position: "absolute", top: 0, right: 0 }}>
                 {tab() === "Podcasts" ? <NewBadge /> : null}

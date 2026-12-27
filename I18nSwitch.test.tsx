@@ -27,7 +27,22 @@ test("a saved language shows with its own number marks, and a forgotten text sta
   expect((await hardware("de")).some((line) => line.startsWith("1.180"))).toBe(true);
 });
 
-test("without a choice the client is English", async () => {
+test("without a choice the client follows the device, and English is one press away", async () => {
+  const app = await open("./App.tsx", {
+    ...viewport,
+    network: network(serverState()),
+    storage: { ...signedInStorage },
+    localeSettings: { languages: ["da-DK", "en-DK"] },
+  });
+  await app.waitFor("Forside");
+  await app.press("id:settings");
+  await openArea(app, "Appearance");
+  await app.press("id:language-english");
+  await app.waitFor("Home");
+  expect(app.shows("id:language-english")).toBe(false);
+});
+
+test("on an English device the client is English", async () => {
   const texts = await hardware();
   expect(texts.includes("Processor only")).toBe(true);
   expect(texts.includes("1,180 ms")).toBe(true);

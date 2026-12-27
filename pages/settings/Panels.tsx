@@ -109,9 +109,9 @@ import { DiscordGroup } from "./DiscordSettings";
 import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
 import { bytes } from "../admin/format";
 import { isAvailable } from "nsh/desktop";
-import { capitals, later, plural, said, t, tx } from "../../i18n";
+import { capitals, later, plural, said, shownLanguage, t, tx } from "../../i18n";
 import { fromServer } from "../../i18n/server";
-import { chooseLanguage, chosenLanguage, offersLanguages } from "../../i18n/choice";
+import { chooseLanguage, chosenLanguage } from "../../i18n/choice";
 import { type Language, languages } from "../../i18n/rules";
 import { allowSongNotices } from "../../player/SongNotices";
 import { VersionRows } from "./Updates";
@@ -477,6 +477,15 @@ function LanguageSetting() {
           "The language of menus and messages on this device. Each library has its own language for titles and descriptions.",
         )}
       >
+        {/* For someone who lands in a language they cannot read. */}
+        {shownLanguage() === "en" ? null : (
+          <Button
+            small
+            id="language-english"
+            label="English"
+            press={() => void chooseLanguage("en")}
+          />
+        )}
         <Pick
           id="program-language"
           label={t("Language")}
@@ -493,7 +502,7 @@ export function AppearanceSettings() {
   return (
     <Column>
       <AppearancePreview />
-      {offersLanguages() ? <LanguageSetting /> : null}
+      <LanguageSetting />
       <Group title={t("Theme")}>
         <Swatches
           name={t("Accent color")}
