@@ -8,7 +8,7 @@ The app keeps answers of the server with [TanStack Query](https://github.com/Tan
 
 On Windows and Linux, headings use [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) 2.304, copyright 2020 The JetBrains Mono Project Authors. It is unmodified in `assets/fonts/`, under the [SIL Open Font License 1.1](packaging/licenses/OFL-1.1-JetBrains-Mono.txt).
 
-For DJ mixing, the app finds the beats of songs with [Beat This!](https://github.com/CPJKU/beat_this) by the Institute of Computational Perception, JKU Linz. The two networks in `ext/heya-native/models/` are its small model and its mel spectrogram, as ONNX files of [beat-this-rs](https://github.com/danigb/beat-this-rs) 1.1.0, which runs them with [rten](https://github.com/robertknight/rten) 0.24. The code and the networks of Beat This! are under the [MIT license](ext/heya-native/models/LICENSE). Its authors add that some of the recordings it learned from are under copyright or limited Creative Commons licenses.
+The audio engine is the crate [heya-audio](https://github.com/HeyaMedia/heya-audio) (MIT), which the server shares. The server finds the beats for DJ mixing; its own list names the model.
 
 Heya checks the signature of a server with [ring](https://github.com/briansmith/ring) 0.17.14, which its TLS library uses too. It is under the Apache License 2.0 and the ISC license.
 

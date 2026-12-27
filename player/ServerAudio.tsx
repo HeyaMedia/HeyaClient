@@ -15,6 +15,7 @@ import {
   loudnessGain,
   playAudio,
   serverAway,
+  type SongBeats,
   type SongEdges,
 } from "../api/music";
 import type { Playable } from "../library";
@@ -88,6 +89,9 @@ export const playsAlone = computed(() =>
 const LAST_LOOK = 15;
 /** Seconds that a song needs to load again. */
 const RELOAD_TIME = 5;
+/** A song whose beats the server has not found yet is asked for again after these seconds. It has
+ * no news for them, and a song without a steady beat never gets any. */
+const BEATS_AFTER = [10, 30, 90];
 /** The pause before asking an absent server again, doubled up to the longest one. */
 const FIRST_PAUSE = 1000;
 const LONGEST_PAUSE = 5000;
@@ -130,6 +134,20 @@ const engineEdges = (edges?: SongEdges | null): AudioTrack["edges"] =>
       fadeOutStartMs: edges.fade_out_start_ms,
     }
     : undefined;
+const engineBeats = (beats?: SongBeats | null): AudioTrack["beats"] => {
+  if (!beats) return;
+  const end = (side?: SongBeats["start"]) =>
+    side
+      ? {
+        beatMs: side.beat_ms,
+        barMs: side.bar_ms,
+        low: side.low,
+        all: side.all,
+        loudMs: side.loud_ms,
+      }
+      : undefined;
+  return { start: end(beats.start), end: end(beats.end) };
+};
 const track = (slot: Slot): AudioTrack => ({
   id: slot.selection.key,
   path: slot.session.url,
@@ -138,6 +156,7 @@ const track = (slot: Slot): AudioTrack => ({
   audibleStartMs: slot.session.resolved.audible.start_ms ?? undefined,
   audibleEndMs: slot.session.resolved.audible.end_ms ?? undefined,
   edges: engineEdges(slot.session.resolved.edges),
+  beats: engineBeats(slot.session.resolved.beats),
   ...audioContext(slot.session.resolved.item, untracked(() => slotGain(slot))),
 });
 const offset = (slot: Slot) => (slot.session.chapter?.start_ms ?? 0) / 1000;
@@ -490,6 +509,7 @@ export function ServerAudio() {
     known.loudness = song.loudness;
     known.audible = song.audible;
     known.edges = song.edges ?? known.edges;
+    known.beats = song.beats ?? known.beats;
     if (holding) return;
     // New edges load the song again, which needs some seconds before its start.
     if (edges && untilNext() > RELOAD_TIME) Audio.queueNext(track(slot));
@@ -851,6 +871,33 @@ export function ServerAudio() {
     const timer = setInterval(read, 250);
     cleanup(() => clearInterval(timer));
   });
+  const beatsAsked = new WeakMap<Slot, { since: number; times: number }>();
+  async function askBeats() {
+    if (!untracked(djMixing) || untracked(crossfade)) return;
+    const slots = [current, next].filter((slot): slot is Slot => {
+      if (!slot || slot.session.resolved.beats || slot.session.chapter) return false;
+      if (slot.selection.item.serverAudio?.kind !== "track") return false;
+      const asked = beatsAsked.get(slot) ?? { since: Date.now(), times: 0 };
+      beatsAsked.set(slot, asked);
+      const wait = BEATS_AFTER[asked.times];
+      if (wait == null || Date.now() - asked.since < wait * 1000) return false;
+      asked.times++;
+      return true;
+    });
+    if (!slots.length) return;
+    const songs = await analyzeSongs(slots.map((slot) => ({
+      id: slot.selection.item.serverAudio!.id,
+      file_id: slot.session.resolved.file_id,
+    }))).catch(() => []);
+    for (const slot of slots) {
+      const known = slot.session.resolved;
+      const found = songs.find((song) => song.file_id === known.file_id)?.beats;
+      const beats = engineBeats(found);
+      if (disposed || !beats || slot !== current && slot !== next) continue;
+      known.beats = found;
+      Audio.setTrackBeats(slot.selection.key, beats);
+    }
+  }
   let looked: Slot | undefined;
   const interval = setInterval(() => {
     if (current && sounding && owns(current.selection)) {
@@ -860,6 +907,7 @@ export function ServerAudio() {
       looked = next;
       void freshen(next);
     }
+    if (sounding) void askBeats();
     // A server that does not answer is asked again sooner.
     const pause = untracked(unanswered) ? 2000 : playbackCheck();
     if ((current || next || outgoing) && Date.now() - lastCheck >= pause - 100) {

@@ -1,8 +1,6 @@
-//! Native music playback with the audio engine of Hibiki (Michael's music
-//! client), ported to `src/audio/`: local files decoded with Symphonia,
-//! two decks mixed for gapless playback and crossfades, a ten-band
-//! equalizer, bass enhancement, loudness normalization and spectrum frames
-//! for visualizers. cpal plays it on macOS, Windows, and Linux.
+//! Native music playback. The engine is the crate heya-audio, which the server shares:
+//! two decks, DJ mixing, equalizer, loudness and the output of the system. This is the
+//! layer between it and TSX.
 //!
 //! TSX controls the engine with the `Audio` module, hears it with
 //! `AudioEvents`, and pulls visualizer data (`Audio.spectrum`,
@@ -26,68 +24,12 @@ use std::{
 
 use nsh_core::{JsonValue, fake::Fake, prelude::*};
 
-#[cfg(not(target_arch = "wasm32"))]
-mod bass;
-#[cfg(not(target_arch = "wasm32"))]
-mod beats;
-#[cfg(not(target_arch = "wasm32"))]
-mod blend;
-#[cfg(not(target_arch = "wasm32"))]
-mod callback;
-#[cfg(target_os = "macos")]
-mod coreaudio_route;
-#[cfg(not(target_arch = "wasm32"))]
-mod crossfade;
-#[cfg(not(target_arch = "wasm32"))]
-mod deck;
-#[cfg(not(target_arch = "wasm32"))]
-mod decode;
-#[cfg(not(target_arch = "wasm32"))]
-mod device_eq;
-#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
-mod device_rate;
-#[cfg(not(target_arch = "wasm32"))]
-mod dsp;
-#[cfg(not(target_arch = "wasm32"))]
-mod engine;
-#[cfg(not(target_arch = "wasm32"))]
-mod envelope;
-#[cfg(not(target_arch = "wasm32"))]
-mod facts;
-#[cfg(not(target_arch = "wasm32"))]
-mod filler;
-#[cfg(all(not(target_arch = "wasm32"), feature = "he-aac"))]
-mod he_aac;
-#[cfg(not(target_arch = "wasm32"))]
-mod loudness;
 #[cfg(any(
     all(target_os = "macos", not(target_os = "ios")),
     target_os = "windows",
     target_os = "linux"
 ))]
 mod milkdrop;
-#[cfg(not(target_arch = "wasm32"))]
-mod mixer;
-#[cfg(not(target_arch = "wasm32"))]
-mod output;
-#[cfg(not(target_arch = "wasm32"))]
-mod ramp;
-#[cfg(not(target_arch = "wasm32"))]
-mod remote;
-#[cfg(not(target_arch = "wasm32"))]
-mod resample;
-#[cfg(not(target_arch = "wasm32"))]
-mod source;
-#[cfg(not(target_arch = "wasm32"))]
-mod spectrum;
-#[cfg(not(target_arch = "wasm32"))]
-mod stored;
-#[cfg(not(target_arch = "wasm32"))]
-mod stretch;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-mod tests;
-#[cfg(not(target_arch = "wasm32"))]
-mod types;
 
 /// Registers the module, the events component and the headless stand-in.
 pub fn register(registry: &mut Registry) {
@@ -160,6 +102,28 @@ pub struct AudioTrack {
     pub audible_end_ms: Option<u32>,
     /// How loud the song's ends are. Without it the engine measures a song on disk.
     pub edges: Option<AudioEdges>,
+    /// The beats at the song's ends, for DJ mixing.
+    pub beats: Option<AudioBeats>,
+}
+
+/// The beats at both ends of a song. An end without a steady beat is left out.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct AudioBeats {
+    pub start: Option<AudioBeatsEnd>,
+    pub end: Option<AudioBeatsEnd>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct AudioBeatsEnd {
+    /// The time between two beats.
+    pub beat_ms: f64,
+    /// Where the first bar of four beats begins.
+    pub bar_ms: f64,
+    /// The loudness of the bass and of everything in each bar: half a dB a step above -70.
+    pub low: Vec<u32>,
+    pub all: Vec<u32>,
+    /// The first moment of a beginning, or the last one of an ending, that is loud enough.
+    pub loud_ms: u32,
 }
 
 /// The loudness of a song's first and last minute, for MixRamp.
@@ -225,6 +189,48 @@ pub struct AudioFacts {
     pub mix_beat: Option<u32>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+impl From<heya_audio::OutputDevice> for AudioOutputDevice {
+    fn from(d: heya_audio::OutputDevice) -> Self {
+        Self {
+            id: d.id,
+            name: d.name,
+            stable: d.stable,
+            transport: d.transport,
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl From<AudioToneEq> for heya_audio::Tone {
+    fn from(t: AudioToneEq) -> Self {
+        Self {
+            gains: t.gains,
+            on: t.on,
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl From<AudioDeviceEq> for heya_audio::DeviceSound {
+    fn from(d: AudioDeviceEq) -> Self {
+        let filter = |f: AudioCorrectionFilter| heya_audio::CorrectionFilter {
+            kind: f.kind,
+            frequency: f.frequency,
+            gain_db: f.gain_db,
+            q: f.q,
+        };
+        Self {
+            id: d.id,
+            tone: d.tone.map(Into::into),
+            correction: d.correction.map(|c| heya_audio::Correction {
+                preamp_db: c.preamp_db,
+                filters: c.filters.into_iter().map(filter).collect(),
+            }),
+        }
+    }
+}
+
 /// The listener's ten-band EQ.
 #[derive(Debug, Clone, Default, PartialEq, JsObject)]
 pub struct AudioToneEq {
@@ -279,7 +285,8 @@ pub struct AudioStatus {
 #[cfg(not(target_arch = "wasm32"))]
 mod live {
     use super::*;
-    use engine::Engine;
+    use heya_audio::engine::{self, Engine};
+    use heya_audio::{beats, output_unavailable, ramp, stored};
 
     /// The engine, started on first use; or why it could not start.
     static ENGINE: Mutex<Option<Result<Arc<Engine>, String>>> = Mutex::new(None);
@@ -303,7 +310,7 @@ mod live {
             Some(Err(reason)) => return Some(reason.clone()),
             None => {}
         }
-        output::unavailable()
+        output_unavailable()
     }
 
     pub fn engine() -> Option<Arc<Engine>> {
@@ -334,6 +341,22 @@ mod live {
             .cloned()
     }
 
+    pub fn beats(b: AudioBeats) -> beats::Beats {
+        let byte = |steps: Vec<u32>| steps.iter().map(|n| (*n).min(255) as u8).collect();
+        let end = |e: AudioBeatsEnd| beats::End {
+            beat_ms: e.beat_ms,
+            bar_ms: e.bar_ms,
+            low: byte(e.low),
+            all: byte(e.all),
+            loud_ms: e.loud_ms as i32,
+        };
+        beats::Beats {
+            tempo_bpm: None,
+            start: b.start.map(end),
+            end: b.end.map(end),
+        }
+    }
+
     pub fn track(t: AudioTrack) -> engine::Track {
         engine::Track {
             path: PathBuf::from(t.path),
@@ -360,6 +383,7 @@ mod live {
                 sound_end_ms: e.sound_end_ms,
                 fade_out_start_ms: e.fade_out_start_ms,
             }),
+            beats: t.beats.map(beats),
         }
     }
 }
@@ -505,7 +529,7 @@ impl Audio {
     pub fn set_equalizer(gains: Vec<f64>, on: bool) {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(engine) = live::running() {
-            let mut bands = [0.0_f32; dsp::NUM_BANDS];
+            let mut bands = [0.0_f32; heya_audio::dsp::NUM_BANDS];
             for (band, gain) in bands.iter_mut().zip(gains) {
                 *band = gain as f32;
             }
@@ -519,7 +543,7 @@ impl Audio {
     pub fn output_device() -> Option<AudioOutputDevice> {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(engine) = live::running() {
-            return engine.output_device();
+            return engine.output_device().map(Into::into);
         }
         None
     }
@@ -528,7 +552,8 @@ impl Audio {
     pub fn set_device_equalizers(default_tone: AudioToneEq, profiles: Vec<AudioDeviceEq>) {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(engine) = live::engine() {
-            engine.set_device_equalizers(default_tone, profiles);
+            let profiles = profiles.into_iter().map(Into::into).collect();
+            engine.set_device_equalizers(default_tone.into(), profiles);
         }
         #[cfg(target_arch = "wasm32")]
         let _ = (default_tone, profiles);
@@ -563,6 +588,16 @@ impl Audio {
         }
         #[cfg(target_arch = "wasm32")]
         let _ = on;
+    }
+
+    /// Gives the beats of a loaded song that were not known when it loaded.
+    pub fn set_track_beats(id: String, beats: AudioBeats) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(engine) = live::running() {
+            engine.set_track_beats(&id, &live::beats(beats));
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = (id, beats);
     }
 
     /// Changes the server gain in dB of the loaded track `id`, for a changed
@@ -627,9 +662,10 @@ impl Audio {
         {
             let engine = live::running()?;
             let facts = engine.facts();
-            let change = |c: facts::Change| {
+            use heya_audio::change::{Change, Why};
+            let change = |c: Change| {
                 let (song_bpm, next_bpm) = match (c.why, c.mix) {
-                    (Some(facts::Why::TemposApart(song, next)), _) => (Some(song), Some(next)),
+                    (Some(Why::TemposApart(song, next)), _) => (Some(song), Some(next)),
                     (_, Some(mix)) => (Some(60.0 / mix.beat), Some(60.0 / mix.beat / mix.speed)),
                     _ => (None, None),
                 };
@@ -638,10 +674,7 @@ impl Audio {
                     next: engine.song(c.next),
                     way: c.way.name().into(),
                     why: c.why.map(|why| why.code().into()),
-                    which: c
-                        .why
-                        .and_then(facts::Why::which)
-                        .map(|which| which.name().into()),
+                    which: c.why.and_then(Why::which).map(|which| which.name().into()),
                     at_ms: c.at.map(|s| s * 1000.0),
                     overlap_ms: c.overlap.map(|s| s * 1000.0),
                     song_bpm,
@@ -704,7 +737,13 @@ impl Audio {
     pub fn levels() -> AudioLevels {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(engine) = live::running() {
-            return engine.levels();
+            let levels = engine.levels();
+            return AudioLevels {
+                left_rms: levels.left_rms,
+                right_rms: levels.right_rms,
+                left_peak: levels.left_peak,
+                right_peak: levels.right_peak,
+            };
         }
         AudioLevels::default()
     }
@@ -781,6 +820,7 @@ pub fn AudioEvents(props: AudioEventsProps, cx: Scope<AudioEventsEvent>) -> impl
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(engine) = live::engine() {
         use futures_util::StreamExt;
+        use heya_audio::engine;
         let (sender, mut updates) = futures_channel::mpsc::unbounded::<engine::Update>();
         engine.listen(move |u| sender.unbounded_send(u.clone()).is_ok());
         spawn(async move {
@@ -798,7 +838,9 @@ pub fn AudioEvents(props: AudioEventsProps, cx: Scope<AudioEventsEvent>) -> impl
                         finished,
                     } => AudioEventsEvent::Retired(id, seconds, finished),
                     engine::Update::PreloadFailed { id } => AudioEventsEvent::PreloadFailed(id),
-                    engine::Update::Output(device) => AudioEventsEvent::Output(device),
+                    engine::Update::Output(device) => {
+                        AudioEventsEvent::Output(device.map(Into::into))
+                    }
                 });
             }
         });

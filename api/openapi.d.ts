@@ -7144,8 +7144,14 @@ export interface components {
             /** @description At most 20 songs, in the order in which they play. */
             items: components["schemas"]["Song"][];
         };
+        /** @description What is known of the ends of a song. */
         AnalyzedSong: {
             audible: components["schemas"]["Audible"];
+            /**
+             * @description The beats at both ends. Left out until they are measured, and for songs
+             *     without a steady beat.
+             */
+            beats?: components["schemas"]["SongBeats"] | null;
             /** @description How the song begins and ends, where that is measured. */
             edges?: components["schemas"]["SongEdges"] | null;
             /** Format: uuid */
@@ -7499,9 +7505,15 @@ export interface components {
             member?: string | null;
             repeat?: components["schemas"]["Repeat"];
         };
+        /** @description What is known of the ends of a song. */
         AudioPlay: {
             /** @description Where a track is audible. Chapters have no values. */
             audible: components["schemas"]["Audible"];
+            /**
+             * @description The beats at both ends. Left out until they are measured, and for songs
+             *     without a steady beat.
+             */
+            beats?: components["schemas"]["SongBeats"] | null;
             chapter?: components["schemas"]["Chapter"] | null;
             context: components["schemas"]["AudioContext"];
             /** @description How the song begins and ends, where that is measured. */
@@ -14315,8 +14327,14 @@ export interface components {
             /** @description As for `POST /v1/play/audio`. */
             profile: components["schemas"]["PlaybackProfile"];
         };
+        /** @description What is known of the ends of a song. */
         PreparedSong: {
             audible?: components["schemas"]["Audible"] | null;
+            /**
+             * @description The beats at both ends. Left out until they are measured, and for songs
+             *     without a steady beat.
+             */
+            beats?: components["schemas"]["SongBeats"] | null;
             /** @description Why the song is unavailable. */
             code?: string | null;
             /** Format: uint64 */
@@ -16752,6 +16770,39 @@ export interface components {
              * @description The song.
              */
             id: string;
+        };
+        /**
+         * @description The steady beats at both ends of a song, to lay the next one over it. A side
+         *     without a steady beat is left out. All times are milliseconds from the first
+         *     sample.
+         */
+        SongBeats: {
+            end?: components["schemas"]["SongBeatsSide"] | null;
+            start?: components["schemas"]["SongBeatsSide"] | null;
+        };
+        SongBeatsSide: {
+            /** @description The same for all of the sound. */
+            all: number[];
+            /**
+             * Format: double
+             * @description Where the first whole bar begins. The others follow every four beats.
+             */
+            bar_ms: number;
+            /**
+             * Format: double
+             * @description The time between two beats.
+             */
+            beat_ms: number;
+            /**
+             * Format: int32
+             * @description The first moment that is loud enough for a mix, or the last one.
+             */
+            loud_ms: number;
+            /**
+             * @description The loudness of the bass in each bar, 0 to 255: half of it, less 70, is
+             *     the level in dB.
+             */
+            low: number[];
         };
         /**
          * @description How a song begins and ends, to mix it into the next one. All times are
@@ -45146,6 +45197,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description What is known of the ends of a song. */
             201: {
                 headers: {
                     [name: string]: unknown;

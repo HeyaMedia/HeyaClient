@@ -12,6 +12,7 @@ type Track = {
   stored?: string;
   gainDb?: number;
   edges?: { endingStartMs: number; soundStartMs?: number };
+  beats?: { start?: unknown; end?: { beatMs: number; loudMs: number; low: number[] } };
 };
 type Wanted = { item: string; file: string; url: string };
 
@@ -61,6 +62,8 @@ function answer(input: AudioIntent): AudioPlay {
     position_ms: 0,
     file_position_ms: 0,
     audible: {},
+    // Only its end has a steady beat.
+    beats: { end: { beat_ms: 500, bar_ms: 120_000, low: [100], all: [110], loud_ms: 170_000 } },
     edges: {
       opening: [0, 120],
       ending: [120, 0],
@@ -207,5 +210,7 @@ test("the engine gets how a song begins and ends, and MixRamp is on without a se
   const { played, fades } = await playFirst("one");
   expect(played[0].edges?.endingStartMs).toBe(180_000);
   expect(played[0].edges?.soundStartMs).toBe(90);
+  expect(played[0].beats?.end).toMatchObject({ beatMs: 500, loudMs: 170_000, low: [100] });
+  expect(played[0].beats?.start == null).toBe(true);
   expect(fades.at(-1)).toEqual([0, false, true, false]);
 });

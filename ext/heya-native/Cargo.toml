@@ -8,7 +8,7 @@ publish = false
 
 [features]
 # Opts in to the Fraunhofer FDK AAC library for HE-AAC decoding.
-he-aac = ["dep:fdk-aac"]
+he-aac = ["heya-audio/he-aac"]
 
 [build-dependencies]
 cc = "1"
@@ -53,11 +53,11 @@ futures-channel = "0.3"
 futures-util = { version = "0.3", default-features = false }
 nsh-gpu = "=0.10.1"
 
-# Native music (src/audio*): Hibiki's audio engine. Symphonia decodes local
-# files and byte ranges from Heya Server; cpal plays them on desktop targets.
+# Native music (src/audio.rs): the engine that the server shares.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = { version = "~3.5.2", default-features = false, features = ["rustls"] }
 crossbeam-channel = "0.5"
+heya-audio = { git = "https://github.com/HeyaMedia/heya-audio", rev = "ce17057961db9df25f929e7dd3d0c30aac9b4c36", features = ["device"] }
 # The signature of a server (src/proof.rs). ureq's TLS brings both already.
 base64 = "0.23"
 ring = "0.17"
@@ -67,23 +67,8 @@ mdns-sd = { version = "0.23.1", default-features = false }
 serde_json = "1"
 # The songs on disk (src/songs*): SQLite, compiled in.
 rusqlite = { version = "0.41.1", default-features = false, features = ["bundled", "cache"] }
-ebur128 = "0.1.10"
-# The beats for DJ mixing (src/audio/beats.rs), with the two networks in models/.
-anyhow = "1"
-beat-this = { version = "=1.1.0", default-features = false }
-rten = { version = "0.24", features = ["fft"] }
-rten-tensor = "0.24"
-fdk-aac = { version = "0.8.0", optional = true }
 futures-channel = "0.3"
 futures-util = { version = "0.3", default-features = false }
-realfft = "3.5.0"
-rubato = "5.0.1"
-symphonia = { version = "0.6.1", default-features = false, features = ["all-meta", "aac", "adpcm", "aiff", "alac", "caf", "flac", "isomp4", "mkv", "mp1", "mp2", "mp3", "ogg", "pcm", "vorbis", "wav"] }
-symphonia-adapter-libopus = "0.3.0"
-symphonia-common = "0.6.1"
-
-[target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
-cpal = "0.18.2"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -104,24 +89,3 @@ zbus = "5.19"
 [target.'cfg(any(all(target_os = "macos", not(target_os = "ios")), target_os = "windows", target_os = "linux"))'.dependencies]
 lactea = "=0.2.3"
 heya-presets = { path = "../heya-presets" }
-
-# Tests of this crate alone: the networks take minutes without it. The app's
-# own development build optimizes all libraries already.
-[profile.dev.package.beat-this]
-opt-level = 3
-[profile.dev.package.rten]
-opt-level = 3
-[profile.dev.package.rten-base]
-opt-level = 3
-[profile.dev.package.rten-gemm]
-opt-level = 3
-[profile.dev.package.rten-simd]
-opt-level = 3
-[profile.dev.package.rten-tensor]
-opt-level = 3
-[profile.dev.package.rten-vecmath]
-opt-level = 3
-[profile.dev.package.rustfft]
-opt-level = 3
-[profile.dev.package.rubato]
-opt-level = 3

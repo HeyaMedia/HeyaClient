@@ -75,6 +75,8 @@ function browserAudio(engine: BrowserAudio): Engine {
     setNormalization: (on) => engine.setNormalization(on),
     setCrossfeed: (on) => engine.setCrossfeed(on),
     setTrackGain: (id, gainDb) => engine.setTrackGain(id, gainDb),
+    // Songs are not mixed on their beats in the browser.
+    setTrackBeats: () => {},
     setCrossfade: (seconds, sameAlbum, ramp) =>
       engine.setCrossfade(seconds, sameAlbum ?? false, ramp ?? false),
     status: () => engine.status(),

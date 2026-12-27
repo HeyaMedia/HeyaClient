@@ -638,7 +638,7 @@ impl GpuRenderer for MilkdropView {
     fn animating(&self) -> bool {
         !self.paused
             && super::live::running()
-                .is_some_and(|e| e.state() == super::types::EngineState::Playing)
+                .is_some_and(|e| e.state() == heya_audio::types::EngineState::Playing)
     }
 
     fn render(&mut self, frame: &mut GpuFrame<'_>) {

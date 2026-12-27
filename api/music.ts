@@ -157,6 +157,7 @@ interface AudioSelection extends Pick<Schema["AudioOrder"], "index" | "total"> {
 }
 
 export type SongEdges = Schema["SongEdges"];
+export type SongBeats = Schema["SongBeats"];
 
 export interface AudioPlay
   extends
@@ -167,6 +168,7 @@ export interface AudioPlay
   chapter: ChapterRecord | null;
   loudness?: Schema["Loudness"] | null;
   edges?: SongEdges | null;
+  beats?: SongBeats | null;
   gapless?: Schema["Gapless"] | null;
   quality?: Schema["AudioQuality"] | null;
 }
