@@ -577,7 +577,7 @@ export function Hero(p: {
             {action()
               ? (
                 <Button
-                  wide={!featured}
+                  wide
                   id="hero-play"
                   label={action()!.label}
                   detail={action()!.detail}
@@ -589,7 +589,7 @@ export function Hero(p: {
               : !p.playback
               ? (
                 <Button
-                  wide={!featured}
+                  wide
                   id="hero-play"
                   disabled={!playable()}
                   label={!playable()
