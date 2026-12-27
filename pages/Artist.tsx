@@ -44,7 +44,7 @@ import {
   type,
   width,
 } from "../theme";
-import { Button, Circle } from "../components/Controls";
+import { Button, Circle, Second } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { type Cell, Ledger, LinkChip, Section } from "../components/Details";
 import {
@@ -573,11 +573,6 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
     </Frame>
   );
 }
-
-/** A button beside the main one. On a phone it is an icon, so that all of them share a row. */
-const Second = (p: Parameters<typeof Button>[0]) => (
-  <>{handheld() ? <Circle {...p} icon={p.icon!} size={19} filled /> : <Button {...p} />}</>
-);
 
 export function AlbumPage(p: { artist: Artist; album: Album }) {
   // The page stays while new copies of the album arrive.

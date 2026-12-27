@@ -29,6 +29,7 @@ import {
   compact,
   fill,
   gap,
+  handheld,
   ink,
   inset,
   low,
@@ -341,7 +342,12 @@ export function EpisodeRows(p: {
               ]
                 .filter(Boolean)
                 // A narrow row breaks between the facts, not inside "49 min".
-                .map((fact) => compact() ? fact.replaceAll(" ", "\u00a0") : fact)
+                // On a phone a date may break too: its row is narrower than some dates.
+                .map((fact, at) =>
+                  compact() && !(handheld() && !at && ep().aired)
+                    ? fact.replaceAll(" ", "\u00a0")
+                    : fact
+                )
                 .join("  ·  ")}
             </Text>
             {!compact() && ep().summary

@@ -35,10 +35,12 @@ import { addAudioBookmark, audioBookmarks, removeAudioBookmark } from "../readin
 import {
   cardWidth,
   compact,
+  handheld,
   headline,
   ink,
   inset,
   mainWidth,
+  phoneCover,
   radius,
   rounding,
   row,
@@ -346,10 +348,13 @@ export function AudiobookPage(p: { book: Audiobook }) {
               paddingTop: compact() ? 22 : 34,
               paddingBottom: 26,
               alignItems: "flex-start",
+              ...(handheld() && { flexDirection: "column", alignItems: "center" }),
             },
           ]}
         >
-          <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
+          <View
+            style={{ width: handheld() ? phoneCover() : compact() ? 118 : 224, aspectRatio: 1 }}
+          >
             <BookCover
               cover={book.cover}
               title={book.title}
@@ -358,11 +363,18 @@ export function AudiobookPage(p: { book: Audiobook }) {
               radius={radius.card}
             />
           </View>
-          <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
+          <View
+            style={handheld()
+              ? { gap: 10, width: "100%", alignItems: "center" }
+              : { gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}
+          >
             <Text style={[type.mono, within, { color: tone().accent }]}>
               {capitals([capitals(t("Audiobook")), ...book.genres].join("  ·  "))}
             </Text>
-            <Text role="header" style={headline(book.title)}>
+            <Text
+              role="header"
+              style={[headline(book.title), { textAlign: handheld() ? "center" : undefined }]}
+            >
               {book.title}
             </Text>
             {book.author
@@ -392,9 +404,16 @@ export function AudiobookPage(p: { book: Audiobook }) {
             {serverNext() && !(here() && !paused())
               ? <Text style={type.meta}>{serverNext()!.title}</Text>
               : null}
-            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+            <View
+              style={[row, {
+                gap: 10,
+                flexWrap: "wrap",
+                justifyContent: handheld() ? "center" : undefined,
+              }]}
+            >
               <Button
                 id="audiobook-play"
+                wide
                 disabled={!canPlay() || marking()}
                 primary
                 small={compact()}

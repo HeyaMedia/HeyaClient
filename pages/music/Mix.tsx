@@ -8,7 +8,7 @@ import { describe, type Schema, sessionVersion } from "../../api/client";
 import { lift, motion, saveSongs } from "../../components/Cards";
 import { softEnds } from "../../components/Layout";
 import { ColumnsButton } from "../../components/Columns";
-import { Button, Tap } from "../../components/Controls";
+import { Button, Second, Tap } from "../../components/Controls";
 import { MixArt, type MixLook } from "../../components/MixArt";
 import { playFrom } from "../../components/PlayFrom";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
@@ -28,7 +28,7 @@ import {
   rounding,
   type,
 } from "../../theme";
-import { PlaylistHero, usePlaylistBackdrop } from "./PlaylistHero";
+import { heroArt, PlaylistHero, usePlaylistBackdrop } from "./PlaylistHero";
 import { PlayMark } from "./PlayMark";
 
 /** A mix as its card and its page show it. */
@@ -329,7 +329,7 @@ export function MixPage(p: {
                 <View
                   testID="mix-art"
                   style={{
-                    width: compact() ? 104 : 224,
+                    width: heroArt(),
                     aspectRatio: 1,
                     flexShrink: 0,
                     ...rounding.card,
@@ -359,20 +359,21 @@ export function MixPage(p: {
                 <>
                   <Button
                     primary
+                    wide
                     id="mix-play"
                     icon="play"
                     label={t("Play")}
                     disabled={!some()}
                     press={() => play()}
                   />
-                  <Button
+                  <Second
                     id="mix-shuffle"
                     icon="shuffle"
                     label={t("Shuffle")}
                     disabled={!some()}
                     press={() => p.shuffle(untracked(all), source())}
                   />
-                  <Button
+                  <Second
                     id="mix-save"
                     icon="plus"
                     label={t("Save as playlist")}

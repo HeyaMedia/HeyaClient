@@ -8,9 +8,11 @@ import { useBackdrop } from "../../components/Backdrop";
 import { Circle } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import type { Art } from "../../model";
-import { compact, ink, inset, radius, row, type } from "../../theme";
+import { compact, handheld, ink, inset, phoneCover, radius, row, type } from "../../theme";
 
-const headHeight = () => compact() ? 260 : 380;
+const headHeight = () => handheld() ? 420 : compact() ? 260 : 380;
+/** How wide the artwork of a playlist stands on its page. A phone gives it the middle of the page. */
+export const heroArt = () => handheld() ? phoneCover() : compact() ? 104 : 224;
 /**
  * The picture behind the head of a playlist: sharp when it is a wide one, else a blurred cover.
  * Returns what the list tells its scroll offset.
@@ -100,20 +102,35 @@ function PlaylistHead(p: Parameters<typeof PlaylistHero>[0]) {
             paddingBottom: compact() ? 8 : 16,
             gap: compact() ? 16 : 28,
             alignItems: "flex-end",
+            ...(handheld() && { flexDirection: "column", alignItems: "center", gap: 20 }),
           }]}
         >
           {p.art}
-          <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
+          <View
+            style={handheld()
+              ? { width: "100%", gap: 8, alignItems: "center" }
+              : { flex: 1, minWidth: 0, gap: 10 }}
+          >
             <Text style={[type.mono, { color: tone().accent }]}>{p.eyebrow}</Text>
             <Text
               role="header"
-              style={[compact() ? type.page : type.display, { numberOfLines: 2 }]}
+              style={[compact() ? type.page : type.display, {
+                numberOfLines: 2,
+                textAlign: handheld() ? "center" : undefined,
+              }]}
             >
               {p.title}
             </Text>
             {p.about
               ? (
-                <Text style={[type.body, { color: ink.text, maxWidth: 720, numberOfLines: 3 }]}>
+                <Text
+                  style={[type.body, {
+                    color: ink.text,
+                    maxWidth: 720,
+                    numberOfLines: 3,
+                    textAlign: handheld() ? "center" : undefined,
+                  }]}
+                >
                   {p.about}
                 </Text>
               )
@@ -141,8 +158,8 @@ function PlaylistHead(p: Parameters<typeof PlaylistHero>[0]) {
         <View
           style={[row, {
             flex: 1,
-            maxWidth: 340,
-            height: 40,
+            maxWidth: handheld() ? undefined : 340,
+            height: handheld() ? 44 : 40,
             gap: 8,
             paddingLeft: 13,
             borderRadius: radius.round,
@@ -161,6 +178,7 @@ function PlaylistHead(p: Parameters<typeof PlaylistHero>[0]) {
               flex: 1,
               minWidth: 0,
               height: 38,
+              fontSize: handheld() ? 16 : undefined,
               color: ink.text,
               caretColor: ink.accent,
               placeholderColor: ink.muted,
@@ -184,5 +202,14 @@ function PlaylistHead(p: Parameters<typeof PlaylistHero>[0]) {
 }
 
 const Buttons = (p: { children: JSX.Element }) => (
-  <View style={[row, { gap: 10, flexWrap: "wrap", paddingTop: 4 }]}>{p.children}</View>
+  <View
+    style={[row, {
+      gap: 10,
+      flexWrap: "wrap",
+      paddingTop: 4,
+      justifyContent: handheld() ? "center" : undefined,
+    }]}
+  >
+    {p.children}
+  </View>
 );

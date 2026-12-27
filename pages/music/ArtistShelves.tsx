@@ -15,6 +15,7 @@ import {
   columns,
   compact,
   fill,
+  handheld,
   ink,
   inset,
   mainWidth,
@@ -37,7 +38,9 @@ export function ReleaseGrid(p: {
       mono
       title={p.title}
       count={p.items.length}
-      extra={p.items.length > across() ? <OpenButton usual id={p.id} title={p.title} /> : undefined}
+      extra={p.items.length > across() && !handheld()
+        ? <OpenButton usual id={p.id} title={p.title} />
+        : undefined}
     >
       <OpenRail
         id={p.id}

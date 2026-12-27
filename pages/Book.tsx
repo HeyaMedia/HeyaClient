@@ -163,6 +163,7 @@ export function BookPage(p: { book: Book }) {
                     ? (
                       <Button
                         id="read"
+                        wide
                         label={readLabel()}
                         detail={capitals(place().label)}
                         icon="book"

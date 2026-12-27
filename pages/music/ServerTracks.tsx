@@ -15,7 +15,7 @@ import { autoArea, type AutoList, type SoundList } from "../../api/smart";
 import { ListEnd, PageStatus } from "../../components/BrowseControls";
 import { softEnds } from "../../components/Layout";
 import { ColumnsButton } from "../../components/Columns";
-import { Button } from "../../components/Controls";
+import { Button, Second } from "../../components/Controls";
 import { collectTracks } from "../../components/MusicTracks";
 import { playFrom } from "../../components/PlayFrom";
 import { pickedSongs, PlaylistArt } from "../../components/PlaylistArt";
@@ -38,10 +38,10 @@ import {
   start,
   trackId,
 } from "../../store";
-import { compact, inset, type } from "../../theme";
+import { inset, type } from "../../theme";
 import { Notice } from "../admin/parts";
 import { addedBy, playlistEditor, PlaylistHeader, PlaylistMenu, PlaylistRow } from "./PlaylistEdit";
-import { PlaylistHero, usePlaylistBackdrop } from "./PlaylistHero";
+import { heroArt, PlaylistHero, usePlaylistBackdrop } from "./PlaylistHero";
 import { smartArea, startSmart } from "./Smart";
 import { playlistRadio, shuffle } from "./play";
 import { coversOf, trackCover } from "./shelf";
@@ -317,7 +317,7 @@ export function ServerTracks(p: {
                 covers={picked()}
                 collage={covers()}
                 mark={p.loved ? "heart" : p.auto?.mark}
-                size={compact() ? 104 : 224}
+                size={heroArt()}
               />
             }
             facts={[
@@ -347,12 +347,13 @@ export function ServerTracks(p: {
                     <>
                       <Button
                         primary
+                        wide
                         icon="play"
                         label={t("Play")}
                         disabled={!items().length}
                         press={() => play(0)}
                       />
-                      <Button
+                      <Second
                         icon="shuffle"
                         label={t("Shuffle")}
                         press={() =>
@@ -366,7 +367,7 @@ export function ServerTracks(p: {
                               source(),
                             )}
                       />
-                      <Button
+                      <Second
                         id="playlist-radio"
                         icon="radio"
                         label={t("Radio")}
@@ -382,7 +383,7 @@ export function ServerTracks(p: {
                   : null}
                 {p.auto && "rules" in p.auto
                   ? (
-                    <Button
+                    <Second
                       id="use-rules"
                       icon="equalizer"
                       label={t("Make a smart playlist")}
@@ -392,7 +393,7 @@ export function ServerTracks(p: {
                   : null}
                 {smart() && changes()
                   ? (
-                    <Button
+                    <Second
                       id="edit-rules"
                       icon="equalizer"
                       label={t("Edit rules")}
