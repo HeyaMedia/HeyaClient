@@ -268,6 +268,7 @@
       "Dashboard",
       "Database",
       "Diagnostics",
+      "From outside",
       "HEYA",
       "Hardware",
       "Import and export",
@@ -410,6 +411,7 @@
     ],
     "pages/settings/find.ts": [
       "Clean up",
+      "From outside",
       "Import and export",
       "Music analysis",
       "Server addresses",

@@ -1,5 +1,6 @@
 // Edit one account: the libraries it opens, its role and its sign-in. One Save
 // sends every change together.
+import type { OutsideLimits } from "../../api/outside";
 import { musicBitrates, pictureLimits } from "../../preferences";
 import { bitrate } from "../../library";
 import { computed, signal, Text, untracked, View } from "nsh";
@@ -33,6 +34,16 @@ export function accessText(user: User, total: number) {
 /** The age limit of an account. A server from before age limits sends none. */
 const ageOf = (user: User): User["age"] => user.age ?? {};
 
+const asServer = {
+  max_streams: null,
+  max_video_height: null,
+  max_video_kbps: null,
+  max_music_kbps: null,
+} as Required<OutsideLimits>;
+const outsideNames = Object.keys(asServer) as (keyof OutsideLimits)[];
+/** The own limits of an account outside the home. A server before 0.1.14 has none. */
+const outsideOf = (user: User) => (user as { outside?: OutsideLimits }).outside;
+
 /** Why the role and the sign-in of this account have to stay. */
 function lockedText(user: User, users: User[], self: boolean) {
   if (user.admin && user.enabled && users.filter((u) => u.admin && u.enabled).length === 1) {
@@ -63,7 +74,7 @@ type Limits = User["streaming"];
 const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
 const same = (a: Limits, b: Limits) =>
   limitNames.every((key) => (a[key] ?? unlimited[key]) === (b[key] ?? unlimited[key]));
-const mbps = (kbps: number) => bitrate(kbps * 1000);
+export const mbps = (kbps: number) => bitrate(kbps * 1000);
 
 /** "No limits", or the limits in short, such as "1080p, 8 Mbit/s, 2 streams". */
 export function limitsText(limits: Limits) {
@@ -79,7 +90,33 @@ export function limitsText(limits: Limits) {
 }
 
 /** One limit: none, a usual value, or the unusual one that is set already. */
-function Limit(p: {
+/** A limit outside the home: what the server says, none, or a value of the account. */
+function OwnLimit(p: {
+  id: string;
+  label: string;
+  none: string;
+  values: number[];
+  value: number | null | undefined;
+  say: (value: number) => string;
+  change: (value: number | null) => void;
+}) {
+  const values = () => p.value && !p.values.includes(p.value) ? [...p.values, p.value] : p.values;
+  return (
+    <Choices
+      id={p.id}
+      label={p.label}
+      items={[
+        { id: "server", label: t("As the server") },
+        { id: "0", label: p.none },
+        ...values().map((n) => ({ id: String(n), label: p.say(n) })),
+      ]}
+      value={p.value == null ? "server" : String(p.value)}
+      choose={(id) => p.change(id === "server" ? null : Number(id))}
+    />
+  );
+}
+
+export function Limit(p: {
   id: string;
   label: string;
   none: string;
@@ -156,6 +193,10 @@ export function EditUser(p: {
   const administrator = signal(user.admin);
   const enabled = signal(user.enabled);
   const limits = signal<Limits>(user.streaming);
+  const outsideBefore = outsideOf(user);
+  const outside = signal({ ...asServer, ...outsideBefore });
+  const sameOutside = () =>
+    outsideNames.every((key) => outside()[key] === (outsideBefore?.[key] ?? null));
   const rights = signal(user.permissions);
   const before = ageOf(user);
   const age = signal(before);
@@ -194,11 +235,13 @@ export function EditUser(p: {
   // An administrator has no limits, so the role lifts them.
   const lifts = computed(() =>
     administrator() &&
-    (!same(user.streaming, unlimited) || !user.permissions.may_download || before.max_age != null)
+    (!same(user.streaming, unlimited) || outsideNames.some((key) => outsideBefore?.[key] != null) ||
+      !user.permissions.may_download || before.max_age != null)
   );
   const changes = computed<Changes>(() => ({
     ...access(),
     ...(administrator() || same(limits(), user.streaming) ? {} : { streaming: limits() }),
+    ...(administrator() || sameOutside() ? {} : { outside: outside() }),
     ...(administrator() || sameRights() ? {} : { permissions: allowed() }),
     ...(administrator() || sameAge() ? {} : { age: age() }),
     ...(lifts() ? { clears_limits: true } : {}),
@@ -281,6 +324,7 @@ export function EditUser(p: {
               id: "streaming",
               label: tx("playback from the server, with its limits", "Streaming"),
             },
+            ...(outsideBefore ? [{ id: "outside", label: t("From outside") }] : []),
             { id: "account", label: t("Account") },
           ]}
           value={tab()}
@@ -441,6 +485,59 @@ export function EditUser(p: {
                     "A stricter limit ends what this account plays now. It can start again within the new limit.",
                   )}
                 </Text>
+              </View>
+            )
+          : tab() === "outside"
+          ? administrator()
+            ? (
+              <Text style={type.body}>
+                {t("An administrator has no streaming limits. Limits are for other accounts.")}
+              </Text>
+            )
+            : (
+              <View testID="account-outside" style={{ gap: 16 }}>
+                <Text style={type.meta}>
+                  {t(
+                    "“As the server” uses what is set under Network, From outside. The limits under Streaming count there too.",
+                  )}
+                </Text>
+                <OwnLimit
+                  id="account-outside-height"
+                  label={t("Best video picture")}
+                  none={t("Original")}
+                  values={[2160, ...pictureLimits]}
+                  value={outside().max_video_height}
+                  say={(n) => n === 2160 ? "4K" : n + "p"}
+                  change={(max_video_height) =>
+                    outside.update((now) => ({ ...now, max_video_height }))}
+                />
+                <OwnLimit
+                  id="account-outside-video"
+                  label={t("Most data for video")}
+                  none={t("No limit")}
+                  values={[20000, 8000, 4000, 2000]}
+                  value={outside().max_video_kbps}
+                  say={mbps}
+                  change={(max_video_kbps) => outside.update((now) => ({ ...now, max_video_kbps }))}
+                />
+                <OwnLimit
+                  id="account-outside-music"
+                  label={t("Best music quality")}
+                  none={t("Original")}
+                  values={musicBitrates}
+                  value={outside().max_music_kbps}
+                  say={mbps}
+                  change={(max_music_kbps) => outside.update((now) => ({ ...now, max_music_kbps }))}
+                />
+                <OwnLimit
+                  id="account-outside-streams"
+                  label={t("Devices that play at once")}
+                  none={t("No limit")}
+                  values={[1, 2, 3, 5]}
+                  value={outside().max_streams}
+                  say={count}
+                  change={(max_streams) => outside.update((now) => ({ ...now, max_streams }))}
+                />
               </View>
             )
           : (

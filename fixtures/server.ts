@@ -1,6 +1,7 @@
 // Administration data for component, accessibility and screenshot tests.
 // Library and folder forms use the same request and response shapes as Heya.
 import type { DomainAnswer, SetCloudflare } from "../api/domain";
+import type { StreamLimits } from "../api/outside";
 import type { RouterPort, SetRouterPort } from "../api/router";
 import type { SecureConnections } from "../api/secure";
 import type { Schema } from "../api/client";
@@ -387,6 +388,8 @@ function engineState() {
     secure: undefined as SecureConnections | undefined,
     /** Undefined for a server before 0.1.14. */
     router: undefined as RouterPort | undefined,
+    /** Undefined for a server before 0.1.14. */
+    limits: undefined as StreamLimits | undefined,
     /** What heya.media finds, or the status and code that a check gets instead. */
     reach: { address: "203.0.113.7", open: true, same_address: false } as
       | Schema["Reach"]
@@ -1864,6 +1867,11 @@ function upkeep(
       };
       return { body: e.addresses };
     }
+    case "GET admin/stream-limits":
+      return e.limits ? { body: e.limits } : problem(404, "not_found");
+    case "PUT admin/stream-limits":
+      e.limits = body as unknown as StreamLimits;
+      return { body: e.limits };
     case "GET admin/network/router":
       return e.router ? { body: e.router } : problem(404, "not_found");
     case "PUT admin/network/router":

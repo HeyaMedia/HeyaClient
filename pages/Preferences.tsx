@@ -45,6 +45,7 @@ import { LogsPanel } from "./admin/Logs";
 import { StoragePanel } from "./admin/Storage";
 import { TrafficPanel } from "./admin/Traffic";
 import { NetworkPanel } from "./admin/Network";
+import { FromOutsidePanel } from "./admin/FromOutside";
 import { ServerAddressesPanel } from "./admin/ServerAddresses";
 import { Blocked } from "./admin/parts";
 import {
@@ -86,6 +87,7 @@ const administration = [
   "Storage",
   "Network",
   "Server addresses",
+  "From outside",
   "Traffic",
   "System",
   "Logs",
@@ -153,7 +155,11 @@ const together: SideLink[][] = [
     { name: later("Keyboard"), icon: "keyboard" },
     { name: later("About"), icon: "info" },
   ],
-  [{ name: later("Network"), icon: "globe" }, { name: later("Server addresses"), icon: "server" }],
+  [
+    { name: later("Network"), icon: "globe" },
+    { name: later("Server addresses"), icon: "server" },
+    { name: later("From outside"), icon: "globe" },
+  ],
   [
     { name: later("Diagnostics"), icon: "activity" },
     { name: later("System"), icon: "gauge" },
@@ -206,6 +212,7 @@ const descriptions: Record<string, string> = {
   Storage: later("Free space, library sizes and the server's own data."),
   Network: later("How devices and other apps reach this server."),
   "Server addresses": later("Where devices reach this server, at home and outside."),
+  "From outside": later("How devices that are not at home reach this server, and how much."),
   Traffic: later("How fast the server answers, who is connected and which sign-ins failed."),
   System: later("The computer that Heya runs on, and what each part of the server uses."),
   Database: later("How large the database is, what is slow in it, and its upkeep."),
@@ -314,6 +321,8 @@ function Administration(p: { area: string }) {
       ? <NetworkPanel />
       : p.area === "Server addresses"
       ? <ServerAddressesPanel />
+      : p.area === "From outside"
+      ? <FromOutsidePanel />
       : p.area === "Traffic"
       ? <TrafficPanel />
       : p.area === "Database"

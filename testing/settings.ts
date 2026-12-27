@@ -10,6 +10,7 @@ const parents: Record<string, string> = {
   Keyboard: "This device",
   About: "This device",
   "Server addresses": "Network",
+  "From outside": "Network",
   System: "Diagnostics",
   Storage: "Diagnostics",
   Traffic: "Diagnostics",

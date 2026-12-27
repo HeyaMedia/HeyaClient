@@ -268,10 +268,6 @@ const pages: Record<string, Entry[]> = {
   ]],
   Network: [
     [
-      later("Certificate"),
-      later("https tls ssl key secure encrypted", "other words people search for"),
-    ],
-    [
       later("Home networks"),
       later("local outside address reverse proxy", "other words people search for"),
     ],
@@ -296,6 +292,32 @@ const pages: Record<string, Entry[]> = {
     [
       later("Port at the router"),
       later("forward open remote access reachable", "other words people search for"),
+    ],
+  ],
+  "From outside": [
+    [
+      later("Certificate"),
+      later("https tls ssl key secure encrypted", "other words people search for"),
+    ],
+    [
+      later("Your own domain"),
+      later("url lets encrypt cloudflare dns https", "other words people search for"),
+    ],
+    [
+      later("Secure connections"),
+      later("https required encrypted", "other words people search for"),
+    ],
+    [
+      later("Reach this server from outside"),
+      later("remote access port forward upnp router", "other words people search for"),
+    ],
+    [
+      later("Limits outside your home"),
+      later("remote quality bitrate streams bandwidth", "other words people search for"),
+    ],
+    [
+      later("Paused videos"),
+      later("stop idle pause", "other words people search for"),
     ],
   ],
   Traffic: [

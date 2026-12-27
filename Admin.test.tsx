@@ -1144,7 +1144,7 @@ test("Network lets new devices find the server on the home network", async () =>
 test("Network gets a certificate for a domain, and says what stands in the way", async () => {
   const state = serverState();
   state.engine.domain = { domain: null };
-  const { app } = await admin("Network", state);
+  const { app } = await admin("From outside", state);
   await press(app, "domain-add");
   await app.waitFor("id:domain-name");
   await app.type("id:domain-name", "nonsense");
@@ -1177,7 +1177,7 @@ test("Network lets Heya keep a domain at Cloudflare, and asks before it replaces
   const state = serverState();
   state.engine.domain = { domain: { name: "heya.example.com", ready: true }, cloudflare: null };
   state.engine.records = "A 198.51.100.4";
-  const { app } = await admin("Network", state);
+  const { app } = await admin("From outside", state);
   const put = () => sent(app, "PUT", "/v1/admin/network/domain/cloudflare").at(-1);
   await press(app, "cloudflare-add");
   await app.type("id:cloudflare-token", "wide");
@@ -1210,7 +1210,7 @@ test("Network follows the way to a domain, and stops where it breaks", async () 
   state.engine.domain = { domain: { name: "heya.example.com", ready: true }, cloudflare: null };
   const reach = { address: "203.0.113.7", open: true, same_address: false };
   const answer = (now: object) => void (state.engine.reach = { ...reach, ...now } as never);
-  const { app } = await admin("Network", state);
+  const { app } = await admin("From outside", state);
   answer({ leads_here: false, secure: null });
   await press(app, "domain-check");
   await app.waitUntil(() => shown(app, "heya.example.com does not lead to your home yet."));
@@ -1224,10 +1224,35 @@ test("Network follows the way to a domain, and stops where it breaks", async () 
   await app.waitUntil(() => shown(app, "Devices outside reach Heya."));
 });
 
+test("From outside sets limits for everybody, and an account can have its own", async () => {
+  const state = serverState();
+  state.engine.limits = { outside: {}, pause_minutes: null };
+  Object.assign(state.users[1], { outside: {} });
+  const { app } = await admin("From outside", state);
+  await press(app, "outside-video-8000");
+  await press(app, "pause-60");
+  await app.waitUntil(() =>
+    sent(app, "PUT", "/v1/admin/stream-limits").at(-1)?.pause_minutes === 60
+  );
+  expect(state.engine.limits).toEqual({ outside: { max_video_kbps: 8000 }, pause_minutes: 60 });
+  await settings(app, "Accounts");
+  await press(app, "edit-user-" + state.users[1].username);
+  await press(app, "user-tab-outside");
+  await press(app, "account-outside-video-0");
+  await press(app, "account-outside-streams-2");
+  await press(app, "user-save");
+  await app.waitUntil(() =>
+    sent(app, "PATCH", "/v1/admin/users/" + state.users[1].id).length === 1
+  );
+  expect(sent(app, "PATCH", "/v1/admin/users/" + state.users[1].id)[0]).toEqual({
+    outside: { max_streams: 2, max_video_height: null, max_video_kbps: 0, max_music_kbps: null },
+  });
+});
+
 test("Network requires https outside, but never without a certificate", async () => {
   const state = serverState();
   state.engine.secure = { secure: "off", possible: false, you: true };
-  const { app } = await admin("Network", state);
+  const { app } = await admin("From outside", state);
   await press(app, "secure-required");
   await app.waitUntil(() => shown(app, "Add a domain or a certificate first."));
   expect(shown(app, "Heya works over http and https from everywhere.")).toBe(true);
@@ -1246,7 +1271,7 @@ test("Network opens a port at the router once https and passwords are right", as
     contained: false,
     missing: ["required", "password"],
   };
-  const { app } = await admin("Network", state);
+  const { app } = await admin("From outside", state);
   await app.waitFor("id:router-missing");
   expect(shown(app, "Set Secure connections to “Required”.")).toBe(true);
   expect(app.enabled("id:router-on")).toBe(false);
@@ -1336,7 +1361,7 @@ const keyText = "-----BEGIN PRIVATE KEY-----\nNO REAL KEY\n-----END PRIVATE KEY-
 
 test("Certificate takes two files, forgets them, and offers the https address", async () => {
   const state = serverState();
-  const { app } = await admin("Network", state);
+  const { app } = await admin("From outside", state);
   await press(app, "certificate-add");
   await app.waitFor("id:certificate-save");
   expect(app.enabled("id:certificate-save")).toBe(false);
@@ -1390,7 +1415,7 @@ test("Certificate takes two files, forgets them, and offers the https address", 
 
 test("Certificate says what to do about files that do not fit", async () => {
   const state = serverState();
-  const { app } = await admin("Network", state);
+  const { app } = await admin("From outside", state);
   const cases = {
     invalid_certificate: "first line has BEGIN CERTIFICATE",
     invalid_key: "first line has PRIVATE KEY",
@@ -1422,7 +1447,7 @@ test("Certificate warns 14 days before the end, and types no address for a star"
   const at = async (days: number, names?: string[]) => {
     const state = serverState();
     state.engine.certificate = { certificate: ownCertificate(days, names), problem: null };
-    const { app } = await admin("Network", state);
+    const { app } = await admin("From outside", state);
     await app.waitFor("id:certificate-current");
     return { app, state };
   };
@@ -1446,7 +1471,7 @@ test("Certificate warns 14 days before the end, and types no address for a star"
 test("Certificate names a lost key, and does not show for an older server", async () => {
   const state = serverState();
   state.engine.certificate = { certificate: null, problem: "key_lost" };
-  const { app } = await admin("Network", state);
+  const { app } = await admin("From outside", state);
   await app.waitUntil(() => shown(app, "its data folder is another one"));
   await app.waitFor("id:certificate-add");
   await press(app, "certificate-remove");
@@ -1456,11 +1481,11 @@ test("Certificate names a lost key, and does not show for an older server", asyn
 
   const old = serverState();
   old.engine.certificate = undefined;
-  const before = (await admin("Network", old)).app;
-  await before.waitFor("id:home-network");
+  const before = (await admin("From outside", old)).app;
+  await before.waitFor("id:outside-about");
   await before.waitUntil(() => before.requests().some((r) => r.url.endsWith(certificate)));
   expect(before.shows("id:certificate")).toBe(false);
-  expect(shown(before, "certificate")).toBe(false);
+  expect(shown(before, "Add a certificate")).toBe(false);
 });
 
 test("Server addresses takes the one that somebody types, for home or outside", async () => {

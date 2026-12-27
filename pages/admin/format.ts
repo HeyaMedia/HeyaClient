@@ -187,6 +187,8 @@ const actions: Record<string, string> = {
   "clean_up.requested": later("Clean-up started by hand"),
   "clean_up.configured": later("Days for missing files changed"),
   "network.addresses": later("Server addresses changed"),
+  "secure.configured": later("Secure connections changed"),
+  "router.configured": later("Port at the router changed"),
   "conversions.configured": later("Conversion settings changed"),
   "database.vacuum_requested": later("Database tidy-up requested"),
   "database.reindex_requested": later("Index rebuild requested"),
