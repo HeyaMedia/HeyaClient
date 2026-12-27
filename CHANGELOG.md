@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.11 (2026-12-27)
+
 - New: **DJ mixing**, off at first, in the **Sound** panel under **Crossfade** when it is on **Automatic**. Songs with a steady beat and a near tempo are mixed on their beats: the next song takes the tempo of the present one, their basses change over in the middle, and it returns to its own tempo afterwards. Half and double tempo fit too, and keys that clash get a shorter mix. Other songs follow each other as before, and albums play without a gap. The app needs the songs on this device for it (**Settings** › **Playback**), and finds the beats itself.
 - The **Sound** panel is smaller, and its controls take the color of the cover. The equalizer is a filled curve with handles that are easy to grab and say their decibels. **Crossfade** has three choices, **Automatic**, **Off** and **Seconds**, with one line about the chosen one. **Headphones** and **Volume leveling** show their value and unfold when you press them.
 - The equalizer marks the right preset in every language.

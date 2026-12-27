@@ -1,7 +1,7 @@
 {
   "name": "Heya",
   "id": "media.heya.client",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "build": 1,
   "web": { "host": "./player/ass/host.js", "connect": ["*"] },
   "updater": {
