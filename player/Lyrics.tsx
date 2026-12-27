@@ -1,7 +1,7 @@
 // The lyrics of the song that plays, in the side panel and the full-screen player.
 // They follow the song until the listener scrolls. Only they scroll, never the page.
 import { cleanup, computed, effect, List, type ListRef, openUrl, signal, Text, View } from "nsh";
-import { capitals, number, t } from "../i18n";
+import { capitals, number, t, tx } from "../i18n";
 import { describe } from "../api/client";
 import { Button, Circle, Tap } from "../components/Controls";
 import { lyricsRomaji, lyricsTranslation, position, seek } from "../store";
@@ -268,7 +268,7 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
                   <Button
                     id="lyrics-follow"
                     small
-                    label={t("Follow")}
+                    label={tx("scroll along by itself", "Follow")}
                     press={() => following.set(true)}
                   />
                 </View>

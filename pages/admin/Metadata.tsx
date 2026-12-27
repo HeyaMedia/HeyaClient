@@ -2,7 +2,7 @@
 // failed or unmatched items, and a choice among candidates. A stale choice
 // (HTTP 409) refreshes the candidates and keeps the dialog open.
 import { effect, Scroll, signal, Text, untracked, View } from "nsh";
-import { inside, plural, t } from "../../i18n";
+import { inside, plural, t, tx } from "../../i18n";
 import { ink, rounding, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
 import { Ledger } from "../../components/Details";
@@ -833,7 +833,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
           <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
             <Pick
               id="review-scope"
-              label={t("Show")}
+              label={tx("before the choice of what a list shows", "Show")}
               value={scope()}
               items={scopes()}
               choose={(v) => selectView(key, v, "attention", "review-scope")}

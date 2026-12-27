@@ -1081,7 +1081,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                             <Rail
                               flush
                               id="related"
-                              title={t("More like this")}
+                              title={tx("heading above similar films and shows", "More like this")}
                               note={plural(related.length, "{n} title", "{n} titles")}
                               items={related}
                               itemWidth={poster()}

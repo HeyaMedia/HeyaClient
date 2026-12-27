@@ -262,7 +262,7 @@ export function LogsPanel() {
       <View style={[row, { gap: 14, flexWrap: "wrap", alignItems: "flex-end" }]}>
         <Choices
           id="log-level"
-          label={t("Show")}
+          label={tx("before the choice of what a list shows", "Show")}
           items={levels()}
           value={level()}
           choose={(id) => {
@@ -306,7 +306,7 @@ export function LogsPanel() {
           small
           id="log-follow"
           icon={following() ? "pause" : "play"}
-          label={following() ? t("Pause") : t("Follow")}
+          label={following() ? t("Pause") : tx("scroll along by itself", "Follow")}
           press={() => untracked(following) ? following.set(false) : newest()}
         />
         <Button

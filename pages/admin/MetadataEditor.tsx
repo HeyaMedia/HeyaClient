@@ -1,7 +1,7 @@
 // The metadata editor as a page: every library as a tree, with a search and filters.
 import { count } from "../../library";
 import { cleanup, computed, effect, signal, Text, untracked, View, windowSize } from "nsh";
-import { plural, t } from "../../i18n";
+import { plural, t, tx } from "../../i18n";
 import * as admin from "../../api/admin";
 import { describe } from "../../api/client";
 import * as editor from "../../api/editor";
@@ -167,7 +167,7 @@ function Workspace(p: {
           <Pick
             fill
             id="editor-filter"
-            label={t("Show")}
+            label={tx("before the choice of what a list shows", "Show")}
             items={filters()}
             value={only()}
             choose={(id) => only.set(id)}

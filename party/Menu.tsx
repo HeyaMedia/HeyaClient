@@ -572,7 +572,12 @@ function Waiting() {
       <Text style={[type.label, { flex: 1 }]}>
         {t("Waiting for {names}", { names: names().join(" " + t("and") + " ") || t("somebody") })}
       </Text>
-      <Button small id="party-go-on" label={t("Continue")} press={() => void goOn()} />
+      <Button
+        small
+        id="party-go-on"
+        label={tx("go on with the party", "Continue")}
+        press={() => void goOn()}
+      />
     </View>
   );
 }
