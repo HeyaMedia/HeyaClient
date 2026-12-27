@@ -15,6 +15,7 @@ import {
 } from "nsh";
 import { Input, Popover } from "nsh/base";
 import { plural, t, tx } from "../i18n";
+import { canLook } from "../api/nearby";
 import { otherPlayers } from "../api/players";
 import { ArtView, Button, Circle, iconTip, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
@@ -755,7 +756,7 @@ function Together(p: { place?: () => number }) {
 function Panel(p: { close: () => void; place?: () => number }) {
   onEscape(p.close);
   // Handing music to another device is for one person's own queue.
-  const elsewhere = computed(() => !inParty() && !p.place && otherPlayers().length > 0);
+  const elsewhere = computed(() => !inParty() && (canLook() || otherPlayers().length > 0));
   return (
     <Scroll testID="party-menu" style={{ maxHeight: windowSize().height - 90 }}>
       {inParty() ? <Together place={p.place} /> : (
@@ -767,7 +768,7 @@ function Panel(p: { close: () => void; place?: () => number }) {
       {elsewhere()
         ? (
           <View style={{ borderTopWidth: 1, borderColor: ink.rule }}>
-            <DeviceList close={p.close} />
+            <DeviceList close={p.close} film={!!p.place} />
           </View>
         )
         : null}

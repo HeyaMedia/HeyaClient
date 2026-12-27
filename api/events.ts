@@ -447,7 +447,11 @@ const playerRow = (row: unknown): row is Omit<RemotePlayer, "at"> =>
   (row.name == null || typeof row.name === "string") && (row.item == null || uuid(row.item)) &&
   (row.position_ms === undefined || whole(row.position_ms)) &&
   (row.duration_ms == null || whole(row.duration_ms)) &&
-  (row.paused === undefined || typeof row.paused === "boolean");
+  (row.paused === undefined || typeof row.paused === "boolean") &&
+  (row.kind === undefined || typeof row.kind === "string") &&
+  (row.model == null || typeof row.model === "string") &&
+  (row.video === undefined || typeof row.video === "boolean") &&
+  (row.state === undefined || typeof row.state === "string");
 function playerCommand(value: Record<string, unknown>): Received | undefined {
   const { command, position_ms, level: volume, item, text, from } = value;
   switch (command) {

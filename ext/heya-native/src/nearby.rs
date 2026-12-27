@@ -1,4 +1,5 @@
-//! Heya servers that announce themselves on the local network (`_heya._tcp`).
+//! What announces itself on the local network: Heya servers (`_heya._tcp`) and
+//! Chromecasts (`_googlecast._tcp`).
 use nsh_core::prelude::*;
 
 /// A server that answered.
@@ -10,7 +11,24 @@ pub struct NearbyServer {
     pub address: String,
 }
 
-/// Finds Heya servers on the local network.
+/// A device that can play what a Heya server sends it.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct NearbyPlayer {
+    /// `cast` for a Chromecast, or a television or speaker with one inside.
+    pub kind: String,
+    /// The device's own ID, which stays when its address changes.
+    pub key: String,
+    /// The name that its owner gave it.
+    pub name: String,
+    pub model: String,
+    /// Its IPv4 address.
+    pub address: String,
+    pub port: u16,
+    /// Whether it has a picture.
+    pub video: bool,
+}
+
+/// Finds Heya servers and players on the local network.
 #[module]
 pub struct Nearby;
 
@@ -40,41 +58,80 @@ impl Nearby {
             Ok(Vec::new())
         }
     }
+
+    /// Looks for Chromecasts for about two seconds, sorted by name.
+    pub async fn players() -> Result<Vec<NearbyPlayer>, String> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            blocking(find::players).await.map_err(|e| e.to_string())?
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            Ok(Vec::new())
+        }
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 mod find {
-    use super::NearbyServer;
-    use mdns_sd::{ServiceDaemon, ServiceEvent, instance_name_unescaped};
+    use super::{NearbyPlayer, NearbyServer};
+    use mdns_sd::{ResolvedService, ServiceDaemon, ServiceEvent, instance_name_unescaped};
     use std::collections::BTreeMap;
     use std::net::Ipv4Addr;
     use std::time::{Duration, Instant};
 
     const SERVICE: &str = "_heya._tcp.local.";
+    const CAST: &str = "_googlecast._tcp.local.";
     const PATIENCE: Duration = Duration::from_millis(2500);
     /// Anyone on the network can announce a server, so the list has an end.
     const MOST: usize = 20;
 
     pub fn servers() -> Result<Vec<NearbyServer>, String> {
+        let mut servers = look(SERVICE, |service| {
+            let ips = service.get_addresses_v4().into_iter().collect();
+            describe(service.get_fullname(), ips, service.get_port())
+        })?;
+        servers.sort_by_key(|s| s.name.to_lowercase());
+        Ok(servers)
+    }
+
+    pub fn players() -> Result<Vec<NearbyPlayer>, String> {
+        let mut players = look(CAST, |service| {
+            let ips = service.get_addresses_v4().into_iter().collect();
+            player(ips, service.get_port(), |key| {
+                service.get_property_val_str(key).map(str::to_owned)
+            })
+        })?;
+        players.sort_by_key(|p| p.name.to_lowercase());
+        Ok(players)
+    }
+
+    fn look<T>(
+        service: &str,
+        read: impl Fn(&ResolvedService) -> Option<T>,
+    ) -> Result<Vec<T>, String> {
         let daemon = ServiceDaemon::new().map_err(|e| e.to_string())?;
-        let found = browse(&daemon);
+        let found = browse(&daemon, service, read);
         let _ = daemon.shutdown();
         found
     }
 
-    fn browse(daemon: &ServiceDaemon) -> Result<Vec<NearbyServer>, String> {
-        let events = daemon.browse(SERVICE).map_err(|e| e.to_string())?;
+    fn browse<T>(
+        daemon: &ServiceDaemon,
+        service: &str,
+        read: impl Fn(&ResolvedService) -> Option<T>,
+    ) -> Result<Vec<T>, String> {
+        let events = daemon.browse(service).map_err(|e| e.to_string())?;
         let end = Instant::now() + PATIENCE;
         let mut found = BTreeMap::new();
         while let Ok(event) = events.recv_deadline(end) {
             match event {
                 ServiceEvent::ServiceResolved(service) => {
-                    let ips = service.get_addresses_v4().into_iter().collect();
                     let full = service.get_fullname();
-                    if let Some(server) = describe(full, ips, service.get_port())
+                    if let Some(one) = read(&service)
                         && (found.len() < MOST || found.contains_key(full))
                     {
-                        found.insert(full.to_owned(), server);
+                        found.insert(full.to_owned(), one);
                     }
                 }
                 ServiceEvent::ServiceRemoved(_, full) => {
@@ -83,12 +140,11 @@ mod find {
                 _ => {}
             }
         }
-        let mut servers: Vec<_> = found.into_values().collect();
-        servers.sort_by_key(|s| s.name.to_lowercase());
-        Ok(servers)
+        Ok(found.into_values().collect())
     }
 
-    pub(super) fn describe(full: &str, mut ips: Vec<Ipv4Addr>, port: u16) -> Option<NearbyServer> {
+    /// The address that others at home reach most likely.
+    fn best(mut ips: Vec<Ipv4Addr>) -> Option<Ipv4Addr> {
         // The home router's usual range first, virtual networks later.
         ips.sort_by_key(|ip| {
             let rank = match ip.octets() {
@@ -99,14 +155,49 @@ mod find {
             };
             (rank, *ip)
         });
-        let ip = ips.first()?;
-        let name: String = instance_name_unescaped(full)
-            .chars()
+        ips.first().copied()
+    }
+
+    fn plain(text: &str) -> String {
+        text.chars()
             .filter(|c| !c.is_control())
             .take(64)
-            .collect();
+            .collect::<String>()
+            .trim()
+            .to_owned()
+    }
+
+    /// A Chromecast says who it is in its text record: `id`, `fn` (its name),
+    /// `md` (the model) and `ca`, whose first bit stands for a picture.
+    pub(super) fn player(
+        ips: Vec<Ipv4Addr>,
+        port: u16,
+        text: impl Fn(&str) -> Option<String>,
+    ) -> Option<NearbyPlayer> {
+        let read = |key: &str| text(key).map(|value| plain(&value)).unwrap_or_default();
+        let (key, model) = (read("id"), read("md"));
+        let name = Some(read("fn")).filter(|name| !name.is_empty());
+        (!key.is_empty()).then_some(NearbyPlayer {
+            kind: "cast".into(),
+            name: name.unwrap_or_else(|| {
+                if model.is_empty() {
+                    "Chromecast".into()
+                } else {
+                    model.clone()
+                }
+            }),
+            key,
+            model,
+            address: best(ips)?.to_string(),
+            port,
+            video: read("ca").parse::<u32>().is_ok_and(|bits| bits & 1 == 1),
+        })
+    }
+
+    pub(super) fn describe(full: &str, ips: Vec<Ipv4Addr>, port: u16) -> Option<NearbyServer> {
+        let ip = best(ips)?;
         Some(NearbyServer {
-            name,
+            name: plain(&instance_name_unescaped(full)),
             address: format!("http://{ip}:{port}"),
         })
     }
@@ -114,7 +205,7 @@ mod find {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
-    use super::find::describe;
+    use super::find::{describe, player};
 
     #[test]
     fn a_server_shows_its_name_and_its_address_on_the_home_network() {
@@ -124,5 +215,30 @@ mod tests {
         assert_eq!(server.name, "Living.room");
         assert_eq!(server.address, "http://192.168.1.20:3070");
         assert!(describe("x._heya._tcp.local.", vec![], 3070).is_none());
+    }
+
+    #[test]
+    fn a_chromecast_says_its_name_and_whether_it_has_a_picture() {
+        let ips = || vec!["192.168.1.9".parse().unwrap()];
+        let with = |ca: &'static str| {
+            player(ips(), 8009, move |key| {
+                let value = match key {
+                    "id" => "abc",
+                    "fn" => "Den",
+                    "md" => "Some TV",
+                    "ca" => ca,
+                    _ => return None,
+                };
+                Some(value.to_owned())
+            })
+        };
+        let tv = with("264197").unwrap();
+        assert_eq!(
+            (tv.name.as_str(), tv.address.as_str()),
+            ("Den", "192.168.1.9")
+        );
+        assert!(tv.video);
+        assert!(!with("198660").unwrap().video);
+        assert!(player(ips(), 8009, |_| None).is_none());
     }
 }

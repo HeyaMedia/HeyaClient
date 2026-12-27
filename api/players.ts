@@ -4,10 +4,21 @@ import { computed, signal } from "nsh";
 import { t } from "../i18n";
 import { report, request, type Schema } from "./client";
 
-export type PlayerCommand = Schema["Command"];
+/** `open` plays a film or an episode on a device. */
+export type PlayerCommand =
+  | Schema["Command"]
+  | { command: "open"; item: string; position_ms?: number };
 /** What reaches this player: a device's command, or a message from an administrator. */
-export type Received = PlayerCommand | { command: "message"; text: string; from: string };
+export type Received =
+  | Schema["Command"]
+  | { command: "message"; text: string; from: string };
 export type RemotePlayer = Schema["PlayerView"] & {
+  /** A device that the server plays on is not an `app`. Absent on an older server. */
+  kind?: "app" | "cast";
+  model?: string | null;
+  /** Whether it shows films. */
+  video?: boolean;
+  state?: "ready" | "connecting" | "unreachable";
   /** When the position was right, on this device's clock. */
   at: number;
 };
@@ -26,12 +37,13 @@ export const playerName = (player: RemotePlayer) => player.name || t("Another de
 
 /** The position now, in seconds. */
 export function remotePosition(player: RemotePlayer) {
-  const ms = (player.position_ms ?? 0) + (player.paused ? 0 : Date.now() - player.at);
+  const still = player.paused || player.state === "connecting";
+  const ms = (player.position_ms ?? 0) + (still ? 0 : Date.now() - player.at);
   return Math.min(ms, player.duration_ms ?? ms) / 1000;
 }
 
 export const commandPlayer = (id: string, body: PlayerCommand) =>
-  request("POST", "/v1/players/{id}/commands", { path: { id }, body });
+  request("POST", "/v1/players/{id}/commands", { path: { id }, body: body as Schema["Command"] });
 export const reportPlayer = (body: Schema["Playing"]) => report("/v1/players/current", { body });
 
 const receivers = new Set<(command: Received) => void>();

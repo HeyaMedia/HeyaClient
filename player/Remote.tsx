@@ -26,9 +26,10 @@ import {
   reportPlayer,
   TELL_EVERY,
 } from "../api/players";
+import { canLook, keepLooking, lookForDevices, looking } from "../api/nearby";
 import { resumeQueue } from "../api/userState";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
-import { Icon } from "../components/Icon";
+import { Icon, type SymbolName } from "../components/Icon";
 import { notify } from "../components/Toast";
 import { type Playable, time } from "../library";
 import {
@@ -38,6 +39,7 @@ import {
   parked,
   paused,
   playing,
+  playVideo,
   position,
   queue,
   queueSection,
@@ -60,6 +62,22 @@ function playingId() {
   if (!item || item.live || item.podcast) return;
   const id = trackId(item).split("/").at(-1)!;
   return uuid.test(id) ? id : undefined;
+}
+
+/** The film or episode that plays here, by the server's ID. */
+const filmId = () => playing()?.serverVideo?.source().item.id;
+
+/** Goes on here with the film that a device plays. */
+async function filmHere(remote: RemotePlayer) {
+  try {
+    const [film] = await catalog.resolveQueueEntries([remote.item!]);
+    // The device saves its place as it ends, and the film resumes there.
+    await commandPlayer(remote.id, { command: "stop" });
+    await new Promise((done) => setTimeout(done, 800));
+    if (film?.video) playVideo(film.video, film);
+  } catch (e) {
+    notify(describe(e));
+  }
 }
 
 async function playHere(from?: number) {
@@ -133,6 +151,9 @@ export function RemoteControl() {
     timer ??= setTimeout(report, 250);
   };
   effect(() => {
+    if (eventStreamLive()) return untracked(keepLooking);
+  });
+  effect(() => {
     const active = !!playing() && !paused();
     // Outside the effect: a signal written inside one runs the graph again.
     queueMicrotask(() => listening.set(active));
@@ -155,7 +176,10 @@ export function RemoteControl() {
   // song, and its bar then controls the other.
   const taken = computed(() => {
     const target = handedTo();
-    return !!target && otherPlayers().some((p) => p.id === target && p.item && !p.paused);
+    return !!target &&
+      otherPlayers().some((p) =>
+        p.id === target && p.item && !p.paused && (!p.state || p.state === "ready")
+      );
   });
   effect(() => {
     if (!taken()) return;
@@ -201,11 +225,38 @@ const send = (player: RemotePlayer, command: PlayerCommand) =>
 /** The device that is about to take over from this one. */
 const handedTo = signal<string | null>(null);
 
+/** The device should play soon. Its name is said when it does not. */
+function waitFor(target: RemotePlayer) {
+  const { id } = target;
+  handedTo.set(id);
+  setTimeout(() => {
+    if (untracked(handedTo) !== id) return;
+    handedTo.set(null);
+    notify(t("{target} did not start to play.", { target: playerName(target) }));
+    // A television that sleeps wakes up first, and then loads its player.
+  }, target.kind === "cast" ? 30_000 : 12_000);
+}
+
 /** Moves the queue's current song, at its position, to another device. */
 function moveTo(id: string) {
   const target = players().find((player) => player.id === id);
   if (!target) return;
   const remote = remotePlayer();
+  const film = filmId();
+  if (film && !target.this) {
+    if (!target.video) {
+      return notify(t("{player} plays sound only.", { player: playerName(target) }));
+    }
+    waitFor(target);
+    return send(target, {
+      command: "open",
+      item: film,
+      position_ms: Math.round(position() * 1000),
+    });
+  }
+  if (target.this && remote?.video && !playing() && !serverQueue()?.items.includes(remote.item!)) {
+    return void filmHere(remote);
+  }
   const local = playing();
   const item = local ? playingId() : remote?.item;
   const inQueue = !!item && !!serverQueue()?.items.includes(item);
@@ -214,12 +265,7 @@ function moveTo(id: string) {
   }
   const seconds = local ? position() : remote ? remotePosition(remote) : undefined;
   if (target.this) return void playHere(seconds);
-  handedTo.set(id);
-  setTimeout(() => {
-    if (untracked(handedTo) !== id) return;
-    handedTo.set(null);
-    notify(t("{target} did not start to play.", { target: playerName(target) }));
-  }, 12_000);
+  waitFor(target);
   send(target, {
     command: "start",
     position_ms: seconds === undefined ? undefined : Math.round(seconds * 1000),
@@ -252,22 +298,29 @@ export function DeviceList(p: {
   close: () => void;
   /** Its name stands above it already. */
   headed?: boolean;
+  /** Shows only what has a picture. */
+  film?: boolean;
 }) {
   const tone = toneScope();
+  void untracked(() => lookForDevices(true));
   onEscape(p.close);
   const here = () => !!playing();
   const rows = () => {
-    const known = players().filter((player) => !player.this);
+    const known = players().filter((player) => !player.this && (!p.film || player.video));
     return [
       {
         id: "",
+        icon: "devices" as SymbolName,
         name: t("This device"),
         state: here() ? (paused() ? t("Paused") : t("Playing")) : t("Ready"),
       },
       ...known.map((player) => ({
         id: player.id,
+        icon: (player.kind !== "cast" ? "devices" : player.video ? "tv" : "volume") as SymbolName,
         name: playerName(player),
-        state: handedTo() === player.id
+        state: player.state === "unreachable"
+          ? t("Not reachable")
+          : handedTo() === player.id || player.state === "connecting"
           ? t("Starting…")
           : !player.item
           ? t("Ready")
@@ -284,7 +337,7 @@ export function DeviceList(p: {
         ? null
         : (
           <Text role="header" style={[type.label, { paddingHorizontal: 10, paddingVertical: 8 }]}>
-            {t("Play the queue on")}
+            {p.film ? t("Play the film on") : t("Play the queue on")}
           </Text>
         )}
       <Each of={rows()} key={(device) => device.id}>
@@ -309,7 +362,7 @@ export function DeviceList(p: {
             }]}
           >
             <Icon
-              name="devices"
+              name={device().icon}
               size={18}
               color={chosen(device().id) ? tone().accent : ink.secondary}
             />
@@ -328,10 +381,20 @@ export function DeviceList(p: {
           </Tap>
         )}
       </Each>
-      {!otherPlayers().length
+      {looking()
         ? (
           <Text style={[type.meta, { paddingHorizontal: 10, paddingVertical: 8 }]}>
-            {t("Open Heya on another device with this account, and it appears here.")}
+            {t("Looking for devices…")}
+          </Text>
+        )
+        : rows().length < 2
+        ? (
+          <Text style={[type.meta, { paddingHorizontal: 10, paddingVertical: 8 }]}>
+            {canLook()
+              ? t(
+                "A Chromecast in your network appears here, and so does Heya on another device with this account.",
+              )
+              : t("Open Heya on another device with this account, and it appears here.")}
           </Text>
         )
         : null}
@@ -390,7 +453,9 @@ export function RemoteBar() {
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
             <Text style={[type.title, { numberOfLines: 1 }]}>{item()?.title ?? t("Playing")}</Text>
             <Text style={[type.meta, { numberOfLines: 1, color: ink.accent }]}>
-              {player()?.paused
+              {player()?.state === "connecting"
+                ? t("Connecting to {player}…", { player: playerName(player()) })
+                : player()?.paused
                 ? t("Paused on {player}", { player: playerName(player()) })
                 : t("Playing on {player}", { player: player() ? playerName(player()) : "" })}
             </Text>

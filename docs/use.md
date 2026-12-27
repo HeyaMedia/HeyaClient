@@ -91,6 +91,9 @@ A party holds up to 16 people and 500 titles. Everybody can play, pause and choo
 Each person needs access to the title on the server. Your own queue comes back after the party.
 
 To move playback to another device with Heya, use the devices button in the player.
+A Chromecast in your network is in the same list, and so is a television or speaker with one inside. In a film, open the party button and choose a device that has a picture.
+The server plays there, so you can close the app. Use the player bar to pause, seek, change the volume or bring playback back with **Play here**.
+The system can ask whether Heya may find devices on your local network. Allow it, or no Chromecast appears.
 
 ## Keyboard
 

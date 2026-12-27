@@ -6,6 +6,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - New in **Song information** › **Playback**: **For nerds**, a part that unfolds. It shows how one song follows the other and why not closer, the figures of a DJ mix while it runs, loudness, gain and level, where the sound comes from and its buffer, tempo and key, and where the sound of the song begins and ends. What is not measured is left out.
+- New: play on a **Chromecast**, or on a television or speaker with one inside. Heya finds it in your network and lists it under **Play the queue on**, beside your other devices with Heya. In a film, the list is behind the party button. The server plays, so it goes on when you close the app. There is a short gap between songs for now. It needs server 0.1.22.
 
 ## 0.1.13 (2026-12-27)
 
