@@ -5,27 +5,29 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- The app speaks 21 more languages. It follows the language of your device. Settings › Appearance › **Language** changes it, and a button beside it goes back to English. A machine made the translations, so [corrections are welcome](docs/translations.md).
-- Administration › Network can ask your router to open a port, so that devices outside your home reach the server. It says what is missing before that, and what to do when the router does not answer. Needs server 0.1.14.
-- Administration › Network can require https for devices outside your home. At home, http always works. Needs server 0.1.14.
-- Administration › Network has a tab From outside. It holds the domain, the certificate, secure connections, the port at the router, and the new limits for people who are not at home. An account can have its own limits. Heya can also end a video that stays paused. Needs server 0.1.14.
-- The TV page opens with less work. The app built the row Coming up again for each row below it, and asked for its pictures up to eight times.
-- In a small window a long word in the side menu stays whole. The number beside it gives way.
-- On a phone the line below a title breaks between two facts, not inside one.
-- A song or album whose title is in another script, such as Japanese, also shows the name that you know it by. Needs server 0.1.14.
-- Check from outside follows the way to your domain step by step: the name, the port and the certificate. It says where it stops. Needs server 0.1.14.
-- With a token from Cloudflare, Heya sends your domain to your home and keeps it right when your address changes. It asks before it replaces a record. Needs server 0.1.14.
-- Administration › Network gets a certificate for your own domain from Let's Encrypt, and says what stands in the way. Needs server 0.1.14.
-- Administration › Network takes a certificate of your own, so that devices reach the server over https. It says in time when the certificate ends, and offers to add the https address to Server addresses. Needs server 0.1.14.
-- **Play** waits up to 90 seconds for a busy server, not 15. The button that you pressed shows a ring until sound or picture comes, and what plays goes on meanwhile. The playbar comes with the first sound.
-- Press the button again to cancel, or press another one to play that instead.
-- If something cannot play, a message at the top of the window says why, with **Try again**.
+- The app speaks 21 more languages. It follows the language of your device, so it can change after this update. Settings › Appearance › **Language** changes it, and a button beside it goes back to English. A machine made the translations, so [corrections are welcome](docs/translations.md).
+- Administration › Network has a tab **From outside** for everything about devices that are not at home. Nothing there is on until you choose it. Needs server 0.1.14.
+  - **Domain and certificate:** Heya gets a certificate for your own domain from Let's Encrypt, or takes one of your own. It says what stands in the way, and in time when your own certificate ends.
+  - **Cloudflare:** with a token, Heya keeps your domain at your home when your address changes. It asks before it replaces a record.
+  - **Secure connections:** you can require https from devices outside. At home, http always works.
+  - **Router:** Heya can ask your router to open a port. It says what is missing first, and what to do when the router does not answer.
+  - **Limits:** you can limit how many play outside and in which quality, for everybody or for one account. Heya can end a video that stays paused.
+  - **Check from outside** follows the way to your domain step by step and says where it stops.
 - Heya changes from http to the https address of your server by itself, once that address proves that it is the same server. The change waits until nothing plays. If the https address stops answering, Heya goes back to the address that you typed. Settings › Server names the address in use. Needs server 0.1.12.
 - When you sign in for the first time or add a server, the app looks for Heya servers on your home network by itself. Choose one to fill in its address.
 - Administration › Network says why devices do not find the server by themselves, such as in a container, and what to do instead. Needs server 0.1.14.
+- **Play** waits up to 90 seconds for a busy server, not 15. The button that you pressed shows a ring until sound or picture comes, and what plays goes on meanwhile. The playbar comes with the first sound.
+- Press the button again to cancel, or press another one to play that instead.
+- If something cannot play, a message at the top of the window says why, with **Try again**.
+- When the server ends a video that was paused for a long time, the app says so. Needs server 0.1.14.
+- A song or album whose title is in another script, such as Japanese, also shows the name that you know it by. Needs server 0.1.14.
 - **Dashboard** shows **Paused** for every app, also for the apps of Jellyfin. Needs server 0.1.14.
 - The questions in Administration say what happens when you press the button: what stops, what goes and what stays.
 - With an open connection to the server, Music and the matching pages read again only when something changed.
+- The TV page opens with less work. The app built the row Coming up again for each row below it, and asked for its pictures up to eight times.
+- The keyboard stays on **Play** when a season reads itself again.
+- In a small window a long word in the side menu stays whole. The number beside it gives way.
+- On a phone the line below a title breaks between two facts, not inside one.
 
 ## 0.1.6 (2026-12-27)
 
