@@ -1,4 +1,15 @@
-import { cleanup, computed, type JSX, platform, signal, Storage, Text, untracked, View } from "nsh";
+import {
+  cleanup,
+  computed,
+  fontScale,
+  type JSX,
+  platform,
+  signal,
+  Storage,
+  Text,
+  untracked,
+  View,
+} from "nsh";
 import { capitals, number, t } from "../i18n";
 import { FrameTint } from "./FrameTint";
 import { WidthHandle } from "./WidthHandle";
@@ -147,6 +158,17 @@ function TileIcon(p: { name: SymbolName; chosen?: boolean; disabled?: boolean })
       <Icon name={p.name} size={15} color={p.chosen ? ink.accent : ink.secondary} />
     </View>
   );
+}
+
+/**
+ * Whether the number leaves the longest word of the name its room. Without it a word such as
+ * "Τραγούδια" would break in the middle. The parts are the padding, the icon and the gaps.
+ */
+function fits(name: string, value: number, indented: boolean) {
+  const word = Math.max(...name.split(/\s/).map((part) => part.length)) * 8.2;
+  const figure = number(value).length * 7 + 14;
+  const parts = indented ? (slim() ? 78 : 95) : 88;
+  return parts + (word + figure) * Math.max(1, fontScale()) <= sideWidth();
 }
 
 /** How many there are. Nothing to count stays quiet. */
@@ -501,7 +523,10 @@ export function Sidebar(p: {
                                       )
                                       : null}
                                   </View>
-                                  {link().count != null ? <Count value={link().count!} /> : null}
+                                  {link().count != null &&
+                                      fits(labelOf(link()), link().count!, !!group().icon)
+                                    ? <Count value={link().count!} />
+                                    : null}
                                 </Tap>
                               </View>
                             );

@@ -8,6 +8,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - Administration › Network can ask your router to open a port, so that devices outside your home reach the server. It says what is missing before that, and what to do when the router does not answer. Needs server 0.1.14.
 - Administration › Network can require https for devices outside your home. At home, http always works. Needs server 0.1.14.
 - Administration › Network has a tab From outside. It holds the domain, the certificate, secure connections, the port at the router, and the new limits for people who are not at home. An account can have its own limits. Heya can also end a video that stays paused. Needs server 0.1.14.
+- In a small window a long word in the side menu stays whole. The number beside it gives way.
 - On a phone the line below a title breaks between two facts, not inside one.
 - A song or album whose title is in another script, such as Japanese, also shows the name that you know it by. Needs server 0.1.14.
 - Check from outside follows the way to your domain step by step: the name, the port and the certificate. It says where it stops. Needs server 0.1.14.
