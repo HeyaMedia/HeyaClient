@@ -1,7 +1,7 @@
 // Administration › Diagnostics: whether each part of the server works, in one
 // sentence each, and the slowest requests as bars.
 import { computed, type JSX, Text, View } from "nsh";
-import { capitals, later, plural, said, sentences, t } from "../../i18n";
+import { capitals, ended, later, listed, plural, said, sentences, t } from "../../i18n";
 import * as admin from "../../api/admin";
 import type { Live } from "../../api/live";
 import { live, onNews } from "../../api/live";
@@ -103,7 +103,7 @@ function checks(r: SupportReport): Check[] {
       id: "errors",
       name: t("Errors"),
       text: errors
-        ? [
+        ? ended(listed(
           s.scan_errors_24h
             ? plural(
               s.scan_errors_24h,
@@ -117,7 +117,7 @@ function checks(r: SupportReport): Check[] {
           s.sonic_errors
             ? plural(s.sonic_errors, "{n} in music analysis", "{n} in music analysis")
             : "",
-        ].filter(Boolean).join(", ") + "."
+        ))
         : t("No failed scan in 24 hours, none in playback or music analysis."),
       tone: errors ? "fair" : undefined,
     },

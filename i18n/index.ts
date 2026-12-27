@@ -176,6 +176,14 @@ export function number(n: number, digits?: number) {
   return (n < 0 ? "-" : "") + marked + (rest ? rules.decimal + rest : "");
 }
 
+/** The comma between parts that stand for themselves, and the mark that ends them. */
+export const comma = () => shown === "ja" ? "、" : shown.startsWith("zh") ? "，" : ", ";
+export const ended = (text: string) => text + (/^(ja|zh)/.test(shown) ? "。" : ".");
+
+/** Parts that stand for themselves, such as "2 running, 1 paused"; empty ones fall out. */
+export const listed = (...texts: (string | undefined | false)[]) =>
+  texts.filter(Boolean).join(comma());
+
 /** Several whole sentences in a row; empty ones fall out. Chinese and Japanese have no space here. */
 export const sentences = (...texts: (string | undefined)[]) =>
   texts.filter(Boolean).join(/^(ja|zh)/.test(shown) ? "" : " ");

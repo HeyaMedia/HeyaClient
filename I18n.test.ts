@@ -3,7 +3,9 @@ import { expect, test } from "nsh/test";
 import {
   capitals,
   country,
+  ended,
   later,
+  listed,
   number,
   parts,
   plural,
@@ -136,5 +138,15 @@ test("the codes of the server give the sentences that it writes itself", async (
   expect(fromSays(says, text).startsWith("[!!!")).toBe(true);
   expect(fromSays([...says, { code: "not known here", values: {} }], "A new text"))
     .toBe("A new text");
+  await showLanguage("en");
+});
+
+test("parts that stand for themselves are joined with the marks of the language", async () => {
+  const line = () => ended(listed("2", "", false, "1"));
+  expect(line()).toBe("2, 1.");
+  await showLanguage("ja");
+  expect(line()).toBe("2、1。");
+  await showLanguage("zh-Hant");
+  expect(line()).toBe("2，1。");
   await showLanguage("en");
 });

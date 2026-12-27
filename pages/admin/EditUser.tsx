@@ -4,7 +4,7 @@ import type { OutsideLimits } from "../../api/outside";
 import { musicBitrates, pictureLimits } from "../../preferences";
 import { bitrate } from "../../library";
 import { computed, signal, Text, untracked, View } from "nsh";
-import { plural, sentences, t, tx } from "../../i18n";
+import { listed, plural, sentences, t, tx } from "../../i18n";
 import * as admin from "../../api/admin";
 import type { AdminLibrary } from "../../api/admin";
 import { describe } from "../../api/client";
@@ -78,7 +78,7 @@ export const mbps = (kbps: number) => bitrate(kbps * 1000);
 
 /** "No limits", or the limits in short, such as "1080p, 8 Mbit/s, 2 streams". */
 export function limitsText(limits: Limits) {
-  return [
+  return listed(
     limits.max_video_height ? limits.max_video_height + "p" : "",
     limits.max_video_kbps ? mbps(limits.max_video_kbps) : "",
     limits.max_music_kbps
@@ -86,7 +86,7 @@ export function limitsText(limits: Limits) {
       : "",
     limits.max_streams ? plural(limits.max_streams, "{n} stream", "{n} streams") : "",
     limits.may_convert_video === false ? t("no conversion") : "",
-  ].filter(Boolean).join(", ") || t("No limits");
+  ) || t("No limits");
 }
 
 /** One limit: none, a usual value, or the unusual one that is set already. */
@@ -281,7 +281,7 @@ export function EditUser(p: {
     ];
     confirm.ask({
       title: t("Save these changes?"),
-      text: parts.filter(Boolean).join(" "),
+      text: sentences(...parts),
       action: t("Save changes"),
       run: send,
     });

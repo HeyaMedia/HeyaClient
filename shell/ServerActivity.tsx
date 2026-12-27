@@ -1,6 +1,6 @@
 import { computed, Scroll, signal, Text, View, type ViewRef, windowSize } from "nsh";
 import { Popover } from "nsh/base";
-import { capitals, later, plural, said, t } from "../i18n";
+import { capitals, later, listed, plural, said, t } from "../i18n";
 import { jobAction } from "../api/admin";
 import { shared } from "../api/catalog";
 import { signedIn } from "../api/client";
@@ -496,11 +496,11 @@ function ActivityControl(p: { above: boolean }) {
   const active = computed(() => adminActivityStatus() === "live" ? running().length : 0);
   const failed = computed(() => adminActivityStatus() === "live" && failures().length > 0);
   const label = () =>
-    [
+    listed(
       t("Server activity"),
       active() ? plural(active(), "{n} running", "{n} running") : "",
       failed() ? t("needs attention") : "",
-    ].filter(Boolean).join(", ");
+    );
   const tip = iconTip(() => t("Server activity"));
   const target = focusTarget();
   const focus = menuRing();

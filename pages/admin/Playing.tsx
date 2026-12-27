@@ -2,7 +2,7 @@
 // the title and how the server delivers it. Dashboard and Streaming share it.
 import { bitrate, time } from "../../library";
 import { signal, Text, untracked, View } from "nsh";
-import { plural, sentences, t } from "../../i18n";
+import { listed, plural, sentences, t } from "../../i18n";
 import { ink, radius, rounding, row, slab, type } from "../../theme";
 import { ArtView, Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
@@ -124,7 +124,7 @@ function Stream(p: { s: Playback; actions: Actions }) {
             {p.s.plan.reasons.length
               ? (
                 <Text style={[type.meta, { fontSize: 12 }]}>
-                  {t("Because of {reasons}", { reasons: p.s.plan.reasons.map(reason).join(", ") })}
+                  {t("Because of {reasons}", { reasons: listed(...p.s.plan.reasons.map(reason)) })}
                 </Text>
               )
               : null}

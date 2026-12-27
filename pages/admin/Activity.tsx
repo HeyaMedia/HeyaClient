@@ -3,7 +3,19 @@
 // Edit holds the hours, the schedule and the number of jobs at once.
 import { scanAll, stopScans } from "./ScanTracker";
 import { computed, signal, Text, untracked, View } from "nsh";
-import { capitals, inside, later, plural, said, sentences, t, tx } from "../../i18n";
+import {
+  capitals,
+  comma,
+  ended,
+  inside,
+  later,
+  listed,
+  plural,
+  said,
+  sentences,
+  t,
+  tx,
+} from "../../i18n";
 import { clockTime, monthDay } from "../../i18n/dates";
 import * as admin from "../../api/admin";
 import { shared } from "../../api/catalog";
@@ -291,7 +303,7 @@ function facts(work: Work, now: Now) {
     }
     if (now === "idle") return t("Nothing to do.");
     const p = progress();
-    const more = left ? ", " + wait(left) : "";
+    const more = left ? comma() + wait(left) : "";
     if (!p) {
       return plural(
         queue()?.running || running().length,
@@ -307,8 +319,8 @@ function facts(work: Work, now: Now) {
         unit: said(p.unit) ?? "",
       })
       : t("{done} of {total}", { done: count(p.done), total: count(p.total) });
-    const rest = p.seconds ? ", " + t("about {time} left", { time: span(p.seconds) }) : "";
-    return (p.library ? p.library + ": " : "") + amount + rest + more + ".";
+    const rest = p.seconds ? t("about {time} left", { time: span(p.seconds) }) : "";
+    return ended((p.library ? p.library + ": " : "") + listed(amount, rest) + more);
   };
   const last = () => schedule()?.last_run ? when(schedule()!.last_run) : "";
   const next = () => {
@@ -793,14 +805,14 @@ export function ActivityPanel() {
   const summary = () => {
     const all = works().map((w) => of(w).state());
     const of_ = (s: State) => all.filter((x) => x === s).length;
-    return [
+    return ended(listed(
       of_("running") ? plural(of_("running"), "{n} running", "{n} running") : t("Nothing runs now"),
       of_("waiting")
         ? plural(of_("waiting"), "{n} outside their hours", "{n} outside their hours")
         : "",
       of_("paused") ? plural(of_("paused"), "{n} paused", "{n} paused") : "",
       failed() ? plural(failed(), "{n} failed job", "{n} failed jobs") : "",
-    ].filter(Boolean).join(", ") + ".";
+    ));
   };
   const show = (name: string, queue = "") =>
     pushView(page, {

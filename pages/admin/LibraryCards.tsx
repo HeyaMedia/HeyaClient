@@ -1,7 +1,7 @@
 // The parts of Administration › Libraries: totals over all libraries, one
 // card per library, and the window that edits one.
 import { computed, Scroll, signal, Text, View } from "nsh";
-import { plural, t } from "../../i18n";
+import { ended, listed, plural, sentences, t } from "../../i18n";
 
 import type { AdminLibrary, LibraryNumbers, StorageReport } from "../../api/admin";
 import { type Kind, kinds } from "../../api/types";
@@ -48,8 +48,8 @@ const counted: [key: string, name: (n: number) => string, amount: (n: number) =>
 ];
 /** "312 shows, 14,870 episodes" */
 const titlesText = (items: Record<string, number>) =>
-  counted.filter(([key]) => items[key]).map(([key, , amount]) => amount(items[key]))
-    .join(", ") || t("No titles yet");
+  listed(...counted.filter(([key]) => items[key]).map(([key, , amount]) => amount(items[key]))) ||
+  t("No titles yet");
 
 /** Libraries of one kind stay together, in the order of the main sections. */
 export const byKind = (a: AdminLibrary, b: AdminLibrary) =>
@@ -69,7 +69,7 @@ export function summary(libraries: AdminLibrary[], problems = 0): string {
     const scan = l.last_scan;
     return !scan || scan.outcome === "failed";
   });
-  const files = problems ? unusable(problems) + "." : "";
+  const files = problems ? ended(unusable(problems)) : "";
   const [first, second] = active;
   const scans = !first
     ? ""
@@ -83,7 +83,7 @@ export function summary(libraries: AdminLibrary[], problems = 0): string {
     : look.length === 1
     ? t("{name} needs a look.", { name: look[0].name })
     : plural(look.length, "{n} libraries need a look.", "{n} libraries need a look.");
-  return [scans, looks, files].filter(Boolean).join(" ") || t("Every library is up to date.");
+  return sentences(scans, looks, files) || t("Every library is up to date.");
 }
 
 /** Everything together: how much of each kind, and the space that is left. */

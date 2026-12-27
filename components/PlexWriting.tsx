@@ -1,6 +1,6 @@
 // What a write to a playlist in Plex would change, title by title, before anything is written.
 import { computed, signal, Text, View } from "nsh";
-import { plural, t } from "../i18n";
+import { listed, plural, t } from "../i18n";
 import type { WriteLine, WritePlan } from "../api/imports";
 import { count } from "../pages/admin/format";
 import { ink, row, type } from "../theme";
@@ -60,12 +60,12 @@ export const unchanged = (p: WritePlan) => !p.add.length && !p.remove.length && 
 
 export function PlexChanges(p: { plan: WritePlan; back?: boolean }) {
   const here = () =>
-    [
+    listed(
       p.plan.here_added ? plural(p.plan.here_added, "{n} song added", "{n} songs added") : "",
       p.plan.here_removed
         ? plural(p.plan.here_removed, "{n} song removed", "{n} songs removed")
         : "",
-    ].filter(Boolean).join(", ");
+    );
   return (
     <View testID="plex-changes" style={{ gap: 18 }}>
       {unchanged(p.plan)
