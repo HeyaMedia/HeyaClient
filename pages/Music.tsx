@@ -61,7 +61,7 @@ import {
 } from "./music/Mixes";
 import { MusicCollectionAt } from "./music/Collection";
 import { collectionIn, MusicCollections } from "./music/Collections";
-import { NewReleases, ReleasesPage } from "./music/Releases";
+import { ReleasesPage } from "./music/Releases";
 import { Moods } from "./music/Moods";
 import { People, PersonPage, WorkPage } from "./music/People";
 import { ProfileProblem, ServerTracks } from "./music/ServerTracks";
@@ -716,7 +716,6 @@ function MusicHome(p: { model?: PageModel }) {
         itemWidth={cardWidth(mainWidth(), true)}
         cell={(p) => <PlaylistCard list={p} />}
       />
-      <NewReleases />
       <MusicShelves model={p.model} />
     </Page>
   );

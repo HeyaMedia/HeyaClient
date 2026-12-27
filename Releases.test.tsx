@@ -1,4 +1,4 @@
-// The shelf and the page of new and coming albums, on made-up answers.
+// The page of new and coming albums, on made-up answers.
 import { expect, open, test } from "nsh/test";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
 import { origin, signedInStorage } from "./fixtures/server";
@@ -58,12 +58,12 @@ const lists = {
   },
 };
 
-test("new releases stand on Music's start and on a page of their own", async () => {
+test("new releases have a page of their own, and Music's start does not ask for them", async () => {
   const app = await launch(lists);
-  await app.waitFor("id:release-r1", slow);
-  // What is still to come waits on the page.
-  expect(app.shows("id:release-r3")).toBe(false);
-  await app.press("id:see-all-new-releases");
+  await app.waitFor("id:side-New releases", slow);
+  await app.wait(300);
+  expect(app.requests().some((r) => r.url.includes("/v1/music/releases"))).toBe(false);
+  await app.press("id:side-New releases");
   await app.waitFor("id:release-r3", slow);
   expect(app.accessibility("id:release-r3")?.name).toBe("Next Year, Paul van Dyk, In 5 days");
   expect(app.accessibility("id:release-r1")?.name)
@@ -77,11 +77,9 @@ test("new releases stand on Music's start and on a page of their own", async () 
   await app.waitUntil(() => !app.shows("id:new-releases-page"), slow);
 });
 
-test("an older server has no shelf, and its page says why", async () => {
+test("on an older server the page says why it is empty", async () => {
   const app = await launch({ status: 404, body: { code: "not_found" } });
   await app.waitFor("id:side-New releases", slow);
-  await app.wait(300);
-  expect(app.shows("id:see-all-new-releases")).toBe(false);
   await app.press("id:side-New releases");
   await app.waitFor(
     "text:This server does not list new releases yet. It needs a newer version.",

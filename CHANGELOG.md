@@ -9,6 +9,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - On Windows and Linux, one button in the top bar opens the menus **File**, **View**, **Playback**, **Go**, **Window** and **Help**, in place of a row of words. The name Heya is back beside the logo. The shortcuts work as before, and so do those for copying and pasting.
 - On Windows and Linux, the small headings use the font JetBrains Mono, which comes with the app and looks as on the Mac.
 - On Windows and Linux, the visualizer's list of presets no longer lies under the buttons of the window.
+- The row **New releases** is gone from the start of Music. The page of that name stays in the sidebar.
 
 ## 0.1.11 (2026-12-27)
 

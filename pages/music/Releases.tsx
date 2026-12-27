@@ -6,16 +6,14 @@ import { shortDay } from "../../i18n/dates";
 import { describe } from "../../api/client";
 import { live } from "../../api/live";
 import { type MusicRelease, musicReleases } from "../../api/releases";
-import { SeeAll } from "../../components/BrowseControls";
 import { liftBox, motion } from "../../components/Cards";
 import { ArtView, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { openById } from "../../components/KnownFor";
-import { Page, Rail } from "../../components/Layout";
+import { Page } from "../../components/Layout";
 import { Retry } from "../../components/Retry";
-import { openAlbum, openSection } from "../../store";
+import { openAlbum } from "../../store";
 import {
-  cardWidth,
   center,
   compact,
   fill,
@@ -129,37 +127,6 @@ const Badge = (p: { text: string }) => (
     {capitals(p.text)}
   </Text>
 );
-
-/** The newest ones on Music's start. Nothing while there are none, or on an older server. */
-export function NewReleases() {
-  const list = live(() => musicReleases(false), quiet, () => "releases");
-  const some = computed(() => !!list.data()?.recent.length);
-  return (
-    <View>
-      {some()
-        ? (
-          <Rail
-            mono
-            id="new-releases"
-            title={t("New releases")}
-            more={() => openSection("Music", "New releases")}
-            items={list.data()!.recent.slice(0, 12)}
-            keyOf={(one) => one.id}
-            itemWidth={cardWidth(mainWidth(), true)}
-            extra={
-              <SeeAll
-                id="see-all-new-releases"
-                label={t("New releases")}
-                press={() => openSection("Music", "New releases")}
-              />
-            }
-            cell={(one) => <ReleaseCard of={one} width={cardWidth(mainWidth(), true)} />}
-          />
-        )
-        : null}
-    </View>
-  );
-}
 
 /** Both walls. A live list keeps its name, so each choice of kinds has a list of its own. */
 function Walls(p: { singles: boolean }) {
