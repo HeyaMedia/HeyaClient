@@ -2421,6 +2421,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read all files of a library with what they hold
+         * @description Page after page, for a program that keeps its own list. Each page costs the same, however far one is.
+         */
+        get: operations["adminInventory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/roots": {
         parameters: {
             query?: never;
@@ -10500,6 +10520,107 @@ export interface components {
             /** @constant */
             op: "unshuffle_upcoming";
         });
+        InventoryFile: {
+            /**
+             * Format: date-time
+             * @description When it came into the library, if that is known.
+             */
+            added_at?: string | null;
+            /** @description The languages of its tracks in their order. */
+            audio: string[];
+            audio_codec?: string | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            hdr: boolean;
+            /** Format: int32 */
+            height?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** @description What the file holds. Empty while nobody knows. */
+            items: components["schemas"]["InventoryItem"][];
+            /** Format: date-time */
+            modified_at: string;
+            /** @description Below that folder. */
+            path: string;
+            /**
+             * Format: uuid
+             * @description The folder of the library, as `adminLibraries` lists it.
+             */
+            path_id: string;
+            /** @description Whether the file was looked into. Without that, nothing below is known. */
+            read: boolean;
+            /** Format: int64 */
+            size_bytes: number;
+            /** @description `ok`, `error` or `encrypted`. */
+            state: string;
+            subtitles: string[];
+            video_codec?: string | null;
+            /** Format: int32 */
+            width?: number | null;
+        };
+        /** @description A movie, or one episode of a series, one song of an album, one part of a book. */
+        InventoryItem: {
+            /** @description Of an album. */
+            artist?: string | null;
+            /** Format: int32 */
+            disc?: number | null;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** @description Of the match of the title, such as `ready` or `no_match`. */
+            match_state?: string | null;
+            musicbrainz?: string | null;
+            /** @description The name of the episode or the song. */
+            name?: string | null;
+            /**
+             * Format: int32
+             * @description Of the episode or the song.
+             */
+            number?: number | null;
+            /**
+             * Format: uuid
+             * @description The record of the title at heya.media.
+             */
+            record?: string | null;
+            /** Format: date */
+            release_date?: string | null;
+            /** Format: int32 */
+            season?: number | null;
+            title: string;
+            /**
+             * Format: uuid
+             * @description The movie, series, album or book itself.
+             */
+            title_id: string;
+            /**
+             * @description The numbers of the title at other places, as they stand there. An album
+             *     has the one of its release group.
+             */
+            tmdb?: string | null;
+            tvdb?: string | null;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        InventoryPage: {
+            /** @description In an order that never changes. Missing files are left out. */
+            files: components["schemas"]["InventoryFile"][];
+            /**
+             * Format: uuid
+             * @description Ask again with this as `after`. None at the end.
+             */
+            next?: string | null;
+        };
+        InventoryQuery: {
+            /** Format: uuid */
+            after?: string | null;
+            /** Format: uuid */
+            library_id: string;
+            /**
+             * Format: int64
+             * @description Up to 2000. Usually 1000.
+             */
+            limit?: number | null;
+        };
         InviteToRoom: {
             account_ids: string[];
         };
@@ -28952,6 +29073,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobHour"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminInventory: {
+        parameters: {
+            query: {
+                after?: string;
+                library_id: string;
+                /** @description Up to 2000. Usually 1000. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryPage"];
                 };
             };
             /** @description Problem codes include invalid_input. */
