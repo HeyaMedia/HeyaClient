@@ -7,6 +7,12 @@ export type RadioHost = Schema["RadioHost"];
 export type RadioHostChange = Schema["RadioHostChange"];
 export type Place = NonNullable<RadioHost["place"]>;
 
+/** A voice of the chosen model. Without a language it speaks every one alike. */
+export type HostVoice = NonNullable<RadioHost["voice_list"]>[number];
+/** The voices of the model. An older server only names them. */
+export const voicesOf = (host: RadioHost): HostVoice[] =>
+  host.voice_list ?? host.voices.map((name) => ({ name, title: null, language: null }));
+
 /** What the account chose, once a server that has a host said it. */
 export const radioHost = signal<RadioHost | null>(null);
 
@@ -18,12 +24,14 @@ export async function readRadioHost() {
 
 /** Saves the settings with `part` in place of what they were. */
 export async function changeRadioHost(part: Partial<RadioHostChange>) {
-  const { on, songs_from, songs_to, voice, language, character, place } = untracked(radioHost)!;
+  const now = untracked(radioHost)!;
+  const { on, songs_from, songs_to, language, character, place } = now;
   const body = {
     on,
     songs_from,
     songs_to,
-    voice,
+    // The voice that speaks now may be a suggestion, which should stay one.
+    voice: now.voice_fits ? null : now.voice_chosen ?? now.voice,
     language,
     // An older server knows neither.
     ...(character ? { character, place: place?.id ?? null } : {}),

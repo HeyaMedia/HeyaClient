@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The radio host sounds alive: it laughs, whispers and takes its time. You can pick any voice in **Settings › AI**, hear each one first, or type the name of one that Heya does not know. **Fits the character** goes back to the voice that suits the chosen character. It needs server 0.1.17.
+- **Administration › AI** has a voice for each character of the radio host, for everybody who picks none. When the provider refuses a voice, the page says so in the provider's words, and which one speaks instead.
+- A break of the radio host is made near the end of a song. One that you skip before that costs nothing.
 - Songs flow into each other. **Crossfade** is now on **Automatic** when it was off: it leaves out the silence between two songs and starts the next one where both together are as loud as one. A fade at the end of a song runs under the next one, and hard endings follow without a gap. Albums in their order still play as they were made. Choose **Off** once more if you want no overlap at all. The server measures this from 0.1.17 on; the app also measures songs on this device itself.
 - Albums in M4A play without a gap: the player leaves out the short filler that the encoder adds around each song.
 

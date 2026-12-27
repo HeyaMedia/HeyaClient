@@ -70,15 +70,26 @@ async function listen(
   sample: () => Response = () => ({ body: sampled }),
 ) {
   const samples: unknown[] = [];
+  const saved: { voice: string | null }[] = [];
   const played: string[] = [];
   const volumes: number[] = [];
   const asked: unknown[] = [];
   let settings = {
     songs_from: 1,
     songs_to: 1,
-    voice: "marin",
+    voice: "halo",
     language: null as string | null,
-    voices: ["marin", "cedar"],
+    voices: ["marin", "cedar", "halo", "claire"],
+    voice_list: [
+      { name: "marin", title: null, language: null },
+      { name: "cedar", title: null, language: null },
+      { name: "halo", title: null, language: "en" },
+      { name: "claire", title: null, language: "fr" },
+    ],
+    voice_fits: true,
+    voice_chosen: null as string | null,
+    voice_suggested: "halo",
+    voice_problem: null as null | { voice: string; reason: string; message: string | null },
     character: "easy_going",
     characters: ["easy_going", "cheeky"],
     place: null as typeof town | null,
@@ -111,7 +122,19 @@ async function listen(
         if (path === "/v1/account/radio-host") {
           if (r.method === "PUT") {
             const change = JSON.parse(r.body!);
-            settings = { ...settings, ...change, place: change.place ? town : null };
+            saved.push(change);
+            settings = {
+              ...settings,
+              ...change,
+              voice: change.voice ?? "halo",
+              voice_chosen: change.voice,
+              voice_fits: !change.voice,
+              place: change.place ? town : null,
+            };
+            if (change.voice === "voice_7") {
+              settings.voice = "halo";
+              settings.voice_problem = { voice: "voice_7", reason: "refused", message: "Denied." };
+            } else settings.voice_problem = null;
           }
           return { body: settings };
         }
@@ -136,7 +159,7 @@ async function listen(
   await app.waitFor("id:track-artist/album/first");
   await app.press("id:track-artist/album/first");
   await app.waitUntil(() => played.length === 1);
-  return { app, played, volumes, asked, samples, settings: () => settings };
+  return { app, played, volumes, asked, samples, saved, settings: () => settings };
 }
 const made = {
   id: "break",
@@ -149,9 +172,10 @@ const sampled = { ...made, id: "sample", text: "Hello from an AI voice." };
 
 test("the host is asked while a song plays, and speaks over the next one", async () => {
   const { app, asked, played, volumes } = await listen({ on: true });
-  await app.clock!.runFor(5_000);
+  // Not before the song comes to its end, as it may be skipped until then.
+  await app.clock!.runFor(125_000);
   expect(asked).toEqual([]);
-  await app.clock!.runFor(5_000);
+  await app.clock!.runFor(20_000);
   await app.waitUntil(() => asked.length === 1);
   expect(asked[0]).toEqual({ after: "first", before: "second", language: "en" });
   expect(app.shows("id:toast")).toBe(false);
@@ -176,7 +200,7 @@ test("the music goes on without a word when nothing was made", async () => {
     { on: true },
     () => ({ status: 409, body: { code: "host_resting" } }),
   );
-  await app.clock!.runFor(10_000);
+  await app.clock!.runFor(180_000);
   await app.waitUntil(() => asked.length === 1);
   await app.fake("heya-native/media-session", "next");
   await app.waitUntil(() => played.includes("second"));
@@ -184,9 +208,20 @@ test("the music goes on without a word when nothing was made", async () => {
   expect(app.shows("id:toast")).toBe(false);
 }, 30000);
 
+test("a skipped song costs nothing, and its break waits for the next one", async () => {
+  const { app, asked, played } = await listen({ on: true });
+  await app.clock!.runFor(100_000);
+  await app.fake("heya-native/media-session", "next");
+  await app.waitUntil(() => played.includes("second"));
+  expect(asked).toEqual([]);
+  await app.clock!.runFor(180_000);
+  await app.waitUntil(() => asked.length === 1);
+  expect(asked[0]).toEqual({ after: "second", before: "third", language: "en" });
+}, 30000);
+
 test("nothing is asked while the host is off", async () => {
   const { app, asked } = await listen({ on: false });
-  await app.clock!.runFor(20_000);
+  await app.clock!.runFor(180_000);
   expect(asked).toEqual([]);
 }, 30000);
 
@@ -266,10 +301,56 @@ test("a break that would not end before the song is left out", async () => {
     { on: true },
     () => ({ body: { ...made, duration_ms: 232_000 } }),
   );
-  await app.clock!.runFor(10_000);
+  await app.clock!.runFor(180_000);
   await app.waitUntil(() => asked.length === 1);
   await app.fake("heya-native/media-session", "next");
   await app.waitUntil(() => played.includes("second"));
   await app.clock!.runFor(3_000);
   expect(app.shows("id:toast")).toBe(false);
+}, 30000);
+
+test("any voice can be picked, and the suggested one comes back", async () => {
+  const { app, saved } = await listen({ on: false });
+  await openVoices(app);
+  await app.waitFor("text:Fits the character");
+  // A setting beside it does not turn the suggestion into a choice.
+  await app.press("id:radio-host-character-Cheeky");
+  await app.waitUntil(() => saved.length === 1);
+  expect(saved[0]!.voice).toBe(null);
+  // Voices for another language wait behind a button.
+  expect(app.shows("id:radio-host-voice-claire")).toBe(false);
+  await app.press("id:radio-host-voices-more");
+  await app.press("id:radio-host-voice-claire");
+  await app.waitUntil(() => saved.length === 2);
+  expect(saved[1]!.voice).toBe("claire");
+  // A name that nobody listed. The provider refuses it, so the suggested voice speaks.
+  await app.type("id:radio-host-voice-name", " voice_7 ");
+  await app.press("id:radio-host-voice-use");
+  await app.waitUntil(() => saved.length === 3);
+  expect(saved[2]!.voice).toBe("voice_7");
+  await app.waitFor(
+    "text:The AI provider refused voice_7. The provider said: Denied. Halo speaks instead.",
+  );
+  expect(app.shows("id:radio-host-voice-voice_7")).toBe(true);
+  await app.press("id:radio-host-character-Easy-going");
+  await app.waitUntil(() => saved.length === 4);
+  expect(saved[3]!.voice).toBe("voice_7");
+  await app.press("id:radio-host-voice-suggested");
+  await app.waitUntil(() => saved.length === 5);
+  expect(saved[4]!.voice).toBe(null);
+}, 30000);
+
+test("a refused voice says so in the provider's words", async () => {
+  const { app, samples } = await listen(
+    { on: false },
+    undefined,
+    () => ({ status: 409, body: { code: "voice_refused", value: "Session access denied." } }),
+  );
+  await openVoices(app);
+  await app.type("id:radio-host-voice-name", "voice_7");
+  await app.press("id:radio-host-try-typed");
+  await app.waitFor(
+    "text:The AI provider refused this voice. The provider said: Session access denied.",
+  );
+  expect(samples).toEqual([{ voice: "voice_7", language: "en", character: "easy_going" }]);
 }, 30000);

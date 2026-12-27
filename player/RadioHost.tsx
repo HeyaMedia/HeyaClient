@@ -1,17 +1,17 @@
 // The radio host speaks between two songs, over the beginning of the second one, which is quieter
-// meanwhile. The words are made while the song before plays. Without them in time, the music goes
-// on as always.
+// meanwhile. The break is made while the song before comes to its end. Without it in time, the
+// music goes on as always.
 import { AudioPlayer, cleanup, computed, effect, signal, untracked } from "nsh";
-import { shownLanguage, t } from "../i18n";
+import { sentences, shownLanguage, t } from "../i18n";
 import { aiTasks } from "../api/ai";
 import { activeAudio } from "../api/music";
 import { aiTrouble } from "../api/aiTrouble";
 import { failure } from "../api/client";
 import { makeBreak, radioHost, readRadioHost, sampleVoice } from "../api/radioHost";
 import { notify } from "../components/Toast";
-import { paused, playing, queue, trackId, volume } from "../store";
+import { paused, playing, position, queue, trackId, volume } from "../store";
 import { engineState } from "./engine";
-import { crossfade, duck } from "./sound";
+import { crossfade, duck, LONGEST_RAMP } from "./sound";
 
 /** How loud the music stays while the host speaks: 18 dB less, as the voices are soft. */
 const UNDER = 0.12;
@@ -23,7 +23,14 @@ const UP = UNDER ** (-1 / 50);
 const REST = 10_000;
 /** A next song shorter than this has no room for a break. */
 const SHORT = 25_000;
-/** A song has to stay this long before words are made for its end. Each break costs money. */
+/**
+ * A break is asked for when this much of the song before is left. Each one costs money, and until
+ * then the song may be skipped.
+ */
+const ASK = 75_000;
+/** The server takes about this long at most, as the voice is made at the pace of speech. */
+const MAKING = 50_000;
+/** A song has to stay this long before a break is asked for. */
 const SETTLED = 8000;
 /** The song is heard this long before the voice, also when it had to load first. */
 const LEAD = 800;
@@ -94,7 +101,18 @@ export async function tryVoice(name: string, language: string, character?: strin
   } catch (e) {
     if (trying !== mine) return;
     stopTrial();
-    notify(aiTrouble(failure(e).code), { tone: "poor" });
+    const { code, detail } = failure(e);
+    notify(
+      code === "voice_refused"
+        ? sentences(
+          t("The AI provider refused this voice."),
+          typeof detail.value === "string"
+            ? t("The provider said: {message}", { message: detail.value })
+            : "",
+        )
+        : aiTrouble(code),
+      { tone: "poor" },
+    );
   }
 }
 
@@ -104,6 +122,8 @@ const songKey = () => {
 };
 /** How long a song lasts, in milliseconds. 0: not known. */
 const lengthOf = (item: { duration: number } | null | undefined) => (item?.duration ?? 0) * 1000;
+/** How long the next song may sound together with this one at most, in milliseconds. */
+const overlap = () => (crossfade() || LONGEST_RAMP) * 1000;
 const draw = (from: number, to: number) =>
   from + Math.floor(Math.random() * (Math.max(from, to) - from + 1));
 
@@ -118,8 +138,11 @@ export function RadioHost() {
   /** Songs until the next break, the playing one included. 0: not counted yet. */
   let left = 0;
   let last = "";
+  /** The playing song is the last one before a break, which was not asked for yet. */
   const due = signal(false);
   let asked: AbortController | undefined;
+  /** The song that the break being made belongs to. */
+  const making = signal("");
   let ready: { before: string; text: string; length: number; voice: Voice } | undefined;
   const speaks = signal<Voice | null>(null);
   const heard = signal(false);
@@ -132,6 +155,7 @@ export function RadioHost() {
     asked = undefined;
     ready?.voice.dispose();
     ready = undefined;
+    making.set("");
     due.set(false);
   }
   function hush() {
@@ -158,12 +182,14 @@ export function RadioHost() {
     }
     const said = ready?.before === key ? ready : undefined;
     if (said) ready = undefined;
+    // A break that could not be asked for waits for the end of the next song.
+    const waits = untracked(due);
     forget();
-    left = said || left <= 1 ? draw(now.songs_from, now.songs_to) : left - 1;
+    if (!waits) left = left <= 1 ? draw(now.songs_from, now.songs_to) : left - 1;
     due.set(left === 1);
     if (!said) return;
     const song = lengthOf(untracked(playing));
-    if (song && LEAD + said.length + REST + untracked(crossfade) * 1000 > song) {
+    if (song && LEAD + said.length + REST + untracked(overlap) > song) {
       return said.voice.dispose();
     }
     stopTrial();
@@ -186,8 +212,14 @@ export function RadioHost() {
     const item = id ? queue().find((one) => trackId(one) === id) : undefined;
     return item?.serverAudio?.kind === "track" ? item : undefined;
   });
+  /** Late enough in the song that it will hardly be skipped, and early enough to make a break. */
+  const inTime = computed(() => {
+    const song = lengthOf(playing());
+    const rest = song - position() * 1000 - overlap();
+    return !song || rest <= ASK && rest >= MAKING;
+  });
   effect(() => {
-    const item = due() && !paused() && volume() > 0 ? next() : undefined;
+    const item = due() && inTime() && !paused() && volume() > 0 ? next() : undefined;
     const now = untracked(playing);
     if (!item || !now?.serverAudio || trackId(item) === trackId(now)) return;
     const length = lengthOf(item);
@@ -195,19 +227,30 @@ export function RadioHost() {
     const timer = setTimeout(() => {
       due.set(false);
       const mine = asked = new AbortController();
+      making.set(trackId(item));
       void makeBreak(
         now.serverAudio!.id,
         item.serverAudio!.id,
         untracked(shownLanguage),
         mine.signal,
       ).then(({ text, url, length }) => {
-        if (asked !== mine || !url) return;
+        if (asked !== mine) return;
+        making.set("");
+        if (!url) return;
         const voice = untracked(voiceOf)(url);
         voice.preload();
         ready = { before: trackId(item), text, length, voice };
       }).catch(() => {});
     }, SETTLED);
     cleanup(() => clearTimeout(timer));
+  });
+  // Another song comes next now: the server stops, and the rest is not paid for.
+  effect(() => {
+    const item = next();
+    if (!making() || !item || trackId(item) === making()) return;
+    asked?.abort();
+    asked = undefined;
+    making.set("");
   });
 
   effect(() => {

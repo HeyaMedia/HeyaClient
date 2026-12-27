@@ -23,6 +23,7 @@ import { Group, Row, SwitchChoice } from "../settings/controls";
 import { amount, ChooseModel, dollars, foundBy, same, typed } from "./AiModel";
 import { AllowAiApps } from "./CompatibleApps";
 import { type Tone } from "./format";
+import { ChooseVoice, HostVoices } from "./HostVoices";
 import { SecretDialog } from "./SecretDialog";
 import { Badge, Field, Notice, outcome, Panel, Pending } from "./parts";
 
@@ -170,9 +171,12 @@ export function AiPanel() {
   const say = outcome();
   const keying = signal(false);
   const choosing = signal("");
+  /** The character of the radio host whose voice is being chosen. */
+  const speaking = signal("");
   const testing = signal(false);
   const task = computed(() => state.data()?.tasks.find((item) => item.name === choosing()));
   const picking = computed(() => !!task());
+  const voiced = computed(() => !!state.data()?.host_voices?.length);
   const again = () => void state.refresh();
   // What was spent changes often. The fields start over only when the settings themselves changed.
   const settings = computed(() => {
@@ -335,6 +339,15 @@ export function AiPanel() {
                   )}
                 </Each>
               </Group>
+              {voiced()
+                ? (
+                  <HostVoices
+                    settings={state.data()!}
+                    models={models}
+                    change={(character) => speaking.set(character)}
+                  />
+                )
+                : null}
               <AllowAiApps />
               <Group title={t("What leaves your server")}>
                 <Row
@@ -367,6 +380,17 @@ export function AiPanel() {
                 ? { label: t("Get a key"), url: "https://platform.openai.com/api-keys" }
                 : undefined}
               close={() => keying.set(false)}
+              done={again}
+            />
+          )
+          : null}
+        {speaking()
+          ? (
+            <ChooseVoice
+              settings={state.data()!}
+              models={models}
+              character={untracked(speaking)}
+              close={() => speaking.set("")}
               done={again}
             />
           )

@@ -92,6 +92,8 @@ export function ChooseModel(
   },
 ) {
   const { settings, task } = p;
+  // An older server knows no price of a minute.
+  const spoken = task.needs === "speech" && task.minute_cents != null;
   /** The server asks the provider for its models. An older one only knows some by itself. */
   const asks = computed(() => !!p.models.data());
   const listed = computed<AiListedModel[]>(() =>
@@ -109,6 +111,8 @@ export function ChooseModel(
   const input = signal(typed(task.input_cents));
   const cached = signal(typed(task.cached_cents));
   const output = signal(typed(task.output_cents));
+  /** Some voices are paid by the minute. Left empty, a minute costs nothing by itself. */
+  const minute = signal(task.minute_cents ? typed(task.minute_cents) : "");
   const busy = signal(false);
   const trying = signal(false);
   const looking = signal(false);
@@ -135,6 +139,7 @@ export function ChooseModel(
     input.set(back ? typed(task.input_cents) : "");
     cached.set(back ? typed(task.cached_cents) : "");
     output.set(back ? typed(task.output_cents) : "");
+    minute.set(back && task.minute_cents ? typed(task.minute_cents) : "");
     if (id === another) name.set("");
   }
   /** What is chosen, or nothing and a word on what is missing. */
@@ -150,7 +155,13 @@ export function ChooseModel(
     if (input_cents === undefined || cached_cents === undefined || output_cents === undefined) {
       return void error.set(t("Enter all three prices. Without them, the limit cannot hold."));
     }
-    return { model: wanted, prices: { input_cents, cached_cents, output_cents } };
+    if (!spoken) return { model: wanted, prices: { input_cents, cached_cents, output_cents } };
+    const each = untracked(minute).trim() ? amount(untracked(minute)) : 0;
+    if (each === undefined) {
+      return void error.set(t("Enter the price of a minute as an amount, or leave it empty."));
+    }
+    const minute_cents = Math.round(each * 10_000) / 100;
+    return { model: wanted, prices: { input_cents, cached_cents, output_cents, minute_cents } };
   }
   async function save() {
     const choice = untracked(busy) ? undefined : chosen();
@@ -201,6 +212,8 @@ export function ChooseModel(
     sentences(
       !m.prices
         ? t("Price unknown.")
+        : m.prices.minute_cents
+        ? t("{cost} for a minute of speech.", { cost: dollars(m.prices.minute_cents) })
         : task.needs === "text"
         ? t("{input} to read, {output} to write.", {
           input: dollars(m.prices.input_cents),
@@ -282,6 +295,17 @@ export function ChooseModel(
               value={output()}
               change={(v) => output.set(v)}
             />
+            {spoken
+              ? (
+                <Field
+                  id="ai-price-minute"
+                  label={t("A minute of speech")}
+                  hint={t("Leave it empty if the provider has no such price.")}
+                  value={minute()}
+                  change={(v) => minute.set(v)}
+                />
+              )
+              : null}
           </View>
         )
         : null}

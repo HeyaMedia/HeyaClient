@@ -38,6 +38,7 @@ async function launch(
       { name: "assistant", title: "Assistant", needs: "text", ...models[1]! },
       { name: "poems", title: "Write a poem", needs: "text", ...models[0]! },
     ],
+    host_voices: [] as { character: string; voice: string | null; suggested: string }[],
     ...change.ai,
   };
   const mine = { on: true, may_use_history: false, state: "ready", tasks: [], ...change.mine };
@@ -51,7 +52,10 @@ async function launch(
     network: {
       ["GET " + path]: () => answer(ai),
       ["PUT " + path]: (request) => {
-        const { tasks, ...rest } = JSON.parse(request.body ?? "{}");
+        const { tasks, host_voices, ...rest } = JSON.parse(request.body ?? "{}");
+        for (const one of host_voices ?? []) {
+          Object.assign(ai.host_voices.find((v) => v.character === one.character)!, one);
+        }
         if (rest.address !== ai.address) ai.has_key = false;
         Object.assign(ai, rest);
         for (const task of tasks ?? []) {
@@ -204,6 +208,46 @@ test("a model comes from the provider's list, and is tried before it is saved", 
   ]);
 });
 
+test("each character of the radio host has a voice, which any other name can replace", async () => {
+  const { app, sent, shown } = await launch("AI provider", {
+    ai: {
+      host_voices: [
+        { character: "easy_going", voice: null, suggested: "meridian" },
+        { character: "cheeky", voice: null, suggested: "halo" },
+        { character: "late_night", voice: null, suggested: "stone" },
+      ],
+    },
+    listed: {
+      ...listed([]),
+      voice_list: ["meridian", "halo", "stone"].map((name) => ({
+        name,
+        title: null,
+        language: "en",
+      })),
+    },
+  });
+  await app.waitFor("id:ai-voice-choose-cheeky");
+  expect(shown("Halo")).toBe(true);
+  expect(app.texts()).toContain("Late night");
+  await app.press("id:ai-voice-choose-cheeky");
+  await app.waitFor("id:radio-host-voice-stone");
+  await app.press("id:radio-host-voice-stone");
+  await app.waitUntil(() => sent("PUT", "/v1/admin/ai").length === 1);
+  expect(sent("PUT", "/v1/admin/ai")[0].host_voices).toEqual([
+    { character: "cheeky", voice: "stone" },
+  ]);
+  await app.type("id:radio-host-voice-name", "voice_7");
+  await app.press("id:radio-host-voice-use");
+  await app.waitUntil(() => sent("PUT", "/v1/admin/ai").length === 2);
+  expect(sent("PUT", "/v1/admin/ai")[1].host_voices[0].voice).toBe("voice_7");
+  await app.waitFor("id:radio-host-voice-voice_7");
+  await app.press("id:radio-host-voice-suggested");
+  await app.waitUntil(() => sent("PUT", "/v1/admin/ai").length === 3);
+  expect(sent("PUT", "/v1/admin/ai")[2].host_voices).toEqual([
+    { character: "cheeky", voice: null },
+  ]);
+});
+
 test("a provider that lists nothing leaves typing, and a model that is gone says so", async () => {
   const { app, sent, shown } = await launch("AI provider", {
     ai: {
@@ -232,6 +276,39 @@ test("a provider that lists nothing leaves typing, and a model that is gone says
     model: "old-1",
     prices: { input_cents: 5, cached_cents: 0.5, output_cents: 40 },
   }]);
+});
+
+test("an unknown voice model can have a price for a minute of speech", async () => {
+  const { app, sent } = await launch("AI provider", {
+    ai: {
+      tasks: [{
+        name: "host",
+        title: "Radio host",
+        needs: "speech",
+        ...model("live-9", 0, 0),
+        minute_cents: 5,
+      }],
+    },
+    listed: {
+      ...listed([]),
+      tasks: [{ name: "host", models: [{ model: "live-9", group: "fits" }] }],
+    },
+  });
+  await app.waitFor("id:ai-choose-host");
+  await app.press("id:ai-choose-host");
+  await app.waitFor("id:ai-price-minute");
+  await app.press("id:ai-model-try");
+  await app.waitUntil(() => sent("POST", "/v1/admin/ai/test").length === 1);
+  await app.waitFor("id:ai-tried");
+  // Another model starts without prices. The one of a minute may stay empty.
+  await app.press("id:ai-model-another");
+  await app.type("id:ai-model-name", "live-10");
+  await app.type("id:ai-price-input", "1");
+  await app.type("id:ai-price-cached", "1");
+  await app.type("id:ai-price-output", "1");
+  await app.press("id:ai-model-try");
+  await app.waitUntil(() => sent("POST", "/v1/admin/ai/test").length === 2);
+  expect(sent("POST", "/v1/admin/ai/test").map((r) => r.prices.minute_cents)).toEqual([5, 0]);
 });
 
 test("an account turns AI off for itself, and allows its history on its own", async () => {

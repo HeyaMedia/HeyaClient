@@ -5847,7 +5847,7 @@ export interface paths {
         put?: never;
         /**
          * Let the radio host speak between two songs
-         * @description It takes about eight seconds, so ask while the song before still plays. The same two songs give the same break again for an hour. Ending the request does not stop it.
+         * @description It takes about as long as the host speaks, and ten seconds more, so ask in the last 75 seconds of the song before. The same two songs give the same break again for an hour. Ending the request stops it, and saves the rest of its cost.
          */
         post: operations["speakBreak"];
         delete?: never;
@@ -5867,7 +5867,7 @@ export interface paths {
         put?: never;
         /**
          * Hear how a voice of the radio host sounds
-         * @description The host speaks between two invented songs. It need not be turned on. The server keeps each sample, so that it is paid for once. A new one takes about eight seconds. Ending the request does not stop it.
+         * @description The host speaks between two invented songs. It need not be turned on. The server keeps each sample, so that it is paid for once. A new one takes about as long as the voice speaks, and ten seconds more. Ending the request does not stop it. With `voice_refused`, `value` holds what the provider said.
          */
         post: operations["sampleVoice"];
         delete?: never;
@@ -6851,6 +6851,8 @@ export interface components {
              * @description Whole cents. 0 allows nothing.
              */
             cents_per_month: number;
+            /** @description Those that are left out stay as they are. */
+            host_voices?: components["schemas"]["AiHostVoiceChoice"][];
             on: boolean;
             /** @description Those that are left out stay as they are. */
             tasks?: components["schemas"]["AiChoice"][];
@@ -6879,11 +6881,25 @@ export interface components {
              */
             test_cents?: number | null;
         };
+        AiHostVoice: {
+            character: string;
+            suggested: string;
+            /**
+             * @description The chosen voice. Null is the suggested one. A person can choose
+             *     another one for their own host.
+             */
+            voice?: string | null;
+        };
+        AiHostVoiceChoice: {
+            character: string;
+            /** @description Any name, also one that is not in the list. Null is the suggested one. */
+            voice?: string | null;
+        };
         AiKey: {
             /** @description It is stored encrypted and sent to the chosen address only. */
             key: string;
         };
-        /** @description Cents for a million tokens. */
+        /** @description Cents for a million tokens, and for a minute. */
         AiKnownModel: {
             /**
              * Format: double
@@ -6894,6 +6910,12 @@ export interface components {
             input_cents: number;
             /** @description `text`, `pictures` or `speech`. It fits the tasks that need the same. */
             makes: string;
+            /**
+             * Format: double
+             * @description For a model that is paid by the time it listens and speaks.
+             * @default 0
+             */
+            minute_cents?: number;
             model: string;
             /** Format: double */
             output_cents: number;
@@ -6915,6 +6937,11 @@ export interface components {
              */
             problem?: string | null;
             tasks: components["schemas"]["AiTaskModels"][];
+            /**
+             * @description The voices of the chosen model for the radio host. Another name can be
+             *     chosen as well.
+             */
+            voice_list: components["schemas"]["HostVoice"][];
         };
         AiModelsWish: {
             /**
@@ -6923,7 +6950,7 @@ export interface components {
              */
             again?: boolean;
         };
-        /** @description Cents for a million tokens. */
+        /** @description Cents for a million tokens, and for a minute. */
         AiPrices: {
             /**
              * Format: double
@@ -6932,6 +6959,12 @@ export interface components {
             cached_cents: number;
             /** Format: double */
             input_cents: number;
+            /**
+             * Format: double
+             * @description For a model that is paid by the time it listens and speaks.
+             * @default 0
+             */
+            minute_cents?: number;
             /** Format: double */
             output_cents: number;
         };
@@ -6948,6 +6981,8 @@ export interface components {
              */
             cents_used: number;
             has_key: boolean;
+            /** @description Who speaks for each character of the radio host. */
+            host_voices: components["schemas"]["AiHostVoice"][];
             /** @description The models that need no prices. */
             models: components["schemas"]["AiKnownModel"][];
             /**
@@ -6963,7 +6998,7 @@ export interface components {
             state: string;
             tasks: components["schemas"]["AiTask"][];
         };
-        /** @description Cents for a million tokens. */
+        /** @description Cents for a million tokens, and for a minute. */
         AiTask: {
             /**
              * Format: double
@@ -6972,6 +7007,12 @@ export interface components {
             cached_cents: number;
             /** Format: double */
             input_cents: number;
+            /**
+             * Format: double
+             * @description For a model that is paid by the time it listens and speaks.
+             * @default 0
+             */
+            minute_cents?: number;
             model: string;
             name: string;
             /** @description `text`, `pictures` or `speech`: what its model has to make. */
@@ -9850,6 +9891,25 @@ export interface components {
             language: string;
             /** @description The beginning of its name, 2 to 60 characters. */
             q: string;
+        };
+        HostVoice: {
+            /**
+             * @description The language it was made for, such as `de`. Null for any. It can speak
+             *     the others too, with an accent.
+             */
+            language?: string | null;
+            /** @description What is chosen and sent. */
+            name: string;
+            /** @description The name for people of one that the provider made for this key. */
+            title?: string | null;
+        };
+        /** @description Why another voice speaks than the one that was chosen. */
+        HostVoiceProblem: {
+            /** @description What the provider said, in its words. */
+            message?: string | null;
+            /** @description `not_in_model` or `refused`. */
+            reason: string;
+            voice: string;
         };
         Id: {
             /** Format: uuid */
@@ -14579,7 +14639,19 @@ export interface components {
             songs_from: number;
             /** Format: int32 */
             songs_to: number;
+            /** @description The one that speaks. */
             voice: string;
+            /** @description What the person chose, also when it cannot speak now. */
+            voice_chosen?: string | null;
+            /** @description Nobody chose one, so it follows the character. */
+            voice_fits: boolean;
+            /** @description Those that Heya knows for the present model. */
+            voice_list: components["schemas"]["HostVoice"][];
+            /** @description Why another voice speaks than the chosen one. */
+            voice_problem?: components["schemas"]["HostVoiceProblem"] | null;
+            /** @description The one that speaks when the person chooses none. */
+            voice_suggested: string;
+            /** @description The names in `voice_list`. */
             voices: string[];
         };
         RadioHostChange: {
@@ -14604,8 +14676,12 @@ export interface components {
             songs_from: number;
             /** Format: int32 */
             songs_to: number;
-            /** @description One of `voices`. */
-            voice: string;
+            /**
+             * @description One of `voices`, or any other name that the provider knows. Null is the
+             *     one that fits the character.
+             * @default null
+             */
+            voice?: string | null;
         };
         RadioNameInput: {
             name: string;
@@ -17951,7 +18027,10 @@ export interface components {
             character?: string | null;
             /** @description A code such as `da`. */
             language: string;
-            /** @description One of `voices` of the radio host. */
+            /**
+             * @description One of `voices` of the radio host, or any other name. No other voice
+             *     speaks in its place.
+             */
             voice: string;
         };
         Volume: {
@@ -44312,7 +44391,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include host_resting, off, no_key, limit_reached, key_refused, no_credit, model_unknown, declined, waiting, unreachable, failed. */
+            /** @description Problem codes include host_resting, voice_refused, off, no_key, limit_reached, key_refused, no_credit, model_unknown, declined, waiting, unreachable, failed. */
             409: {
                 headers: {
                     [name: string]: unknown;
