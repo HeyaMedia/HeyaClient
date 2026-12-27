@@ -10,7 +10,9 @@ function requests(app: App, view: string) {
   return app.requests()
     .map((request) => new URL(request.url))
     .filter((url) => url.pathname === "/v1/browse" && url.searchParams.get("view") === view)
-    .map((url) => url.searchParams);
+    .map((url) => url.searchParams)
+    // The counts of a library come after its titles, in a request of their own.
+    .filter((query) => query.get("part") !== "totals");
 }
 
 async function movies(app: App) {
