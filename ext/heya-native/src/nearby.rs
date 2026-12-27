@@ -16,9 +16,17 @@ pub struct Nearby;
 
 #[module]
 impl Nearby {
-    /// Whether this device can look for servers. False in the browser.
+    /// Whether this device can look for servers. False in the browser, and in
+    /// a test, which must not ask the real network.
     pub fn available() -> bool {
-        cfg!(not(target_arch = "wasm32"))
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            !crate::video::in_test()
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            false
+        }
     }
 
     /// Looks for servers for about two seconds, sorted by name.

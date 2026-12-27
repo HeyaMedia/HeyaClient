@@ -72,8 +72,13 @@ function signInMessage(e: ApiError, address: string) {
 /** Why a sign-out did not reach the server; shown until the next sign-in. */
 const farewell = signal("");
 
-/** Looks for servers on the home network on request. Choosing one only fills in its address. */
-function NearbyServers(p: { choose: (address: string) => void; disabled: boolean }) {
+/**
+ * Looks for servers on the home network, by itself where a new server is wanted (`now`).
+ * Choosing one only fills in its address.
+ */
+function NearbyServers(
+  p: { choose: (address: string) => void; chosen: string; now: boolean; disabled: boolean },
+) {
   const found = signal<NearbyServer[]>([]);
   const state = signal<"idle" | "busy" | "done" | "failed">("idle");
   async function find() {
@@ -87,12 +92,13 @@ function NearbyServers(p: { choose: (address: string) => void; disabled: boolean
       state.set("failed");
     }
   }
+  if (untracked(() => p.now)) queueMicrotask(() => void find());
   const note = () =>
     state() === "failed"
-      ? t("This device could not look for servers. Enter the address instead.")
+      ? t("This device could not look for servers. Enter the address below.")
       : state() === "done" && !found().length
       ? t(
-        "No server announces itself here. Enter the address, or turn on Home network in Administration › Network.",
+        "Heya found no server on this network. Enter its address below.",
       )
       : "";
   return (
@@ -101,7 +107,11 @@ function NearbyServers(p: { choose: (address: string) => void; disabled: boolean
         id="find-servers"
         small
         icon="search"
-        label={state() === "busy" ? t("Looking…") : t("Find servers on this network")}
+        label={state() === "busy"
+          ? t("Looking…")
+          : state() === "idle"
+          ? t("Find servers on this network")
+          : t("Search again")}
         disabled={p.disabled || state() === "busy"}
         press={() => void find()}
       />
@@ -113,13 +123,18 @@ function NearbyServers(p: { choose: (address: string) => void; disabled: boolean
               <Each of={found()} key={(s) => s.address}>
                 {(s) => (
                   <Row name={s().name} description={s().address}>
-                    <Button
-                      small
-                      id={"found-" + s().address}
-                      label={t("Use this server")}
-                      disabled={p.disabled}
-                      press={() => p.choose(s().address)}
-                    />
+                    {p.chosen === s().address
+                      ? <Badge label={t("Chosen")} tone="accent" />
+                      : (
+                        <Button
+                          small
+                          id={"found-" + s().address}
+                          label={t("Use this server")}
+                          about={s().name}
+                          disabled={p.disabled}
+                          press={() => p.choose(s().address)}
+                        />
+                      )}
                   </Row>
                 )}
               </Each>
@@ -294,6 +309,16 @@ export function SignInForm(p: { added?: () => void }) {
           />
         )
         : null}
+      {Nearby.available()
+        ? (
+          <NearbyServers
+            choose={(found) => address.set(found)}
+            chosen={address().trim()}
+            now={adding || !untracked(username)}
+            disabled={busy()}
+          />
+        )
+        : null}
       <Field
         id="server-address"
         label={t("Server address")}
@@ -308,9 +333,6 @@ export function SignInForm(p: { added?: () => void }) {
           : t("The address and port of the Heya server, such as http://127.0.0.1:3070.")}
         submit={() => void submit()}
       />
-      {Nearby.available()
-        ? <NearbyServers choose={(found) => address.set(found)} disabled={busy()} />
-        : null}
       {firstAccount()
         ? (
           <>

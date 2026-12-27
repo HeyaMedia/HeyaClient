@@ -77,6 +77,13 @@ fn under_test() -> bool {
         && std::env::var_os("HEYA_NATIVE_VIDEO_TESTS").is_none_or(|v| v != "1")
 }
 
+/// Whether a test runs the app, in a real host or without one.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn in_test() -> bool {
+    HEADLESS.load(Ordering::Relaxed)
+        || std::env::args().any(|a| a == "--keep-window-size" || a == "--data-dir")
+}
+
 /// Where native video does not play (the web, mobile): calls do nothing.
 #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 mod session {
