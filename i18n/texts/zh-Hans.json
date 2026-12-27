@@ -5506,6 +5506,7 @@
   "There were too many wrong codes. Wait a minute, then try again (HTTP 429).": "验证码输错次数过多。请等一分钟再试（HTTP 429）。",
   "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).": "密码输错次数过多。请等一分钟再试（HTTP 429）。",
   "These are good guesses, and some can be wrong. The ones that differ stand first. Take the tick from a row that is wrong. Undo takes everything back while this page is open.": "这些匹配较有把握，但仍可能有误。有差异的项目排在前面，若有错误请取消勾选。只要页面还开着，就能撤销全部更改。",
+  "These are the models that Heya knows.": "这些是 Heya 已知的模型。",
   "These are the server's hours. Its clock shows {serverTime} now. Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.": "时段以服务器时间为准。服务器当前时间为 {serverTime}。时段之外，新任务会等待，正在运行的作业可继续完成。手动启动的任务会立即运行。",
   "These files leave the disk, and Heya cannot bring them back. Plays, loved marks and playlists of the titles stay.": "这些文件会从磁盘永久删除，Heya 无法恢复它们。对应节目的播放记录、爱心标记和播放列表会保留。",
   "These follow when their album, songs or credits have a match.": "等相关专辑、歌曲或主创人员匹配后，这些项目会自动处理。",

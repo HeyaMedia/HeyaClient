@@ -5592,6 +5592,7 @@
   "There were too many wrong codes. Wait a minute, then try again (HTTP 429).": "Çok fazla yanlış kod girildi. Bir dakika bekleyip tekrar dene (HTTP 429).",
   "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).": "Çok fazla yanlış parola girildi. Bir dakika bekleyip tekrar dene (HTTP 429).",
   "These are good guesses, and some can be wrong. The ones that differ stand first. Take the tick from a row that is wrong. Undo takes everything back while this page is open.": "Öneriler büyük ölçüde uyuyor ama bazıları hatalı olabilir. Farklılık gösterenler başta. Hatalı satırların işaretini kaldır. Sayfa açıkken tümünü geri alabilirsin.",
+  "These are the models that Heya knows.": "Heya bu modelleri tanıyor.",
   "These are the server's hours. Its clock shows {serverTime} now. Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.": "Saatler sunucuya göre gösteriliyor. Sunucuda saat şu an {serverTime}. Bu saatlerin dışında yeni işler bekler, çalışan işler tamamlanır. Elle başlattığın işler hemen çalışır.",
   "These files leave the disk, and Heya cannot bring them back. Plays, loved marks and playlists of the titles stay.": "Bu dosyalar diskten silinir ve Heya onları geri getiremez. İçeriklerin oynatma geçmişi, kalp işaretleri ve çalma listeleri korunur.",
   "These follow when their album, songs or credits have a match.": "Albümleri, şarkıları veya katkı bilgileri eşleşince bunlar da eşleşir.",

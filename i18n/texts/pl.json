@@ -5764,6 +5764,7 @@
   "There were too many wrong codes. Wait a minute, then try again (HTTP 429).": "Zbyt wiele błędnych kodów. Odczekaj minutę i spróbuj ponownie (HTTP 429).",
   "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).": "Zbyt wiele prób z błędnym hasłem. Odczekaj minutę i spróbuj ponownie (HTTP 429).",
   "These are good guesses, and some can be wrong. The ones that differ stand first. Take the tick from a row that is wrong. Undo takes everything back while this page is open.": "Te propozycje zwykle pasują, ale niektóre mogą być błędne. Najpierw widać te z rozbieżnościami. Odznacz wiersze z błędami. Wszystkie zmiany możesz cofnąć, dopóki ta strona jest otwarta.",
+  "These are the models that Heya knows.": "Oto modele, które zna Heya.",
   "These are the server's hours. Its clock shows {serverTime} now. Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.": "Obowiązuje czas serwera. Jego zegar pokazuje teraz {serverTime}. Poza tymi godzinami nowe zadania czekają, a rozpoczęte dobiegają końca. Zadania uruchomione ręcznie zaczynają się od razu.",
   "These files leave the disk, and Heya cannot bring them back. Plays, loved marks and playlists of the titles stay.": "Pliki zostaną trwale usunięte z dysku. Historia odtwarzania, oznaczenia sercem i playlisty zostaną zachowane.",
   "These follow when their album, songs or credits have a match.": "Te pozycje zostaną dopasowane po ustaleniu dopasowań albumu, utworów lub twórców.",

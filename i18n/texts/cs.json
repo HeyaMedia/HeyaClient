@@ -5764,6 +5764,7 @@
   "There were too many wrong codes. Wait a minute, then try again (HTTP 429).": "Příliš mnoho chybných kódů. Počkej minutu a zkus to znovu (HTTP 429).",
   "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).": "Příliš mnoho pokusů s chybným heslem. Počkej minutu a zkus to znovu (HTTP 429).",
   "These are good guesses, and some can be wrong. The ones that differ stand first. Take the tick from a row that is wrong. Undo takes everything back while this page is open.": "Jde o pravděpodobné shody, některé ale můžou být chybné. Nahoře jsou ty s odlišnými údaji. U chybného řádku zruš zaškrtnutí. Vše můžeš vrátit, dokud je stránka otevřená.",
+  "These are the models that Heya knows.": "Tohle jsou modely, které Heya zná.",
   "These are the server's hours. Its clock shows {serverTime} now. Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.": "Časy platí podle hodin serveru. Teď ukazují {serverTime}. Mimo toto rozmezí nové úlohy čekají a spuštěné běhy doběhnou. Ručně spuštěné úlohy začnou hned.",
   "These files leave the disk, and Heya cannot bring them back. Plays, loved marks and playlists of the titles stay.": "Soubory se smažou z disku a Heya je nedokáže obnovit. Historie přehrávání, srdíčka a playlisty u těchto titulů zůstanou.",
   "These follow when their album, songs or credits have a match.": "Tyto položky se přiřadí, až se najde shoda pro jejich album, skladby nebo údaje o tvůrcích.",

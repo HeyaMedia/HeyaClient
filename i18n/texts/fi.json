@@ -5592,6 +5592,7 @@
   "There were too many wrong codes. Wait a minute, then try again (HTTP 429).": "Liian monta väärää koodia. Odota minuutti ja yritä uudelleen (HTTP 429).",
   "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).": "Liian monta väärää salasanaa. Odota minuutti ja yritä uudelleen (HTTP 429).",
   "These are good guesses, and some can be wrong. The ones that differ stand first. Take the tick from a row that is wrong. Undo takes everything back while this page is open.": "Osa ehdotuksista voi olla vääriä. Poikkeavat ehdotukset näkyvät ensimmäisinä. Poista väärän rivin valinta. Voit kumota kaikki muutokset, kun sivu on vielä auki.",
+  "These are the models that Heya knows.": "Heya tuntee nämä mallit.",
   "These are the server's hours. Its clock shows {serverTime} now. Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.": "Ajat ovat palvelimen aikaa. Palvelimen kello on nyt {serverTime}. Tämän aikavälin ulkopuolella uudet tehtävät odottavat ja käynnissä olevat työt viedään loppuun. Itse käynnistämäsi tehtävät alkavat heti.",
   "These files leave the disk, and Heya cannot bring them back. Plays, loved marks and playlists of the titles stay.": "Tiedostot poistetaan levyltä pysyvästi. Nimikkeiden toistohistoria, tykkäykset ja soittolistat säilyvät.",
   "These follow when their album, songs or credits have a match.": "Kohteet yhdistetään, kun niiden albumille, kappaleille tai tekijätiedoille löytyy vastaavuus.",

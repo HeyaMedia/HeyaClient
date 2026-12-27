@@ -5506,6 +5506,7 @@
   "There were too many wrong codes. Wait a minute, then try again (HTTP 429).": "코드를 너무 많이 틀렸어요. 1분 뒤 다시 시도해 주세요(HTTP 429).",
   "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).": "비밀번호를 너무 많이 틀렸어요. 1분 뒤 다시 시도해 주세요(HTTP 429).",
   "These are good guesses, and some can be wrong. The ones that differ stand first. Take the tick from a row that is wrong. Undo takes everything back while this page is open.": "매칭 가능성이 높은 후보지만 일부는 틀릴 수 있어요. 정보가 다른 항목을 먼저 표시해요. 틀린 후보의 체크를 해제해 주세요. 이 페이지가 열려 있는 동안 모두 되돌릴 수 있어요.",
+  "These are the models that Heya knows.": "Heya가 알고 있는 모델이에요.",
   "These are the server's hours. Its clock shows {serverTime} now. Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.": "서버 시간 기준이에요. 서버의 현재 시간은 {serverTime}이에요. 지정 시간 밖에는 새 작업이 대기하고 실행 중인 작업은 마저 끝내요. 직접 시작한 작업은 바로 실행돼요.",
   "These files leave the disk, and Heya cannot bring them back. Plays, loved marks and playlists of the titles stay.": "디스크에서 파일을 삭제하면 Heya에서 복원할 수 없어요. 콘텐츠의 재생 기록, 즐겨찾기, 플레이리스트는 그대로예요.",
   "These follow when their album, songs or credits have a match.": "앨범, 곡, 크레딧이 매칭되면 이 항목도 자동으로 처리돼요.",

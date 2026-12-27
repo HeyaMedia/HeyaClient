@@ -5506,6 +5506,7 @@
   "There were too many wrong codes. Wait a minute, then try again (HTTP 429).": "コードの入力ミスが続きました。1分待ってから、もう一度試してください（HTTP 429）。",
   "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).": "パスワードの入力ミスが続きました。1分待ってから、もう一度試してください（HTTP 429）。",
   "These are good guesses, and some can be wrong. The ones that differ stand first. Take the tick from a row that is wrong. Undo takes everything back while this page is open.": "一致する可能性が高い候補ですが、誤りもあり得ます。情報に違いがある項目を先に表示します。誤っている行のチェックを外してください。このページを開いている間は「元に戻す」ですべて取り消せます。",
+  "These are the models that Heya knows.": "Heyaが把握しているモデルです。",
   "These are the server's hours. Its clock shows {serverTime} now. Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.": "サーバーの時刻で設定します。現在のサーバー時刻は{serverTime}です。時間外は新しいタスクが待機し、実行中のジョブは最後まで進みます。手動で開始したタスクはすぐに実行されます。",
   "These files leave the disk, and Heya cannot bring them back. Plays, loved marks and playlists of the titles stay.": "ファイルをディスクから完全に削除します。Heyaで元に戻すことはできません。作品の再生履歴、お気に入り、プレイリストは残ります。",
   "These follow when their album, songs or credits have a match.": "アルバム、曲、クレジットのいずれかが照合されると、自動で更新されます。",

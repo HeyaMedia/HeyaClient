@@ -5592,6 +5592,7 @@
   "There were too many wrong codes. Wait a minute, then try again (HTTP 429).": "For mange feil koder. Vent et minutt og prøv igjen (HTTP 429).",
   "There were too many wrong passwords. Wait a minute, then try again (HTTP 429).": "Du har tastet feil passord for mange ganger. Vent et minutt og prøv igjen (HTTP 429).",
   "These are good guesses, and some can be wrong. The ones that differ stand first. Take the tick from a row that is wrong. Undo takes everything back while this page is open.": "Dette er sannsynlige treff, men noen kan være feil. Treff med avvik vises først. Fjern avmerkingen for rader med feil. Du kan angre alt så lenge siden er åpen.",
+  "These are the models that Heya knows.": "Her er modellene Heya kjenner til.",
   "These are the server's hours. Its clock shows {serverTime} now. Outside these hours new work waits and running jobs finish. Work that you start yourself runs right away.": "Tidene følger serverens klokke, som nå viser {serverTime}. Utenfor tidsrommet må nye oppgaver vente, mens jobber som kjører, får fullføre. Oppgaver du starter selv, kjører med en gang.",
   "These files leave the disk, and Heya cannot bring them back. Plays, loved marks and playlists of the titles stay.": "Filene slettes fra disken. Heya kan ikke gjenopprette dem. Avspillinger, favorittmerking og spillelister beholdes.",
   "These follow when their album, songs or credits have a match.": "Disse får treff når tilhørende album, låter eller medvirkende har fått treff.",
