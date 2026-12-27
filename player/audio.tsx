@@ -75,7 +75,8 @@ function browserAudio(engine: BrowserAudio): Engine {
     setNormalization: (on) => engine.setNormalization(on),
     setCrossfeed: (on) => engine.setCrossfeed(on),
     setTrackGain: (id, gainDb) => engine.setTrackGain(id, gainDb),
-    setCrossfade: (seconds, sameAlbum) => engine.setCrossfade(seconds, sameAlbum ?? false),
+    setCrossfade: (seconds, sameAlbum, ramp) =>
+      engine.setCrossfade(seconds, sameAlbum ?? false, ramp ?? false),
     status: () => engine.status(),
     spectrum: (bands) => engine.spectrum(bands),
     scope: (points) => engine.scope(points),

@@ -16,13 +16,14 @@ use crossbeam_channel::{Receiver, Sender};
 
 use super::crossfade::{
     CrossfadeParams, CrossfadeSettings, Scheduler, SchedulerAction, SchedulerMode, TransitionPlan,
-    compute_skip_duck, compute_transition, should_suppress_crossfade,
+    compute_skip_duck, compute_transition, ramp_transition, should_suppress_crossfade,
 };
 use super::deck::{DeckManager, DeckState, FadeCurve};
 use super::dsp::{DspChain, EqScene};
 use super::envelope::{FADE_MS, LEVEL_FADE_MS, PlaybackEnvelope};
 use super::loudness;
 use super::mixer;
+use super::ramp;
 use super::spectrum::VisSender;
 use super::types::{AudioCommand, DeckId, EngineEvent, EngineState, SeekRequest, TrackEndReason};
 
@@ -761,6 +762,21 @@ impl AudioCallbackState {
                     }
                 }
             }
+            AudioCommand::SetTrackRamp { key, ramp } => {
+                for id in [DeckId::A, DeckId::B] {
+                    let deck = self.deck_mgr.deck_mut(id);
+                    if deck.loaded
+                        && deck.key() == key
+                        && let Some(meta) = &mut deck.meta
+                    {
+                        meta.ramp = Some(ramp);
+                        break;
+                    }
+                }
+                if !self.is_crossfading {
+                    self.compute_and_set_schedule();
+                }
+            }
             AudioCommand::UpdateCrossfade(settings) => {
                 self.crossfade_settings = settings;
                 if !self.is_crossfading {
@@ -789,7 +805,7 @@ impl AudioCallbackState {
                 .meta
                 .as_ref()
                 .is_none_or(|m| m.skip_crossfade)
-            && self.crossfade_settings.window_ms > 0;
+            && (self.crossfade_settings.ramp || self.crossfade_settings.window_ms > 0);
         if should_duck {
             let plan = compute_skip_duck(SKIP_DUCK_MS);
             self.deck_mgr.pending_deck_mut().has_started_playing = true;
@@ -1180,45 +1196,48 @@ impl AudioCallbackState {
             album_playback,
             self.crossfade_settings.same_album,
         );
-        // The overlap goes where the outgoing track stops being audible and
-        // starts where the incoming one is first heard. A listener who sought
-        // past that end hears the track out.
         let duration = active.duration_secs();
-        let end = active
+        let skip = suppress || pending.meta.as_ref().is_some_and(|m| m.skip_crossfade);
+        let ramps = active
             .meta
             .as_ref()
-            .and_then(|m| m.audible_end_ms)
-            .map(|ms| (ms as f32 / 1000.0).clamp((duration - MAX_TRIM_SEC).max(0.0), duration))
-            .filter(|end| (active.position_ms() as f32 / 1000.0) < *end)
-            .unwrap_or(duration);
-        let start_ms = pending
-            .meta
-            .as_ref()
-            .and_then(|m| m.audible_start_ms)
-            .map_or(0, u64::from)
-            .min((MAX_TRIM_SEC * 1000.0) as u64);
-        let start = start_ms as f32 / 1000.0;
-        let plan = if suppress || pending.meta.as_ref().is_some_and(|m| m.skip_crossfade) {
-            None
+            .and_then(|m| m.ramp.as_ref())
+            .zip(pending.meta.as_ref().and_then(|m| m.ramp.as_ref()))
+            .filter(|_| self.crossfade_settings.ramp && !skip);
+        let (plan, start_ms) = if let Some((song, next)) = ramps {
+            let meeting = ramp::meet(song, next);
+            (
+                Some(ramp_transition(&meeting)),
+                (meeting.from * 1000.0).round() as u64,
+            )
+        } else if skip {
+            (None, 0)
         } else {
-            compute_transition(&CrossfadeParams {
+            // The overlap goes where the outgoing track stops being audible and
+            // starts where the incoming one is first heard. A listener who sought
+            // past that end hears the track out.
+            let end = active
+                .meta
+                .as_ref()
+                .and_then(|m| m.audible_end_ms)
+                .map(|ms| (ms as f32 / 1000.0).clamp((duration - MAX_TRIM_SEC).max(0.0), duration))
+                .filter(|end| (active.position_ms() as f32 / 1000.0) < *end)
+                .unwrap_or(duration);
+            let start_ms = pending
+                .meta
+                .as_ref()
+                .and_then(|m| m.audible_start_ms)
+                .map_or(0, u64::from)
+                .min((MAX_TRIM_SEC * 1000.0) as u64);
+            let plan = compute_transition(&CrossfadeParams {
                 out_duration_sec: end,
-                in_duration_sec: pending.duration_secs() - start,
+                in_duration_sec: pending.duration_secs() - start_ms as f32 / 1000.0,
                 out_album: active.album(),
                 in_album: pending.album(),
                 album_playback,
                 settings: self.crossfade_settings,
-                // MixRamp times count from the file's edges.
-                mixramp_overlap_sec: active
-                    .meta
-                    .as_ref()
-                    .and_then(|m| m.mixramp_end)
-                    .zip(pending.meta.as_ref().and_then(|m| m.mixramp_start))
-                    .map(|(tail, intro)| {
-                        (tail - (duration - end)).max(0.0) + (intro - start).max(0.0)
-                    })
-                    .filter(|overlap| *overlap > 0.0 || (end == duration && start == 0.0)),
-            })
+            });
+            (plan, start_ms)
         };
         self.cue_pending(if plan.is_some() { start_ms } else { 0 });
         match plan {

@@ -3,6 +3,7 @@
 import { computed, effect } from "nsh";
 import { link, request, type Schema, sessionVersion, signedIn } from "./client";
 import { eventStreamLive } from "./events";
+import type { SongEdges } from "./music";
 import { songOf, upcoming } from "./songStore";
 import { playing } from "../store";
 
@@ -11,7 +12,8 @@ const MOST = 20;
 
 /** What the server knows about these songs now. It measures what is missing. */
 export async function analyzeSongs(items: Schema["Song"][]) {
-  return (await request("POST", "/v1/songs/analyze", { body: { items } })).songs;
+  const { songs } = await request("POST", "/v1/songs/analyze", { body: { items } });
+  return songs as (Schema["AnalyzedSong"] & { edges?: SongEdges | null })[];
 }
 
 /** Names the songs that the queue loads ahead, each one once. */

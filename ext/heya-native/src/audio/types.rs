@@ -3,6 +3,7 @@
 //! callback. Ported from Hibiki's `audio_engine/{types,command,event}.rs`.
 
 use super::crossfade::CrossfadeSettings;
+use super::ramp::Ramp;
 
 /// The engine's playback state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,8 +82,8 @@ pub struct TrackMeta {
     pub album_playback: bool,
     /// ReplayGain-compatible track gain in dB, when known.
     pub gain_db: Option<f32>,
-    pub mixramp_start: Option<f32>,
-    pub mixramp_end: Option<f32>,
+    /// How loud its ends are, once the server or this device has measured them.
+    pub ramp: Option<Ramp>,
     /// Where the track is first and last audible, when the server has read it.
     pub audible_start_ms: Option<u32>,
     pub audible_end_ms: Option<u32>,
@@ -169,6 +170,11 @@ pub enum AudioCommand {
     SetTrackGain {
         key: u64,
         gain_db: f32,
+    },
+    /// The loudness of a track's ends, measured after it loaded.
+    SetTrackRamp {
+        key: u64,
+        ramp: Ramp,
     },
     UpdateCrossfade(CrossfadeSettings),
 }

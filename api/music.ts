@@ -156,6 +156,16 @@ interface AudioSelection extends Pick<Schema["AudioOrder"], "index" | "total"> {
   next_id: string | null;
 }
 
+/** How a song begins and ends, as the server measured it. Servers before 0.1.17 do not send it. */
+export interface SongEdges {
+  opening: number[];
+  ending: number[];
+  ending_start_ms: number;
+  sound_start_ms?: number | null;
+  sound_end_ms?: number | null;
+  fade_out_start_ms?: number | null;
+}
+
 export interface AudioPlay
   extends
     AudioSelection,
@@ -164,6 +174,7 @@ export interface AudioPlay
   playback: PlaybackSession;
   chapter: ChapterRecord | null;
   loudness?: Schema["Loudness"] | null;
+  edges?: SongEdges | null;
   gapless?: Schema["Gapless"] | null;
   quality?: Schema["AudioQuality"] | null;
 }

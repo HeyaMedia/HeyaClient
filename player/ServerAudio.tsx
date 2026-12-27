@@ -15,6 +15,7 @@ import {
   loudnessGain,
   playAudio,
   serverAway,
+  type SongEdges,
 } from "../api/music";
 import type { Playable } from "../library";
 import { musicExtension } from "../api/profile";
@@ -85,6 +86,8 @@ export const playsAlone = computed(() =>
 const LAST_LOOK = 15;
 /** Seconds that a song needs to load again. */
 const RELOAD_TIME = 5;
+/** The longest time that two songs sound together with MixRamp, in seconds. */
+const LONGEST_RAMP = 35;
 /** The pause before asking an absent server again, doubled up to the longest one. */
 const FIRST_PAUSE = 1000;
 const LONGEST_PAUSE = 5000;
@@ -116,6 +119,17 @@ interface Slot {
 let sequence = 0;
 const slotGain = ({ session }: Slot) =>
   loudnessGain(session.resolved.loudness, loudnessMode(), loudnessTarget());
+const engineEdges = (edges?: SongEdges | null): AudioTrack["edges"] =>
+  edges
+    ? {
+      opening: edges.opening,
+      ending: edges.ending,
+      endingStartMs: edges.ending_start_ms,
+      soundStartMs: edges.sound_start_ms,
+      soundEndMs: edges.sound_end_ms,
+      fadeOutStartMs: edges.fade_out_start_ms,
+    }
+    : undefined;
 const track = (slot: Slot): AudioTrack => ({
   id: slot.selection.key,
   path: slot.session.url,
@@ -123,6 +137,7 @@ const track = (slot: Slot): AudioTrack => ({
   ...slot.session.trim,
   audibleStartMs: slot.session.resolved.audible.start_ms ?? undefined,
   audibleEndMs: slot.session.resolved.audible.end_ms ?? undefined,
+  edges: engineEdges(slot.session.resolved.edges),
   ...audioContext(slot.session.resolved.item, untracked(() => slotGain(slot))),
 });
 const offset = (slot: Slot) => (slot.session.chapter?.start_ms ?? 0) / 1000;
@@ -464,16 +479,17 @@ export function ServerAudio() {
   async function freshen(slot: Slot) {
     const known = slot.session.resolved;
     if (slot !== next || slot.session.chapter) return;
-    if (known.loudness?.measured && known.audible.end_ms != null) return;
+    if (known.loudness?.measured && known.audible.end_ms != null && known.edges) return;
     const [song] = await analyzeSongs([{
       id: slot.selection.item.serverAudio!.id,
       file_id: known.file_id,
     }]).catch(() => []);
     if (disposed || slot !== next || song?.file_id !== known.file_id) return;
     const edges = song.audible.start_ms !== known.audible.start_ms ||
-      song.audible.end_ms !== known.audible.end_ms;
+      song.audible.end_ms !== known.audible.end_ms || !!song.edges && !known.edges;
     known.loudness = song.loudness;
     known.audible = song.audible;
+    known.edges = song.edges ?? known.edges;
     if (holding) return;
     // New edges load the song again, which needs some seconds before its start.
     if (edges && untilNext() > RELOAD_TIME) Audio.queueNext(track(slot));
@@ -482,7 +498,9 @@ export function ServerAudio() {
 
   /** Seconds until the next song is heard. */
   const untilNext = () =>
-    untracked(() => (length() - position()) / (current?.speed || 1) - crossfade());
+    untracked(() =>
+      (length() - position()) / (current?.speed || 1) - (crossfade() || LONGEST_RAMP)
+    );
   cleanup(onSongMeasured((item) => {
     if (next?.selection.item.serverAudio?.id === item) void freshen(next);
   }));
@@ -875,7 +893,9 @@ export function ServerAudio() {
     }
   });
   effect(() => {
-    if (active()) Audio.setCrossfade(playing()?.serverAudio?.kind === "track" ? crossfade() : 0);
+    if (!active()) return;
+    const song = playing()?.serverAudio?.kind === "track";
+    Audio.setCrossfade(song ? crossfade() : 0, false, song && !crossfade());
   });
   // Songs play at the music speed. Spoken items (episodes and audiobook
   // chapters) play at the spoken speed, capped at the engine's 2× limit.

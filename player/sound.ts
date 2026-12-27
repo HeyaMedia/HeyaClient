@@ -91,7 +91,8 @@ export function setOutputToneBand(index: number, gain: number) {
     gains: gains.map((value, i) => i === index ? gain : value),
   });
 }
-/** Seconds a track's end overlaps the next one's start; 0 plays tracks gaplessly. Native audio only. */
+/** Seconds a song's end overlaps the next one's start; 0 lets the loudness of both decide
+ * (MixRamp). An album in its order always plays without gaps. */
 export const crossfade = signal(0);
 /** How loud the music is while the radio host speaks over it. 1: as chosen. */
 export const duck = signal(1);

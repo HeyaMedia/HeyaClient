@@ -7,7 +7,12 @@ import { browseNetwork } from "./fixtures/browse";
 import { signedInStorage } from "./fixtures/server";
 
 type Request = { url: string; body?: string | null };
-type Track = { path: string; stored?: string; gainDb?: number };
+type Track = {
+  path: string;
+  stored?: string;
+  gainDb?: number;
+  edges?: { endingStartMs: number; soundStartMs?: number };
+};
 type Wanted = { item: string; file: string; url: string };
 
 const item = (id: string, kind: string, title: string, extra: Partial<ServerItem> = {}) =>
@@ -56,6 +61,7 @@ function answer(input: AudioIntent): AudioPlay {
     position_ms: 0,
     file_position_ms: 0,
     audible: {},
+    edges: { opening: [0, 120], ending: [120, 0], ending_start_ms: 180_000, sound_start_ms: 90 },
     context: { kind: "queue", id: null, purpose: null, revision: null },
     index,
     total: order.length,
@@ -69,6 +75,7 @@ async function playFirst(disk: string) {
   const played: Track[] = [];
   const queued: Track[] = [];
   const asked: string[][] = [];
+  const fades: unknown[][] = [];
   let wanted: Wanted[] = [];
   const server = { away: false };
   const path = (id: string) => "/disk/" + id + "-file-0";
@@ -85,6 +92,7 @@ async function playFirst(disk: string) {
         "Audio.queueNext": (track: Track | null) => {
           if (track) queued.push(track);
         },
+        "Audio.setCrossfade": (...fade: unknown[]) => void fades.push(fade),
         "SongStore.open": true,
         "SongStore.close": () => {},
         "SongStore.setLimit": () => {},
@@ -159,7 +167,7 @@ async function playFirst(disk: string) {
   await app.waitFor("id:track-artist/album/one");
   await app.press("id:track-artist/album/one");
   await app.waitUntil(() => played.length === 1);
-  return { app, played, queued, asked, server, wanted: () => wanted };
+  return { app, played, queued, asked, fades, server, wanted: () => wanted };
 }
 
 test("the playing song and the next ones are kept, and the engine reads them from disk", async () => {
@@ -187,4 +195,11 @@ test("the server is asked once to measure the songs ahead", async () => {
   const { app, asked } = await playFirst("one");
   await app.clock!.runFor(5_000);
   expect(asked).toEqual([["two", "three", "four"]]);
+});
+
+test("the engine gets how a song begins and ends, and MixRamp is on without a setting", async () => {
+  const { played, fades } = await playFirst("one");
+  expect(played[0].edges?.endingStartMs).toBe(180_000);
+  expect(played[0].edges?.soundStartMs).toBe(90);
+  expect(fades.at(-1)).toEqual([0, false, true]);
 });

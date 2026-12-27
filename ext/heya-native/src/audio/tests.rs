@@ -298,49 +298,94 @@ fn he_aac_profile_is_decoded_or_explains_the_build_requirement() {
     }
 }
 
-#[test]
-fn tagged_edges_pick_the_crossfade_start() {
-    let dir = Dir::new("mixramp");
-    let path = dir.file("tone.flac");
-    if !ffmpeg(
-        &path,
-        &[
-            "-c:a",
-            "flac",
-            "-metadata",
-            "MIXRAMP_START=-17 0.1",
-            "-metadata",
-            "mixramp_end=-17 0.2",
-        ],
-    ) {
-        return;
+/// A song whose volume nobody changes.
+fn level(path: &Path, id: &str) -> Track {
+    Track {
+        server_gain: true,
+        ..track(path, id)
     }
-    let probe = decode::probe_file(&path).unwrap();
-    assert_eq!(
-        (probe.mixramp_start, probe.mixramp_end),
-        (Some(0.1), Some(0.2))
-    );
+}
+
+/// `seconds` of a tone that is silent outside of `sound`.
+fn placed(seconds: f32, sound: std::ops::Range<f32>, level: f32) -> Vec<f32> {
+    let frames = (RATE as f32 * seconds) as usize;
+    let mut samples = sine(440.0, level, 0, frames);
+    for (i, frame) in samples.chunks_exact_mut(2).enumerate() {
+        if !sound.contains(&(i as f32 / RATE as f32)) {
+            frame.fill(0.0);
+        }
+    }
+    samples
+}
+
+#[test]
+fn mixramp_measures_songs_on_disk_and_leaves_their_silence_out() {
+    let dir = Dir::new("mixramp");
+    let (a, b) = (dir.file("a.wav"), dir.file("b.wav"));
+    write_wav(&a, RATE, 2, &placed(6.0, 0.0..4.0, 0.3));
+    write_wav(&b, RATE, 2, &placed(6.0, 1.0..6.0, 0.3));
     let rig = Rig::new();
-    rig.engine.set_crossfade(1.0, false);
-    rig.engine.play(track(&path, "a"), 1.2);
+    rig.engine.set_crossfade(0.0, false, true);
+    rig.engine.play(level(&a, "a"), 0.0);
     rig.playing();
     rig.engine.pause();
     rig.until(5.0, |e| e.state() == EngineState::Paused);
-    rig.engine.queue_next(Some(track(&path, "b")));
+    rig.engine.queue_next(Some(level(&b, "b")));
     rig.until(5.0, |e| e.queued().as_deref() == Some("b"));
+    // Both songs are measured, and the second one waits at its first sound.
+    let paused = Instant::now();
+    rig.until(5.0, |_| paused.elapsed() > Duration::from_millis(1500));
     rig.engine.resume();
-    rig.render(RATE as usize / 4);
-    assert_eq!(
-        rig.engine.status().2.as_deref(),
-        Some("a"),
-        "the timed window would already have crossed over"
-    );
-    rig.until(5.0, |e| e.status().2.as_deref() == Some("b"));
-    assert!(rig.engine.status().0 < 0.025);
-    rig.render(RATE as usize / 2);
+    let heard = rig.until(10.0, |e| {
+        e.status().2.as_deref() == Some("b") && e.status().0 > 1.5
+    });
+    // No fade and no hole: every tenth of a second is as loud as the others.
+    let tenth = RATE as usize / 10 * 2;
+    let quietest = heard[tenth * 4..]
+        .chunks_exact(tenth)
+        .map(rms)
+        .fold(1.0, f32::min);
+    assert!(quietest > 0.17, "quietest tenth {quietest}");
     assert!(rig.saw(
-        |u| matches!(u, Update::Retired { id, seconds, .. } if id == "a" && *seconds >= 2.09)
+        |u| matches!(u, Update::Retired { id, seconds, .. } if id == "a" && (3.9..=4.1).contains(seconds))
     ));
+}
+
+#[test]
+fn mixramp_uses_the_values_of_the_server() {
+    let dir = Dir::new("mixramp-server");
+    let (a, b) = (dir.file("a.wav"), dir.file("b.wav"));
+    write_wav(&a, RATE, 2, &placed(6.0, 0.0..6.0, 0.2));
+    write_wav(&b, RATE, 2, &placed(6.0, 0.0..6.0, 0.2));
+    // The last two seconds of the first song are said to be quiet.
+    let edges = |ending: Vec<f32>| super::ramp::Edges {
+        opening: vec![-10.0; 60],
+        ending,
+        ..Default::default()
+    };
+    let quiet = [vec![-10.0; 40], vec![-40.0; 20]].concat();
+    let rig = Rig::new();
+    rig.engine.set_crossfade(0.0, false, true);
+    let mut first = level(&a, "a");
+    first.edges = Some(edges(quiet));
+    let mut second = level(&b, "b");
+    second.edges = Some(edges(vec![-10.0; 60]));
+    rig.engine.play(first, 0.0);
+    rig.playing();
+    rig.engine.queue_next(Some(second));
+    rig.until(5.0, |e| e.queued().as_deref() == Some("b"));
+    let before = rig.until(8.0, |e| e.status().2.as_deref() == Some("b"));
+    let (loud, both) = (
+        rms(&before[before.len() / 2..]),
+        rms(&rig.render(RATE as usize)),
+    );
+    assert!(both > loud * 1.2, "both songs sound: {loud} then {both}");
+    rig.render(RATE as usize * 3 / 2);
+    assert!(
+        rig.saw(
+            |u| matches!(u, Update::Retired { id, seconds, .. } if id == "a" && *seconds > 5.9)
+        )
+    );
 }
 
 #[test]
@@ -627,7 +672,7 @@ fn adjacent_album_tracks_keep_their_boundary_with_crossfade_enabled() {
         ..track(path, id)
     };
     let rig = Rig::new();
-    rig.engine.set_crossfade(1.0, false);
+    rig.engine.set_crossfade(1.0, false, false);
     rig.engine.play(on_album(&a, "a"), 3.2);
     rig.playing();
     rig.engine.pause();
@@ -649,7 +694,7 @@ fn a_crossfade_overlaps_the_end_and_the_next_start() {
     write_wav(&b, RATE, 2, &sine(660.0, 0.3, 0, RATE as usize * 4));
     let rig = Rig::new();
     rig.engine.set_normalization(false);
-    rig.engine.set_crossfade(1.0, false);
+    rig.engine.set_crossfade(1.0, false, false);
     rig.engine.play(track(&a, "a"), 0.0);
     rig.playing();
     // The test renderer runs faster than real time. Hold the outgoing
@@ -990,6 +1035,7 @@ fn server_gain_is_applied_once_on_each_deck() {
             padding_samples: None,
             audible_start_ms: None,
             audible_end_ms: None,
+            edges: None,
         })
     };
 
@@ -1004,7 +1050,7 @@ fn server_gain_is_applied_once_on_each_deck() {
             "gain {actual}, expected {expected}"
         );
     };
-    rig.engine.set_crossfade(1.0, false);
+    rig.engine.set_crossfade(1.0, false, false);
     rig.engine.play(on_album("a", -6.0), 0.0);
     rig.playing();
     rig.render(fade_frames);
@@ -1059,6 +1105,7 @@ fn a_level_that_arrives_while_the_song_plays_fades_in() {
             padding_samples: None,
             audible_start_ms: None,
             audible_end_ms: None,
+            edges: None,
         }),
         0.0,
     );

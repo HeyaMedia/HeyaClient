@@ -4,13 +4,23 @@
 
 use std::f32::consts::PI;
 
+use super::ramp::Meeting;
+
 /// Equal-power control points, by their parameters rather than a buffer.
 /// The deck evaluates a point only when its 100 Hz step advances.
 #[derive(Debug, Clone, Copy)]
 pub struct GainCurve {
     steps: usize,
     gain: f32,
-    incoming: bool,
+    shape: Shape,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Shape {
+    Out,
+    In,
+    /// The song keeps its own volume.
+    Flat,
 }
 
 impl GainCurve {
@@ -23,10 +33,10 @@ impl GainCurve {
             return None;
         }
         let phase = index as f32 / (self.steps - 1) as f32 * PI / 2.0;
-        Some(if self.incoming {
-            phase.sin() * self.gain
-        } else {
-            phase.cos() * self.gain
+        Some(match self.shape {
+            Shape::In => phase.sin() * self.gain,
+            Shape::Out => phase.cos() * self.gain,
+            Shape::Flat => self.gain,
         })
     }
 
@@ -40,7 +50,7 @@ pub fn fade_out(steps: usize, start_gain: f32) -> GainCurve {
     GainCurve {
         steps: steps.max(2),
         gain: start_gain,
-        incoming: false,
+        shape: Shape::Out,
     }
 }
 
@@ -49,7 +59,7 @@ pub fn fade_in(steps: usize, end_gain: f32) -> GainCurve {
     GainCurve {
         steps: steps.max(2),
         gain: end_gain,
-        incoming: true,
+        shape: Shape::In,
     }
 }
 
@@ -63,6 +73,8 @@ pub fn steps_for_duration(duration_sec: f32) -> usize {
 pub struct CrossfadeSettings {
     /// The overlap in milliseconds; 0 plays tracks gaplessly.
     pub window_ms: u32,
+    /// MixRamp instead of a fixed overlap.
+    pub ramp: bool,
     /// Crossfade between tracks of the same album during album playback too.
     pub same_album: bool,
 }
@@ -71,6 +83,7 @@ impl Default for CrossfadeSettings {
     fn default() -> Self {
         Self {
             window_ms: 0,
+            ramp: false,
             same_album: false,
         }
     }
@@ -95,33 +108,12 @@ pub struct CrossfadeParams<'a> {
     pub in_album: &'a str,
     pub album_playback: bool,
     pub settings: CrossfadeSettings,
-    pub mixramp_overlap_sec: Option<f32>,
 }
 
-/// Time at which an edge reaches the MixRamp threshold, in seconds from
-/// the start or end. Tags contain ascending dB values paired with times.
-pub fn ramp_time(tag: &str) -> Option<f32> {
-    let threshold = -17.0;
-    let mut previous: Option<(f32, f32)> = None;
-    for pair in tag.trim().trim_end_matches(';').split(';') {
-        let mut fields = pair.split_ascii_whitespace();
-        let db = fields.next()?.parse::<f32>().ok()?;
-        let seconds = fields.next()?.parse::<f32>().ok()?;
-        if !db.is_finite() || !seconds.is_finite() || seconds < 0.0 || fields.next().is_some() {
-            return None;
-        }
-        if db >= threshold {
-            return Some(match previous {
-                Some((lower, time)) => {
-                    time + (seconds - time) * ((threshold - lower) / (db - lower))
-                }
-                None => seconds,
-            });
-        }
-        previous = Some((db, seconds));
-    }
-    None
-}
+/// The overlap of two songs whose loudness nobody knows yet.
+const UNKNOWN_MS: u32 = 2000;
+/// Even songs that only follow each other need a moment for the change.
+const SHORTEST: f32 = 0.02;
 
 /// Album playback keeps the gaps between tracks of the album the listener
 /// started; a playlist with adjacent tracks of one album is not album playback.
@@ -146,7 +138,12 @@ pub fn overlap_limit(params: &CrossfadeParams) -> Option<f32> {
     {
         return None;
     }
-    let limit = (params.settings.window_ms as f32 / 1000.0)
+    let window_ms = if params.settings.ramp {
+        UNKNOWN_MS
+    } else {
+        params.settings.window_ms
+    };
+    let limit = (window_ms as f32 / 1000.0)
         .min(60.0)
         .min(params.out_duration_sec * 0.5)
         .min(params.in_duration_sec * 0.5);
@@ -163,14 +160,7 @@ pub fn compute_transition(params: &CrossfadeParams) -> Option<TransitionPlan> {
     ) {
         return None;
     }
-    let maximum = overlap_limit(params)?;
-    let duration_sec = params
-        .mixramp_overlap_sec
-        .unwrap_or(maximum)
-        .clamp(0.0, maximum);
-    if duration_sec == 0.0 {
-        return None;
-    }
+    let duration_sec = overlap_limit(params)?;
     let steps = steps_for_duration(duration_sec);
     Some(TransitionPlan {
         start_time_sec: (params.out_duration_sec - duration_sec).max(0.0),
@@ -178,6 +168,22 @@ pub fn compute_transition(params: &CrossfadeParams) -> Option<TransitionPlan> {
         fade_out_curve: fade_out(steps, 1.0),
         fade_in_curve: fade_in(steps, 1.0),
     })
+}
+
+/// MixRamp: both songs keep their own volume from where they meet.
+pub fn ramp_transition(meeting: &Meeting) -> TransitionPlan {
+    let duration_sec = meeting.overlap.max(SHORTEST);
+    let flat = GainCurve {
+        steps: steps_for_duration(duration_sec),
+        gain: 1.0,
+        shape: Shape::Flat,
+    };
+    TransitionPlan {
+        start_time_sec: (meeting.at + meeting.overlap - duration_sec).max(0.0),
+        duration_sec,
+        fade_out_curve: flat,
+        fade_in_curve: flat,
+    }
 }
 
 /// A short equal-power duck for a track the listener chose (next, previous, a row).
@@ -288,24 +294,25 @@ mod tests {
             album_playback: false,
             settings: CrossfadeSettings {
                 window_ms,
+                ramp: false,
                 same_album: false,
             },
-            mixramp_overlap_sec: None,
         }
     }
 
     #[test]
-    fn mixramp_selects_overlap_within_the_window_and_preserves_album_gaps() {
-        assert_eq!(ramp_time("-30 0; -20 1; -14 3;"), Some(2.0));
-        assert_eq!(ramp_time("-17 NaN"), None);
-        assert_eq!(ramp_time("invalid"), None);
-        let mut p = params(4000);
-        p.mixramp_overlap_sec = Some(2.5);
-        let plan = compute_transition(&p).unwrap();
-        assert_eq!(plan.duration_sec, 2.5);
-        assert_eq!(plan.start_time_sec, 297.5);
-        p.mixramp_overlap_sec = Some(9.0);
-        assert_eq!(compute_transition(&p).unwrap().duration_sec, 4.0);
+    fn mixramp_keeps_the_volume_and_unknown_songs_fade_shortly() {
+        let plan = ramp_transition(&Meeting {
+            at: 230.0,
+            from: 0.5,
+            overlap: 7.0,
+        });
+        assert_eq!((plan.start_time_sec, plan.duration_sec), (230.0, 7.0));
+        assert_eq!(plan.fade_out_curve.value(400), Some(1.0));
+        assert_eq!(plan.fade_in_curve.last(), 1.0);
+        let mut p = params(0);
+        p.settings.ramp = true;
+        assert_eq!(compute_transition(&p).unwrap().duration_sec, 2.0);
         p.in_album = p.out_album;
         p.album_playback = true;
         assert!(compute_transition(&p).is_none());

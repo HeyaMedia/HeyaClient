@@ -18,6 +18,7 @@ import {
   type FilterKind,
   toneResponse,
 } from "../components/response";
+import { meet } from "./mixramp";
 
 // The app compiles without lib.dom. These are the parts of it that the engine uses.
 export interface Param {
@@ -126,6 +127,8 @@ export const browserOutput: AudioOutputDevice = {
 /** The next song starts silently when this much of the playing one is left, in seconds. Timers of
  * a page in the background run once a second, so the wait covers more than one. */
 const EARLY = 2.6;
+/** The overlap of two songs whose loudness the server does not know yet, in seconds. */
+const UNKNOWN = 2;
 /** The longest wait of the line behind an element. */
 const LINE = 6;
 /** The clocks are compared this often before a join, and this far apart, in milliseconds. */
@@ -187,6 +190,7 @@ export class BrowserAudio {
   private rate = 1;
   private crossfade = 0;
   private sameAlbum = false;
+  private ramp = false;
   private leveling = true;
   private crossfeed = false;
   private tone: AudioToneEq = { gains: [], on: false };
@@ -283,7 +287,7 @@ export class BrowserAudio {
       if (at - context.currentTime > EARLY) {
         return void setTimeout(begin, (at - context.currentTime - EARLY) * 1000);
       }
-      this.runAhead(deck, from, () => at, 0, () => {
+      this.runAhead(deck, from, () => at, { overlap: 0, flat: true }, () => {
         if (turn !== this.starting) return;
         deck.ahead = undefined;
         this.sound(deck);
@@ -378,7 +382,9 @@ export class BrowserAudio {
     }
   }
 
-  setCrossfade(seconds: number, sameAlbum = false) {
+  /** With `ramp`, the loudness of both songs decides in place of the seconds. */
+  setCrossfade(seconds: number, sameAlbum = false, ramp = false) {
+    this.ramp = ramp;
     this.crossfade = Math.max(0, Math.min(12, seconds || 0));
     this.sameAlbum = sameAlbum;
   }
@@ -698,7 +704,11 @@ export class BrowserAudio {
     const a = out.track!;
     const b = into.track!;
     if (a.albumPlayback && !this.sameAlbum && a.album && a.album === b.album) return 0;
-    const most = Math.min(this.crossfade, this.lengthOf(out) / 2, this.lengthOf(into) / 2);
+    const most = Math.min(
+      this.ramp ? UNKNOWN : this.crossfade,
+      this.lengthOf(out) / 2,
+      this.lengthOf(into) / 2,
+    );
     return Number.isFinite(most) && most > 0.05 ? most : 0;
   }
 
@@ -716,25 +726,36 @@ export class BrowserAudio {
       !out?.heard || !this.wanted || this.state !== "playing" || !next?.loaded || next.ahead ||
       !Number.isFinite(out.media.duration)
     ) return;
-    const overlap = this.overlapOf(out, next);
+    let overlap = this.overlapOf(out, next);
     if (!overlap && !this.page.joins) return;
-    const last = overlap && out.track!.audibleEndMs ? out.track!.audibleEndMs / 1000 : Infinity;
+    // MixRamp knows a song's last minute. There is nothing to compare before it.
+    if (this.endOf(out, out.media.duration) - this.context!.currentTime > 65) return;
+    let last = overlap && out.track!.audibleEndMs ? out.track!.audibleEndMs / 1000 : Infinity;
+    let from = overlap ? (next.track!.audibleStartMs ?? 0) / 1000 : 0;
+    const { edges } = out.track!;
+    const meeting = this.ramp && overlap && edges && next.track!.edges
+      ? meet(edges, next.track!.edges)
+      : null;
+    if (meeting) {
+      last = meeting.at + meeting.overlap;
+      ({ overlap, from } = meeting);
+    }
     const end = Math.min(out.media.duration, last);
     const at = () => this.endOf(out, end) - overlap;
     if (at() - this.context!.currentTime > EARLY) return;
-    const from = overlap ? (next.track!.audibleStartMs ?? 0) / 1000 : 0;
-    this.runAhead(next, from, at, overlap, () => this.change(out, next, true), () => {
+    const then = () => this.change(out, next, true);
+    this.runAhead(next, from, at, { overlap, flat: !!meeting }, then, () => {
       if (out.over !== undefined) this.follow(out);
     });
   }
 
   /** Runs a song ahead in silence. Comparing the clocks says how long the line must hold it back,
-   * so that its first moment is heard at `at`. */
+   * so that its first moment is heard at `at`. `flat`: both songs keep their own volume. */
   private runAhead(
     deck: Deck,
     from: number,
     at: () => number,
-    overlap: number,
+    { overlap, flat }: { overlap: number; flat: boolean },
     then: () => void,
     plain?: () => void,
   ) {
@@ -781,7 +802,7 @@ export class BrowserAudio {
       this.setLine(deck, wait);
       const gain = deck.fade.gain;
       gain.cancelScheduledValues(0);
-      if (overlap) {
+      if (overlap && !flat) {
         const out = this.active!.fade.gain;
         out.cancelScheduledValues(0);
         out.setValueAtTime(1, now);

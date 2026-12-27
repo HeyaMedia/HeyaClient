@@ -65,6 +65,8 @@ mod mixer;
 #[cfg(not(target_arch = "wasm32"))]
 mod output;
 #[cfg(not(target_arch = "wasm32"))]
+mod ramp;
+#[cfg(not(target_arch = "wasm32"))]
 mod remote;
 #[cfg(not(target_arch = "wasm32"))]
 mod resample;
@@ -150,6 +152,23 @@ pub struct AudioTrack {
     pub audible_start_ms: Option<u32>,
     /// Where the song is last audible: a crossfade out of it ends there.
     pub audible_end_ms: Option<u32>,
+    /// How loud the song's ends are. Without it the engine measures a song on disk.
+    pub edges: Option<AudioEdges>,
+}
+
+/// The loudness of a song's first and last minute, for MixRamp.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct AudioEdges {
+    /// One number for each tenth of a second: half a LUFS a step above -70.
+    pub opening: Vec<u32>,
+    pub ending: Vec<u32>,
+    /// The time of the first point of `ending`.
+    pub ending_start_ms: u32,
+    /// The first and last sound.
+    pub sound_start_ms: Option<u32>,
+    pub sound_end_ms: Option<u32>,
+    /// Where the recording's own fade starts.
+    pub fade_out_start_ms: Option<u32>,
 }
 
 /// The system output currently in use by the native audio engine.
@@ -289,6 +308,14 @@ mod live {
             trim: t.delay_samples.zip(t.padding_samples),
             audible_start_ms: t.audible_start_ms,
             audible_end_ms: t.audible_end_ms,
+            edges: t.edges.map(|e| ramp::Edges {
+                opening: ramp::Edges::levels(&e.opening),
+                ending: ramp::Edges::levels(&e.ending),
+                ending_start_ms: e.ending_start_ms,
+                sound_start_ms: e.sound_start_ms,
+                sound_end_ms: e.sound_end_ms,
+                fade_out_start_ms: e.fade_out_start_ms,
+            }),
         }
     }
 }
@@ -506,14 +533,15 @@ impl Audio {
     }
 
     /// Sets the crossfade, 0 (gapless) to 12 seconds. With `sameAlbum`
-    /// false, album playback keeps the album's gaps.
-    pub fn set_crossfade(seconds: f64, same_album: Option<bool>) {
+    /// false, album playback keeps the album's gaps. With `ramp`, the loudness
+    /// of both songs decides where the next one starts, and `seconds` is not used.
+    pub fn set_crossfade(seconds: f64, same_album: Option<bool>, ramp: Option<bool>) {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(engine) = live::running() {
-            engine.set_crossfade(seconds, same_album.unwrap_or(false));
+            engine.set_crossfade(seconds, same_album.unwrap_or(false), ramp.unwrap_or(false));
         }
         #[cfg(target_arch = "wasm32")]
-        let _ = (seconds, same_album);
+        let _ = (seconds, same_album, ramp);
     }
 
     /// What plays now; null before the engine started.

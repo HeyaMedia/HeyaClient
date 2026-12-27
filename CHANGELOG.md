@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Songs flow into each other. **Crossfade** is now on **Automatic** when it was off: it leaves out the silence between two songs and starts the next one where both together are as loud as one. A fade at the end of a song runs under the next one, and hard endings follow without a gap. Albums in their order still play as they were made. The server's measurement needs the next server; the app measures songs on this device itself.
 - Albums in M4A play without a gap: the player leaves out the short filler that the encoder adds around each song.
 
 ## 0.1.9 (2026-12-27)

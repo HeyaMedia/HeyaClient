@@ -28,6 +28,7 @@ use super::device_eq::DeviceEq;
 use super::dsp::NUM_BANDS;
 use super::loudness;
 use super::output::{self, Output, Wake};
+use super::ramp::{Edges, Ramp};
 use super::remote::Wait;
 use super::resample::StreamingResampler;
 use super::spectrum::{self, Visualizer};
@@ -41,6 +42,8 @@ use super::{AudioDeviceEq, AudioOutputDevice, AudioToneEq};
 const AHEAD_SECONDS: u64 = 20;
 /// How long a decoder rests before it looks whether more is wanted.
 const DECODER_REST: Duration = Duration::from_millis(100);
+/// How often the end of a download is looked for.
+const DOWNLOAD_REST: Duration = Duration::from_secs(1);
 /// How often listeners hear the position while it changes.
 const TIME_INTERVAL: Duration = Duration::from_millis(250);
 
@@ -65,6 +68,8 @@ pub struct Track {
     /// Where the song is first and last audible, for a crossfade.
     pub audible_start_ms: Option<u32>,
     pub audible_end_ms: Option<u32>,
+    /// How loud its ends are, from the server.
+    pub edges: Option<Edges>,
 }
 
 /// What listeners hear.
@@ -282,12 +287,14 @@ impl Engine {
         });
         let (control_tx, control_rx) = unbounded();
         let (gain_tx, gain_rx) = unbounded::<(PathBuf, u64)>();
+        let (edge_tx, edge_rx) = unbounded();
         let mut threads = Vec::new();
         let worker = Worker {
             atomics: atomics.clone(),
             shared: shared.clone(),
             commands: commands.clone(),
             gain_jobs: gain_tx,
+            edge_jobs: edge_tx,
             rate,
         };
         let spawn = |name: &str, f: Box<dyn FnOnce() + Send>| {
@@ -312,6 +319,13 @@ impl Engine {
             threads.push(spawn(
                 "heya-audio-loudness",
                 Box::new(move || measure(gain_rx, shared, commands)),
+            )?);
+        }
+        {
+            let (shared, commands) = (shared.clone(), commands.clone());
+            threads.push(spawn(
+                "heya-audio-edges",
+                Box::new(move || measure_edges(edge_rx, shared, commands)),
             )?);
         }
         Ok(Arc::new(Self {
@@ -490,9 +504,9 @@ impl Engine {
         }
     }
 
-    /// The crossfade length in seconds (0: gapless), and whether tracks of
-    /// one album crossfade during album playback.
-    pub fn set_crossfade(&self, seconds: f64, same_album: bool) {
+    /// The crossfade length in seconds (0: gapless), whether tracks of one
+    /// album crossfade during album playback, and MixRamp in place of the length.
+    pub fn set_crossfade(&self, seconds: f64, same_album: bool, ramp: bool) {
         let window_ms = if seconds.is_finite() {
             (seconds.clamp(0.0, 12.0) * 1000.0) as u32
         } else {
@@ -500,6 +514,7 @@ impl Engine {
         };
         self.command(AudioCommand::UpdateCrossfade(CrossfadeSettings {
             window_ms,
+            ramp,
             same_album,
         }));
     }
@@ -662,7 +677,18 @@ struct Worker {
     shared: Arc<Shared>,
     commands: Commands,
     gain_jobs: Sender<(PathBuf, u64)>,
+    edge_jobs: Sender<EdgeJob>,
     rate: u32,
+}
+
+/// A song whose ends nobody has measured yet.
+struct EdgeJob {
+    /// Its file on this device, which may still be downloading.
+    path: PathBuf,
+    trim: Option<(u32, u32)>,
+    key: u64,
+    /// Dead once the deck let the song go.
+    held: Weak<()>,
 }
 
 /// A prepared deck: its first PCM and its decoder.
@@ -860,14 +886,15 @@ impl Worker {
             }
             gain_db
         };
+        let ramp = track.edges.as_ref().and_then(Ramp::new);
+        let measure = ramp.is_none();
         let meta = TrackMeta {
             key,
             duration_ms,
             album: track.album.clone(),
             album_playback: track.album_playback,
             gain_db,
-            mixramp_start: decoder.mixramp_start,
-            mixramp_end: decoder.mixramp_end,
+            ramp,
             audible_start_ms: track.audible_start_ms,
             audible_end_ms: track.audible_end_ms,
             skip_crossfade: false,
@@ -880,6 +907,20 @@ impl Worker {
         // Publish its receiver together with the deck, including any queued EOF.
         let (tx, batches) = bounded(8);
         let held = Arc::new(());
+        let file = match &track.stored {
+            Some(stored) => Some(&stored.path),
+            None => super::remote::url(&track.path)
+                .is_none()
+                .then_some(&track.path),
+        };
+        if let Some(path) = file.filter(|_| measure) {
+            let _ = self.edge_jobs.send(EdgeJob {
+                path: path.clone(),
+                trim: track.trim,
+                key,
+                held: Arc::downgrade(&held),
+            });
+        }
         // From here on the deck decides: its reads wait while it holds this
         // track and no seek asks for another place.
         let (atomics, deck_holds, seeks) =
@@ -1134,6 +1175,42 @@ fn measure(jobs: Receiver<(PathBuf, u64)>, shared: Arc<Shared>, commands: Comman
     }
 }
 
+/// Measures the ends of songs on this device, as soon as their file is whole.
+fn measure_edges(jobs: Receiver<EdgeJob>, shared: Arc<Shared>, commands: Commands) {
+    let mut waiting: Vec<EdgeJob> = Vec::new();
+    loop {
+        let next = if waiting.is_empty() {
+            jobs.recv().map_err(|_| RecvTimeoutError::Disconnected)
+        } else {
+            jobs.recv_timeout(DOWNLOAD_REST)
+        };
+        match next {
+            Ok(job) => waiting.push(job),
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+        waiting.retain(|job| {
+            let gone = || job.held.strong_count() == 0 || !shared.alive.load(Ordering::Acquire);
+            if gone() {
+                return false;
+            }
+            if !job.path.is_file() {
+                return true;
+            }
+            let ramp = decode::probe_file(&job.path).ok().and_then(|mut song| {
+                if let Some((delay, padding)) = job.trim {
+                    song.trim(delay, padding);
+                }
+                Ramp::new(&Edges::read(&mut song, gone)?)
+            });
+            if let Some(ramp) = ramp {
+                commands.try_send(AudioCommand::SetTrackRamp { key: job.key, ramp });
+            }
+            false
+        });
+    }
+}
+
 /// Turns the callback's events into updates, and reports the position
 /// while it changes.
 fn dispatch(events: Receiver<EngineEvent>, shared: Arc<Shared>, atomics: Arc<SharedAtomics>) {
@@ -1231,6 +1308,7 @@ mod tests {
             shared: engine.shared.clone(),
             commands: engine.commands.clone(),
             gain_jobs,
+            edge_jobs: unbounded().0,
             rate,
         };
         let mut track = Track {

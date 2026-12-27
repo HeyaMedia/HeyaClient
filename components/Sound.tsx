@@ -506,23 +506,25 @@ function BassCard(p: { prefix: string }) {
 }
 
 function CrossfadeCard(p: { prefix: string }) {
-  const say = (seconds: number) => seconds ? String(seconds) : later("Off");
+  const say = (seconds: number) => seconds ? String(seconds) : later("Automatic");
   return (
     <View style={{ gap: 10 }}>
       <Name
         name={t("Crossfade")}
-        value={crossfade() ? plural(crossfade(), "{n} seconds", "{n} seconds") : t("Off")}
+        value={crossfade() ? plural(crossfade(), "{n} seconds", "{n} seconds") : t("Automatic")}
         on={crossfade() > 0}
       />
       <Segments
         id={p.prefix + "crossfade"}
-        name={t("Crossfade in seconds")}
+        name={t("Crossfade")}
         options={fades.map(say)}
         value={say(crossfade())}
-        choose={(v) => crossfade.set(v === "Off" ? 0 : Number(v))}
+        choose={(v) => crossfade.set(v === "Automatic" ? 0 : Number(v))}
       />
       <Text style={note}>
-        {t("Overlaps the end of a song with the start of the next. Off plays without gaps.")}
+        {t(
+          "Automatic leaves out silence and starts the next song where both together are as loud as one. A number always fades for that many seconds. An album in its order plays without gaps.",
+        )}
       </Text>
     </View>
   );

@@ -153,8 +153,6 @@ pub struct DecoderSetup {
     pub num_frames: Option<u64>,
     pub gains: super::loudness::Gains,
     output_gain: f32,
-    pub mixramp_start: Option<f32>,
-    pub mixramp_end: Option<f32>,
     sample_buf: Option<Vec<f32>>,
     /// The stream ended.
     pub finished: bool,
@@ -389,8 +387,6 @@ pub fn probe(
         channel_layout,
         num_frames,
         gains: tags.gains,
-        mixramp_start: tags.start,
-        mixramp_end: tags.end,
         sample_buf: None,
         finished: false,
         aborted: false,
@@ -413,8 +409,6 @@ pub fn probe(
 #[derive(Default)]
 struct TrackTags {
     gains: super::loudness::Gains,
-    start: Option<f32>,
-    end: Option<f32>,
     song: Option<filler::Song>,
 }
 
@@ -465,11 +459,7 @@ fn track_tags(format: &mut dyn FormatReader, track_id: u32) -> TrackTags {
             _ => continue,
         };
         tags.gains.read(key, value);
-        if tags.start.is_none() && key.eq_ignore_ascii_case("mixramp_start") {
-            tags.start = super::crossfade::ramp_time(value);
-        } else if tags.end.is_none() && key.eq_ignore_ascii_case("mixramp_end") {
-            tags.end = super::crossfade::ramp_time(value);
-        } else if tags.song.is_none() && key.eq_ignore_ascii_case("iTunSMPB") {
+        if tags.song.is_none() && key.eq_ignore_ascii_case("iTunSMPB") {
             tags.song = filler::tag(value);
         }
     }
