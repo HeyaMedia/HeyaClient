@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.13 (2026-12-27)
+
 - A new library is scanned as soon as you add it, and so is a new folder of a library.
 - The voices of the radio host show **(F)** for female or **(M)** for male, and their accent, such as "British". It needs server 0.1.21.
 - New in **Administration** › **Metadata**: **Recognize songs by sound**. You connect a free AcoustID account of your own with a link and a code, and the server then asks AcoustID itself. Without one, recognition by sound is off. Heya only looks songs up and submits nothing. It needs server 0.1.21.
