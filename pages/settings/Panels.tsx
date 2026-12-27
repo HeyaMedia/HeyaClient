@@ -938,7 +938,7 @@ export function PlaybackSettings() {
             </Text>
             <Compare />
           </View>
-          <SoundControls prefix="settings-" />
+          <SoundControls prefix="settings-" all />
         </View>
       </Group>
       <ShortcutGroup title={t("Playback shortcuts")} rows={playbackShortcuts()} />

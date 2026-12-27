@@ -371,7 +371,7 @@ function SoundPopover() {
         <Compare />
       </View>
       <Scroll style={{ maxHeight: Math.max(240, windowSize().height - 190) }}>
-        <View style={{ padding: 12 }}>{soundControls()}</View>
+        <View style={{ paddingHorizontal: 18, paddingVertical: 4 }}>{soundControls()}</View>
       </Scroll>
     </View>
   );
@@ -390,7 +390,7 @@ function Equalizer() {
             icon="equalizer"
             on={on()}
             open={eqOpen}
-            width={720}
+            width={480}
           >
             <SoundPopover />
           </BarPopover>
@@ -404,11 +404,11 @@ function Equalizer() {
             eyebrow={outputName()}
             closeId="close-equalizer"
             close={() => eqOpen.set(false)}
-            width={720}
+            width={520}
             actions={<Compare />}
           >
             <Scroll style={{ maxHeight: Math.max(200, windowSize().height - 130) }}>
-              <View style={{ padding: 12 }}>{soundControls()}</View>
+              {soundControls()}
             </Scroll>
           </Modal>
         )

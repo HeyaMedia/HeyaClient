@@ -14,6 +14,7 @@ test("headphones, equalizer and bass show together and switch one by one", async
   await app.press("id:preset-Vocal");
   expect(lit(app, "equalizer-power")).toBe(true);
   expect(app.shows("Together")).toBe(true);
+  await app.press("id:headphones-fold");
   await app.press("id:headphones-power");
   await app.waitFor("text:Sample HD 1 · Off");
   expect(app.shows("Together")).toBe(false);
@@ -33,12 +34,20 @@ test("the player's pane and Settings change the same sound", async () => {
   await playAlbum(app);
   await app.press("id:equalizer");
   await app.press("id:bass-Medium");
-  await app.press("id:crossfade-6");
+  expect(app.shows("id:crossfade-4")).toBe(false);
+  await app.press("id:crossfade-Seconds");
+  expect(lit(app, "crossfade-6")).toBe(true);
+  await app.press("id:crossfade-4");
+  // What is folded says its value.
+  expect(app.shows("Automatic · -18 LUFS")).toBe(true);
+  expect(app.shows("id:loudness-Track")).toBe(false);
+  await app.press("id:leveling-fold");
+  await app.press("id:loudness-Track");
   await app.press("id:equalizer");
   await app.press("id:settings");
   await app.press("id:side-Playback");
   expect(lit(app, "settings-bass-Medium")).toBe(true);
-  expect(lit(app, "settings-crossfade-6")).toBe(true);
+  expect(lit(app, "settings-crossfade-4")).toBe(true);
   // Nothing of the pane is cut off in a narrow window, where it is a dialog.
   await app.setViewport(900, 640);
   await app.press("id:more");

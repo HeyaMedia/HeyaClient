@@ -134,7 +134,7 @@ serverTest(
     await run("loved artists", "Loved artists");
     await app.waitUntil(() => selected(app, "side-Loved artists"), slow);
     await run("crossfade", "Crossfade");
-    await app.waitFor("id:settings-crossfade-6", slow);
+    await app.waitFor("id:settings-crossfade-Seconds", slow);
     await run("blade runner", "Blade Runner");
     await app.waitUntil(
       () => app.accessibility("id:add-to-list")?.name === "Add Blade Runner to a list",

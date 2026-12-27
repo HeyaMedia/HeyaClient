@@ -48,7 +48,17 @@ export function BarPopover(p: {
         </View>
       }
     >
-      {p.children}
+      {/* The system's glass is gray. This gives it the dark of the app and the color of the cover. */}
+      <View
+        style={{
+          ...rounding.card,
+          overflow: "hidden",
+          backgroundColor: ink.page.slice(0, 7) + "8c",
+          backgroundImage: `linear-gradient(to bottom, ${tone().flow[0]}30, ${tone().flow[0]}0a)`,
+        }}
+      >
+        {p.children}
+      </View>
     </Popover>
   );
 }

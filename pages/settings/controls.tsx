@@ -28,6 +28,7 @@ import {
   sunken,
   type,
 } from "../../theme";
+import { toneScope } from "../../components/ArtTone";
 import { Icon } from "../../components/Icon";
 import { focusTarget } from "../../shell/focus";
 import { current, restoreFocus } from "../../store";
@@ -94,6 +95,7 @@ export function Label(p: { name: string; description?: string }) {
 
 /** The track and knob of an on/off switch. */
 export function Knob(p: { on: boolean }) {
+  const tone = toneScope();
   return (
     <View
       style={{
@@ -103,7 +105,7 @@ export function Knob(p: { on: boolean }) {
         borderCurve: curve(),
         padding: 3,
         flexShrink: 0,
-        backgroundColor: p.on ? ink.primary : ink.track,
+        backgroundColor: p.on ? tone().flow[0] : ink.track,
         ...sunken(),
         alignItems: p.on ? "flex-end" : "flex-start",
       }}
@@ -114,7 +116,7 @@ export function Knob(p: { on: boolean }) {
           height: 18,
           borderRadius: 9,
           borderCurve: curve(),
-          backgroundColor: p.on ? ink.onPrimary : ink.secondary,
+          backgroundColor: p.on ? tone().onPrimary : ink.secondary,
           boxShadow: ink.thumbShadow,
         }}
       />
@@ -163,6 +165,7 @@ export function Segments(
   p: { name: string; id: string; options: string[]; value: string; choose: (v: string) => void },
 ) {
   let group: ViewRef | undefined;
+  const tone = toneScope();
   return (
     <RadioGroup
       ref={(node) => {
@@ -195,7 +198,7 @@ export function Segments(
                 height: 34,
                 paddingHorizontal: compact() ? 10 : 14,
                 ...rounding.button,
-                backgroundColor: opt() === p.value ? ink.selected : ink.clear,
+                backgroundColor: opt() === p.value ? tone().selected : ink.clear,
                 ...(opt() === p.value ? raised() : {}),
               },
             ]}
@@ -203,7 +206,7 @@ export function Segments(
             <Text
               style={[type.label, {
                 fontSize: 13,
-                color: opt() === p.value ? ink.accent : ink.secondary,
+                color: opt() === p.value ? tone().accent : ink.secondary,
               }]}
             >
               {said(opt())}

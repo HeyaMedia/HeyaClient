@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The **Sound** panel is smaller and takes the color of the cover. The equalizer is a filled curve with handles that are easy to grab and say their decibels. **Crossfade** has three choices, **Automatic**, **Off** and **Seconds**, with one line about the chosen one. **Headphones** and **Volume leveling** show their value and unfold when you press them.
+- The equalizer marks the right preset in every language.
+
 ## 0.1.10 (2026-12-27)
 
 - The radio host sounds alive: it laughs, whispers and takes its time. You can pick any voice in **Settings › AI**, hear each one first, or type the name of one that Heya does not know. **Fits the character** goes back to the voice that suits the chosen character. It needs server 0.1.17.
