@@ -371,6 +371,7 @@ function engineState() {
       ],
       libraries: [{ library_id: music, name: "Music", tracks: 9021, with_text_embedding: 3120 }],
     } as Schema["MusicAnalysis"],
+    casting: null as string | null,
     addresses: {
       found: [{ url: "http://192.168.1.10:3070", place: "home" }],
       container: false,
@@ -1871,6 +1872,11 @@ function upkeep(
       };
       return { body: e.network };
     }
+    case "GET admin/network/casting":
+      return { body: { address: e.casting } };
+    case "PUT admin/network/casting":
+      e.casting = body.address as string | null;
+      return { status: 204 };
     case "GET admin/network/addresses":
       return { body: e.addresses };
     case "PUT admin/network/addresses": {

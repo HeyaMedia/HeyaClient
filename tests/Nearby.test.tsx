@@ -30,3 +30,16 @@ test("devices that the app finds are told to the server once", async () => {
 test("an older server without the route is left alone", async () => {
   await look(404);
 });
+
+test("without a look the server still hears from the app, and tells of typed devices", async () => {
+  const app = await open("./support/nearby.tsx", {
+    width: 400,
+    height: 300,
+    storage: signedInStorage,
+    network: { [route]: { status: 204 } },
+  });
+  await app.press("id:report");
+  await app.waitUntil(() => app.requests().some((r) => r.method === "PUT"));
+  const [first] = app.requests().filter((r) => r.method === "PUT");
+  expect(JSON.parse(String(first.body)).devices).toEqual([]);
+});

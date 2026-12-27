@@ -22,25 +22,22 @@ let last: { session: number; text: string; at: number } | undefined;
 /** The sign-in whose server is older and does not know devices. */
 let older = -1;
 let search: Promise<void> | undefined;
+let searching = false;
 
-async function find() {
+/** Without `search` it reports nothing found. The server answers with devices that somebody typed. */
+async function find(search: boolean) {
   const session = untracked(sessionVersion);
   if (!untracked(server) || older === session) return;
-  const devices: NearbyPlayer[] = await finder.players();
+  const found: NearbyPlayer[] = search ? await finder.players().catch(() => []) : [];
+  const devices = found.map((device) => ({ ...device, kind: "cast" as const }));
   if (session !== untracked(sessionVersion)) return;
   if (devices.length) void Storage.setItem(KEY, "1");
   const body = { server: untracked(way), devices };
   const text = JSON.stringify(body);
   const known = last?.session === session ? last : undefined;
-  if (!known && !devices.length) return;
   if (known?.text === text && Date.now() - known.at < AGAIN - 1000) return;
   try {
-    // The generated API does not have this route yet.
-    await (request as (method: string, route: string, options: object) => Promise<void>)(
-      "PUT",
-      "/v1/players/nearby",
-      { body },
-    );
+    await request("PUT", "/v1/players/nearby", { body });
     last = { session, text, at: Date.now() };
   } catch (e) {
     if ([404, 405].includes(failure(e).status)) older = session;
@@ -49,10 +46,12 @@ async function find() {
 
 /** Looks for devices and tells the server. `asked` when somebody waits for the answer. */
 export async function lookForDevices(asked = false) {
-  if (!canLook()) return;
-  if (asked) queueMicrotask(() => looking.set(!!search));
-  else if (!(await Storage.getItem(KEY).catch(() => null))) return;
-  search ??= find().catch(() => undefined).finally(() => {
+  const may = canLook() && (asked || !!(await Storage.getItem(KEY).catch(() => null)));
+  // A report without a search does not answer somebody who waits for one.
+  if (may && search && !searching) await search;
+  if (asked && may) queueMicrotask(() => looking.set(!!search));
+  if (!search) searching = may;
+  search ??= find(may).catch(() => undefined).finally(() => {
     search = undefined;
     looking.set(false);
   });

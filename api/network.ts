@@ -5,6 +5,10 @@ export const readNetwork = () => request("GET", "/v1/admin/network");
 /** Sets both lists whole. The server refuses when somebody changed them since `revision`. */
 export const setNetwork = (body: Schema["SetNetwork"]) =>
   request("PUT", "/v1/admin/network", { body });
+/** Where a Chromecast fetches from. Without an address the server chooses. */
+export const readCasting = () => request("GET", "/v1/admin/network/casting");
+export const setCasting = (address: string | null) =>
+  request("PUT", "/v1/admin/network/casting", { body: { address } });
 /** The entries of a text with one address or network per line. */
 export const entries = (text: string) => text.split(/[\s,;]+/).filter(Boolean);
 /**

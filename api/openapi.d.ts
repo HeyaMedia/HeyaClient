@@ -1369,9 +1369,29 @@ export interface paths {
         put?: never;
         /**
          * Control another player of the account
-         * @description The player receives the command as a `command` event on its WebSocket.
+         * @description The player receives the command as a `command` event on its WebSocket. For a player with the kind `cast`, the server does it. The answer does not wait for the device: its `state` in the list is `connecting`, and `unreachable` when it does not answer.
          */
         post: operations["commandPlayer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/players/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Report the Chromecasts that this app sees on its network
+         * @description The list replaces the last one of this sign-in. Send it when it changes and every five minutes. A device is a player of the account while one of its apps sees it, and while the server plays there. `not_a_private_address` means that a device is not at home.
+         */
+        put: operations["reportNearbyDevices"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3693,6 +3713,27 @@ export interface paths {
          * @description Send the list whole. An address has a scheme, a host and a port, and no path. With `invalid_address`, `value` holds the entry that is wrong. `changed_meanwhile` means that `revision` is not the latest one.
          */
         put: operations["adminSetServerAddresses"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/network/casting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read which address Chromecasts fetch from */
+        get: operations["adminCasting"];
+        /**
+         * Choose which address Chromecasts fetch from
+         * @description An address has a scheme, a host and a port, and no path. A Chromecast asks a public DNS server, so a name that only the home network knows does not work: use the IP address. Null lets the server find one. `invalid_address` means that it is no such address.
+         */
+        put: operations["adminSetCasting"];
         post?: never;
         delete?: never;
         options?: never;
@@ -8062,6 +8103,13 @@ export interface components {
              */
             progress: number;
         };
+        Casting: {
+            /**
+             * @description Null: the address that the app uses when it is an IP address at home,
+             *     or else one of the server at home.
+             */
+            address?: string | null;
+        };
         CatalogWatched: {
             /**
              * Format: uuid
@@ -8475,6 +8523,13 @@ export interface components {
         } | {
             /** @constant */
             command: "start";
+            /** Format: uint64 */
+            position_ms?: number | null;
+        } | {
+            /** @constant */
+            command: "open";
+            /** Format: uuid */
+            item: string;
             /** Format: uint64 */
             position_ms?: number | null;
         };
@@ -8947,6 +9002,8 @@ export interface components {
             index: number;
             name: string;
         };
+        /** @enum {string} */
+        DeviceKind: "cast";
         DeviceSession: {
             /** @description The kind of app: `jellyfin` or `subsonic`. Null for Heya's own clients. */
             app?: string | null;
@@ -8961,6 +9018,7 @@ export interface components {
             /** Format: int64 */
             valid_tickets: number;
         };
+        DeviceState: ("ready" | "connecting") | "unreachable";
         Diagnostics: {
             /** @description Active reservations by physical device. QSV, AMF and VAAPI share render:<index>. */
             active: {
@@ -12671,6 +12729,28 @@ export interface components {
             season: number;
             title: string;
         };
+        Nearby: {
+            /** @description At most 50. */
+            devices: components["schemas"]["NearbyDevice"][];
+            /** @description The address of this server as the app uses it: scheme, host and port. */
+            server: string;
+        };
+        NearbyDevice: {
+            /**
+             * Format: ip
+             * @description An IP address of the home network.
+             */
+            address: string;
+            /** @description The `id` of its announcement, which stays when the address changes. */
+            key: string;
+            kind: components["schemas"]["DeviceKind"];
+            model: string;
+            name: string;
+            /** Format: uint16 */
+            port: number;
+            /** @description Whether it has a screen. */
+            video: boolean;
+        };
         Network: {
             /** @description The networks that an administrator named. Empty means `home_usual`. */
             home: string[];
@@ -13811,6 +13891,8 @@ export interface components {
             /** Format: uuid */
             undo: string;
         };
+        /** @enum {string} */
+        PlayerKind: "app" | "cast";
         PlayerView: {
             /** Format: uint64 */
             duration_ms?: number | null;
@@ -13821,6 +13903,9 @@ export interface components {
              * @description The item that plays or is paused. Absent on an idle player.
              */
             item?: string | null;
+            /** @description `cast` is a Chromecast that the server steers. */
+            kind: components["schemas"]["PlayerKind"];
+            model?: string | null;
             /** @description The device's name from sign-in. */
             name?: string | null;
             /** @default false */
@@ -13830,8 +13915,12 @@ export interface components {
              * @default 0
              */
             position_ms?: number;
+            /** @description Absent for an app. */
+            state?: components["schemas"]["DeviceState"] | null;
             /** @description Whether this is the player of the session that asks. */
             this: boolean;
+            /** @description Whether the device shows films. Absent for an app. */
+            video?: boolean | null;
             /**
              * Format: float
              * @description From 0 to 1.
@@ -13839,7 +13928,10 @@ export interface components {
             volume: number;
         };
         Players: {
-            /** @description The players that reported within the last 45 seconds, by name. */
+            /**
+             * @description The players that reported within the last 45 seconds, and the devices
+             *     that an app of the account sees, by name.
+             */
             players: components["schemas"]["PlayerView"][];
         };
         Playing: {
@@ -24151,6 +24243,69 @@ export interface operations {
                 };
             };
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    reportNearbyDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Nearby"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -35732,6 +35887,127 @@ export interface operations {
             };
             /** @description Problem codes include changed_meanwhile. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminCasting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Casting"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetCasting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Casting"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

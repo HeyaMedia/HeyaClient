@@ -23,6 +23,9 @@ mount(() => {
       <View testID="look" focusable onPress={() => void lookForDevices(true)}>
         <Text>Look</Text>
       </View>
+      <View testID="report" focusable onPress={() => void lookForDevices()}>
+        <Text>Report</Text>
+      </View>
     </View>
   );
 });

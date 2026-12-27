@@ -4,21 +4,12 @@ import { computed, signal } from "nsh";
 import { t } from "../i18n";
 import { report, request, type Schema } from "./client";
 
-/** `open` plays a film or an episode on a device. */
-export type PlayerCommand =
-  | Schema["Command"]
-  | { command: "open"; item: string; position_ms?: number };
+export type PlayerCommand = Schema["Command"];
 /** What reaches this player: a device's command, or a message from an administrator. */
 export type Received =
   | Schema["Command"]
   | { command: "message"; text: string; from: string };
 export type RemotePlayer = Schema["PlayerView"] & {
-  /** A device that the server plays on is not an `app`. Absent on an older server. */
-  kind?: "app" | "cast";
-  model?: string | null;
-  /** Whether it shows films. */
-  video?: boolean;
-  state?: "ready" | "connecting" | "unreachable";
   /** When the position was right, on this device's clock. */
   at: number;
 };
@@ -43,7 +34,7 @@ export function remotePosition(player: RemotePlayer) {
 }
 
 export const commandPlayer = (id: string, body: PlayerCommand) =>
-  request("POST", "/v1/players/{id}/commands", { path: { id }, body: body as Schema["Command"] });
+  request("POST", "/v1/players/{id}/commands", { path: { id }, body });
 export const reportPlayer = (body: Schema["Playing"]) => report("/v1/players/current", { body });
 
 const receivers = new Set<(command: Received) => void>();

@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- New in **Administration** › **Network** › **Server addresses**: an address of its own for Chromecasts, for when nothing plays there. It needs server 0.1.23.
+
 ## 0.1.14 (2026-12-27)
 
 - **DJ mixing** no longer finds the beats itself: the server measures them once for everybody. So the app needs up to 1 GB less memory, and songs that come over the network are mixed too. It needs server 0.1.22. Songs that the server has not reached yet follow each other as in **Automatic**.

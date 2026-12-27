@@ -11,8 +11,23 @@ import { album, artist } from "./album";
 
 const id = (n: number) => "00000000-0000-4000-8000-00000000000" + n;
 const others = (more: object, den: object = {}) => [
-  { id: id(1), this: true, name: "Heya Desktop", volume: 0.8, at: Date.now() },
-  { id: id(2), this: false, name: "Living room", volume: 0.6, at: Date.now(), ...more },
+  {
+    id: id(1),
+    this: true,
+    kind: "app" as const,
+    name: "Heya Desktop",
+    volume: 0.8,
+    at: Date.now(),
+  },
+  {
+    id: id(2),
+    this: false,
+    kind: "app" as const,
+    name: "Living room",
+    volume: 0.6,
+    at: Date.now(),
+    ...more,
+  },
   { id: id(8), this: false, name: "Den", volume: 0.5, at: Date.now(), ...tv, ...den },
   { id: id(9), this: false, name: "Kitchen", volume: 0.5, at: Date.now(), ...speaker },
 ];

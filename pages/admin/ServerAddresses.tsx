@@ -14,7 +14,7 @@ import {
 } from "../../api/addresses";
 import { describe, failure } from "../../api/client";
 import { live, onNews } from "../../api/live";
-import { privateAddress } from "../../api/network";
+import { privateAddress, readCasting, setCasting } from "../../api/network";
 import { Button } from "../../components/Controls";
 import { ink, row, type } from "../../theme";
 import { Choices, Field, Freshness, narrow, Notice, outcome, Panel, Part, Pending } from "./parts";
@@ -238,7 +238,82 @@ function Addresses() {
           </Part>
         )
         : null}
+      {state.data() ? <Casting /> : null}
       {state.data() ? <TryPort own={own} /> : null}
+    </>
+  );
+}
+
+/** Where a Chromecast fetches from, when the server's own choice does not work. */
+function Casting() {
+  const say = outcome();
+  const state = live(readCasting, onNews);
+  const typed = signal<string | undefined>(undefined);
+  const text = () => typed() ?? state.data()?.address ?? "";
+  const wrong = signal("");
+  const busy = signal(false);
+  async function save() {
+    if (untracked(busy)) return;
+    const address = untracked(text).trim();
+    if (address && !originOf(address)) {
+      return wrong.set(t("Write it like {example}.", { example: "http://192.168.1.2:3070" }));
+    }
+    busy.set(true);
+    say.clear();
+    try {
+      await setCasting(address || null);
+      state.set({ address: address || null });
+      typed.set(undefined);
+      say.say(address ? t("Saved.") : t("The server chooses the address again."));
+    } catch (e) {
+      if (failure(e).code === "invalid_address") {
+        wrong.set(t("Write it like {example}.", { example: "http://192.168.1.2:3070" }));
+      } else say.say(describe(e), "poor");
+    } finally {
+      busy.set(false);
+    }
+  }
+  // An older server does not have the setting.
+  const known = computed(() => !!state.data());
+  return (
+    <>
+      {known()
+        ? (
+          <Part id="casting" title="Chromecast">
+            <Text style={type.meta}>
+              {t(
+                "A Chromecast fetches music and films from the server. Fill this in only when nothing plays there.",
+              )}
+            </Text>
+            {say.view("casting-outcome")}
+            <Field
+              id="casting-address"
+              label={t("Address for Chromecasts")}
+              value={text()}
+              change={(value) => {
+                typed.set(value);
+                wrong.set("");
+              }}
+              submit={() => void save()}
+              autoComplete="url"
+              placeholder={t("Chosen by the server")}
+              hint={t(
+                "Use an IP address. A Chromecast does not find a name that only your network knows.",
+              )}
+              error={wrong() || undefined}
+              disabled={busy()}
+            />
+            <View style={row}>
+              <Button
+                id="casting-save"
+                label={busy() ? t("Saving…") : t("Save")}
+                disabled={busy() || typed() === undefined}
+                press={() => void save()}
+              />
+            </View>
+          </Part>
+        )
+        : null}
     </>
   );
 }

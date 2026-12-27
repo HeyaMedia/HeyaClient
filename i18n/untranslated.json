@@ -349,6 +349,9 @@
     "pages/admin/Processes.tsx": [
       "HTTP"
     ],
+    "pages/admin/ServerAddresses.tsx": [
+      "Chromecast"
+    ],
     "pages/admin/Tokens.tsx": [
       "Claude Code"
     ],

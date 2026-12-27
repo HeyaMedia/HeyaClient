@@ -70,10 +70,16 @@ const filmId = () => playing()?.serverVideo?.source().item.id;
 /** Goes on here with the film that a device plays. */
 async function filmHere(remote: RemotePlayer) {
   try {
-    const [film] = await catalog.resolveQueueEntries([remote.item!]);
-    // The device saves its place as it ends, and the film resumes there.
     await commandPlayer(remote.id, { command: "stop" });
-    await new Promise((done) => setTimeout(done, 800));
+    // The server saves the place first, and then the device has no title any more.
+    for (
+      let left = 25;
+      left && untracked(players).some((p) => p.id === remote.id && p.item);
+      left--
+    ) {
+      await new Promise((done) => setTimeout(done, 200));
+    }
+    const [film] = await catalog.resolveQueueEntries([remote.item!]);
     if (film?.video) playVideo(film.video, film);
   } catch (e) {
     notify(describe(e));

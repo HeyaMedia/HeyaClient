@@ -1530,6 +1530,27 @@ test("Certificate names a lost key, and does not show for an older server", asyn
   expect(shown(before, "Add a certificate")).toBe(false);
 });
 
+test("Chromecasts can get an address of their own, and the server's choice again", async () => {
+  const { app } = await admin("Server addresses");
+  const casting = "/v1/admin/network/casting";
+  await app.waitFor("id:casting-address");
+  await app.type("id:casting-address", "192.168.1.2");
+  await press(app, "casting-save");
+  await app.waitUntil(() => shown(app, "Write it like http://192.168.1.2:3070."));
+  expect(sent(app, "PUT", casting)).toEqual([]);
+  await app.clear("id:casting-address");
+  await app.type("id:casting-address", "http://192.168.1.2:3070");
+  await press(app, "casting-save");
+  await app.waitUntil(() => shown(app, "Saved."));
+  await app.clear("id:casting-address");
+  await press(app, "casting-save");
+  await app.waitUntil(() => shown(app, "The server chooses the address again."));
+  expect(sent(app, "PUT", casting)).toEqual([
+    { address: "http://192.168.1.2:3070" },
+    { address: null },
+  ]);
+});
+
 test("Server addresses takes the one that somebody types, for home or outside", async () => {
   const state = serverState();
   Object.assign(state.engine.addresses, { found: [], container: true });
