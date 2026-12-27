@@ -5,7 +5,7 @@ import {
 } from "heya-native";
 import { cleanup, computed, effect, platform, signal, untracked } from "nsh";
 import { t } from "../i18n";
-import { sized, useArt } from "../api/artwork";
+import { useArt } from "../api/artwork";
 import { pageWindow } from "../api/page";
 import { songOnAir } from "../api/onAir";
 import { stationAbout } from "../components/ListeningControls";
@@ -197,7 +197,7 @@ export function MediaSession() {
     : (info: NowPlayingInfo | null) => NativeSession.update(info);
   if (!publish) return null;
 
-  const art = useArt(() => sized(playing()?.image, 240));
+  const art = useArt(() => playing()?.image);
   const artworkSource = computed(() => {
     const image = art();
     return typeof image === "string" ? image : image?.url;
