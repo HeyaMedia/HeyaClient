@@ -1186,6 +1186,48 @@ test("Network requires https outside, but never without a certificate", async ()
   expect(sent(app, "PUT", "/v1/admin/network/secure").at(-1)).toEqual({ secure: "required" });
 });
 
+test("Network opens a port at the router once https and passwords are right", async () => {
+  const state = serverState();
+  state.engine.router = {
+    enabled: false,
+    outside_port: 443,
+    found: "192.168.1.10:3070",
+    contained: false,
+    missing: ["required", "password"],
+  };
+  const { app } = await admin("Network", state);
+  await app.waitFor("id:router-missing");
+  expect(shown(app, "Set Secure connections to “Required”.")).toBe(true);
+  expect(app.enabled("id:router-on")).toBe(false);
+  state.engine.router.missing = [];
+  await app.waitUntil(() => app.enabled("id:router-on"), { timeout: 6000 });
+  await press(app, "router-on");
+  await app.waitFor("id:router-status");
+  expect(sent(app, "PUT", "/v1/admin/network/router").at(-1)).toEqual({
+    enabled: true,
+    outside_port: 443,
+    inside_address: null,
+    inside_port: null,
+  });
+  // The page looks again by itself until the router has answered.
+  state.engine.router!.problem = "no_router";
+  await app.waitFor("id:router-problem", { timeout: 6000 });
+  expect(shown(app, "send port 443 to 192.168.1.10:3070")).toBe(true);
+  await press(app, "router-on");
+  await app.waitFor("id:router-problem", { state: "gone" });
+  state.engine.router!.open = {
+    way: "upnp",
+    port: 443,
+    address: "203.0.113.7",
+    until: "2030-01-01T00:00:00Z",
+  };
+  await app.waitUntil(() => shown(app, "Your router sends port 443 of 203.0.113.7 to Heya."), {
+    timeout: 6000,
+  });
+  await press(app, "router-off");
+  await app.waitUntil(() => shown(app, "A port that was open closes now."));
+});
+
 test("Network says why devices do not find the server", async () => {
   const reasons = [
     [{ state: "only_here" }, "listen on its network address"],

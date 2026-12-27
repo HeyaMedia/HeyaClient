@@ -10,6 +10,7 @@ import { Discovery } from "./Discovery";
 import { OwnDomain } from "./Domain";
 import { HomeNetwork } from "./HomeNetwork";
 import { Explain, Panel } from "./parts";
+import { RouterPort } from "./RouterPort";
 import { SecureConnections } from "./SecureConnections";
 
 export function NetworkPanel() {
@@ -28,6 +29,7 @@ export function NetworkPanel() {
       <OwnDomain />
       <OwnCertificate />
       <SecureConnections />
+      <RouterPort />
       <View style={row}>
         <Button
           small

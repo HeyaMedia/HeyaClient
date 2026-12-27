@@ -243,7 +243,7 @@ function Addresses() {
   );
 }
 
-const refusals: Record<string, string> = {
+export const refusals: Record<string, string> = {
   invalid_port: later("Only port 80, port 443 and ports from 1024 to 65535 can be tried."),
   check_running: later("Another check is running. Try again in a few seconds."),
   offline: later("The server has no connection to the internet."),
@@ -251,7 +251,7 @@ const refusals: Record<string, string> = {
   check_unavailable: later("heya.media does not answer. Try again later."),
 };
 /** What a check found out, and whether that is good news. */
-function verdict(r: Reach, port: number): { text: string; tone: "good" | "fair" | "quiet" } {
+export function verdict(r: Reach, port: number): { text: string; tone: "good" | "fair" | "quiet" } {
   if (r.open == null) {
     return {
       text: sentences(

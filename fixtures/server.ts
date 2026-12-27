@@ -1,6 +1,7 @@
 // Administration data for component, accessibility and screenshot tests.
 // Library and folder forms use the same request and response shapes as Heya.
 import type { Domain } from "../api/domain";
+import type { RouterPort, SetRouterPort } from "../api/router";
 import type { SecureConnections } from "../api/secure";
 import type { Schema } from "../api/client";
 import { kinds } from "../api/types";
@@ -382,6 +383,8 @@ function engineState() {
     domain: undefined as { domain: Domain | null } | undefined,
     /** Undefined for a server before 0.1.14. */
     secure: undefined as SecureConnections | undefined,
+    /** Undefined for a server before 0.1.14. */
+    router: undefined as RouterPort | undefined,
     /** What heya.media finds, or the status and code that a check gets instead. */
     reach: { address: "203.0.113.7", open: true, same_address: false } as
       | Schema["Reach"]
@@ -1859,6 +1862,17 @@ function upkeep(
       };
       return { body: e.addresses };
     }
+    case "GET admin/network/router":
+      return e.router ? { body: e.router } : problem(404, "not_found");
+    case "PUT admin/network/router":
+      if (body.enabled && e.router!.missing.length) return problem(409, "not_ready");
+      e.router = {
+        ...e.router!,
+        ...body as unknown as SetRouterPort,
+        open: undefined,
+        problem: undefined,
+      };
+      return { body: e.router };
     case "GET admin/network/secure":
       return e.secure ? { body: e.secure } : problem(404, "not_found");
     case "PUT admin/network/secure":
