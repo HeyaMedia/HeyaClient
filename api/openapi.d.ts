@@ -8658,6 +8658,7 @@ export interface components {
         HomeEmpty: "no_grants" | "no_titles" | "all_hidden";
         /** @enum {string} */
         HomeLayout: "continue" | "posters" | "squares" | "ranked" | "collections";
+        HomeSearch: ("off" | "on") | "only_here" | "no_address" | "failed";
         HomeSection: {
             id: string;
             layout: components["schemas"]["HomeLayout"];
@@ -14124,7 +14125,6 @@ export interface components {
             /** @description A section stopped counting: there are at least `total` results. */
             total_capped?: boolean;
         };
-        HomeSearch: ("off" | "on") | "only_here" | "no_address" | "failed";
         SearchDestination: {
             genre?: string | null;
             group: string;
