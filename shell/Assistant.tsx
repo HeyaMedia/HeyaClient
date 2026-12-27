@@ -15,6 +15,7 @@ import {
 import { Popover } from "nsh/base";
 import { capitals, later, plural, said, t } from "../i18n";
 import { accountAi, aiTasks } from "../api/ai";
+import { live } from "../api/live";
 import { aiTrouble } from "../api/aiTrouble";
 import {
   assistantOpen,
@@ -27,7 +28,6 @@ import {
 } from "../api/assistant";
 import { signedIn } from "../api/client";
 import type { AssistantPart } from "../api/events";
-import { live } from "../api/live";
 import { saveSongs } from "../components/Cards";
 import { Button, Circle, iconTip, menuRing, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
@@ -68,9 +68,13 @@ function Offered() {
     const now = state.data();
     return now?.on && now.state === "ready" ? now.tasks ?? [] : [];
   });
+  // Other pages offer their own parts by this.
+  effect(() => {
+    const now = tasks();
+    queueMicrotask(() => aiTasks.set(now));
+  });
   const offered = computed(() => tabs.filter(({ task }) => tasks().includes(task)));
   const some = computed(() => offered().length > 0);
-  effect(() => aiTasks.set(tasks()));
   // Not a fragment: the condition around it would then build this anew after each answer, which
   // asks again, without end.
   return <View>{some() ? <Panel tabs={offered()} /> : null}</View>;

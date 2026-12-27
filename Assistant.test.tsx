@@ -166,6 +166,20 @@ test("a missing part is read with the whole answer", async () => {
   await app.waitFor("text:One, two.", slow);
 });
 
+test("a question mark stays in the panel", async () => {
+  const { app, ask } = await launch();
+  await app.waitFor("id:assistant", slow);
+  await app.press("id:assistant-button");
+  // On macOS the page behind the panel hears it from the second question on.
+  for (const text of ["Which movie?", "And something scarier?"]) {
+    await ask(text);
+    await app.waitFor("id:assistant-text-stop");
+    await app.press("id:assistant-text-stop");
+    await app.waitUntil(() => !app.shows("id:assistant-text-stop"), slow);
+  }
+  expect(app.texts().includes("Keyboard")).toBe(false);
+});
+
 test("a proposed playlist is saved only when somebody presses Save", async () => {
   const { app, part, sent, ask } = await launch();
   await app.waitFor("id:assistant", slow);

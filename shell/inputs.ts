@@ -28,6 +28,7 @@ import {
   togglePause,
   toggleShuffle,
 } from "../store";
+import { assistantOpen } from "../api/assistant";
 import { love } from "../components/Cards";
 import { closeTopmost, overlayOpen } from "../components/Escape";
 import { showQueue, toggleVisualizer } from "../player/Player";
@@ -159,10 +160,12 @@ export function navigationInputs() {
   return {
     // The macOS host reports Shift+/ as the key "?", which neither the menu's
     // nor the keymap's "shift+/" matches (NSH 0.10.1). Where a binding takes
-    // the key first, it never arrives here. A text field keeps the keys it types.
+    // the key first, it never arrives here. A text field on a page keeps the keys it
+    // types; those of a panel can arrive here, so an open panel keeps the page still.
     onKeyDown: (e: KeyEvent) => {
       const { control, alt, platform: command } = e.modifiers;
-      if (e.key === "?" && !control && !alt && !command && !e.repeat) openShortcuts();
+      if (e.key !== "?" || control || alt || command || e.repeat) return;
+      if (!overlayOpen() && !assistantOpen()) openShortcuts();
     },
     onMouseUp: (e: MouseEvent) => {
       if (!desktop) return;
