@@ -48,6 +48,8 @@ export const songNotices = signal(false);
 /** Songs with near tempos are mixed on their beats. It uses this computer's power, so each device
  * has its own choice. */
 export const djMixing = signal(false);
+/** Song information shows what the audio engine measures. */
+export const engineDetails = signal(false);
 
 /** Look for new versions of the desktop app, and load them. */
 export const autoUpdates = signal(true);

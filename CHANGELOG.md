@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- New in **Song information** › **Playback**: **For nerds**, a part that unfolds. It shows how one song follows the other and why not closer, the figures of a DJ mix while it runs, loudness, gain and level, where the sound comes from and its buffer, tempo and key, and where the sound of the song begins and ends. What is not measured is left out.
+
 ## 0.1.13 (2026-12-27)
 
 - A new library is scanned as soon as you add it, and so is a new folder of a library.

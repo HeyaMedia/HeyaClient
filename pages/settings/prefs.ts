@@ -55,6 +55,7 @@ import {
   comparing,
   crossfeed,
   djMixing,
+  engineDetails,
   homeBanner,
   homeRows,
   loudnessMode,
@@ -248,6 +249,7 @@ export function resetSettings() {
     songSpace.set(5);
     songNotices.set(false);
     djMixing.set(false);
+    engineDetails.set(false);
     autoUpdates.set(true);
     podcastNotices.set(false);
     transparency.set(defaultTransparency);
@@ -323,6 +325,7 @@ export function SettingsKeeper() {
         }
         if (saved?.songNotices === true) songNotices.set(true);
         if (saved?.djMixing === true) djMixing.set(true);
+        if (saved?.engineDetails === true) engineDetails.set(true);
         if (saved?.autoUpdates === false) autoUpdates.set(false);
         if (typeof saved?.seenUpdate === "string") seenUpdate.set(saved.seenUpdate);
         if (saved?.podcastNotices === true) podcastNotices.set(true);
@@ -352,6 +355,7 @@ export function SettingsKeeper() {
       ...(musicQuality() ? { musicQuality: musicQuality() } : {}),
       ...(songNotices() ? { songNotices: true } : {}),
       ...(djMixing() ? { djMixing: true } : {}),
+      ...(engineDetails() ? { engineDetails: true } : {}),
       ...(podcastNotices() ? { podcastNotices: true } : {}),
       ...(autoUpdates() ? {} : { autoUpdates: false }),
       ...(seenUpdate() ? { seenUpdate: seenUpdate() } : {}),

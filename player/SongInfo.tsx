@@ -16,6 +16,7 @@ import { PanelHead, panelSurface } from "../components/Panel";
 import { TrackFacts } from "../components/TrackDetails";
 import { TrackRow } from "../components/Tracks";
 import { engineFormat, nativeActive } from "./engine";
+import { EngineDetails } from "./EngineDetails";
 import { SignalPath } from "./SignalPath";
 import { chipFits, now } from "./controls";
 
@@ -268,6 +269,7 @@ function PlaybackFacts() {
     <View style={{ gap: 14 }}>
       <SignalPath item={now()} />
       {plan() ? <Facts rows={[[t("Playback"), plan()]]} /> : null}
+      <EngineDetails item={now()} loudness={resolvedAudio(now())?.loudness} />
     </View>
   );
 }
