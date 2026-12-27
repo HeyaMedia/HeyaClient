@@ -359,7 +359,9 @@ export function ChooseModel(
           ? (
             <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
               <Text testID="ai-models-asked" style={[type.meta, { flex: 1, minWidth: 180 }]}>
-                {p.models.data()!.listed
+                {!p.models.data()!.asked_at
+                  ? t("These are the models that Heya knows.")
+                  : p.models.data()!.listed
                   ? t("The provider named these models on {when}.", {
                     when: when(p.models.data()!.asked_at),
                   })

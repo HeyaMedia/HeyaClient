@@ -4005,9 +4005,29 @@ export interface paths {
         put?: never;
         /**
          * Ask the AI provider one short question
-         * @description It costs a fraction of a cent, which counts for the limit. It works while AI is off.
+         * @description With a task, its model makes something small of the kind that the task needs: a sentence, a picture or a spoken word. What it costs counts for the limit. It works while AI is off.
          */
         post: operations["adminTestAi"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/ai/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the models that can be chosen for each task
+         * @description The names come from the provider. They are kept for a day, or until the address or the key changes.
+         */
+        get: operations["adminAiModels"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6843,6 +6863,22 @@ export interface components {
             /** @description Needed for a model that is not listed: without a price no limit holds. */
             prices?: components["schemas"]["AiPrices"] | null;
         };
+        AiFit: {
+            /** Format: date */
+            ends_on?: string | null;
+            /** @description `fits` when Heya knows that it can do the task well, or `other`. */
+            group: string;
+            /** @description `recommended`, `best` or `cheapest`. */
+            mark?: string | null;
+            model: string;
+            /** @description Missing when Heya does not know them. They are then needed to choose it. */
+            prices?: components["schemas"]["AiPrices"] | null;
+            /**
+             * Format: double
+             * @description About what a test of it costs.
+             */
+            test_cents?: number | null;
+        };
         AiKey: {
             /** @description It is stored encrypted and sent to the chosen address only. */
             key: string;
@@ -6861,6 +6897,31 @@ export interface components {
             model: string;
             /** Format: double */
             output_cents: number;
+        };
+        AiModels: {
+            /**
+             * Format: date-time
+             * @description When the provider was asked.
+             */
+            asked_at?: string | null;
+            /**
+             * @description False when the provider names no models. `tasks` then has those that
+             *     Heya knows, or none.
+             */
+            listed: boolean;
+            /**
+             * @description Why the provider did not answer now: `no_key`, `key_refused`,
+             *     `no_credit`, `waiting`, `unreachable` or `failed`. The last list stays.
+             */
+            problem?: string | null;
+            tasks: components["schemas"]["AiTaskModels"][];
+        };
+        AiModelsWish: {
+            /**
+             * @description Ask the provider again, at most every ten seconds.
+             * @default false
+             */
+            again?: boolean;
         };
         /** @description Cents for a million tokens. */
         AiPrices: {
@@ -6921,12 +6982,37 @@ export interface components {
             /** @description In English, for a client that does not know the name. */
             title: string;
         };
+        AiTaskModels: {
+            /**
+             * Format: date
+             * @description The provider shuts the chosen model down on this day.
+             */
+            ends_on?: string | null;
+            /** @description The provider does not list the chosen model. Heya keeps asking for it. */
+            gone: boolean;
+            /** @description The best known first. Another name can be chosen as well. */
+            models: components["schemas"]["AiFit"][];
+            name: string;
+        };
         AiTest: {
             /**
+             * Format: double
+             * @description What it cost. Missing when nobody knows.
+             */
+            cents?: number | null;
+            /**
              * @description `ready`, `no_key`, `key_refused`, `no_credit`, `limit_reached`,
-             *     `model_unknown`, `waiting`, `unreachable` or `failed`.
+             *     `model_unknown`, `no_tools`, `waiting`, `unreachable` or `failed`.
+             *     `no_tools`: the model answers, but does not use what Heya offers it.
              */
             result: string;
+        };
+        AiTry: {
+            /** @description Try this one before it is saved. Without it, the chosen one. */
+            model?: string | null;
+            /** @description Needed for a model whose prices are not known. */
+            prices?: components["schemas"]["AiPrices"] | null;
+            task: string;
         };
         Airing: {
             /**
@@ -36971,7 +37057,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiTry"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -36979,6 +37069,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiTest"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminAiModels: {
+        parameters: {
+            query?: {
+                /** @description Ask the provider again, at most every ten seconds. */
+                again?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiModels"];
                 };
             };
             /** @description Problem codes include invalid_input. */
