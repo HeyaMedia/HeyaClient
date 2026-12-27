@@ -7065,6 +7065,8 @@ export interface components {
         };
         AnalyzedSong: {
             audible: components["schemas"]["Audible"];
+            /** @description How the song begins and ends, where that is measured. */
+            edges?: components["schemas"]["SongEdges"] | null;
             /** Format: uuid */
             file_id: string;
             /** Format: uuid */
@@ -7421,6 +7423,8 @@ export interface components {
             audible: components["schemas"]["Audible"];
             chapter?: components["schemas"]["Chapter"] | null;
             context: components["schemas"]["AudioContext"];
+            /** @description How the song begins and ends, where that is measured. */
+            edges?: components["schemas"]["SongEdges"] | null;
             /** Format: uuid */
             file_id: string;
             /**
@@ -14202,6 +14206,8 @@ export interface components {
             code?: string | null;
             /** Format: uint64 */
             duration_ms?: number | null;
+            /** @description How the song begins and ends, where that is measured. */
+            edges?: components["schemas"]["SongEdges"] | null;
             /** Format: uuid */
             file_id?: string | null;
             gapless?: components["schemas"]["Gapless"] | null;
@@ -16615,6 +16621,44 @@ export interface components {
              * @description The song.
              */
             id: string;
+        };
+        /**
+         * @description How a song begins and ends, to mix it into the next one. All times are
+         *     milliseconds from its first sample.
+         */
+        SongEdges: {
+            /** @description The same for the last minute. */
+            ending: number[];
+            /**
+             * Format: int32
+             * @description Where `ending` begins.
+             */
+            ending_start_ms: number;
+            /**
+             * Format: int32
+             * @description Where the recording has faded in, and where it begins to fade out. NULL
+             *     when it does not fade.
+             */
+            fade_in_end_ms?: number | null;
+            /** Format: int32 */
+            fade_out_start_ms?: number | null;
+            /**
+             * Format: int32
+             * @description The length of the sound itself.
+             */
+            length_ms: number;
+            /**
+             * @description The loudness of each tenth of a second of the first minute, 0 to 255:
+             *     half of it, less 70, is the level in LUFS. 0 is silence.
+             */
+            opening: number[];
+            /** Format: int32 */
+            sound_end_ms?: number | null;
+            /**
+             * Format: int32
+             * @description The first and the last sound above -60 dBFS. NULL for silence.
+             */
+            sound_start_ms?: number | null;
         };
         SongFile: {
             /** Format: uuid */
