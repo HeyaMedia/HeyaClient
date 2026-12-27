@@ -29,6 +29,7 @@ import {
   center,
   curve,
   eases,
+  fieldText,
   ink,
   popupGlass,
   radius,
@@ -170,7 +171,7 @@ function ByLink() {
         style={{
           flex: 1,
           height: 38,
-          fontSize: 14,
+          fontSize: fieldText(14),
           color: ink.text,
           caretColor: ink.accent,
           placeholderColor: ink.muted,

@@ -3,7 +3,7 @@ import { View, type ViewRef } from "nsh";
 import { Input } from "nsh/base";
 import { t } from "../i18n";
 import { Circle } from "../components/Controls";
-import { ink, radius, row } from "../theme";
+import { fieldText, ink, radius, row } from "../theme";
 
 /** The line to write in, with one button at its end. */
 export function Line(p: {
@@ -44,7 +44,7 @@ export function Line(p: {
         style={{
           flex: 1,
           height: 40,
-          fontSize: 14.5,
+          fontSize: fieldText(14.5),
           color: ink.text,
           caretColor: ink.accent,
           placeholderColor: ink.muted,

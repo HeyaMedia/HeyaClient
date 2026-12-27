@@ -34,6 +34,7 @@ import {
 import {
   center,
   eases,
+  fieldText,
   handheld,
   ink,
   popupGlass,
@@ -294,7 +295,13 @@ function FacetSearch(p: { field: FacetField; search: (text: string) => void }) {
         placeholder={t("Search values")}
         ref={(node) => scope.claim(node, "input")}
         onChange={(e) => p.search(e.value.trim())}
-        style={{ flex: 1, height: 44, fontSize: 15, color: ink.text, placeholderColor: ink.muted }}
+        style={{
+          flex: 1,
+          height: 44,
+          fontSize: fieldText(15),
+          color: ink.text,
+          placeholderColor: ink.muted,
+        }}
       />
     </View>
   );

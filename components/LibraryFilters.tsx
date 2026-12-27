@@ -13,7 +13,7 @@ import {
   type LibraryOptions,
 } from "../api/libraryQuery";
 import { Choices } from "../pages/admin/parts";
-import { center, ink, radius, ring, rounding, row, sunken, type, width } from "../theme";
+import { center, fieldText, ink, radius, ring, rounding, row, sunken, type, width } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { Modal, modalScope } from "./Modal";
@@ -239,7 +239,13 @@ function Search(p: { label: string; change: (text: string) => void }) {
         accessibilityLabel={t("Search {label}", { label: inside(p.label) })}
         placeholder={t("Search {label}", { label: inside(p.label) })}
         onChange={(e) => p.change(e.value.trim())}
-        style={{ flex: 1, height: 42, fontSize: 15, color: ink.text, placeholderColor: ink.muted }}
+        style={{
+          flex: 1,
+          height: 42,
+          fontSize: fieldText(15),
+          color: ink.text,
+          placeholderColor: ink.muted,
+        }}
       />
     </View>
   );
@@ -334,7 +340,7 @@ function YearInput(p: { id: string; label: string; value?: number; set: (n?: num
           ...rounding.button,
           backgroundColor: ink.glass,
           ...sunken(),
-          fontSize: 15,
+          fontSize: fieldText(15),
           color: ink.text,
           placeholderColor: ink.muted,
         }}

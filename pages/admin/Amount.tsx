@@ -3,7 +3,7 @@ import { Text, View } from "nsh";
 import { Input } from "nsh/base";
 import { capitals, t } from "../../i18n";
 import { modalScope } from "../../components/Modal";
-import { ink, rounding, row, sunken, type } from "../../theme";
+import { fieldText, ink, rounding, row, sunken, type } from "../../theme";
 import { Step } from "./parts";
 
 /** The typed number, or nothing when it is none from 1 to `most`. */
@@ -69,7 +69,7 @@ export function Amount(p: {
               flex: 1,
               minWidth: 0,
               height: 32,
-              fontSize: 15,
+              fontSize: fieldText(15),
               textAlign: "center",
               color: ink.text,
               caretColor: ink.accent,

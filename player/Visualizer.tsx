@@ -45,6 +45,7 @@ import {
   center,
   compact,
   curve,
+  fieldText,
   fill,
   handheld,
   ink,
@@ -1270,7 +1271,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             style={{
               flex: 1,
               height: 38,
-              fontSize: 14,
+              fontSize: fieldText(14),
               color: ink.text,
               caretColor: ink.accent,
               placeholderColor: ink.muted,

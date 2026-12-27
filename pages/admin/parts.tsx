@@ -7,6 +7,7 @@ import {
   center,
   curve,
   eases,
+  fieldText,
   ink,
   inset,
   mainWidth,
@@ -253,7 +254,7 @@ export function Field(p: {
           style={{
             height: tall ? tall - 4 : 40,
             paddingVertical: tall ? 8 : undefined,
-            fontSize: 15,
+            fontSize: fieldText(15),
             color: ink.text,
             caretColor: ink.accent,
             placeholderColor: ink.muted,

@@ -48,6 +48,7 @@ import {
 import {
   cardWidth,
   compact,
+  fieldText,
   gap,
   ink,
   inset,
@@ -100,7 +101,7 @@ export function SearchField(p: {
         style={{
           flex: 1,
           height: 44,
-          fontSize: 15,
+          fontSize: fieldText(15),
           color: ink.text,
           caretColor: ink.accent,
           placeholderColor: ink.muted,

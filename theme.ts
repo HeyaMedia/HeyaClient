@@ -755,6 +755,8 @@ export const handheld = computed(() =>
   ["web", "ios", "android"].includes(platform.os) &&
   (phone() || (platform.idiom === "phone" && low()))
 );
+/** The size of the text in a field. An iPhone zooms into a page whose fields have less than 16. */
+export const fieldText = (size: number) => handheld() ? 16 : size;
 /** The slim bar above the pages on a phone. */
 export const phoneBarHeight = 52;
 /** Between a phone and a desktop window. The sidebar is narrower here. */

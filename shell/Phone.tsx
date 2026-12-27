@@ -4,6 +4,7 @@ import { computed, effect, Image, type JSX, Scroll, Text, View, type ViewStyle }
 import mark from "../assets/mark.svg";
 import { capitals, said, t, tx } from "../i18n";
 import { signedIn, username } from "../api/client";
+import { pageWindow } from "../api/page";
 import { ArtView, Circle, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { FrameTint } from "../components/FrameTint";
@@ -87,7 +88,18 @@ const heading = () => {
   return route.name === "Search" ? t("Search") : said(route.name);
 };
 
+/** The browser's own bar takes the color of the page, also on a phone that is set to light. */
+function useBrowserColor() {
+  type Tags = { querySelectorAll(tags: string): Iterable<{ content: string }> };
+  const tags = pageWindow<{ document: Tags }>()?.document as Tags | undefined;
+  effect(() => {
+    const color = ink.page;
+    for (const tag of tags?.querySelectorAll("meta[name=theme-color]") ?? []) tag.content = color;
+  });
+}
+
 export function PhoneBar() {
+  useBrowserColor();
   effect(() => {
     current();
     queueMicrotask(showBar);
