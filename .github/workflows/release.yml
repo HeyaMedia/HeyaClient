@@ -16,10 +16,15 @@ on:
       - .github/workflows/release.yml
       - .github/actions/build-cache/action.yml
   workflow_dispatch:
+    inputs:
+      system:
+        description: The packages to build
+        type: choice
+        options: [all, linux, macos, windows]
 permissions:
   contents: read
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.ref }}-${{ inputs.system }}
   cancel-in-progress: false
 env:
   CARGO_INCREMENTAL: 0
@@ -63,6 +68,7 @@ jobs:
   linux:
     name: Linux ${{ matrix.arch }}
     needs: verify
+    if: contains(fromJSON('["", "all", "linux"]'), inputs.system || '')
     strategy:
       fail-fast: false
       matrix:
@@ -110,6 +116,7 @@ jobs:
   macos:
     name: macOS arm64
     needs: verify
+    if: contains(fromJSON('["", "all", "macos"]'), inputs.system || '')
     # Homebrew has no Intel builds of mpv and FFmpeg to include.
     runs-on: macos-15
     timeout-minutes: 60
@@ -146,6 +153,7 @@ jobs:
   windows:
     name: Windows x86_64
     needs: verify
+    if: contains(fromJSON('["", "all", "windows"]'), inputs.system || '')
     runs-on: windows-2025
     timeout-minutes: 90
     env:
