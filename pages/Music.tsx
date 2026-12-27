@@ -59,6 +59,8 @@ import {
   MixRow,
   serverMixes,
 } from "./music/Mixes";
+import { MusicCollectionAt } from "./music/Collection";
+import { collectionIn, MusicCollections } from "./music/Collections";
 import { Moods } from "./music/Moods";
 import { People, PersonPage, WorkPage } from "./music/People";
 import { ProfileProblem, ServerTracks } from "./music/ServerTracks";
@@ -80,6 +82,7 @@ const pages = [
   "Artists",
   "Albums",
   "Songs",
+  "Collections",
   "Genres",
   "Moods",
   "Credits",
@@ -170,6 +173,7 @@ export const sections = (model?: PageModel): SideGroup[] =>
           { name: "Artists", label: t("Artists"), icon: "user", count: totals(model).artists },
           { name: "Albums", label: t("Albums"), icon: "grid", count: totals(model).albums },
           { name: "Songs", label: t("Songs"), icon: "music", count: totals(model).songs },
+          { name: "Collections", label: t("Collections"), icon: "libraryList" as const },
           { name: "Genres", label: t("Genres"), icon: "grid" },
           { name: "Moods", label: t("Moods"), icon: "equalizer" as const },
           { name: "Credits", label: t("Credits"), icon: "user" as const },
@@ -728,6 +732,7 @@ export function Music() {
   const person = after("person/");
   const work = after("work/");
   const mix = mixIn(active);
+  const collection = collectionIn(active);
   const dashboard = useBrowseRecords(() =>
     active === "Home" || active === "Library"
       ? { view: "music", library_id: page.browse?.library_id, part: "outline" }
@@ -764,7 +769,15 @@ export function Music() {
     <Frame
       active={own()?.name ?? editing()?.name ??
         (auto && "rules" in auto ? "Moods" : auto?.name) ??
-        (genre ? "Genres" : person || work ? "Credits" : mix ? "Stations" : active)}
+        (genre
+          ? "Genres"
+          : collection
+          ? "Collections"
+          : person || work
+          ? "Credits"
+          : mix
+          ? "Stations"
+          : active)}
       art={backdrop()}
       model={dashboard.model()}
     >
@@ -782,6 +795,10 @@ export function Music() {
         ? <MusicHome model={dashboard.model()} />
         : active === "Genres"
         ? <Genres />
+        : active === "Collections"
+        ? <MusicCollections />
+        : collection
+        ? <MusicCollectionAt id={collection} />
         : active === "Moods"
         ? <Moods />
         : active === "Credits"

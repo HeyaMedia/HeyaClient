@@ -12,6 +12,7 @@
 // many titles match (`total`), where each first letter starts (`letters`,
 // in title order) and what the library offers (`options`). `view=facets`
 // lists one field's values. Test values only.
+import type { MusicCollectionPage } from "../api/musicCollections";
 import type { Schema } from "../api/client";
 import type { Library } from "../api/types";
 import type {
@@ -56,6 +57,8 @@ export interface Catalog {
   lists?: Record<string, string[]>;
   /** GET /v1/music/mixes. */
   mixes?: Schema["MixOption"][];
+  /** GET /v1/music/collections. A mix of one plays the queue "collection:<order>". */
+  collections?: MusicCollectionPage[];
   /** Track IDs an artist's `popular` order puts first. */
   popular?: string[];
   /** GET /v1/search/start. */
@@ -1665,6 +1668,20 @@ export function browseAnswer(
     page.shelves.results = songs.slice(0, 50);
     hydrate(c, page);
     return { body: { ...mix, items: page.items, shelves: page.shelves, total: songs.length } };
+  }
+  if (path === "/v1/music/collections") {
+    if (c.status) return no(c.status, "server_error");
+    return { body: { collections: (c.collections ?? []).map(({ shelves: _, ...rest }) => rest) } };
+  }
+  if (path.startsWith("/v1/music/collections/")) {
+    const id = decodeURIComponent(path.slice("/v1/music/collections/".length));
+    const found = c.collections?.find((entry) => entry.id === id);
+    return found ? { body: found } : no(404, "not_found");
+  }
+  if (path === "/v1/music/mix") {
+    const { seed } = JSON.parse(r.body ?? "{}") as { seed: { kind: string; order?: string } };
+    const songs = c.queues?.["collection:" + seed.order];
+    return seed.kind === "collection" && songs ? { body: songs } : no(404, "not_found");
   }
   if (path === "/v1/queue/dj") {
     // The chosen DJ stays with the queue and brings the songs the test gave it.

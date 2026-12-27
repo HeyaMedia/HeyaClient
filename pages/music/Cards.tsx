@@ -45,6 +45,8 @@ export function AlbumCard(
     artist: Artist;
     album: Album;
     credits?: boolean;
+    /** In the corner, such as "Vol. 12", in place of the kind of release. */
+    badge?: string;
     /** As one line of a list. */
     line?: boolean;
   },
@@ -106,7 +108,7 @@ export function AlbumCard(
             padding: 11,
           }]}
         >
-          {p.album.type !== "Album"
+          {p.badge || p.album.type !== "Album"
             ? (
               <Text
                 style={[
@@ -122,7 +124,7 @@ export function AlbumCard(
                   },
                 ]}
               >
-                {capitals(fromServer(p.album.type))}
+                {capitals(p.badge ?? fromServer(p.album.type))}
               </Text>
             )
             : <View />}

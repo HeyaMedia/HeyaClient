@@ -121,6 +121,9 @@
       "Atmos",
       "NFKD"
     ],
+    "api/musicCollections.ts": [
+      "POST"
+    ],
     "api/play.ts": [
       "Dolby Digital Plus",
       "External",
@@ -232,6 +235,7 @@
     "pages/Music.tsx": [
       "Albums",
       "Artists",
+      "Collections",
       "Create playlist",
       "Credits",
       "Genres",
@@ -338,6 +342,11 @@
     ],
     "pages/admin/Processes.tsx": [
       "HTTP"
+    ],
+    "pages/music/Collection.tsx": [
+      "Album",
+      "Collections",
+      "Music"
     ],
     "pages/music/Hubs.tsx": [
       "Albums",
