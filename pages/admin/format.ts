@@ -219,6 +219,8 @@ const actions: Record<string, string> = {
   "metadata.rematched": later("New metadata match requested"),
   "metadata.original_requested": later("Original metadata requested"),
   "metadata.season_order": later("Episodes ordered by season"),
+  "metadata.acoustid_requested": later("AcoustID connection started"),
+  "metadata.acoustid_removed": later("AcoustID disconnected"),
   "metadata.absolute_order": later("Episodes ordered by absolute number"),
   "user.created": later("Account created"),
   "user.grants": later("Library access changed"),

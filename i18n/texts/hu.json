@@ -165,6 +165,8 @@
   "Account rights changed": "Fiók jogosultságai módosultak",
   "Accounts": "Fiókok",
   "Accounts connect their own profile in Settings › Import and export.": "Mindenki a Beállítások › Import és export menüpontban csatlakoztathatja a saját profilját.",
+  "AcoustID connection started": "AcoustID-csatlakozás elindítva",
+  "AcoustID disconnected": "AcoustID-kapcsolat bontva",
   "AcoustID does not accept the connection any more. Connect it again.": "Az AcoustID már nem fogadja el a kapcsolatot. Csatlakoztasd újra.",
   "AcoustID does not answer. Try again later.": "Az AcoustID nem válaszol. Próbáld újra később.",
   "Acoustic": "Akusztikus",

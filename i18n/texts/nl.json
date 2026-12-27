@@ -165,6 +165,8 @@
   "Account rights changed": "Accountrechten gewijzigd",
   "Accounts": "Accounts",
   "Accounts connect their own profile in Settings › Import and export.": "Gebruikers koppelen hun eigen profiel via Instellingen › Import en export.",
+  "AcoustID connection started": "Koppeling met AcoustID gestart",
+  "AcoustID disconnected": "AcoustID ontkoppeld",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustID accepteert de koppeling niet meer. Koppel AcoustID opnieuw.",
   "AcoustID does not answer. Try again later.": "AcoustID reageert niet. Probeer het later opnieuw.",
   "Acoustic": "Akoestisch",

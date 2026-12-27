@@ -160,6 +160,8 @@
   "Account rights changed": "已變更帳號權限",
   "Accounts": "帳號",
   "Accounts connect their own profile in Settings › Import and export.": "使用者可到「設定 › 匯入與匯出」連結自己的個人檔案。",
+  "AcoustID connection started": "已開始連結 AcoustID",
+  "AcoustID disconnected": "已解除 AcoustID 連結",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustID 不再接受目前的連線，請重新連結。",
   "AcoustID does not answer. Try again later.": "AcoustID 沒有回應。請稍後再試。",
   "Acoustic": "原聲",

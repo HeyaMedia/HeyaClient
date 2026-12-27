@@ -165,6 +165,8 @@
   "Account rights changed": "Tilin oikeuksia muutettu",
   "Accounts": "Tilit",
   "Accounts connect their own profile in Settings › Import and export.": "Käyttäjät yhdistävät oman profiilinsa kohdassa Asetukset › Tuonti ja vienti.",
+  "AcoustID connection started": "Yhdistäminen AcoustID-palveluun alkoi",
+  "AcoustID disconnected": "AcoustID-yhteys katkaistiin",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustID ei enää hyväksy yhteyttä. Yhdistä AcoustID uudelleen.",
   "AcoustID does not answer. Try again later.": "AcoustID ei vastaa. Yritä myöhemmin uudelleen.",
   "Acoustic": "Akustinen",

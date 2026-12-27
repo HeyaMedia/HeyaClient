@@ -175,6 +175,8 @@
   "Account rights changed": "Права аккаунта изменены",
   "Accounts": "Аккаунты",
   "Accounts connect their own profile in Settings › Import and export.": "Пользователи подключают свои профили в разделе «Настройки › Импорт и экспорт».",
+  "AcoustID connection started": "Началось подключение к AcoustID",
+  "AcoustID disconnected": "AcoustID отключён",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustID больше не принимает это подключение. Подключи сервис заново.",
   "AcoustID does not answer. Try again later.": "AcoustID не отвечает. Попробуй ещё раз позже.",
   "Acoustic": "Акустическая",

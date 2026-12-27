@@ -160,6 +160,8 @@
   "Account rights changed": "アカウントの権限を変更",
   "Accounts": "アカウント",
   "Accounts connect their own profile in Settings › Import and export.": "各ユーザーは「設定 › インポートとエクスポート」で自分のプロフィールと連携できます。",
+  "AcoustID connection started": "AcoustIDとの連携を開始",
+  "AcoustID disconnected": "AcoustIDとの連携を解除",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustIDが連携を受け付けなくなりました。連携し直してください。",
   "AcoustID does not answer. Try again later.": "AcoustIDから応答がありません。しばらくしてからもう一度お試しください。",
   "Acoustic": "アコースティック",

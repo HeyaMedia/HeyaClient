@@ -160,6 +160,8 @@
   "Account rights changed": "계정 권한 변경",
   "Accounts": "계정",
   "Accounts connect their own profile in Settings › Import and export.": "각 계정은 설정 › 가져오기 및 내보내기에서 자신의 프로필을 연결할 수 있어요.",
+  "AcoustID connection started": "AcoustID 연결 시작",
+  "AcoustID disconnected": "AcoustID 연결 해제",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustID가 더 이상 연결을 받아들이지 않아요. 다시 연결해 주세요.",
   "AcoustID does not answer. Try again later.": "AcoustID에서 응답이 없어요. 잠시 후 다시 시도해 주세요.",
   "Acoustic": "어쿠스틱",

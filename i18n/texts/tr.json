@@ -165,6 +165,8 @@
   "Account rights changed": "Hesap izinleri değişti",
   "Accounts": "Hesaplar",
   "Accounts connect their own profile in Settings › Import and export.": "Kullanıcılar kendi profillerini Ayarlar › İçe ve dışa aktarma bölümünden bağlar.",
+  "AcoustID connection started": "AcoustID bağlantısı başlatıldı",
+  "AcoustID disconnected": "AcoustID bağlantısı kaldırıldı",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustID artık bu bağlantıyı kabul etmiyor. Yeniden bağlan.",
   "AcoustID does not answer. Try again later.": "AcoustID yanıt vermiyor. Daha sonra tekrar dene.",
   "Acoustic": "Akustik",

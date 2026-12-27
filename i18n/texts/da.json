@@ -165,6 +165,8 @@
   "Account rights changed": "Kontorettigheder ændret",
   "Accounts": "Konti",
   "Accounts connect their own profile in Settings › Import and export.": "Brugerne tilknytter deres egen profil under Indstillinger › Import og eksport.",
+  "AcoustID connection started": "Begyndte at oprette forbindelse til AcoustID",
+  "AcoustID disconnected": "Afbrød forbindelsen til AcoustID",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustID accepterer ikke længere forbindelsen. Tilslut AcoustID igen.",
   "AcoustID does not answer. Try again later.": "AcoustID svarer ikke. Prøv igen senere.",
   "Acoustic": "Akustisk",

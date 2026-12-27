@@ -160,6 +160,8 @@
   "Account rights changed": "已更改账号权限",
   "Accounts": "账号",
   "Accounts connect their own profile in Settings › Import and export.": "用户可在“设置 › 导入和导出”中关联自己的账号。",
+  "AcoustID connection started": "已开始连接 AcoustID",
+  "AcoustID disconnected": "已断开 AcoustID 连接",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustID 不再接受当前连接，请重新连接。",
   "AcoustID does not answer. Try again later.": "AcoustID 没有响应。请稍后再试。",
   "Acoustic": "原声",

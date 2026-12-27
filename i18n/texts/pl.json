@@ -175,6 +175,8 @@
   "Account rights changed": "Zmieniono uprawnienia konta",
   "Accounts": "Konta",
   "Accounts connect their own profile in Settings › Import and export.": "Użytkownicy mogą połączyć własne profile w sekcji Ustawienia › Import i eksport.",
+  "AcoustID connection started": "Rozpoczęto łączenie z AcoustID",
+  "AcoustID disconnected": "Odłączono AcoustID",
   "AcoustID does not accept the connection any more. Connect it again.": "AcoustID nie akceptuje już połączenia. Połącz ponownie.",
   "AcoustID does not answer. Try again later.": "AcoustID nie odpowiada. Spróbuj ponownie później.",
   "Acoustic": "Akustyczne",

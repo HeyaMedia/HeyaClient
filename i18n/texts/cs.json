@@ -175,6 +175,8 @@
   "Account rights changed": "Oprávnění účtu změněna",
   "Accounts": "Účty",
   "Accounts connect their own profile in Settings › Import and export.": "Vlastní profil si každý připojí v Nastavení › Import a export.",
+  "AcoustID connection started": "Zahájeno připojování k AcoustID",
+  "AcoustID disconnected": "AcoustID odpojeno",
   "AcoustID does not accept the connection any more. Connect it again.": "Služba AcoustID už připojení nepřijímá. Připoj ji znovu.",
   "AcoustID does not answer. Try again later.": "AcoustID neodpovídá. Zkus to znovu později.",
   "Acoustic": "Akustická",

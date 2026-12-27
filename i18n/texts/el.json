@@ -165,6 +165,8 @@
   "Account rights changed": "Άλλαξαν τα δικαιώματα λογαριασμού",
   "Accounts": "Λογαριασμοί",
   "Accounts connect their own profile in Settings › Import and export.": "Κάθε χρήστης συνδέει το προφίλ του από Ρυθμίσεις › Εισαγωγή και εξαγωγή.",
+  "AcoustID connection started": "Ξεκίνησε η σύνδεση με το AcoustID",
+  "AcoustID disconnected": "Το AcoustID αποσυνδέθηκε",
   "AcoustID does not accept the connection any more. Connect it again.": "Το AcoustID δεν δέχεται πια τη σύνδεση. Σύνδεσέ το ξανά.",
   "AcoustID does not answer. Try again later.": "Το AcoustID δεν αποκρίνεται. Δοκίμασε ξανά αργότερα.",
   "Acoustic": "Ακουστικό",
