@@ -10,7 +10,7 @@ Zwracamy się do użytkownika bezpośrednio, na ty, ale zwykle pomijamy zaimek. 
 | Watched | Obejrzane |
 | Continue watching | Oglądaj dalej |
 | Cast (people) | Obsada |
-| Cast to a device | Przesyłaj na urządzenie |
+| Cast to a device | Prześlij na urządzenie |
 | Crew | Ekipa |
 | Skip intro | Pomiń czołówkę |
 | Skip credits | Pomiń napisy końcowe |
@@ -53,6 +53,7 @@ Zwracamy się do użytkownika bezpośrednio, na ty, ale zwykle pomijamy zaimek. 
 | Appearance | Wygląd |
 | Home | Strona główna |
 | Search | Szukaj |
+| Search settings | Szukaj ustawień |
 | Filter | Filtruj / filtr |
 | Sort | Sortuj / sortowanie |
 | Rating | Ocena |
@@ -66,6 +67,8 @@ Zwracamy się do użytkownika bezpośrednio, na ty, ale zwykle pomijamy zaimek. 
 | Backdrop | Tło |
 | Folder | Folder |
 | Scan | Skanuj / skanowanie |
+| Watch folders | Monitoruj foldery / monitorowanie folderów |
+| Clean up | Sprzątanie / posprzątaj |
 | Work (admin tab) | Praca serwera |
 | Job | Zadanie |
 | Task | Zadanie |
