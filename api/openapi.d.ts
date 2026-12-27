@@ -7699,6 +7699,32 @@ export interface components {
             /** @description `musicbrainz` or `discogs`. */
             source: string;
         };
+        /** @description How far the beats of the songs are. */
+        BeatsProgress: {
+            /**
+             * Format: int64
+             * @description Of these, the songs that were looked at.
+             */
+            measured: number;
+            /**
+             * Format: int64
+             * @description The pace of the last hour. Null when nothing was measured in it.
+             */
+            per_hour?: number | null;
+            state: components["schemas"]["BeatsState"];
+            /**
+             * Format: int64
+             * @description Of these, the songs with a steady beat at one end at least, which a DJ
+             *     mix can use.
+             */
+            steady: number;
+            /**
+             * Format: int64
+             * @description Songs that can have beats: they can be read and take 90 seconds or longer.
+             */
+            tracks: number;
+        };
+        BeatsState: "running" | "waiting" | "paused" | "off" | "done";
         BlendPerson: {
             /** Format: uuid */
             id: string;
@@ -7731,13 +7757,13 @@ export interface components {
             after?: string | null;
             /**
              * Format: int32
-             * @description The slowest tagged tempo, for the same song views.
+             * @description The slowest tempo, for the same song views.
              * @default null
              */
             bpm_from?: number | null;
             /**
              * Format: int32
-             * @description The fastest tagged tempo, for the same song views.
+             * @description The fastest tempo, for the same song views.
              * @default null
              */
             bpm_to?: number | null;
@@ -12444,6 +12470,8 @@ export interface components {
             top_genre?: string | null;
         };
         MusicAnalysis: {
+            /** @description The beats and the tempo of all music, which follow the analysis. */
+            beats: components["schemas"]["BeatsProgress"];
             /**
              * Format: uint64
              * @description Without a setting: a quarter of the memory that was free, up to 4 GB.
@@ -19423,9 +19451,9 @@ export interface operations {
             query?: {
                 /** @description Continue a catalog page after the last result from the prior page. */
                 after?: string;
-                /** @description The slowest tagged tempo, for the same song views. */
+                /** @description The slowest tempo, for the same song views. */
                 bpm_from?: number;
-                /** @description The fastest tagged tempo, for the same song views. */
+                /** @description The fastest tempo, for the same song views. */
                 bpm_to?: number;
                 collection?: string;
                 content_rating?: string;
