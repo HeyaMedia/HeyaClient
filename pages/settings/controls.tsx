@@ -18,6 +18,7 @@ import {
   compact,
   curve,
   eases,
+  handheld,
   ink,
   radius,
   raised,
@@ -84,7 +85,8 @@ export function Group(
 /** A setting's name and what it does. */
 export function Label(p: { name: string; description?: string; spoken?: string }) {
   return (
-    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+    // On a phone a wide control goes below the text rather than squeeze it.
+    <View style={{ flex: 1, minWidth: handheld() ? 180 : 0, gap: 4 }}>
       <Text style={[type.title, { fontSize: 15 }]}>{p.name}</Text>
       {p.description
         ? (

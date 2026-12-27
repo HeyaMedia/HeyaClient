@@ -1,5 +1,9 @@
-import { expect, test } from "nsh/test";
+import { expect, open, test } from "nsh/test";
+import type { ServerItem } from "../api/library";
+import { browseNetwork } from "../fixtures/browse";
+import { signedInStorage } from "../fixtures/server";
 import { type App, household, openMusic, playAlbum } from "./support/music";
+import { videoAnswer } from "./support/video";
 
 // The layout of a phone: the tabs, the menu from the left, and the player that is pulled up.
 const phone = {
@@ -55,4 +59,58 @@ test("the small player opens the full screen, with the queue as a sheet", async 
   await app.press("id:close-now-playing");
   await app.waitUntil(() => !app.shows("id:phone-player"));
   expect(app.shows("id:mini-player")).toBe(true);
+});
+
+test("the video player has big buttons, and its menus are sheets", async () => {
+  const movie: ServerItem = {
+    id: "film",
+    kind: "movie",
+    title: "Short film",
+    library_id: "movies",
+    children: 0,
+    duration_ms: 120_000,
+    runtime_minutes: 2,
+    playable: true,
+    resume_position: 0,
+  };
+  const app = await open("../App.tsx", {
+    ...phone,
+    platform: "web",
+    storage: signedInStorage,
+    network: browseNetwork({
+      libraries: [{ id: "movies", name: "Cinema", kind: "movies", roots: 1 }],
+      items: [movie],
+    }, (r) => {
+      const { pathname } = new URL(r.url);
+      if (pathname === "/v1/play") return { status: 201, body: videoAnswer(movie, 120_000) };
+      if (pathname.startsWith("/v1/playback/")) return { status: 204 };
+    }),
+  });
+  await app.waitFor("id:tab-Movies");
+  await app.press("id:tab-Movies");
+  await app.waitFor("id:recent-film");
+  await app.press("id:recent-film");
+  await app.waitFor("id:hero-play");
+  // The main button takes the whole row.
+  expect(app.layout("id:hero-play")!.width).toBeGreaterThan(330);
+  await app.press("id:hero-play");
+  await app.waitFor("id:video-player");
+  for (const id of ["video-back", "play-pause", "video-forward"]) {
+    const box = app.layout("id:" + id)!;
+    expect(box.width >= 56 && box.height >= 56).toBe(true);
+  }
+  expect(app.count("id:play-pause")).toBe(1);
+  // A menu is a sheet at the bottom of the window.
+  await app.press("id:video-speed");
+  await app.press("id:choice-1.5×");
+  await app.waitUntil(() => app.shows("text:1.5×"));
+  // Two taps at the right side jump, and a third goes on from there.
+  for (let i = 0; i < 2; i++) {
+    await app.press("id:video-player", { position: { x: 360, y: 200 } });
+  }
+  await app.waitFor("text:+10 s");
+  await app.press("id:video-player", { position: { x: 360, y: 200 } });
+  await app.waitFor("text:+20 s");
+  await app.press("id:close-player");
+  await app.waitUntil(() => !app.shows("id:video-player"));
 });

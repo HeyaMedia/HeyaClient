@@ -1,16 +1,6 @@
 // The frame of the phone layout: a slim bar above the pages, the main sections at the bottom, and
 // a menu with everything else that slides in from the left.
-import {
-  computed,
-  effect,
-  Image,
-  type JSX,
-  Scroll,
-  Text,
-  untracked,
-  View,
-  type ViewStyle,
-} from "nsh";
+import { computed, effect, Image, type JSX, Scroll, Text, View, type ViewStyle } from "nsh";
 import mark from "../assets/mark.svg";
 import { capitals, said, t, tx } from "../i18n";
 import { signedIn, username } from "../api/client";

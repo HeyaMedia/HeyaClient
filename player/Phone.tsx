@@ -511,7 +511,7 @@ function Full() {
       {wide()
         ? (
           <View style={[row, { flex: 1, minHeight: 0, gap: 28, paddingHorizontal: 28 }]}>
-            <Covers side={side()} />
+            <Covers side={side()} alone />
             <View style={{ flex: 1, minWidth: 0, gap: 6, justifyContent: "center" }}>
               {names()}
               {seek()}
@@ -606,7 +606,11 @@ function Big(p: {
 }
 
 /** The cover, with its neighbors of the queue beside it. A swipe to the side changes the song. */
-function Covers(p: { side: number }) {
+function Covers(p: {
+  side: number;
+  /** On its side, the phone has the words where the next cover would show. */
+  alone?: boolean;
+}) {
   const tone = toneScope();
   const x = new AnimatedValue(0);
   const step = () => p.side + 28;
@@ -674,9 +678,9 @@ function Covers(p: { side: number }) {
   return (
     <View {...pan} testID="now-cover" style={{ width: p.side, height: p.side }}>
       <View style={[fill, { transform: [{ translateX: x }] }]}>
-        {cover(() => queue()[queueIndex() - 1], -1)}
+        {cover(() => p.alone ? undefined : queue()[queueIndex() - 1], -1)}
         {cover(now, 0)}
-        {cover(() => queue()[queueIndex() + 1], 1)}
+        {cover(() => p.alone ? undefined : queue()[queueIndex() + 1], 1)}
       </View>
     </View>
   );
