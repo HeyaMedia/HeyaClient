@@ -5,7 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- Heya on a **phone** has its own layout: five main places at the bottom, a menu that slides in from the left, and a small player that you pull up to the whole screen. Menus and dialogs come as sheets from below.
+- Heya on a **phone** has its own layout. Five places stand at the bottom, and a menu with everything else slides in from the left. The small player pulls up to the whole screen: the cover sets its colors, a swipe changes the song, and the wave seeks. Queue, lyrics and song information come as sheets.
+- On a phone, menus, dialogs and filters are sheets from below. The main button of a title, album or artist takes the whole row. Hold a cover to see what you can do with it.
+- The video player on a phone has big buttons in the middle. Tap twice at a side to jump 10 seconds.
 
 ## 0.1.16 (2026-12-27)
 

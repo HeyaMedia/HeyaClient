@@ -440,7 +440,15 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
           <>
             <PathBar parts={parts()} art={artist().portrait} shape="round" />
             {playable()
-              ? <Button small primary icon="play" label={t("Play artist")} press={play} />
+              ? (
+                <Button
+                  small
+                  primary
+                  icon="play"
+                  label={handheld() ? t("Play") : t("Play artist")}
+                  press={play}
+                />
+              )
               : null}
             {love()}
             {menu()}
