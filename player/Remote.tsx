@@ -22,6 +22,7 @@ import {
   remotePlayer,
   remotePosition,
   reportPlayer,
+  TELL_EVERY,
 } from "../api/players";
 import { resumeQueue } from "../api/userState";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
@@ -161,14 +162,18 @@ export function RemoteControl() {
       if (untracked(playing)) stop();
     });
   });
-  // The server drops a player after 45 seconds without a word. One that rests says so less often,
-  // and not at all where the open connection says it.
+  // What is open here is told all the time, also while it is paused: the server takes a silent
+  // player for gone. One with nothing open says so less often, and not at all where the open
+  // connection says it.
+  const holds = () => untracked(() => !!playing() && !parked());
   const sounds = () => untracked(() => !!playing() && !parked() && !paused());
   const beat = setInterval(() => {
     const quiet = Date.now() - sent.at;
-    if (sounds() ? quiet >= 14_000 : !untracked(carriesReports) && quiet >= 29_000) report();
-  }, 15_000);
-  // The place in the song goes out every 15 seconds. This report travels with it.
+    if (holds() ? quiet >= TELL_EVERY - 1000 : !untracked(carriesReports) && quiet >= 29_000) {
+      report();
+    }
+  }, TELL_EVERY);
+  // The place in the song goes out as often. This report travels with it.
   cleanup(onTelling(() => {
     if (sounds() && Date.now() - sent.at > 5000) report();
   }));

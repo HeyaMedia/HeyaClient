@@ -1,3 +1,4 @@
+import { TELL_EVERY } from "./players";
 import {
   beforeSignOut,
   failure,
@@ -614,7 +615,7 @@ export async function openPlay(
       observed = new Date().toISOString();
       finished = end && s.up_next.action !== "next_part";
       dirty = true;
-      if ((end || Date.now() - lastSave >= 15000) && !retired.has(s.playback.id)) void save();
+      if ((end || Date.now() - lastSave >= TELL_EVERY) && !retired.has(s.playback.id)) void save();
     },
     ended() {
       const s = shown();

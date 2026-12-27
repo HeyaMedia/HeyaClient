@@ -12,6 +12,9 @@ export type RemotePlayer = Schema["PlayerView"] & {
   at: number;
 };
 
+/** What is open here is told this often. The server forgets a playback after 30 s of silence. */
+export const TELL_EVERY = 10_000;
+
 export const players = signal<RemotePlayer[]>([]);
 export const otherPlayers = computed(() => players().filter((player) => !player.this));
 /** The other device that plays, or else one that is paused with something open. */

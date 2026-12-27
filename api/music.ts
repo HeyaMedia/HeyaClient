@@ -6,6 +6,7 @@ import type { FacetValue } from "./libraryQuery";
 import { checkPlayback, endPlayback, playbackUrls } from "./files";
 import { type ChapterRecord, chapterRecord, type ServerItem, serverItem } from "./itemRecords";
 import { saveChapterProgress, saveProgress } from "./library";
+import { TELL_EVERY } from "./players";
 import type { ListenRecorder } from "./songStore";
 import type { PlaybackProfile, PlaybackSession } from "./types";
 import { signal, untracked } from "nsh";
@@ -510,7 +511,7 @@ export async function playAudio(
           }
           : {}),
       };
-      if (finished || Date.now() - lastSave >= 15000) save();
+      if (finished || Date.now() - lastSave >= TELL_EVERY) save();
     },
     flush: chapter ? save : undefined,
     close,
