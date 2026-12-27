@@ -1,3 +1,4 @@
+import { factLine } from "../components/factLine";
 import { computed, type JSX, List, signal, Text, untracked, View } from "nsh";
 import { Icon } from "../components/Icon";
 import { toneScope, useArtTone } from "../components/ArtTone";
@@ -634,7 +635,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
     const seen = counts()?.watched_count ?? items().filter(watched).length;
     const begun = counts()?.started_count ?? items().filter(started).length;
     const all = Math.max(available(), season().count ?? 0);
-    return [
+    return factLine([
       all > available()
         ? plural(all, "{available} of {n} episode", "{available} of {n} episodes", {
           available: available(),
@@ -646,7 +647,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
       begun ? plural(begun, "{n} in progress", "{n} in progress") : "",
       duration() ? t("about {duration} min each", { duration: duration() }) : "",
       dates() || season().year,
-    ].filter(Boolean).join("  ·  ");
+    ]);
   };
   const listed = () => ({
     titleId: season().server ? season().id : series().id,

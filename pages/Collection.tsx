@@ -1,6 +1,7 @@
 // A collection as one page: a header as a movie has it, then its movies, shows and
 // seasons in the order to watch them, the same from Movies and from TV. Without
 // viewing orders, its films stand by release date.
+import { factLine } from "../components/factLine";
 import {
   computed,
   effect,
@@ -379,7 +380,7 @@ function WatchOrder(
   };
   const facts = () => {
     const watched = here().filter(finished).length;
-    return [
+    return factLine([
       years(),
       here().length < items().length
         ? plural(items().length, "{here} of {n} in your library", "{here} of {n} in your library", {
@@ -390,7 +391,7 @@ function WatchOrder(
       here().length && watched === here().length
         ? t("all watched")
         : plural(watched, "{n} watched", "{n} watched"),
-    ].filter(Boolean).join("  ·  ");
+    ]);
   };
   const about = () => order()?.description || p.answer()?.overview;
   const play = (item: Item) => {

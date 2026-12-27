@@ -1,3 +1,4 @@
+import { factLine } from "../components/factLine";
 import { playFrom, seedRadio } from "../components/PlayFrom";
 import { useArtTone } from "../components/ArtTone";
 import { ItemMenu } from "./admin/ItemMenu";
@@ -784,14 +785,12 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
                 )
                 : null}
               <Text style={type.meta}>
-                {[
+                {factLine([
                   album().year,
                   plural(tracks().length, "{n} song", "{n} songs"),
                   runtime(tracks()),
                   quality(),
-                ]
-                  .filter(Boolean)
-                  .join("  ·  ")}
+                ])}
               </Text>
               <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                 <Button

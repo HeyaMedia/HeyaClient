@@ -1,6 +1,6 @@
 // A collection of movies and shows in watching order: a choice of order, a
 // season split around a movie, and a title that no library has.
-import { expect, open, test } from "nsh/test";
+import { type App, expect, open, test } from "nsh/test";
 import type { Schema } from "./api/client";
 import type { CollectionOrders } from "./api/collections";
 import { browseNetwork, type Catalog } from "./fixtures/browse";
@@ -126,13 +126,16 @@ async function collection(body: CollectionOrders = answer) {
 const label = (app: Awaited<ReturnType<typeof collection>>, n: number) =>
   app.accessibility("id:order-" + n)?.label;
 
+/** The texts on the page. A fact keeps its words together with spaces that do not break. */
+const lines = (app: App) => app.texts().map((text) => text.replaceAll("\u00a0", " "));
+
 test("a collection shows movies, seasons and gaps in watching order", async () => {
   const app = await collection();
   await app.waitUntil(() => label(app, 1) === "1, Harbor, watched");
   expect(label(app, 2)).toBe("2, Tides: Season 1");
   expect(label(app, 3)).toBe("3, Harbor Lost, not in your library");
   expect(label(app, 4)).toBe("4, Harbor Returns");
-  expect(app.texts()).toContain("2010–2012  ·  3 of 4 in your library  ·  1 watched");
+  expect(lines(app)).toContain("2010–2012  ·  3 of 4 in your library  ·  1 watched");
   expect(app.texts()).toContain("As the audience first saw them.");
   // The first title that is not finished comes next.
   expect(app.texts()).toContain("Continue Tides: Season 1");
@@ -165,7 +168,7 @@ test("a collection tells its length once every title here has one", async () => 
   const items = release.items.map((i) => i.item_id ? { ...i, duration_ms: 5_400_000 } : i);
   const app = await collection({ ...answer, orders: [{ ...release, items }] });
   await app.waitUntil(() =>
-    app.texts().includes("2010–2012  ·  3 of 4 in your library  ·  4h 30m  ·  1 watched")
+    lines(app).includes("2010–2012  ·  3 of 4 in your library  ·  4h 30m  ·  1 watched")
   );
 });
 
