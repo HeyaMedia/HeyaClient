@@ -6,7 +6,7 @@ Fale com quem usa o Heya como quem explica algo a uma pessoa conhecida. Use “v
 | --- | --- |
 | Library | Biblioteca |
 | Queue | Fila |
-| Watch state | Status de exibição |
+| Watch state | Marcação de assistido |
 | Watched | Assistido |
 | Unwatched | Não assistido |
 | Continue watching | Continuar assistindo |
@@ -33,7 +33,8 @@ Fale com quem usa o Heya como quem explica algo a uma pessoa conhecida. Use “v
 | Podcast | Podcast |
 | Audiobook | Audiolivro |
 | Chapter | Capítulo |
-| Shuffle | Aleatório |
+| Shuffle (action) | Embaralhar |
+| Shuffle (mode) | Aleatório |
 | Repeat | Repetir |
 | Lyrics | Letra |
 | Subtitles | Legendas |
