@@ -11589,6 +11589,12 @@ export interface components {
         };
         Overview: {
             activity: components["schemas"]["Event"][];
+            /**
+             * Format: date-time
+             * @description When the certificate for HTTPS runs out, if that is within 14 days or
+             *     has happened already.
+             */
+            certificate_ends?: string | null;
             counts: components["schemas"]["Counts"];
             database: components["schemas"]["Database"];
             /** @description Imports of listening history that run now. */

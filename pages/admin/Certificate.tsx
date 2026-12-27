@@ -37,7 +37,7 @@ const problems: Record<string, string> = {
   ),
   invalid_input: later("This text is too long. Choose only the certificate and its key."),
 };
-const dayOf = (text: string) => {
+export const dayOf = (text: string) => {
   const at = new Date(stamp(text) ?? 0);
   return fullDate(at.getFullYear(), at.getMonth(), at.getDate());
 };

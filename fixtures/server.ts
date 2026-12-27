@@ -1274,6 +1274,8 @@ export function serverState() {
     resources,
     report,
     playback,
+    /** When the certificate runs out, if that is soon. */
+    certificateEnds: null as string | null,
     hardware,
     sonic,
     libraries,
@@ -1426,6 +1428,7 @@ function overview(s: ServerState): Overview {
       running_scans: s.scans.filter((a) => !a.finished_at).length,
       failed_scans_24h: 1,
     },
+    certificate_ends: s.certificateEnds,
     queues: s.queues,
     metadata: {
       connected_before: true,

@@ -39,6 +39,7 @@ import {
 import { Trend } from "./charts";
 import { Playing } from "./Playing";
 import { questionText } from "./CleanUp";
+import { dayOf } from "./Certificate";
 import { lowDisk } from "./Storage";
 import { action, ago, bytes, count, lookupState, named, stage, stamp, when } from "./format";
 import { Retry } from "../../components/Retry";
@@ -90,6 +91,8 @@ function needs(o: Overview, disks?: StorageReport, questions: CleanUpQuestion[] 
       tone: "poor",
       page: "Storage",
     })),
+    // Older servers do not say it.
+    !!o.certificate_ends && certificateNeed(o.certificate_ends),
     ...questions.map((q): Need => ({
       id: "clean-up-" + q.id,
       text: questionText(q),
@@ -155,6 +158,20 @@ function needs(o: Overview, disks?: StorageReport, questions: CleanUpQuestion[] 
     },
   ];
   return list.filter((x): x is Need => !!x);
+}
+
+/** The server names the end only when it is near, so a renewal by itself has failed. */
+function certificateNeed(ends: string): Need {
+  const over = (stamp(ends) ?? 0) < Date.now();
+  const date = dayOf(ends);
+  return {
+    id: "certificate",
+    text: over
+      ? t("The certificate for https ended on {date}, and devices refuse it.", { date })
+      : t("The certificate for https ends on {date} and was not renewed.", { date }),
+    tone: over ? "poor" : "fair",
+    page: "From outside",
+  };
 }
 
 function Attention(p: { needs: () => Need[] }) {

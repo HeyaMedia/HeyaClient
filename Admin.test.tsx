@@ -517,6 +517,21 @@ test("the dashboard names what needs attention and stops a stream after a confir
   expect(shown(app, "Films")).toBe(true);
 });
 
+test("the dashboard says that a certificate was not renewed and leads to it", async () => {
+  const state = serverState();
+  state.certificateEnds = "2024-05-03T12:00:00Z";
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await settings(app, "Dashboard");
+  await app.waitFor("id:need-certificate");
+  expect(app.accessibility("id:need-certificate")?.name).toContain("ended on");
+  await press(app, "need-certificate");
+  await app.waitFor("id:certificate");
+});
+
 test("logs filter by level and text, open a line and page back", async () => {
   const app = await open("./App.tsx", {
     ...wide,
