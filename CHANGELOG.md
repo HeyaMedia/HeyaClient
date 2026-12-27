@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.9 (2026-12-27)
+
 The new features need server 0.1.16.
 
 - The radio host talks longer and livelier, over the beginning of the next song: a story, a fact about the artist, a joke. Choose a character in **Settings › AI**, such as Cheeky or Late night. Choose a town there too, and the host mentions its weather now and then. The music sinks and comes back more softly.
