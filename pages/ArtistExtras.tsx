@@ -114,7 +114,7 @@ function Person(p: { person: BandArtist; open: (id: string) => Promise<void> }) 
         }]}
       >
         {p.person.owned
-          ? <ArtView src={`/v1/items/${p.person.owned}/artwork/portrait?w=160`} />
+          ? <ArtView src={`/v1/items/${p.person.owned}/artwork/portrait?w=320`} />
           : (
             <Text style={[type.label, { fontSize: 14, color: ink.muted }]}>
               {initials(p.person.name)}

@@ -24,7 +24,7 @@ const icons: Record<string, SymbolName> = {
 const square = (s: Playback) => !["movie", "episode"].includes(s.entity_kind ?? "movie");
 const cover = (s: Playback) =>
   s.art_id
-    ? "/v1/items/" + s.art_id + "/artwork/" + (square(s) ? "cover" : "poster") + "?w=320"
+    ? "/v1/items/" + s.art_id + "/artwork/" + (square(s) ? "cover?w=480" : "poster?w=320")
     : undefined;
 
 /** The delivered format: "HLS · H264 1080p · AAC 2 ch · 6 Mbit/s". */

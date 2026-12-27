@@ -89,8 +89,8 @@ export function serverMix(mix: Schema["MixOption"]): MixEntry {
     about: fromSay(mix.description_say, mix.description) || undefined,
     available: mix.available,
     picture: artist ? path(artist.item_id, artist.role, 640) : undefined,
-    backdrop: artist ? path(artist.item_id, "backdrop", 1920) : undefined,
-    covers: (mix.covers ?? []).map(({ id, role }) => path(id, role, 320)),
+    backdrop: artist ? path(artist.item_id, "backdrop", 1280) : undefined,
+    covers: (mix.covers ?? []).map(({ id, role }) => path(id, role, role === "cover" ? 480 : 320)),
     songs: () => songsOf(mix),
   };
 }

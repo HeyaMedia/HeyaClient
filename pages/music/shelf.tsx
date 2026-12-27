@@ -15,7 +15,8 @@ export const playlistAt = (area: string) => playlists().find((p) => playlistArea
 
 // A server playlist shows the covers of its songs: one, or four in a grid,
 // taken from across the playlist so one album fills less of it.
-export const trackCover = (id: string): Art => "/v1/items/" + id + "/artwork/cover?w=320";
+// The server prepares covers at 480 and portraits at 320. Another width makes the first person wait.
+export const trackCover = (id: string): Art => "/v1/items/" + id + "/artwork/cover?w=480";
 
 export const coversOf = (ids: readonly string[]): Art[] => {
   const step = Math.max(1, Math.floor(ids.length / 4));
