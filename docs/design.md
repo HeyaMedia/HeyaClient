@@ -104,4 +104,4 @@ Controls in it take their accent from `toneScope()`: the cover's in the player, 
 A popover adds `popupMacos={popupGlass()}`: on macOS it is a window of its own, and the system blurs there.
 
 The **Transparency** slider in **Settings** → **Appearance** sets how much of the page shows through.
-Text on a pane keeps a contrast of 4.5:1 over a white and a black page up to the default. At the clearest end it keeps 3:1. `Glass.test.tsx` checks both. Without blur a pane is solid.
+Text on a pane keeps a contrast of 4.5:1 over a white and a black page up to the default. At the clearest end it keeps 3:1. `tests/Glass.test.tsx` checks both. Without blur a pane is solid.

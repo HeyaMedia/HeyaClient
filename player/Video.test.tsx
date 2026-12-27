@@ -1,5 +1,5 @@
 import { expect, open, test } from "nsh/test";
-import { videoAnswer } from "../testing/video";
+import { videoAnswer } from "../tests/support/video";
 import { browseNetwork } from "../fixtures/browse";
 import { signedInStorage } from "../fixtures/server";
 import { nativeRows } from "./Stats";

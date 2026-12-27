@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { openMusic } from "../testing/music";
+import { openMusic } from "../tests/support/music";
 
 test("song lists show the columns that fit the window", async () => {
   const app = await openMusic({ file: "../App.tsx", width: 1440, height: 900 });

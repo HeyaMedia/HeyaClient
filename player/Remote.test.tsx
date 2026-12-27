@@ -1,7 +1,11 @@
 import { expect, open, test } from "nsh/test";
 
 test("the queue moves to the device that is picked, which takes over", async () => {
-  const app = await open("../testing/devices.tsx", { width: 900, height: 600, platform: "macos" });
+  const app = await open("../tests/support/devices.tsx", {
+    width: 900,
+    height: 600,
+    platform: "macos",
+  });
   expect(app.shows("Plays here")).toBe(true);
   await app.press("id:devices");
   expect(app.accessibility("id:device-this")?.selected).toBe(true);

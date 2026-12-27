@@ -53,7 +53,7 @@ jobs:
       # saved before they run, so a failed or cancelled run leaves it for the next.
       - name: Build the test runner
         if: matrix.part != 0
-        run: scripts/nsh test Discord.test.tsx
+        run: scripts/nsh test tests/Discord.test.tsx
       - name: Save the build cache
         if: matrix.part == 1 && github.ref == 'refs/heads/main' && steps.cache.outputs.hit != 'true'
         uses: ./.github/actions/build-cache

@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { type App, openMusic, playAlbum } from "../testing/music";
+import { type App, openMusic, playAlbum } from "../tests/support/music";
 import classicManifest from "../ext/heya-presets/presets";
 
 const desktop = { file: "../App.tsx", clock: {} };

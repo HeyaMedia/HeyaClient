@@ -28,7 +28,7 @@ const git = (...args) =>
     .split("\n").filter(Boolean);
 const files = [...new Set(git("ls-files", "-co", "--exclude-standard", "*.ts", "*.tsx"))]
   .filter((file) =>
-    !/\.test\.|\.d\.ts$|^(testing|fixtures|scripts|ext)\/|^i18n\/(index|rules|choice)\./.test(
+    !/\.test\.|\.d\.ts$|^(tests|fixtures|scripts|ext)\/|^i18n\/(index|rules|choice)\./.test(
       file,
     ) && exists(file)
   ).sort();

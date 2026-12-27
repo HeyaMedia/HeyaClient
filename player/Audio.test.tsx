@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { openMusic, playAlbum, tracks } from "../testing/music";
+import { openMusic, playAlbum, tracks } from "../tests/support/music";
 import {
   audioRate,
   length,

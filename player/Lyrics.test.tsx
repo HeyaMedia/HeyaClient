@@ -20,7 +20,7 @@ async function view(
   network = {},
   stored = {},
 ) {
-  const app = await open("../testing/LyricsApp.tsx", {
+  const app = await open("../tests/support/LyricsApp.tsx", {
     width,
     height: 700,
     platform: "macos",

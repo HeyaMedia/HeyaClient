@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { household, openAlbum as toAlbum, openMusic, tracks } from "../testing/music";
+import { household, openAlbum as toAlbum, openMusic, tracks } from "../tests/support/music";
 
 const wide = { file: "../App.tsx", width: 1440, height: 900 };
 const first = "id:track-" + tracks[0]!.row;

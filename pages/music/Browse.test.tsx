@@ -1,5 +1,5 @@
 import { expect, test } from "nsh/test";
-import { lanterns, openMusic } from "../../testing/music";
+import { lanterns, openMusic } from "../../tests/support/music";
 
 const window = { file: "../../App.tsx", width: 1440, height: 900 };
 

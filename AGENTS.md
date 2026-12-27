@@ -20,7 +20,8 @@ Save a new file before you import it, and run `scripts/wake` after a set of save
 - Take colors, type, radii and spacing from `theme.ts`. Do not write raw colors in screens.
 - Convert answers of the server in `api/`. The server owns rules such as order, access and matching.
 - Do not edit `api/openapi.d.ts`. [Generate it](docs/develop.md#api-types).
-- Keep test data in `fixtures/` and `testing/`.
+- Put a test in `tests/`, or beside the code when it checks one module. Tests that need a server go in `tests/server/`.
+- Keep test data in `fixtures/` and helpers in `tests/support/`.
 - Use IDs for selection, progress and lists. Never use titles as keys.
 - A library ID names a set of local files. A metadata ID names a work. Do not mix them.
 

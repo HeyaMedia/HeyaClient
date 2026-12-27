@@ -54,7 +54,7 @@ On Apple silicon, the script looks for rustup in `~/.cargo/bin` and for LLVM in 
 | `i18n/` | [Translations](translations.md) |
 | `ext/heya-native/` | The Rust extension for video, music and books. See [Playback](playback.md). |
 | `ext/heya-presets/` | MilkDrop presets |
-| `testing/`, `fixtures/` | Helpers and data for tests |
+| `tests/`, `fixtures/` | Tests with their helpers in `tests/support/`, and data for tests |
 | `scripts/`, `packaging/` | Tools, packages and license texts |
 
 ## Test
@@ -63,12 +63,12 @@ On Apple silicon, the script looks for rustup in `~/.cargo/bin` and for LLVM in 
 | --- | --- |
 | `make check` | Checks the types |
 | `make test` | Runs the tests without a window |
-| `make test ARGS="Menu.test.tsx"` | Runs one file |
+| `make test ARGS="tests/Menu.test.tsx"` | Runs one file |
 | `make test ARGS="--target macos --headless"` | Runs the tests in the macOS host |
 | `make test ARGS="--target web"` | Runs the tests in a browser |
 | `scripts/texts check` | Finds texts without a translation call, and wrong translations |
 
-Tests with the name `*.server.test.tsx` need a disposable media server and a runner that is not in this repository.
+Tests in `tests/server/` need a disposable media server and a runner that is not in this repository.
 Without them, these files register no tests. GitHub leaves them out too.
 
 Tests draw no video and play no sound. Set `HEYA_NATIVE_VIDEO_TESTS=1` or `HEYA_NATIVE_AUDIO_TESTS=1` to allow it in a test with a native `--target`.
