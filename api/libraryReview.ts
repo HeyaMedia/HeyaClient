@@ -22,13 +22,22 @@ async function optional<T>(load: () => Promise<T>): Promise<T | null> {
   }
 }
 
+/** With `counts_pending` the rows came before their counts: `reviewCounts` has those. */
 export const review = (id: string, scope: string, offset: number, q?: string) =>
   optional(() =>
     request("GET", "/v1/admin/libraries/{id}/review", {
       path: { id },
-      query: { scope, offset, limit: pageSize, q: q || undefined },
+      query: { scope, offset, limit: pageSize, q: q || undefined, later: true },
     })
   );
+export const reviewCounts = async (
+  id: string,
+  of: { scope: string; kind?: string; group?: string },
+) =>
+  (await request("GET", "/v1/admin/libraries/{id}/review", {
+    path: { id },
+    query: { part: "counts", ...of },
+  })).counts ?? undefined;
 export const decide = (library: string, item: ReviewRow, action: ReviewAction, value?: string) =>
   request("POST", "/v1/admin/metadata/{id}/review", {
     path: { id: item.id },

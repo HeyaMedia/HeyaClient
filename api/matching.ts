@@ -3,6 +3,7 @@
 import { request, type Schema, way } from "./client";
 import { untracked } from "nsh";
 import { onWritten, tellsOwnChanges } from "./events";
+import { reviewCounts } from "./libraryReview";
 
 export type Candidate = Schema["Candidate"];
 export type Edition = Schema["CandidateEdition"];
@@ -32,11 +33,8 @@ export const undecided = (
     path: { id: library },
     query: { scope: "ambiguous", later: true, ...page },
   });
-export const undecidedCounts = async (library: string, of: Choice) =>
-  (await request("GET", "/v1/admin/libraries/{id}/review", {
-    path: { id: library },
-    query: { scope: "ambiguous", part: "counts", ...of },
-  })).counts ?? undefined;
+export const undecidedCounts = (library: string, of: Choice) =>
+  reviewCounts(library, { scope: "ambiguous", ...of });
 /** Albums that the server accepted by itself, newest first. `batch` takes them back. */
 export const automatic = (library: string, page: { offset?: number; limit?: number }) =>
   request("GET", "/v1/admin/libraries/{id}/review", {

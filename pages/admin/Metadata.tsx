@@ -30,7 +30,7 @@ import { ListeningServices } from "./Scrobbling";
 import { SubtitleAccount } from "./SubtitleAccount";
 import { Translation } from "./Translation";
 import { Field } from "./parts";
-import { describe, failure } from "../../api/client";
+import { describe, failure, type Schema } from "../../api/client";
 import { live, whileWork } from "../../api/live";
 import { current as historyEntry, pushView, selectView } from "../../store";
 import type { Hit, Lookup } from "../../api/types";
@@ -775,14 +775,39 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
     const filter = untracked(scope);
     const start = untracked(offset);
     const q = untracked(query);
-    return { filter, start, q, page: await review.review(p.library, filter, start, q) };
+    const page = await review.review(p.library, filter, start, q);
+    if (page?.counts_pending) void tally(filter, start);
+    return { filter, start, q, page };
   });
+  /** The numbers of a scope, for rows that came without them. */
+  const sizes = signal<{ of: string; start: number; counts: Schema["ReviewCounts"] } | undefined>(
+    undefined,
+  );
+  async function tally(of: string, start: number) {
+    const known = untracked(sizes);
+    // Another page of the same list has the same numbers. The same page again is a refresh.
+    if (known?.of === of && known.start !== start) return void sizes.set({ ...known, start });
+    // Without an answer the rows stay, and the next refresh asks again.
+    const counts = await review.reviewCounts(p.library, { scope: of }).catch(() => undefined);
+    if (counts && untracked(scope) === of) sizes.set({ of, start, counts });
+  }
   const data = () =>
     page.data()?.filter === scope() && page.data()?.start === offset() && page.data()?.q === query()
       ? page.data()?.page
       : undefined;
-  const counts = () => data()?.counts;
-  const total = () => counts()?.total ?? 0;
+  const counts = () =>
+    data()?.counts_pending
+      ? sizes()?.of === scope() ? sizes()!.counts : undefined
+      : data()?.counts ?? undefined;
+  /** Whether rows follow. Until the numbers are there, a full page says so. */
+  const further = () => {
+    const total = counts()?.total;
+    return total === undefined
+      ? data()?.rows.length === review.pageSize
+      : offset() + review.pageSize < total;
+  };
+  /** A server without the list of matches. */
+  const missing = () => data() === null || !!data() && !data()!.counts && !data()!.counts_pending;
   function go(start: number) {
     offset.set(Math.max(0, start));
     void page.refresh();
@@ -812,7 +837,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
       <Pending live={page} id="review" what={t("the review queue")} />
       <Freshness live={page} id="review" />
       {result.view("review-result")}
-      {data() === null || data()?.counts === null
+      {missing()
         ? (
           <Text style={type.meta}>
             {t(
@@ -828,7 +853,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
           />
         )
         : null}
-      {data() !== null && data()?.counts !== null
+      {!missing()
         ? (
           <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
             <Pick
@@ -839,7 +864,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
               choose={(v) => selectView(key, v, "attention", "review-scope")}
             />
             <Text style={type.meta}>
-              {counts() ? plural(total(), "{n} item", "{n} items") : t("Loading…")}
+              {counts() ? plural(counts()!.total, "{n} item", "{n} items") : t("Loading…")}
             </Text>
             <Button
               small
@@ -850,13 +875,13 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
             <Button
               small
               label={t("Next")}
-              disabled={offset() + review.pageSize >= total()}
+              disabled={!further()}
               press={() => go(offset() + review.pageSize)}
             />
           </View>
         )
         : null}
-      {counts()
+      {data() && !missing()
         ? (
           <Table
             id="review-table"
