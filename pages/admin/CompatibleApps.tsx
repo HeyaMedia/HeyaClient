@@ -96,7 +96,7 @@ export function CompatibleApps() {
     <View style={{ gap: 12 }}>
       {say.view("apps-outcome")}
       <Group title={t("Other apps")}>
-        {kinds.map((kind) => <AppSwitch key={kind.id} kind={kind} say={say} />)}
+        <Each of={kinds}>{(kind) => <AppSwitch kind={kind()} say={say} />}</Each>
       </Group>
     </View>
   );

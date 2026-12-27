@@ -53,7 +53,7 @@ const roles = (who: PersonHit) => {
   const titles = plural(who.titles, "{n} title", "{n} titles");
   return who.known ? who.known + "  ·  " + titles : titles;
 };
-type SearchHit =
+export type SearchHit =
   | { kind: "title"; id: string; item: ShelfRow<"titlesOn"> }
   | { kind: "album"; id: string; item: ShelfRow<"albumsOn"> }
   | { kind: "track"; id: string; item: ShelfRow<"tracksOn"> }
@@ -111,7 +111,10 @@ export function topHit(model: PageModel): SearchHit | undefined {
 export const byBestHit = (sections: SearchSection[]) =>
   [...sections].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 
-function facts(hit: SearchHit): { kind: string; title: string; note?: string | number; art?: Art } {
+/** What a hit is, its name, a line about it and its picture. */
+export function facts(
+  hit: SearchHit,
+): { kind: string; title: string; note?: string | number; art?: Art } {
   switch (hit.kind) {
     case "title": {
       const entry = hit.item;

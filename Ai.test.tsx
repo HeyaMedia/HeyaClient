@@ -37,7 +37,7 @@ async function launch(
     ],
     ...change.ai,
   };
-  const mine = { on: true, may_use_history: false, state: "ready", ...change.mine };
+  const mine = { on: true, may_use_history: false, state: "ready", tasks: [], ...change.mine };
   const path = origin + "/v1/admin/ai";
   const own = origin + "/v1/account/ai";
   const answer = (body: unknown) => ({ body: JSON.stringify(body) });
@@ -143,6 +143,7 @@ test("each task has a model, and an unknown model needs its prices", async () =>
   await app.waitUntil(() => sent("PUT", "/v1/admin/ai").length === 1);
   expect(sent("PUT", "/v1/admin/ai")[0].tasks).toEqual([{
     name: "assistant",
+    on: true,
     model: "home-1",
     prices: { input_cents: 5, cached_cents: 0.5, output_cents: 40 },
   }]);

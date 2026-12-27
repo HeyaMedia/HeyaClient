@@ -324,6 +324,7 @@ type SocketEvent =
   | { type: "players"; players: Omit<RemotePlayer, "at">[] }
   | { type: "command"; command: Received }
   | { type: "song_measured"; item_id: string; file_id: string }
+  | AssistantEvent
   | RoomEvent;
 /** What the server tells about parties. notes/ROOMS-API.md names when. */
 export type RoomEvent =
@@ -345,6 +346,45 @@ export function onRoomEvent(listener: (event: RoomEvent | "missed") => void) {
 }
 const tellRooms = (event: RoomEvent | "missed") => {
   for (const listener of [...roomListeners]) listener(event);
+};
+
+const itemKinds = [
+  "song",
+  "album",
+  "artist",
+  "playlist",
+  "film",
+  "show",
+  "season",
+  "episode",
+] as const;
+export type AssistantItem = { kind: typeof itemKinds[number]; id: string };
+/** A piece of an answer of the assistant. */
+export type AssistantPart =
+  | { kind: "text"; text: string }
+  | { kind: "looking"; tool: string }
+  | { kind: "found"; items: AssistantItem[] }
+  | { kind: "proposal"; name: string; song_ids: string[]; why: string }
+  | { kind: "finished" }
+  | { kind: "stopped" }
+  | { kind: "failed"; code: string };
+export type AssistantEvent = {
+  type: "assistant";
+  answer_id: string;
+  conversation_id: string;
+  number: number;
+  part: AssistantPart;
+};
+const assistantListeners = new Set<(event: AssistantEvent | "missed") => void>();
+/** `missed`: parts may have been lost, so a running answer is to be read again. */
+export function onAssistant(listener: (event: AssistantEvent | "missed") => void) {
+  assistantListeners.add(listener);
+  return () => {
+    assistantListeners.delete(listener);
+  };
+}
+const tellAssistant = (event: AssistantEvent | "missed") => {
+  for (const listener of [...assistantListeners]) listener(event);
 };
 
 const songListeners = new Set<(item: string, file: string) => void>();
@@ -460,6 +500,39 @@ function roomEvent(value: Record<string, unknown>): boolean {
   }
   return false;
 }
+/** A part, or undefined for one that this app does not know yet. */
+function assistantPart(part: unknown): AssistantPart | undefined {
+  if (!record(part)) return undefined;
+  switch (part.kind) {
+    case "text":
+      return typeof part.text === "string" ? { kind: "text", text: part.text } : undefined;
+    case "looking":
+      return { kind: "looking", tool: typeof part.tool === "string" ? part.tool : "" };
+    case "found":
+      return Array.isArray(part.items)
+        ? {
+          kind: "found",
+          items: part.items.filter((item): item is AssistantItem =>
+            record(item) && typeof item.id === "string" && oneOf(itemKinds, item.kind)
+          ),
+        }
+        : undefined;
+    case "proposal":
+      return typeof part.name === "string" && Array.isArray(part.song_ids)
+        ? {
+          kind: "proposal",
+          name: part.name,
+          song_ids: part.song_ids.filter((id): id is string => typeof id === "string"),
+          why: typeof part.why === "string" ? part.why : "",
+        }
+        : undefined;
+    case "finished":
+    case "stopped":
+      return { kind: part.kind };
+    case "failed":
+      return { kind: "failed", code: typeof part.code === "string" ? part.code : "" };
+  }
+}
 const rowsOf = <T>(value: unknown, check: (row: unknown) => row is T): value is T[] =>
   Array.isArray(value) && value.length <= 64 && value.every(check);
 
@@ -554,6 +627,15 @@ export function decodeSocket(frame: unknown): SocketEvent | undefined {
         };
       }
       break;
+    case "assistant": {
+      const { answer_id, conversation_id, number } = value;
+      if (typeof answer_id === "string" && typeof conversation_id === "string" && whole(number)) {
+        // One of a newer server still counts, so that no gap seems to be there.
+        const part = assistantPart(value.part) ?? { kind: "text", text: "" };
+        return { type: "assistant", answer_id, conversation_id, number, part };
+      }
+      break;
+    }
     case "song_measured": {
       const { item_id, file_id } = value;
       if (uuid(item_id) && uuid(file_id)) return { type: "song_measured", item_id, file_id };
@@ -709,6 +791,7 @@ export function keepEvents() {
         podcastSync.update((n) => n + 1);
         emit({ gap: true, profile: true });
         tellRooms("missed");
+        tellAssistant("missed");
         doubt();
       }, Math.max(0, caughtUp + CATCH_UP - Date.now()));
     }
@@ -846,6 +929,8 @@ export function keepEvents() {
             players.set(event.players.map((player) => ({ ...player, at })));
           } else if (event.type === "command") {
             receiveCommand(event.command);
+          } else if (event.type === "assistant") {
+            tellAssistant(event);
           } else if (event.type === "song_measured") {
             for (const listener of [...songListeners]) listener(event.item_id, event.file_id);
           } else if (event.type !== "catalog" && event.type !== "watch") {

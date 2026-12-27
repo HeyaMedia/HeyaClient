@@ -22,7 +22,7 @@ import { ink, row, type } from "../../theme";
 import { Group, Row, SwitchChoice } from "../settings/controls";
 import { type Tone } from "./format";
 import { SecretDialog } from "./SecretDialog";
-import { Badge, Choices, Field, Notice, outcome, Panel, Pending } from "./parts";
+import { Badge, Choices, Field, Notice, outcome, Panel, Pending, Switch } from "./parts";
 
 const openAi = "https://api.openai.com/v1";
 const states = (): Record<string, [string, Tone]> => ({
@@ -150,6 +150,7 @@ function ChooseModel(
   const { settings, task } = p;
   const known = settings.models.some((m) => m.model === task.model);
   const model = signal(known ? task.model : another);
+  const on = signal(task.on !== false);
   const name = signal(known ? "" : task.model);
   // Prices are shown in dollars, as providers list them.
   const input = signal(known ? "" : typed(task.input_cents));
@@ -160,7 +161,7 @@ function ChooseModel(
   const priceOf = computed(() => settings.models.find((m) => m.model === model()));
   async function save() {
     if (untracked(busy)) return;
-    let choice: AiChoice = { name: task.name, model: untracked(model) };
+    let choice: AiChoice = { name: task.name, model: untracked(model), on: untracked(on) };
     if (choice.model === another) {
       const [input_cents, cached_cents, output_cents] = [input, cached, output].map((field) => {
         const value = amount(untracked(field));
@@ -172,6 +173,7 @@ function ChooseModel(
       }
       choice = {
         name: task.name,
+        on: untracked(on),
         model: untracked(name).trim(),
         prices: { input_cents, cached_cents, output_cents },
       };
@@ -180,7 +182,7 @@ function ChooseModel(
     error.set("");
     try {
       await setAi({ ...same(settings), tasks: [choice] });
-      notify(t("Saved the model."), { tone: "good" });
+      notify(t("Saved the AI settings."), { tone: "good" });
       p.done();
       p.close();
     } catch (e) {
@@ -198,6 +200,13 @@ function ChooseModel(
       close={p.close}
     >
       <View style={{ gap: 16 }}>
+        <Switch
+          id="ai-task-on"
+          name={t("Turned on")}
+          description={t("Off: nobody sees this feature, and it costs nothing.")}
+          on={on()}
+          change={(value) => on.set(value)}
+        />
         <Choices
           id="ai-model"
           label={t("Model")}
@@ -418,7 +427,7 @@ export function AiPanel() {
                 {(now) => <Provider settings={untracked(now)} done={again} />}
               </Each>
               <Group
-                title={t("Models")}
+                title={t("Features")}
                 footer={t("A larger model answers better and costs more.")}
               >
                 <Each of={state.data()!.tasks} key={(item) => item.name}>
@@ -426,7 +435,7 @@ export function AiPanel() {
                     <Row
                       id={"ai-task-" + item().name}
                       name={nameOf(item())}
-                      description={item().model}
+                      description={item().on === false ? t("Off") : item().model}
                     >
                       <Button
                         small

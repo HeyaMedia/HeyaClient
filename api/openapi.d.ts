@@ -1338,7 +1338,7 @@ export interface paths {
         };
         /**
          * Open the authenticated WebSocket event stream
-         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, profile, players, command, room, room_member, room_items, room_message, room_message_removed, room_invitation, room_invitation_gone, room_ended, playback_ended, state, told, changed, marks, or admin-only activity). A client can send look and tell. Refresh authorized resources on connect and resync, except those whose part of the marks is the same as before.
+         * @description Use the session bearer header or offer heya.events.v1 and heya.bearer.<token> as WebSocket subprotocols. JSON messages are tagged by type (resync, catalog, watch, podcasts, queue, profile, players, command, room, room_member, room_items, room_message, room_message_removed, room_invitation, room_invitation_gone, room_ended, playback_ended, assistant, state, told, changed, marks, or admin-only activity). A client can send look and tell. Refresh authorized resources on connect and resync, except those whose part of the marks is the same as before.
          */
         get: operations["liveEvents"];
         put?: never;
@@ -4046,6 +4046,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/services/file/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview the playlists in a file from Spotify, Google Takeout, CSV or M3U */
+        post: operations["previewImportFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/file/runs/{run}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the progress of a run of a file */
+        get: operations["readFileRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/file/runs/{run}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a run of a file. Finished lists stay */
+        post: operations["stopFileRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/file/runs/{run}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make playlists from a preview, with the choices made in it */
+        post: operations["importFileLists"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/file/runs/{run}/lists/{remote}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a page of a previewed playlist of a file */
+        get: operations["listFilePreviewItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/services/file/runs/{run}/lists/{remote}/items/{position}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose a title for a previewed entry, leave it out or undo that */
+        put: operations["chooseFilePreviewItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/services": {
         parameters: {
             query?: never;
@@ -5514,6 +5616,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assistant/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the assistant a question
+         * @description The answer comes in parts over the event socket of the session that asked, as messages of type assistant.
+         */
+        post: operations["askAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/answers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the parts of an answer so far */
+        get: operations["assistantAnswer"];
+        put?: never;
+        post?: never;
+        /** Stop an answer */
+        delete: operations["stopAssistant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find films and shows from a vague description
+         * @description It can take some seconds. Ending the request stops it. An account with an age limit gets only what the limit lets through.
+         */
+        post: operations["findTitles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/account/mcp": {
         parameters: {
             query?: never;
@@ -6145,6 +6305,11 @@ export interface components {
              *     `no_credit` or `waiting`.
              */
             state: string;
+            /**
+             * @description What the server can be asked for while the state is `ready`:
+             *     `assistant` and `titles`. An administrator can turn off each one.
+             */
+            tasks: string[];
         };
         AccountAiChange: {
             may_use_history: boolean;
@@ -6348,6 +6513,8 @@ export interface components {
         AiChoice: {
             model: string;
             name: string;
+            /** @description Left out, it stays as it is. */
+            on?: boolean | null;
             /** @description Needed for a model that is not listed: without a price no limit holds. */
             prices?: components["schemas"]["AiPrices"] | null;
         };
@@ -6419,6 +6586,7 @@ export interface components {
             input_cents: number;
             model: string;
             name: string;
+            on: boolean;
             /** Format: double */
             output_cents: number;
             /** @description In English, for a client that does not know the name. */
@@ -6669,6 +6837,61 @@ export interface components {
             files: components["schemas"]["Placed"][];
             /** @description The picked record was queued for an item that did not have it. */
             match_queued: boolean;
+        };
+        AssistantItem: {
+            /** Format: uuid */
+            id: string;
+            /** @description `song`, `album`, `artist`, `playlist`, `film`, `show`, `season` or `episode`. */
+            kind: string;
+        };
+        AssistantPart: {
+            /** @constant */
+            kind: "text";
+            text: string;
+        } | {
+            /** @constant */
+            kind: "looking";
+            tool: string;
+        } | {
+            items: components["schemas"]["AssistantItem"][];
+            /** @constant */
+            kind: "found";
+        } | {
+            /** @constant */
+            kind: "proposal";
+            name: string;
+            song_ids: string[];
+            why?: string | null;
+        } | {
+            /** @constant */
+            kind: "finished";
+        } | {
+            /** @constant */
+            kind: "stopped";
+        } | {
+            code: string;
+            /** @constant */
+            kind: "failed";
+        };
+        AssistantParts: {
+            /** Format: uuid */
+            conversation_id: string;
+            /** @description The first one has the number 1. */
+            parts: components["schemas"]["AssistantPart"][];
+        };
+        AssistantQuestion: {
+            /**
+             * Format: uuid
+             * @description Goes on with a conversation. The server forgets one after an hour.
+             */
+            conversation_id?: string | null;
+            question: string;
+        };
+        AssistantStarted: {
+            /** Format: uuid */
+            answer_id: string;
+            /** Format: uuid */
+            conversation_id: string;
         };
         Attempt: {
             /** Format: int64 */
@@ -9012,6 +9235,24 @@ export interface components {
         };
         /** @enum {string} */
         FoundState: "matched" | "review" | "searching" | "failed" | "none";
+        FoundTitle: {
+            /**
+             * Format: uuid
+             * @description The item in the library. Null for a title that is not there.
+             */
+            id?: string | null;
+            /** @description `film` or `show`. */
+            kind: string;
+            title: string;
+            /** @description What fits the description. Written by the model. */
+            why: string;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        FoundTitles: {
+            /** @description Those that the account can open come first. Empty when nothing fits. */
+            titles: components["schemas"]["FoundTitle"][];
+        };
         /** @description Source sample counts. Decoders and demuxers may already account for them. */
         Gapless: {
             /** Format: uint32 */
@@ -9151,6 +9392,13 @@ export interface components {
             /** @constant */
             choice: "automatic";
         };
+        ImportFileLists: {
+            lists: components["schemas"]["ImportWanted"][];
+        };
+        ImportFileQuery: {
+            /** @description The name of the file. A playlist without a name takes it. */
+            name: string;
+        };
         /** @enum {string} */
         ImportListState: "waiting" | "reading" | "matching" | "done" | "stopped" | "failed";
         ImportPlaylist: {
@@ -9230,6 +9478,12 @@ export interface components {
             read: number;
             remote_id: string;
             state: components["schemas"]["ImportListState"];
+            /**
+             * Format: uint
+             * @description Entries that a file names by a number only. They cannot be imported.
+             * @default 0
+             */
+            unnamed?: number;
             /** Format: uint */
             unsure: number;
         };
@@ -10256,7 +10510,7 @@ export interface components {
             original_at?: string | null;
             remote_id: string;
             remote_name: string;
-            /** @description `plex` or `listenbrainz`. */
+            /** @description `plex`, `listenbrainz`, or `file` for a list that came from a file. */
             service: string;
             /** Format: date-time */
             synced_at?: string | null;
@@ -16196,6 +16450,10 @@ export interface components {
             code: string;
             /** Format: date-time */
             server_time: string;
+        };
+        TitleDescription: {
+            /** @description In any language, at most 1,000 characters. */
+            description: string;
         };
         TitleFiles: {
             /**
@@ -35555,7 +35813,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include admin_required. */
+            /** @description Problem codes include admin_required, sign_in_required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -35623,7 +35881,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include admin_required. */
+            /** @description Problem codes include admin_required, sign_in_required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -35686,7 +35944,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include admin_required. */
+            /** @description Problem codes include admin_required, sign_in_required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -36183,6 +36441,398 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewImportFile: {
+        parameters: {
+            query: {
+                /** @description The name of the file. A playlist without a name takes it. */
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": unknown;
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRun"];
+                };
+            };
+            /** @description Problem codes include unreadable_file, file_too_large, no_playlists, too_many_lists. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include busy. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readFileRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRun"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    stopFileRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRun"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    importFileLists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportFileLists"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRun"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include busy. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    listFilePreviewItems: {
+        parameters: {
+            query?: {
+                filter?: components["schemas"]["ImportRowFilter"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                remote: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRows"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    chooseFilePreviewItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position: number;
+                remote: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        /** @description What a person chooses for one entry. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportChoice"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRow"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };
@@ -37437,7 +38087,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include not_linked, not_connected, busy. */
+            /** @description Problem codes include not_linked, not_connected, busy, unsupported. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -41768,7 +42418,257 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    askAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantQuestion"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantStarted"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_allowed, off_for_account. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include assistant_busy, conversation_gone, off, no_key, limit_reached, key_refused, no_credit, waiting. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    assistantAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantParts"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    stopAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    findTitles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleDescription"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundTitles"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_allowed, off_for_account. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, failed. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

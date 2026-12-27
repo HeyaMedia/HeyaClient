@@ -38,6 +38,7 @@ import { scrollGuard } from "../components/Layout";
 import { appMenu, sidebarToggles } from "./menus";
 import { enterPage, topBar } from "./focus";
 import { PartyButton } from "../party/Menu";
+import { AssistantButton } from "./Assistant";
 import { ServerActivity } from "./ServerActivity";
 import { NewBadge } from "../components/NewBadge";
 
@@ -326,6 +327,7 @@ export function Bar() {
             />
           )
           : null}
+        <AssistantButton />
         <PartyButton />
         {/* Native window controls take up the ends of the title bar at phone widths. */}
         {isAvailable && phone() ? null : <ServerActivity />}
