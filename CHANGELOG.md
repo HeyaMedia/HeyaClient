@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.15 (2026-12-27)
+
 - **Song information** has one size and three tabs: **Song**, **Playback** and **For nerds**. Everything stands side by side, so nothing scrolls or jumps, and it opens on the tab you used last. A line that is cut shows the whole text when the pointer rests on it.
 - New in **Administration** › **Music analysis**: **Beats and tempo**. You see how many songs have their beats, how fast it goes, and why it waits. It needs server 0.1.26.
 - On a **Chromecast**, a film or an episode keeps the version, sound and subtitles that you have here, and the bar has a button to change them there. Music has **Repeat** there. A speaker group says that it is one. It needs server 0.1.25.
