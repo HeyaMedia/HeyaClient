@@ -487,6 +487,10 @@
       "Medium",
       "Outline"
     ],
+    "shell/AppMenu.tsx": [
+      "Ctrl",
+      "Shift"
+    ],
     "shell/Bar.tsx": [
       "Books",
       "Heya",
@@ -534,24 +538,9 @@
     ],
     "theme.ts": [
       "'Iowan Old Style', 'New York', Georgia, serif",
-      "-apple-system, 'SF Pro Text', system-ui, sans-serif",
-      "0 0 10px {…}99",
-      "linear-gradient(135deg, {…}2b 0%, {…}00 42%, {…}00 64%, {…}1c 100%)",
-      "linear-gradient(145deg, {…})",
-      "linear-gradient(145deg, {…}52, {…}1f)",
-      "linear-gradient(to bottom, #08080b00 0%, #08080b8c 22%, #08080bd9 100%)",
-      "linear-gradient(to bottom, #08080b00 34%, #08080bc9 100%)",
-      "linear-gradient(to bottom, #08080b00 36%, #08080b99 64%, #08080bf2 100%)",
-      "linear-gradient(to bottom, {…}00 10%, {…}9c 35%, {…}de 54%, {…} 78%)",
-      "linear-gradient(to bottom, {…}00 45%, {…}52 70%, {…} 100%)",
-      "linear-gradient(to bottom, {…}a3 0%, {…}00 22%, {…}26 39%, {…}85 55%, {…}a8 72%, {…}c4 100%)",
-      "linear-gradient(to bottom, {…}a3, {…}e0 66%, {…}f7)",
-      "linear-gradient(to right, #00000026, #00000000)",
-      "linear-gradient(to right, #ffffff26, #ffffff00)",
-      "linear-gradient(to right, {…} 16%, {…}e0 34%, {…}b8 56%, {…}40 78%, {…}00 94%)",
-      "linear-gradient(to right, {…}3d 0%, {…}1a 55%, {…}08 100%)",
-      "linear-gradient(to right, {…}eb 0%, {…}c9 32%, {…}a1 48%, {…}20 68%, {…}00 80%)",
-      "linear-gradient(to right,#00000065,#ffffff25 35%,#00000040 80%,#00000000)"
+      "'SF Mono', ui-monospace, Menlo, monospace",
+      "'{…}', 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace",
+      "-apple-system, 'SF Pro Text', system-ui, sans-serif"
     ]
   }
 }

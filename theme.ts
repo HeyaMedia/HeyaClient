@@ -1,3 +1,4 @@
+import jetBrainsMono from "./assets/fonts/JetBrainsMono.ttf";
 import {
   computed,
   fontScale,
@@ -599,6 +600,11 @@ export const tint = (name: TintName) => tints[name][light() ? 1 : 0];
 /** The soft background behind an icon in its color. */
 export const tintWash = (name: TintName) => tint(name) + (light() ? "1c" : "26");
 
+/** The font of headings and technical facts. macOS and iOS have the one that Heya is drawn with.
+ * Windows and Linux have none that looks like it, so the app brings JetBrains Mono. */
+const monoFont = platform.os === "windows" || platform.os === "linux"
+  ? `'${jetBrainsMono}', 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace`
+  : "'SF Mono', ui-monospace, Menlo, monospace";
 export const type = live(computed(() => ({
   display: { fontSize: 46, fontWeight: 790, letterSpacing: -1.6, color: ink.text },
   page: { fontSize: 32, fontWeight: 740, letterSpacing: -0.8, color: ink.text },
@@ -610,7 +616,7 @@ export const type = live(computed(() => ({
   eyebrow: { fontSize: 11, letterSpacing: 1.65, fontWeight: 720, color: ink.accent },
   time: { fontSize: 12, fontWeight: 590, color: ink.text, fontVariant: ["tabular-nums"] },
   mono: {
-    fontFamily: "'SF Mono', ui-monospace, Menlo, monospace",
+    fontFamily: monoFont,
     fontSize: 11,
     fontWeight: 560,
     letterSpacing: 1.3,
@@ -749,7 +755,7 @@ export const tvLayout = signal(false);
 export const tv = computed(() => platform.idiom === "tv" || tvLayout());
 /** The text size the ten-foot layout multiplies the chosen size by. */
 export const tvTextScale = 1.4;
-/** Windows and Linux show the application menu in the window's own bar. */
+/** Windows and Linux have the application menu behind a button in the window's own bar. */
 export const menuInBar = platform.os === "windows" || platform.os === "linux";
 /** Someone hid the sidebar (View › Hide Sidebar or the bar's sidebar button). */
 export const sidebarHidden = signal(false);
@@ -760,7 +766,7 @@ export const inset = computed(() =>
 );
 export const gap = computed(() => (tv() ? 26 : compact() ? 13 : 18));
 export const barHeight = 62;
-/** The section tabs leave the top row for a row of their own. On Windows and Linux the menus fold into one button beside the tabs (shell/Bar.tsx). */
+/** The section tabs leave the top row for a row of their own. */
 export const splitBar = computed(() => width() < scaled(menuInBar ? 1150 : 1210));
 /** The widths someone gave the side menu and the panel beside the pages, on this device. */
 export const widths = signal<{ side?: number; panel?: number }>({});

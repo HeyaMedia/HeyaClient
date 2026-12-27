@@ -1,5 +1,6 @@
 import shuffle from "../assets/icons/shuffle.svg";
 import more from "../assets/icons/more.svg";
+import menu from "../assets/icons/menu.svg";
 import keyboard from "../assets/icons/keyboard.svg";
 import broadcast from "../assets/icons/broadcast.svg";
 import calendar from "../assets/icons/calendar.svg";
@@ -132,6 +133,7 @@ const icons = {
   devices,
   pin,
   more,
+  menu,
   keyboard,
   broadcast,
   calendar,

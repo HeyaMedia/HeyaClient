@@ -1,6 +1,6 @@
 import { computed, Image, Scroll, signal, Text, View } from "nsh";
-import { MenuBar, TitleBar } from "nsh/base";
-import { currentWindow, isAvailable, Menu, titleBar } from "nsh/desktop";
+import { TitleBar } from "nsh/base";
+import { isAvailable, titleBar } from "nsh/desktop";
 import { said, t, tx } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
 import mark from "../assets/mark.svg";
@@ -35,7 +35,8 @@ import { Button, Circle, Tap } from "../components/Controls";
 import { seenUpdate, update, updateNews, updateStep } from "./updates";
 import { signedIn, username } from "../api/client";
 import { scrollGuard } from "../components/Layout";
-import { appMenu, sidebarToggles } from "./menus";
+import { AppMenu } from "./AppMenu";
+import { sidebarToggles } from "./menus";
 import { enterPage, topBar } from "./focus";
 import { PartyButton } from "../party/Menu";
 import { AssistantButton } from "./Assistant";
@@ -197,36 +198,10 @@ function SidebarGlyph(p: { color: string }) {
   );
 }
 
-// Windows and Linux show the application menu in the bar: the whole menu bar
-// where the top row has room, else one button that opens the same menus.
-// Above a row of tabs of their own, the menu bar fits from 1000 points;
-// beside the tabs, from 1900. There the menus also take the room of the
-// wordmark and the fixture badge until the row fits all of them.
+// Windows and Linux have the application menu behind one button in the bar. In a row that is
+// too short for everything, the button takes the room of the wordmark.
 const menus = menuInBar && isAvailable;
-const menuRoom = () => (splitBar() ? width() >= 1000 : width() >= 1900);
-const crowded = () => menus && !splitBar() && width() < (menuRoom() ? 2000 : 1440);
-function Menus() {
-  const win = currentWindow();
-  const popup = () => void Menu.popup(appMenu(win, win.state()?.mode === "fullScreen"));
-  // A fragment, so a resize switches between the menu bar and its button.
-  return (
-    <>
-      {menuRoom()
-        ? (
-          <MenuBar
-            testID="menu-bar"
-            titleClass={`px-[10px] h-[32px] rounded-[${radius.button}px] text-[13px] text-[${ink.secondary}] hover:bg-[${ink.hover}] aria-expanded:bg-[${ink.hover}] aria-expanded:text-[${ink.text}]`}
-            popupClass={`bg-[${ink.raised}] rounded-[${radius.button}px] p-[5px] border border-[${ink.rule}] min-w-[220px]`}
-            itemClass={`px-[10px] h-[30px] gap-[12px] rounded-[6px] text-[13px] text-[${ink.text}] hover:bg-[${ink.hover}] focus:bg-[${ink.selected}] disabled:opacity-40`}
-            shortcutClass={`text-[12px] text-[${ink.muted}]`}
-            checkClass={`text-[${ink.accent}]`}
-            separatorClass={`h-px my-[4px] bg-[${ink.rule}]`}
-          />
-        )
-        : <Circle id="app-menu" icon="more" label={t("Menu")} size={19} press={popup} />}
-    </>
-  );
-}
+const crowded = () => menus && !splitBar() && width() < 1440;
 
 export function Bar() {
   const adjustment = () => (isAvailable ? (titleBar().right - titleBar().left) / 2 : 0);
@@ -294,7 +269,7 @@ export function Bar() {
             )
             : null}
         </View>
-        {menus ? <Menus /> : null}
+        {menus ? <AppMenu /> : null}
       </View>
       {!splitBar()
         ? (

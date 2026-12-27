@@ -18,7 +18,7 @@ import { Audio } from "./audio";
 import { artPalette } from "../api/palettes";
 import { shaderColor } from "../components/KindArt";
 import { paused, playing } from "../store";
-import { ink, reduceMotion } from "../theme";
+import { ink, reduceMotion, type } from "../theme";
 import { isMusic, nativeActive } from "./engine";
 
 const FRAME_MS = 1000 / 60;
@@ -175,7 +175,7 @@ const VU_MARKS: [vu: number, major: boolean][] = [
   [2, false],
   [3, true],
 ];
-const VU_FONT = "'SF Mono', ui-monospace, Menlo, monospace";
+const VU_FONT = type.mono.fontFamily;
 
 /** Where a reading sits on the scale, 0 at -20 and 1 at +3. The scale runs linear in
  * voltage, as a real meter's does, so 0 VU lands about two thirds along. */

@@ -26,8 +26,8 @@ import { compact, sidebarHidden, tvLayout } from "../theme";
 import { enterPage } from "./focus";
 import { lookForUpdate, updates } from "./updates";
 
-// The application menu: macOS's menu bar, and the bar Windows and Linux show
-// in the window. It carries the desktop app's shortcuts, so the keymap binds
+// The application menu: macOS's menu bar, and the button Windows and Linux have
+// in the window (AppMenu.tsx). It carries the desktop app's shortcuts, so the keymap binds
 // these keys only where no menu exists (the browser, phones), and on macOS
 // the few that its menu bar cannot take (shell/inputs.ts).
 
@@ -67,11 +67,13 @@ const common = {
   paste: later("Paste", "in the menu bar, as the system says it"),
   selectAll: later("Select All", "in the menu bar, as the system says it"),
   minimize: later("Minimize", "in the menu bar, as the system says it"),
-  zoom: later("Zoom", "in the menu bar, as the system says it"),
+  zoom: mac
+    ? later("Zoom", "in the menu bar, as the system says it")
+    : later("Maximize", "in the menu bar, as the system says it"),
 };
-/** One of them. In English it keeps the name that the system gives it. */
+/** One of them. In English, macOS keeps the name that it gives it. */
 const own = (role: keyof typeof common): MenuItem =>
-  shownLanguage() === "en" ? { role } : { role, label: said(common[role]) };
+  mac && shownLanguage() === "en" ? { role } : { role, label: said(common[role]) };
 
 export function nudgeVolume(by: number) {
   volume.set(Math.round(Math.max(0, Math.min(1, volume() + by)) * 100) / 100);
@@ -98,9 +100,14 @@ const separator: MenuItem = { type: "separator" };
 
 /**
  * The menus as `Menu.setApplicationMenu` and `Menu.popup` take them; `false`
- * entries are left out. `win` is the window that full screen acts on.
+ * entries are left out. `win` is the window that full screen acts on. `drawn` leaves out Edit:
+ * a menu in the window takes the focus from the text field, and the keys work there.
  */
-export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem | false)[] {
+export function appMenu(
+  win: WindowRef | null,
+  fullScreen: boolean,
+  drawn = false,
+): (MenuItem | false)[] {
   const ready = signedIn();
   const idle = !playing();
   const item = (
@@ -143,7 +150,7 @@ export function appMenu(win: WindowRef | null, fullScreen: boolean): (MenuItem |
         !mac && own("quit"),
       ],
     },
-    {
+    !drawn && {
       label: t("Edit"),
       submenu: [
         own("undo"),

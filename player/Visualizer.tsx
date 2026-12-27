@@ -22,7 +22,7 @@ import {
 } from "nsh";
 import { toneScope } from "../components/ArtTone";
 import { Input, Slider } from "nsh/base";
-import { currentWindow, isAvailable } from "nsh/desktop";
+import { currentWindow, isAvailable, titleBar } from "nsh/desktop";
 import { capitals, later, plural, said, t } from "../i18n";
 import { Audio, inBrowser } from "./audio";
 import classicManifest from "../ext/heya-presets/presets";
@@ -1184,6 +1184,8 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         width: compact() ? undefined : 380,
         flex: compact() ? 1 : undefined,
         margin: 12,
+        // Windows and Linux have the window's buttons at this side.
+        marginTop: win && (compact() || titleBar().right) ? Math.max(12, titleBar().height) : 12,
         backgroundColor: ink.surface,
         ...slab(),
         borderWidth: 1,

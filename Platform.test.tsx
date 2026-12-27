@@ -3,11 +3,10 @@ import { type App, household, openMusic, playAlbum } from "./testing/music";
 import { nearest } from "./shell/focus";
 
 // The platform shell: the application menu, the phone, tablet and TV layouts,
-// and narrow rail headings. Linux draws the application menu in the window's
-// bar, so its menus can be opened and chosen from; macOS's menu bar is the
+// and narrow rail headings. Linux has the application menu behind a button in
+// the window, so its menus can be opened and chosen from; macOS's menu bar is the
 // system's, so the macOS test reaches its items through their shortcuts.
 type Box = { x: number; y: number; width: number; height: number };
-// Wide enough for the menu bar beside the section tabs.
 const linux = { width: 1920, height: 1080, platform: "linux" } as const;
 const mac = { width: 1440, height: 900, platform: "macos" } as const;
 
@@ -28,24 +27,34 @@ function nodes(n: AccessibilityNode | null, out: AccessibilityNode[] = []) {
 function item(app: App, label: string) {
   const found = nodes(app.accessibility()).find((n) => {
     const name = n.name.replace(/^✓\s*/, "");
-    return n.role?.startsWith("menuitem") && (name === label || name.startsWith(label + " "));
+    return n.role?.startsWith("menuitem") && (name === label || name.startsWith(label + ", "));
   });
   if (!found) throw new Error("no menu item " + label);
   return found;
 }
-async function choose(app: App, menu: string, ...path: string[]) {
-  await app.press(menu);
+async function choose(app: App, ...path: string[]) {
+  await app.press("id:app-menu");
   for (const label of path) {
     const found = item(app, label);
     await app.press(`role:${found.role}[${found.name}]`);
   }
 }
-/** Reads an item of `menu`, then closes the menu with its title. */
-async function peek(app: App, menu: string, label: string) {
-  await app.press(menu);
-  const found = item(app, label);
-  await app.press(menu);
+/** Opens the menus down to `path`, reads the last item, then closes them. */
+async function peek(app: App, ...path: string[]) {
+  await app.press("id:app-menu");
+  for (const label of path.slice(0, -1)) {
+    const found = item(app, label);
+    await app.press(`role:${found.role}[${found.name}]`);
+  }
+  const found = item(app, path.at(-1)!);
+  await shut(app);
   return found;
+}
+async function shut(app: App) {
+  const open = () => nodes(app.accessibility()).some((n) => n.role?.startsWith("menuitem"));
+  for (let tries = 0; tries < 4 && open(); tries++) {
+    await app.keyboard.press("escape");
+  }
 }
 const selected = (app: App, id: string) => !!app.accessibility("id:" + id)?.selected;
 async function keys(app: App, ...pressed: string[]) {
@@ -86,8 +95,10 @@ test("the menus list their items, reflect playback, and run their actions", asyn
       "in-window Linux menu checks because AppKit ignores the simulated Linux platform.",
     )
   ) return;
-  for (const title of ["File", "Edit", "View", "Playback", "Go", "Window", "Help"]) {
-    expect(app.texts()).toContain(title);
+  expect(app.texts()).not.toContain("Playback");
+  expect(app.texts()).toContain("Heya");
+  for (const title of ["File", "View", "Playback", "Go", "Window", "Help"]) {
+    await peek(app, title);
   }
   await choose(app, "Go", "Music");
   expect(selected(app, "tab-Music")).toBe(true);
@@ -109,11 +120,8 @@ test("the menus list their items, reflect playback, and run their actions", asyn
     shuffle.checked === "true" ? "false" : "true",
   );
   await choose(app, "Playback", "Repeat", "All");
-  await app.press("Playback");
-  await app.press(`role:${item(app, "Repeat").role}[${item(app, "Repeat").name}]`);
-  expect(item(app, "All").checked).toBe("true");
-  expect(item(app, "Off").checked).toBe("false");
-  await app.press("Playback");
+  expect((await peek(app, "Playback", "Repeat", "All")).checked).toBe("true");
+  expect((await peek(app, "Playback", "Repeat", "Off")).checked).toBe("false");
   await choose(app, "Playback", "Mute");
   expect(app.accessibility("id:mute")?.name).toBe("Unmute");
   await choose(app, "Playback", "Pause");
@@ -159,23 +167,21 @@ test("Windows and Linux keep the section tabs in the bar's top row down to 1150 
     "forward",
     "sidebar-toggle",
     "app-menu",
-    "menu-bar",
     "search",
     "settings",
     "profile",
   ];
   const steps = [
-    [2100, "menu-bar", true],
-    [1920, "menu-bar", true],
-    [1440, "app-menu", true],
-    [1300, "app-menu", true],
-    [1150, "app-menu", true],
-    [1100, "menu-bar", false],
-    [980, "app-menu", false],
+    [1920, true],
+    [1440, true],
+    [1300, true],
+    [1150, true],
+    [1100, false],
+    [980, false],
   ] as const;
-  for (const [width, menus, oneRow] of steps) {
+  for (const [width, oneRow] of steps) {
     await app.setViewport(width, 880);
-    expect({ width, menus: app.shows("id:" + menus) }).toEqual({ width, menus: true });
+    expect({ width, menu: app.shows("id:app-menu") }).toEqual({ width, menu: true });
     expect({ width, oneRow: app.layout("id:tab-Home")!.y < 62 }).toEqual({ width, oneRow });
     for (const tab of ["Home", "Radio"]) {
       const box = app.layout("id:tab-" + tab)!;
