@@ -206,6 +206,7 @@ function NowPlaying() {
   const p = () => now();
   // A station's song stands where a song's title does, with the station below it.
   const song = () => p().station ? stationSong(p().station!) : undefined;
+  const known = () => p().serverAudio?.known_as;
   const stationLine = () => {
     const s = p().station!;
     const on = song();
@@ -240,6 +241,20 @@ function NowPlaying() {
       <View style={{ flexShrink: 1, minWidth: 0, gap: 3 }}>
         <Text style={[type.title, { numberOfLines: 1 }]}>{song()?.title ?? p().title}</Text>
         <View style={[row, { gap: 5, minWidth: 0 }]}>
+          {/* The name that people know stands first, because the title often fills its own line. */}
+          {known() && !waitingAudio()
+            ? (
+              <>
+                <Text
+                  testID="bar-known-as"
+                  style={[type.meta, { flexShrink: 1, numberOfLines: 1 }]}
+                >
+                  {known()}
+                </Text>
+                <Text style={type.meta}>·</Text>
+              </>
+            )
+            : null}
           {waitingAudio()
             ? (
               <Text
@@ -270,7 +285,7 @@ function NowPlaying() {
                 label={t("Open {title}", { title: p().artist!.title })}
                 press={() => openTitle(p().artist!)}
                 hover={{ opacity: 0.75 }}
-                style={{ flexShrink: 1, minWidth: 0 }}
+                style={{ flexShrink: known() ? 20 : 1, minWidth: 0 }}
               >
                 <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
                   {p().artist!.title}
@@ -278,7 +293,7 @@ function NowPlaying() {
               </Tap>
             )
             : <Text style={[type.meta, { numberOfLines: 1 }]}>{p().subtitle}</Text>}
-          {p().album && !compact() && !waitingAudio()
+          {p().album && !known() && !compact() && !waitingAudio()
             ? (
               <>
                 <Text style={type.meta}>·</Text>
@@ -1035,6 +1050,13 @@ function PlayingPage() {
             <Text style={[type.display, { fontSize: compact() ? 28 : 40, numberOfLines: 2 }]}>
               {p().title}
             </Text>
+            {p().serverAudio?.known_as
+              ? (
+                <Text testID="now-known-as" style={[type.title, { color: ink.muted }]}>
+                  {p().serverAudio!.known_as}
+                </Text>
+              )
+              : null}
             <Text style={[type.title, { color: ink.secondary }]}>
               {[p().artist?.title ?? p().subtitle, p().album?.title].filter(Boolean).join("  ·  ")}
             </Text>

@@ -6,6 +6,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - Administration › Clean up can delete unused data: Trickplay pictures, loudness and subtitles that Heya made for files that are gone. It says how many files and how much before you confirm. No media file is touched. Needs server 0.1.13.
+- The player bar, the queue and the large player also show the name that people know, for a song whose title is in another script.
+- The list "All matches" of a library shows its rows before the server has counted them.
 - While something plays, the app no longer asks the server every five minutes whether it still may. The server says it by itself. Needs server 0.1.13.
 
 ## 0.1.7 (2026-12-27)

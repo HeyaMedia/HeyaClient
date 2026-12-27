@@ -383,6 +383,15 @@ test("a song and an album in another script also show the name that people know"
   await app.waitFor("id:album-known-as");
   expect(shown("Known al1")).toBe(true);
   await app.waitUntil(() => shown("Known t1"));
+  // The bar, the queue and the large player show it too.
+  const names = () => app.texts().filter((text) => text.includes("Known t1")).length;
+  const inList = names();
+  await app.press("Play");
+  await app.waitUntil(() => names() === inList + 1);
+  await app.press("id:open-queue");
+  await app.waitUntil(() => names() === inList + 2);
+  await app.press("id:open-now-playing");
+  await app.waitFor("id:now-known-as");
 });
 
 test("an artist and album without server details show only what they have", async () => {

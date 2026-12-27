@@ -250,7 +250,8 @@ function QueueLine(
             )
             : null}
           <Text style={[type.meta, { flexShrink: 1, numberOfLines: 1 }]}>
-            {p.item.artist?.title || p.item.subtitle}
+            {[p.item.serverAudio?.known_as, p.item.artist?.title || p.item.subtitle]
+              .filter(Boolean).join("  ·  ")}
           </Text>
         </View>
       </View>
