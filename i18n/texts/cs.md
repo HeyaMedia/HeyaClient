@@ -2,7 +2,7 @@
 
 Uživateli tykáme. Pokyny jsou krátké a přímé. Chybová hlášení klidně řeknou, co se stalo a co může uživatel udělat.
 V tlačítkách používáme stručný infinitiv. V běžných větách se vyhýbáme rodovým koncovkám a necháváme vložené názvy v jejich původní podobě.
-Srdíčko značí oblíbené položky, včetně stanic a předvoleb vizualizéru. Palec nahoru vyjadřuje, že se skladba líbí.
+Srdíčko značí oblíbené položky, včetně stanic a předvoleb vizualizéru. Palec nahoru patří k hodnocení skladby. V názvech a popisech mixů rozlišujeme, ze kterých značek mix vybírá.
 
 | Anglicky | Česky |
 | --- | --- |
@@ -34,7 +34,9 @@ Srdíčko značí oblíbené položky, včetně stanic a předvoleb vizualizéru
 | Mix | Mix |
 | Radio | Rádio |
 | Station | Stanice |
+| Song / album radio | Rádio podle skladby / alba |
 | Podcast | Podcast |
+| Podcast feed | Zdroj podcastu |
 | Audiobook | Audiokniha |
 | Chapter | Kapitola |
 | Shuffle | Náhodné přehrávání, Náhodně (tlačítko) |
@@ -67,7 +69,7 @@ Srdíčko značí oblíbené položky, včetně stanic a předvoleb vizualizéru
 | Loved songs | Oblíbené skladby |
 | Thumbs up / Favorite (thumb) | Palec nahoru (filtr), To se mi líbí (akce) |
 | Collection | Kolekce |
-| Match | Shoda / přiřadit (metadata), Splnit (pravidla) |
+| Match | Shoda (výsledek hledání), Přiřadit (použít nalezený záznam), Splnit (pravidla) |
 | Metadata | Metadata |
 | Artwork | Obrázky |
 | Poster | Plakát |
@@ -83,7 +85,7 @@ Srdíčko značí oblíbené položky, včetně stanic a předvoleb vizualizéru
 | Cache | Mezipaměť |
 | Trickplay | Trickplay |
 | Party | Společné sledování |
-| Host | Hostitel |
+| Host | Hostitel (společné sledování), Server SMB (adresa serveru) |
 | Token | Token |
 | Log | Protokol |
 | Retry / Try again | Zkusit znovu |
