@@ -508,12 +508,17 @@ function PathEditor(
     busy.set(true);
     error.set("");
     try {
+      let message = t("Folder updated.");
       if (current) await admin.configureLibraryPath(p.library, current.id, body);
-      else await admin.addLibraryPath(p.library, body);
+      else {
+        await admin.addLibraryPath(p.library, body);
+        message = await admin.startScan(p.library, {}).then(
+          () => t("Folder added. The scan starts soon."),
+          () => t("Folder added. Scan the library to add its files."),
+        );
+      }
       draft.clear();
-      p.saved(
-        current ? t("Folder updated.") : t("Folder added. Scan the library to add its files."),
-      );
+      p.saved(message);
       p.close();
     } catch (e) {
       error.set(pathProblem(e, body.storage === "smb" ? body : undefined));

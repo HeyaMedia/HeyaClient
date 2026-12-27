@@ -275,6 +275,9 @@ test("library registration accepts local and SMB folders and reports SMB failure
     { storage: "local", path: "/srv/media/Concerts" },
     { storage: "smb", path: "Music/Live Sets" },
   ]);
+  // Nobody has to know that a new library needs a scan.
+  const scans = adminLibraries + "/" + concerts!.id + "/scans";
+  await app.waitUntil(() => sent(app, "POST", scans).length === 1);
 
   await press(app, "add-library");
   await app.type("id:new-library-name", "Lost");
@@ -380,6 +383,7 @@ test("empty SMB folders can move or be removed, and an indexed folder keeps its 
   await press(app, "library-path-save");
   await app.waitUntil(() => shown(app, "Folder added."));
   expect(sent(app, "POST", paths)).toEqual([{ ...showsShare, path: "Bonus Shows", guest: true }]);
+  expect(sent(app, "POST", adminLibraries + "/" + shows.id + "/scans").length).toBe(1);
   const currentPaths = () =>
     state.libraries.find((library) => library.id === shows.id)?.paths ?? [];
   const added = currentPaths().find((folder) => folder.path === "Bonus Shows");

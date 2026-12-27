@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- A new library is scanned as soon as you add it, and so is a new folder of a library.
 ## 0.1.12 (2026-12-27)
 
 - Windows has an installer now: `Heya-<version>-windows-x86_64-setup.exe`. It needs no administrator rights, adds Heya to the start menu and to **Installed apps**, and keeps your settings when you remove the app, unless you choose to delete them. The zip stays as a portable copy.

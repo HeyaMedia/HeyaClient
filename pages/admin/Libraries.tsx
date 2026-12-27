@@ -20,7 +20,7 @@ import { AnalyzeMusic } from "./Sonic";
 import { TrashPanel } from "./Trash";
 import { count, named } from "./format";
 
-function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => void }) {
+function AddLibrary(p: { roots: () => string[]; close: () => void; added: (id: string) => void }) {
   let nextId = 0;
   const newPath = () => ({
     id: ++nextId === 1 ? "new-library" : "new-library-path-" + nextId,
@@ -58,8 +58,8 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: () => 
     busy.set(true);
     error.set("");
     try {
-      await admin.addLibrary({ name: title, kind: untracked(kind), paths });
-      p.added();
+      const { id } = await admin.addLibrary({ name: title, kind: untracked(kind), paths });
+      p.added(id);
       finish();
     } catch (e) {
       const shares = paths.flatMap((path) => path.storage === "smb" ? [path] : []);
@@ -235,6 +235,17 @@ export function LibrariesPanel() {
       say.say(describe(e), "poor");
     } finally {
       starting.set(null);
+    }
+  }
+  /** A new library fills at once. If the scan does not start, the library is there all the same,
+   * and its own button starts one. */
+  async function begin(id: string) {
+    refresh();
+    try {
+      onStarted(id, (await admin.startScan(id, {})).job_id);
+      refresh();
+    } catch (e) {
+      say.say(describe(e), "poor");
     }
   }
   const scanning = signal(false);
@@ -421,7 +432,7 @@ export function LibrariesPanel() {
         : null}
       <TrashPanel changed={refresh} />
       <If when={dialog()?.kind === "add"}>
-        <AddLibrary roots={approved} close={closeDialog} added={refresh} />
+        <AddLibrary roots={approved} close={closeDialog} added={begin} />
       </If>
       <If when={edited()}>
         {(library) => (
