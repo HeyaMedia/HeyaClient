@@ -222,6 +222,29 @@ for (const [name, id, play] of kinds) {
   );
 }
 
+for (const [name, id, play] of kinds) {
+  test(`a ${name} is not checked at all while the server tells of every end`, async () => {
+    const { app, checks, say, pass } = await play();
+    await say({
+      type: "resync",
+      reason: "connected",
+      tells: ["playback_ended", "changed", "marks"],
+    });
+    await pass(4);
+    const before = checks(id);
+    await pass(400);
+    expect(checks(id)).toBe(before);
+    // A right that was taken away, and a lost connection.
+    await say({ type: "resync", reason: "scope_changed" });
+    await app.waitUntil(() => checks(id) > before, slow);
+    await say("close");
+    const closed = checks(id);
+    await pass(26);
+    expect(checks(id)).toBeGreaterThan(closed);
+    app.dispose();
+  }, 60000);
+}
+
 test("a film that the server ended closes at once", async () => {
   const { app, tells, refuse, say, pass } = await playFilm();
   await tells();

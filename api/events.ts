@@ -183,9 +183,16 @@ function silence() {
   for (const settle of [...waiting.values()]) settle();
 }
 /** How long a player may wait until it asks again whether its playback is still allowed. A server
- * that tells when one ended is asked seldom: a right taken away has no such moment. */
+ * that sends `marks` also tells when a right was taken away, so nobody asks it. An older one tells
+ * only of the other ends. Without a connection nobody tells of anything. */
 export const playbackCheck = () =>
-  tells.includes("changed") ? 300_000 : tells.includes("playback_ended") ? 60_000 : 10_000;
+  tells.includes("marks")
+    ? Infinity
+    : tells.includes("changed")
+    ? 300_000
+    : tells.includes("playback_ended")
+    ? 60_000
+    : 10_000;
 const doubtListeners = new Set<(playback?: string, reason?: string) => void>();
 /** Hears when a playback has to be checked now: the one the server says has ended, or any one
  * after messages may have been missed or the rights changed. The check itself decides. */

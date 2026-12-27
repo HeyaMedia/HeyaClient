@@ -546,8 +546,10 @@ export async function openPlay(
     }
   }
   let doubted = false;
-  /** The next check comes in time to renew the stream. */
-  const nextCheck = () => Math.max(1000, Math.min(playbackCheck(), renewalDue - Date.now()));
+  /** When the server was last asked, or said that the stream runs. */
+  let lastAsked = Date.now();
+  /** The timer comes in time to renew the stream, and soon after the connection is gone. */
+  const nextCheck = () => Math.max(1000, Math.min(10_000, renewalDue - Date.now()));
   const offDoubt = onPlaybackDoubt((id, reason) => {
     if (id && id !== shown().playback.id) return;
     // A check would find the stream gone and start it again.
@@ -559,18 +561,20 @@ export async function openPlay(
     // Without a timer a check runs already, and it may have its answer from before the change.
     if (timer === undefined) return void (doubted = true);
     clearTimeout(timer);
-    void check();
+    void check(true);
   });
-  async function check() {
+  async function check(now = false) {
     timer = undefined;
     doubted = false;
     if (!active()) return;
     const s = shown();
+    const due = now || Date.now() - lastAsked >= playbackCheck() - 100;
     // The renewal and heartbeat timers can both be overdue after sleep. An
     // ended episode needs no stream: renewing it would start it again.
     if (!untracked(busy) && untracked(endedEpisode) !== s.item.id) {
       if (Date.now() >= renewalDue || retired.has(s.playback.id)) await maintain(s);
-      else {
+      else if (due) {
+        lastAsked = Date.now();
         try {
           await checkPlayback(s.playback.id);
         } catch (e) {
@@ -583,7 +587,7 @@ export async function openPlay(
         }
       }
     }
-    if (active()) timer = setTimeout(check, doubted ? 0 : nextCheck());
+    if (active()) timer = setTimeout(check, doubted ? 0 : nextCheck(), doubted);
   }
 
   function cancelNext() {
