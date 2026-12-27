@@ -209,9 +209,18 @@ function takeEvent(event: RoomEvent) {
 }
 /** Follows the party over the socket until the answer is called. */
 export function followParty() {
-  const read = () => void readParty().catch(() => undefined);
-  read();
-  return onRoomEvent((event) => (event === "missed" ? read() : takeEvent(event)));
+  let first: ReturnType<typeof setTimeout> | undefined;
+  const read = () => {
+    clearTimeout(first);
+    void readParty().catch(() => undefined);
+  };
+  // The open connection asks for the party by itself. This is for a server that it does not reach.
+  first = setTimeout(read, 3000);
+  const stop = onRoomEvent((event) => (event === "missed" ? read() : takeEvent(event)));
+  return () => {
+    clearTimeout(first);
+    stop();
+  };
 }
 
 /** The 64 characters of a link, from the whole address or on their own. */

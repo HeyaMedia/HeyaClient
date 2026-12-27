@@ -24,10 +24,9 @@ export function AnalyzeSongs() {
   );
   let asked = new Set<string>();
   effect(() => {
-    // A server that restarted has forgotten what it was asked.
+    // A server that restarted has forgotten what it was asked. A lost connection alone is no news.
     sessionVersion();
-    eventStreamLive();
-    asked = new Set();
+    if (eventStreamLive()) asked = new Set();
   });
   effect(() => {
     const ids = wanted().split(",").filter(Boolean);
