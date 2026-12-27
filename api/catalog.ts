@@ -592,10 +592,14 @@ async function refreshRows(): Promise<void> {
   if (rowsRead) await rowsRead;
   if (rowsRead) return rowsRead;
   const sections = untracked(data).page?.home?.sections;
-  const there = (id: string) => sections?.some((section) => section.id === id);
+  const there = (id: string) =>
+    id === "banner" || id === "shell" || sections?.some((section) => section.id === id);
   // The first title to continue adds a row, and only the whole page says where it belongs.
-  if (!sections || homeLater || staleRows.has("watching") && !there("watching")) return refresh();
-  // The other rows depend on the libraries. Without titles for them a play does not add them.
+  // So does the first title of a kind in the library. A play does not add the two other rows.
+  const absent = [...staleRows].filter((id) => !there(id));
+  if (!sections || homeLater || absent.some((id) => id !== "for-you" && id !== "artists")) {
+    return refresh();
+  }
   const rows = [...staleRows].filter(there);
   staleRows.clear();
   const seen = browseClock;
@@ -609,6 +613,11 @@ async function refreshRows(): Promise<void> {
     rows.forEach((id, i) => {
       const answer = answers[i].page;
       if (answer) page = withPart(page, id, answer);
+      // The rows are as new as the menus that came with them.
+      if (id === "shell") {
+        menusLater = false;
+        if (answer?.revision) page = { ...page, revision: answer.revision };
+      }
     });
     const next = grown(before, page);
     keepPage(homeKey, page);
@@ -644,6 +653,7 @@ async function refreshShell() {
   // A Home still loading would put its older clock back.
   if (homeRead) await homeRead;
   menusLater = false;
+  staleRows.delete("shell");
   const seen = browseClock;
   const version = untracked(sessionVersion);
   const mine = serial;
@@ -712,9 +722,18 @@ export const bannerComes = signal(false);
 const partsAtOnce = 5;
 /** The row "Continue watching". */
 const continued = "watching";
+/** Every Home has these, so they are asked for together with the outline. */
+const earlyParts = () =>
+  new Map(["banner", "shell"].map((part) => {
+    const answer = homePart(part);
+    // Whoever takes the part sees the failure.
+    answer.catch(() => {});
+    return [part, answer];
+  }));
 /** Reads the parts of an outline. `shown` gets the page as it grows. */
 async function homeParts(
   outline: BrowsePage,
+  early: ReturnType<typeof earlyParts>,
   current: () => boolean,
   shown: (page: BrowsePage) => void,
 ) {
@@ -729,7 +748,7 @@ async function homeParts(
     for (let part = parts.shift(); part && current(); part = parts.shift()) {
       let holdsRow = false;
       try {
-        const answer = (await homePart(part)).page;
+        const answer = (await (early.get(part) ?? homePart(part))).page;
         if (answer) page = withPart(page, part, answer);
         if (part === "banner" && answer?.home?.sections.some((row) => row.id === continued)) {
           page = withPart(page, continued, answer);
@@ -881,6 +900,7 @@ async function loadHome() {
   staleRows.clear();
   const kept = showKept(current).catch(() => {});
   try {
+    const early = earlyParts();
     let next = await homePart("outline");
     if (!current()) return;
     const outline = next.page;
@@ -896,7 +916,7 @@ async function loadHome() {
           answered();
         });
       }
-      const page = await homeParts(outline, current, (page) => {
+      const page = await homeParts(outline, early, current, (page) => {
         if (first) data.set(grown(outline, page));
       });
       if (!current()) return;
@@ -1280,6 +1300,7 @@ export function watchCatalog(
     const rows = homeRowsOf(events);
     if (!rows) homeLater = menusLater = true;
     else for (const row of rows) staleRows.add(row);
+    if (staleRows.has("shell")) menusLater = true;
   };
   const foreground = computed(() => lifecycle() !== "background");
   effect(() => {

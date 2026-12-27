@@ -150,3 +150,89 @@ test("the rows stay where they are when the banner changes its title", async () 
   await app.waitUntil(() => app.texts().some((text) => text.startsWith("Many words")));
   expect(Math.abs(app.layout("text:NEW")!.y - before)).toBeLessThan(2);
 });
+
+test("a new title reads only the rows of its kind again", async () => {
+  const lines = "http://socket.test/lines";
+  const said: string[] = [];
+  const catalog = {
+    libraries: [{ id: "l", name: "Films", kind: "movies", roots: 1 }],
+    items: [{ id: "a", kind: "movie", library_id: "l", title: "Alien", year: 1979 }],
+  } as unknown as Catalog;
+  const network = browseNetwork(catalog);
+  const get = network["GET " + origin + "/*"];
+  const ids = ["for-you", "movies", "top-rated", "series", "albums", "artists"];
+  const asked: string[] = [];
+  network["GET " + lines] = () => ({ body: said.join("\n") });
+  network["POST " + lines] = () => ({ status: 204 });
+  network["GET " + origin + "/*"] = (r) => {
+    const url = new URL(r.url);
+    const part = url.searchParams.get("part");
+    const answer = get(r);
+    if (url.pathname !== "/v1/browse" || !part || url.searchParams.get("view") !== "home") {
+      return answer;
+    }
+    asked.push(part);
+    const sections = ids.filter((id) => part === "outline" || id === part).map((id) => ({
+      id,
+      title: "Row " + id,
+      layout: "posters",
+      total: 1,
+      more: null,
+      shelf: id,
+      pending: part === "outline",
+    }));
+    const shelves = ids.includes(part) ? { [part]: ["a"] } : {};
+    const home = { hero: part === "banner" ? ["a"] : [], empty: null, sections };
+    return { ...answer, body: { ...(answer.body as object), shelves, home } };
+  };
+  const app = await open("./testing/SocketApp.tsx", {
+    width: 1360,
+    height: 800,
+    platform: "macos",
+    storage: signedInStorage,
+    network,
+  });
+  const settle = async () => {
+    for (let seen = -1; seen !== asked.length;) {
+      seen = asked.length;
+      await app.wait(1500);
+    }
+  };
+  said.push(JSON.stringify({ type: "resync", reason: "connected" }));
+  await app.waitUntil(() => ids.every((id) => asked.includes(id)));
+  await settle();
+  asked.length = 0;
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const added = (kind: string, section: string) =>
+    said.push(JSON.stringify({
+      type: "catalog",
+      changes: [{
+        op: "add",
+        id: id(1),
+        library_id: id(2),
+        kind,
+        sections: ["home", section],
+        parent_id: null,
+        previous_parent_id: null,
+      }],
+    }));
+  // What arrives waits, so that no row moves under the pointer. The next visit reads it.
+  const visit = async () => {
+    await app.wait(1500);
+    expect(asked).toEqual([]);
+    await app.press("id:tab-Movies");
+    await app.wait(300);
+    await app.press("id:tab-Home");
+  };
+  added("album", "music");
+  await visit();
+  await app.waitUntil(() => asked.includes("albums"));
+  await settle();
+  expect(asked.sort()).toEqual(["albums", "artists", "shell"]);
+  asked.length = 0;
+  added("movie", "movies");
+  await visit();
+  await app.waitUntil(() => asked.includes("movies"));
+  await settle();
+  expect(asked.sort()).toEqual(["banner", "for-you", "movies", "shell", "top-rated"]);
+}, 40000);

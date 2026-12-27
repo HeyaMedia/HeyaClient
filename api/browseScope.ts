@@ -52,11 +52,44 @@ export const onlyPlaying = (event: BrowseEvent) =>
   event.type === "watch" && !event.up_next.length &&
   event.changes.every((row) => row.kind === "track" && !row.finished);
 
-/** The rows of Home that a played title can change, or nothing when it can change all of Home. */
+/** The kinds of titles that a change of the library concerns. */
+const sectionsOf = (row: { kind: string; sections: readonly CatalogSection[] }) =>
+  row.sections.some((section) => section !== "home")
+    ? row.sections
+    : (kinds.get(row.kind) ?? row.sections);
+/** What a change of a kind can change on Home. "shell" holds the numbers of the menus. */
+const filmRows = ["banner", "for-you", "top-rated"];
+const homeRows = new Map<CatalogSection, readonly string[]>([
+  ["movies", ["movies", ...filmRows]],
+  // A new episode can also continue a show that was at its end.
+  ["tv", ["series", "watching", ...filmRows]],
+  ["anime", ["anime", "watching", ...filmRows]],
+  ["music", ["albums", "artists"]],
+  ["books", ["books"]],
+  ["audiobooks", ["audiobooks"]],
+]);
+
+/** The parts of Home that events can change, or nothing when they can change all of it. */
 export function homeRowsOf(events: readonly BrowseEvent[]): string[] | undefined {
   const rows = new Set<string>();
   for (const event of events) {
-    if (event.type !== "watch") return;
+    if (event.type === "catalog") {
+      rows.add("shell");
+      for (const row of event.changes) {
+        // A title that goes can be in any row.
+        if (row.op === "remove") return;
+        // One that changes can be one that somebody watches.
+        if (row.kind === "movie" && row.op === "update") rows.add("watching");
+        for (const section of sectionsOf(row)) {
+          if (section === "home") continue;
+          const parts = homeRows.get(section);
+          if (!parts) return;
+          for (const part of parts) rows.add(part);
+        }
+        if (sectionsOf(row).every((section) => section === "home")) return;
+      }
+      continue;
+    }
     for (const row of event.changes) {
       rows.add("for-you").add(row.kind === "track" ? "artists" : "watching");
     }
@@ -87,10 +120,7 @@ export function advanceBrowseClock(
   for (const event of events) {
     if (event.type === "catalog") {
       for (const row of event.changes) {
-        const sections = row.sections.some((section) => section !== "home")
-          ? row.sections
-          : (kinds.get(row.kind) ?? row.sections);
-        markMedia(row.library_id, sections);
+        markMedia(row.library_id, sectionsOf(row));
       }
     } else {
       for (const row of event.changes) markMedia(row.library_id, kinds.get(row.kind) ?? ["home"]);
