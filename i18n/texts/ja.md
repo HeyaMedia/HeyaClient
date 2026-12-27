@@ -23,6 +23,7 @@
 | Movie | 映画 |
 | Track | トラック |
 | Song | 曲 |
+| Work (musical composition) | 楽曲 |
 | Album | アルバム |
 | Single | シングル |
 | Playlist | プレイリスト |
@@ -31,17 +32,20 @@
 | Radio | ラジオ |
 | Station | 放送局 |
 | Podcast | ポッドキャスト |
+| Subscribe / Unsubscribe (podcast) | フォロー／フォローを解除 |
 | Audiobook | オーディオブック |
 | Chapter | チャプター |
 | Shuffle | シャッフル |
 | Repeat | リピート |
 | Lyrics | 歌詞 |
 | Subtitles | 字幕 |
+| Hearing-impaired subtitles (SDH) | バリアフリー字幕（SDH） |
 | Audio track | 音声トラック |
 | Dubbed | 吹き替え |
 | Version / Edition | バージョン／エディション |
 | Quality | 品質（共通）／画質（動画）／音質（音声） |
 | Conversion | 変換 |
+| Remux | コンテナ変換 |
 | Direct play | ダイレクト再生 |
 | Stream | ストリーム |
 | Server | サーバー |
@@ -60,7 +64,8 @@
 | Content rating / Age rating | 年齢区分 |
 | Age limit | 年齢制限 |
 | Loved | お気に入り（ハート） |
-| Thumbs up / Favorite (reaction) | 高評価（親指） |
+| Thumbs up / Favorite (reaction) | 高評価（親指を上げたマーク） |
+| Thumbs down (reaction) | 低評価（親指を下げたマーク） |
 | Favorite (station or preset) | お気に入り（ハート） |
 | Collection | コレクション |
 | Match | 照合 |
