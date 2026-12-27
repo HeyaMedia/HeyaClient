@@ -24,5 +24,6 @@
   "library-detail",
   "smb-servers",
   "smb-library",
-  "network"
+  "network",
+  "known-as"
 ]

@@ -1077,5 +1077,44 @@ isolatedServerTest(
       (await api<{ open?: unknown }>(app, admin + "network/router")).open ?? null;
     for (let i = 0; i < 20 && await open(); i++) await app.wait(500);
     expect(await open()).toBe(null);
+
+    // A name that is no domain stops here. A right one would ask the real Let's Encrypt.
+    await press(app, "domain-add");
+    await app.type("id:domain-name", "nodots");
+    await press(app, "domain-terms");
+    await press(app, "domain-save");
+    await app.waitUntil(() => calls(app, "PUT", admin + "network/domain").length === 1);
+    expect((await api<Schema["ServerDomain"]>(app, admin + "network/domain")).domain ?? null)
+      .toBe(null);
+
+    await press(app, "outside-video-8000");
+    await press(app, "pause-60");
+    const limits = () => api<Schema["ServerLimits"]>(app, admin + "stream-limits");
+    for (let i = 0; i < 20 && (await limits()).pause_minutes !== 60; i++) await app.wait(300);
+    expect((await limits()).outside.max_video_kbps).toBe(8000);
+    const { viewer } = await accounts();
+    await settings(app, "Accounts");
+    await press(app, "edit-user-" + viewer.username);
+    await press(app, "user-tab-outside");
+    await press(app, "account-outside-video-0");
+    await press(app, "account-outside-streams-2");
+    await press(app, "user-save");
+    await app.waitFor("id:user-save", { state: "gone", timeout: 10000 });
+    const own = (await user(app, viewer.username)).outside;
+    expect([own.max_video_kbps, own.max_streams]).toEqual([0, 2]);
+  },
+);
+
+isolatedServerTest(
+  "known-as",
+  "an album with a Japanese title shows the name that people know, from the real server",
+  async () => {
+    const app = await adminApp();
+    await press(app, "tab-Music");
+    await press(app, "side-Albums");
+    await press(app, "album-" + serverFixture("album"));
+    await waitFor(app, "album-known-as");
+    expect(shown(app, "ヘビーローテーション")).toBe(true);
+    expect(shown(app, "Heavy Rotation")).toBe(true);
   },
 );
