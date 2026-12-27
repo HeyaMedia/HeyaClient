@@ -1,0 +1,144 @@
+# Use the client
+
+Connect to a Heya server, then watch, listen and read.
+You need a Heya server and an account on it. The [README](../README.md#download) tells how to install the client.
+
+[Connect](#connect) · [Find a title](#find-a-title) · [Watch](#watch) · [Listen](#listen) · [Read](#read) · [Watch or listen together](#watch-or-listen-together) · [Keyboard](#keyboard) · [Settings](#settings) · [Manage the server](#manage-the-server) · [Problems](#problems)
+
+## Connect
+
+1. Open the client.
+2. Choose a server that the app found, or type its address with the port, such as `http://<server>:3070`.
+   For a server on the same computer, choose **Use local server**.
+3. Enter your username and password.
+4. Choose **Sign in**.
+
+A new server has no account. The form then asks for the code from the server log and creates the administrator.
+
+An administrator gives each account access to libraries. Administrators need this access too.
+You can stay signed in to several servers. Change between them in **Settings** → **Server**.
+
+Lists, playlists, progress and most settings belong to your account, so you find them on each device.
+The settings under **This device** stay on the device.
+
+## Find a title
+
+- Press Command+K, or Ctrl+K on Windows and Linux, to open the command palette. It finds titles, pages, playlists and settings.
+- Open the search page for all results with filters.
+- Open **Movies**, **TV**, **Music**, **Books**, **Podcasts** or **Radio** in the top bar. The side menu shows your libraries, collections and lists.
+- Choose **Roulette** in Movies or TV for a random title that you have not started.
+
+The Back button returns you to the same place in the list.
+
+## Watch
+
+1. Open a movie, or a series and an episode.
+2. Check the version, sound and subtitles in the bar below the title.
+3. Choose **Play** or **Resume**.
+
+The player saves your place. It shows a button to skip a marked intro, recap or credits, and it offers the next episode.
+**Who is on screen?** lists the people in the picture, when the server has looked through the title.
+
+### Quality
+
+**Automatic** lets the server choose. **Original** plays the file as it is. A resolution limits the size and the bitrate.
+The player keeps your place when you change the quality.
+
+On macOS, the player shows high dynamic range (HDR) video on a screen that supports it. Other screens get a converted picture.
+Press I during playback to see the format of the file, the delivered stream and the output.
+
+### Subtitles
+
+You can choose the size, the style and a second type for files without your preferred one.
+When the server has an OpenSubtitles account, you can also search for subtitles in the player.
+
+## Listen
+
+Open an album, artist, playlist or mix, and choose **Play** or **Shuffle**. The queue holds up to 500 songs.
+
+- **Gaps and crossfade:** Albums in their order play without gaps. With **Automatic** crossfade, other songs flow into each other at a fitting loudness.
+- **Sound:** The equalizer button opens the equalizer, headphone profiles, crossfeed, bass boost and volume leveling. Hold **Compare** to hear the original.
+- **Lyrics:** Open them in the player. Choose a timed line to go there.
+- **Autopilot:** It adds fitting songs to the queue in the way that you choose.
+- **Mixes and radio:** They come from what you play and from the music analysis of the server.
+- **Without the server:** The app stores the current song and the next five, in up to 5 GB. Change both in **Settings** → **This device**.
+
+To keep the original levels, turn off volume leveling, the equalizer, crossfeed, bass boost and crossfade. Set the volume of the app to its maximum.
+The engine mixes in stereo and may change the sample rate for your device. It does not promise bit-perfect output.
+
+## Read
+
+Open a book in **Books**. The reader opens EPUB books and CBZ comics. PDF files open only in the macOS app.
+CBR comics do not open. Convert them to CBZ first. A book can have up to 256 MiB.
+
+The server keeps your page or chapter. Audiobooks play in the music player and keep their position too.
+
+## Watch or listen together
+
+1. Open the party button in the top bar.
+2. Start a party.
+3. Invite people of your server, or send them the link.
+
+A party holds up to 16 people and 500 titles. Everybody can play, pause and choose what comes next.
+Each person needs access to the title on the server. Your own queue comes back after the party.
+
+To move playback to another device with Heya, use the devices button in the player.
+
+## Keyboard
+
+Press ? in the app for the full list. These are the most useful keys.
+
+| Where | Key | Action |
+| --- | --- | --- |
+| Anywhere | Command+K or Ctrl+K | Open the command palette |
+| Anywhere | Esc | Close the view on top, or go back |
+| Desktop app | Command or Ctrl with 1 to 7 | Open Home, Movies, TV, Music, Books, Podcasts or Radio |
+| Desktop app | Alt+Left, Alt+Right | Go back or forward |
+| Video | Space or K | Play or pause |
+| Video | J, L | Go back or forward 10 seconds |
+| Video | F, M | Full screen, mute |
+| Video | N | Play the next episode when the player offers it |
+| Video | I | Show statistics |
+| Reader | Left, Right | Turn the page |
+
+## Settings
+
+Search the settings by name or by another word, such as "scrobble".
+
+| Page | What you find there |
+| --- | --- |
+| Appearance | Language, colors, text size, transparency, motion and the TV layout for arrow keys |
+| Home | The banner and the order of the rows |
+| Playback | Languages for each library, subtitles, skip buttons, crossfade and sound |
+| Reading | Page color, typeface and layout |
+| Import and export | Plex, ListenBrainz, Last.fm and playlist files |
+| Server | Password, signed-in devices, other servers and passwords for music apps |
+| This device | Quality, stored music, Discord and updates |
+| AI | Your own AI choices, when an administrator turned AI on |
+
+## Manage the server
+
+Administrators see **Administration** in the settings.
+
+| Task | Page |
+| --- | --- |
+| Add a folder or a network share, or scan a library | **Libraries** |
+| Create an account, give access, set an age limit or a streaming limit | **Users** |
+| Correct a wrong match, a title or a picture | **Metadata** |
+| Follow, pause or repeat background work | **Activity** |
+| See who plays what | **Dashboard** |
+| Let devices find the server, or reach it from outside | **Network** |
+| Allow Jellyfin and Subsonic apps | **Network** |
+| Look for errors and slow requests | **Diagnostics** |
+
+The [Heya Server documentation](https://github.com/HeyaMedia/HeyaServer) explains these settings in detail.
+
+## Problems
+
+| What you see | What to do |
+| --- | --- |
+| The app does not find the server | Type its address. A server in a container often cannot announce itself. |
+| The libraries are empty | Ask an administrator to give your account access to them. |
+| Video does not start on Linux with the tar.gz package | [Install libmpv](playback.md#libmpv). |
+| The browser cannot play a file | Open the title in the desktop app. |
+| The connection is too slow for a video | Choose a lower quality in the player. |

@@ -1,6 +1,6 @@
-# Heya client interface design
+# Interface design
 
-Use these rules to design and review the Heya client. Help people find a title, start playback, and return to their place.
+These rules help you to design and review a screen of the Heya client. Help people find a title, start playback, and return to their place.
 
 ## Contract
 
@@ -86,7 +86,7 @@ Check the native player surface for obscured controls and subtitles.
 ## Source
 
 These rules apply Jon Yablonski's [Laws of UX](https://lawsofux.com/) to Heya.
-The examples and review checks describe Heya's design choices.
+The examples and checks are choices of Heya.
 
 | Decision | Principles |
 | --- | --- |
@@ -100,5 +100,6 @@ The examples and review checks describe Heya's design choices.
 
 Menus, dialogs, popovers, toasts and the path bar take their surface from `pane()` in `theme.ts`.
 A popover adds `popupMacos={popupGlass()}`: on macOS it is a window of its own, and the system blurs there.
-The Transparency slider in Settings > Appearance sets how much of the page shows through.
-Text on a pane keeps a contrast of 4.5:1 over a white and a black page up to the default, and 3:1 at the clearest end. `Glass.test.tsx` checks it. Without blur a pane is solid.
+
+The **Transparency** slider in **Settings** → **Appearance** sets how much of the page shows through.
+Text on a pane keeps a contrast of 4.5:1 over a white and a black page up to the default. At the clearest end it keeps 3:1. `Glass.test.tsx` checks both. Without blur a pane is solid.

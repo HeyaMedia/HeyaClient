@@ -1,6 +1,6 @@
 # Translations
 
-This guide tells how to write a text in the client, and how to improve or add a language.
+This guide explains how to write a text in the client, and how to improve or add a language.
 
 The English text stays in the code. It is the key in `i18n/texts/<language>.json`.
 A text without a translation shows in English.
@@ -29,7 +29,7 @@ Import from `i18n`. Wrap each text that a person can see or hear, also `accessib
 - Help the translator with a comment on the line above: `// Translators: {what} names a page.`
 
 `scripts/texts check` names texts without `t()`, and translations with wrong places or plural forms.
-GitHub runs it on each push. If a string is a name or a key, run `scripts/texts accept FILE`.
+GitHub runs it on each push to `main`. If a string is a name or a key, run `scripts/texts accept FILE`.
 `i18n/untranslated.json` holds these strings, and the files that are not wrapped yet.
 
 To see forgotten texts and narrow places, set `heya.language` to `pseudo` in the storage of a test.
