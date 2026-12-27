@@ -5,12 +5,15 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+The new features need server 0.1.16.
+
+- The radio host talks longer and livelier, over the beginning of the next song: a story, a fact about the artist, a joke. Choose a character in **Settings › AI**, such as Cheeky or Late night. Choose a town there too, and the host mentions its weather now and then. The music sinks and comes back more softly.
+- Each voice of the radio host has a play button in **Settings › AI**. It says a few words in the chosen language and character, over your music as between two songs, also before you turn the host on.
 - A song from a compilation names who performs it, not "Various Artists": in the queue, the player, lists, search, notifications, media keys and Discord. A remix on the album of who made it names the performer too. **Go to artist** opens the performer.
-- The radio of an album or artist has its name in the queue. It was called **Song radio**.
-- **Administration › AI** lets you choose the model of each feature from what your provider offers, with prices and marks such as **Recommended** and **Cheapest**. **Test** tries a model before you save it and says what that cost. Heya also says when the provider ends a model you use. You can still type a name. It needs the next server.
+- **Administration › AI** lets you choose the model of each feature from what your provider offers, with prices and marks such as **Recommended** and **Cheapest**. **Test** tries a model before you save it and says what that cost. Heya also says when the provider ends a model you use. You can still type a name.
 - The AI settings are split. **Administration › AI** has everything for the whole server: the provider, its key, the limit, the features, AI apps and who may use it. **Settings › AI** has only your own choices, on one page. When AI is off on the server, it says so and shows no switches, and an administrator gets a button to set it up.
-- The radio host talks longer and livelier, over the beginning of the next song: a story, a fact about the artist, a joke. Choose a character in Settings, AI, such as Cheeky or Late night. Choose a town there, and the host mentions its weather now and then. The music sinks and comes back more softly. It needs server 0.1.16.
-- Settings, AI has a play button beside each voice of the radio host. It says a few words in the chosen language, over your music as between two songs, also before you turn the host on. It needs server 0.1.16.
+- A radio plays a song once, without its copy on a compilation or another mix of it.
+- The radio of an album or artist has its name in the queue. It was called **Song radio**.
 
 ## 0.1.8 (2026-12-27)
 
