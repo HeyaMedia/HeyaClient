@@ -16,6 +16,7 @@ import {
   type,
 } from "../theme";
 import { Button } from "./Controls";
+import { heroPosterWidth } from "./Hero";
 import { Heading } from "./Layout";
 import { Retry } from "./Retry";
 
@@ -212,13 +213,17 @@ function HeroSkeleton() {
         style={{
           paddingHorizontal: inset(),
           paddingTop: compact() ? 40 : 120,
-          paddingBottom: 28,
+          paddingBottom: 29,
           flexDirection: compact() ? "column" : "row",
           alignItems: compact() ? "flex-start" : "flex-end",
-          gap: compact() ? 20 : 36,
+          gap: compact() ? 20 : 34,
         }}
       >
-        <Block width={compact() ? 132 : 196} aspectRatio={2 / 3} radius={radius.card} />
+        <Block
+          width={compact() ? 132 : heroPosterWidth()}
+          aspectRatio={2 / 3}
+          radius={radius.card}
+        />
         <View style={{ flex: 1, width: "100%", gap: 14, maxWidth: 640 }}>
           <Block width={140} height={12} radius={5} />
           <Block width="70%" height={compact() ? 32 : 44} radius={8} raised />

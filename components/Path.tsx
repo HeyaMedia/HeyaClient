@@ -91,6 +91,8 @@ function PlaceList(p: { part: PathPart; prefix: string }) {
   );
 }
 
+/** The height of a path, for a line of text that stands in its place. */
+export const pathHeight = 32;
 function Part(p: { part: PathPart; prefix: string; accent?: string }) {
   const listed = computed(() => many(p.part));
   const linked = computed(() => !!p.part.open);
@@ -104,7 +106,7 @@ function Part(p: { part: PathPart; prefix: string; accent?: string }) {
           hover={{ backgroundColor: ink.hover }}
           style={{
             flexShrink: 1,
-            minHeight: 32,
+            minHeight: pathHeight,
             justifyContent: "center",
             paddingHorizontal: 7,
             ...rounding.button,

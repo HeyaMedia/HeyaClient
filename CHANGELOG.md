@@ -29,6 +29,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - The keyboard stays on **Play** when a season reads itself again.
 - In a small window a long word in the side menu stays whole. The number beside it gives way.
 - On a phone the line below a title breaks between two facts, not inside one.
+- On Home, the poster in the banner has the size and place that it has on the page of a movie or show. The logo, the text and Play stay where they are when you open the title.
 
 ## 0.1.6 (2026-12-27)
 

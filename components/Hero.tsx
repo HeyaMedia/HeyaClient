@@ -52,7 +52,7 @@ import { ArtView, Button, Circle, Tap } from "./Controls";
 import { Enlarge } from "./Enlarge";
 import { HeroPager } from "./HeroPager";
 import { ListButton } from "./ListButton";
-import { Path, type PathPart, sectionPart } from "./Path";
+import { Path, pathHeight, type PathPart, sectionPart } from "./Path";
 
 // A compact header that fades in once the hero scrolls away. It ignores
 // the pointer until it shows, so the hero's controls stay reachable. Not a component: a
@@ -263,12 +263,14 @@ function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
         .filter(Boolean)
         .join("  ·  ");
   return (
-    <View>
+    <View testID="hero-eyebrow">
       {p.featured
         ? (
-          <Text style={[...style, { numberOfLines: 1 }]}>
-            {capitals((p.label ?? t("Featured")) + "  ·  " + eyebrow(p.item))}
-          </Text>
+          <View style={{ height: pathHeight, justifyContent: "center" }}>
+            <Text style={[...style, { numberOfLines: 1 }]}>
+              {capitals((p.label ?? t("Featured")) + "  ·  " + eyebrow(p.item))}
+            </Text>
+          </View>
         )
         : (
           <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
@@ -298,8 +300,15 @@ const roomy = () => windowSize().width >= 1240;
 const titleHeight = () => low() ? 64 : compact() ? 88 : 132;
 /** The height of so many lines of text. */
 const lines = (n: number) => n * 22 * Math.max(1, fontScale());
+/** Whether the banner says as much as the title's page, so that both look the same. In a lower
+ * window it leaves out the tagline and a line of text, to keep the rows in sight. */
+const roomForAll = () => !compact() && !low() && windowSize().height >= 860;
+const fullBanner = () => roomForAll() && bannerHeight() !== "low";
 /** What the parts of the banner take together. Text lines and the name keep their room. */
-const bannerParts = () => titleHeight() + lines(6) + (low() ? 126 : compact() ? 270 : 190);
+const bannerParts = (full: boolean) =>
+  titleHeight() + lines(full ? 8 : 6) + (low() ? 126 : compact() ? 282 : full ? 202 : 188);
+/** The width of the poster, on Home and on the title's own page. */
+export const heroPosterWidth = () => Math.min(220, width() * 0.15);
 
 /** The least height of the top of a title's page, or of the banner on Home. */
 export const heroHeight = (featured = false) => {
@@ -308,10 +317,10 @@ export const heroHeight = (featured = false) => {
     : compact()
     ? 450
     : Math.min(510, Math.max(382, windowSize().height * 0.49));
-  if (!featured) return Math.round(height);
+  if (!featured) return Math.round(roomForAll() ? Math.max(bannerParts(true), height) : height);
   // The rows below stay where they are, whichever title the banner shows.
   const chosen = height * { low: 0.8, normal: 1, tall: 1.25 }[bannerHeight()];
-  return Math.round(Math.max(bannerParts(), chosen));
+  return Math.round(Math.max(bannerParts(fullBanner()), chosen));
 };
 
 export function Hero(p: {
@@ -356,12 +365,13 @@ export function Hero(p: {
       (next().episode && (!featured || resumed() || p.episode) ? next().subtitle : "");
   const poster = () => !item().backdrop && !!item().poster;
   const heroH = () => heroHeight(featured);
+  const full = () => !featured || fullBanner();
   return (
     <View
       style={{
         minHeight: heroH(),
         justifyContent: "flex-end",
-        paddingTop: low() ? 14 : compact() && !poster() ? 150 : 52,
+        paddingTop: low() ? 14 : compact() && !poster() ? 150 : 38,
         paddingBottom: compact() || low() ? 12 : 29,
       }}
     >
@@ -386,7 +396,8 @@ export function Hero(p: {
         {!compact() && item().backdrop && item().poster
           ? (
             <View
-              style={{ width: Math.min(featured ? 200 : 220, width() * 0.15), aspectRatio: 2 / 3 }}
+              testID="hero-poster"
+              style={{ width: heroPosterWidth(), aspectRatio: 2 / 3 }}
             >
               {featured
                 ? <ArtView src={item().poster} radius={radius.card} glows />
@@ -401,6 +412,7 @@ export function Hero(p: {
           {item().logo
             ? (
               <View
+                testID="hero-title"
                 accessible
                 accessibilityLabel={item().title}
                 role="header"
@@ -431,34 +443,28 @@ export function Hero(p: {
                 />
               </View>
             )
-            : featured
-            ? (
-              <View style={{ height: titleHeight(), marginBottom: -4, justifyContent: "flex-end" }}>
-                <Text
-                  role="header"
-                  style={[type.display, {
-                    fontSize: low() || compact() ? 28 : 40,
-                    lineHeight: low() || compact() ? 32 : 44,
-                    numberOfLines: low() || compact() ? 2 : 3,
-                  }]}
-                >
-                  {item().title}
-                </Text>
-              </View>
-            )
             : (
               <Text
                 role="header"
                 style={[type.display, {
                   maxWidth: compact() ? "100%" : "65%",
-                  fontSize: item().title.length > 50 ? (compact() ? 26 : 36) : compact() ? 35 : 49,
+                  // The banner has room for two lines of a name.
+                  ...(featured && { numberOfLines: 2 }),
+                  fontSize: featured && low()
+                    ? 26
+                    : item().title.length > 50
+                    ? (compact() ? 26 : 36)
+                    : compact()
+                    ? 35
+                    : 49,
                 }]}
               >
                 {item().title}
               </Text>
             )}
           <View
-            style={[row, { gap: 11, flexWrap: "wrap", minHeight: featured ? lines(1) : undefined }]}
+            testID="hero-facts"
+            style={[row, { gap: 11, flexWrap: "wrap", minHeight: lines(1) }]}
           >
             {item().year ? <Text style={type.label}>{item().year}</Text> : null}
             {item().rating
@@ -506,12 +512,13 @@ export function Hero(p: {
               )
               : null}
           </View>
-          {!featured && item().tagline
+          {full() && item().tagline
             ? (
               <Text
                 style={[type.body, {
                   fontSize: 17,
                   fontStyle: "italic",
+                  ...(featured && { numberOfLines: 1 }),
                   color: ink.text,
                   opacity: 0.8,
                 }]}
@@ -521,19 +528,16 @@ export function Hero(p: {
             )
             : null}
           <View
-            testID={featured ? "hero-text" : undefined}
-            style={{
-              gap: featured ? 12 : low() ? 10 : 16,
-              height: featured ? lines(4) : undefined,
-            }}
+            testID="hero-text"
+            style={{ gap: low() ? 10 : 16 }}
           >
             <Text
               style={[
                 type.body,
                 {
-                  maxWidth: compact() ? "100%" : Math.min(featured ? 490 : 600, width() * 0.48),
+                  maxWidth: compact() ? "100%" : Math.min(600, width() * 0.48),
                   // The episode takes the place of two lines in the banner.
-                  numberOfLines: !featured ? 5 : subtitle() ? 2 : 4,
+                  numberOfLines: (full() ? 5 : 4) - (featured && subtitle() ? 2 : 0),
                 },
               ]}
             >

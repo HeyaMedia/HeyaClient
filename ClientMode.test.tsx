@@ -73,7 +73,8 @@ test("an empty account gets a usable Home screen without sample rows", async () 
     storage: signedInStorage,
     network: browseNetwork({ libraries: [], items: [] }),
   });
-  const homes = () => app.requests().filter((r) => r.url.includes("/v1/browse?view=home")).length;
+  const homes = () =>
+    app.requests().filter((r) => /\/v1\/browse\?.*part=outline/.test(r.url)).length;
   await app.waitUntil(() => app.texts().includes("No shared libraries"));
   expect(app.shows("id:hero-play")).toBe(false);
   await app.press("Refresh");
