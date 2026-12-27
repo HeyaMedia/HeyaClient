@@ -55,6 +55,8 @@ export interface Catalog {
   saved?: string[];
   /** Track IDs of each playlist, and of `loved`, in list order. */
   lists?: Record<string, string[]>;
+  /** GET /v1/music/blends. */
+  blends?: Schema["MusicBlends"];
   /** GET /v1/music/mixes. */
   mixes?: Schema["MixOption"][];
   /** Why a song is in a mix, by its ID. */
@@ -1669,6 +1671,33 @@ export function browseAnswer(
   if (path === "/v1/search/start") {
     if (c.status) return no(c.status, "server_error");
     return { body: c.searchStart ?? { backdrop: null, tiles: [], rows: [] } };
+  }
+  if (path.startsWith("/v1/music/blends")) {
+    if (!c.blends) return no(404, "not_found");
+    const [id, agree] = path.slice(17).split("/");
+    const { blends, people } = c.blends;
+    if (r.method === "DELETE") {
+      const gone = blends.find((one) => one.id === id)!;
+      c.blends = { blends: blends.filter((one) => one !== gone), people: [...people, gone.with] };
+    } else if (agree) {
+      c.blends = {
+        blends: blends.map((one) => one.id === id ? { ...one, state: "agreed" } : one),
+        people,
+      };
+    } else if (r.method === "POST") {
+      const asked = people.find((one) => one.id === JSON.parse(r.body!).account_id)!;
+      const made = {
+        id: "of-" + asked.id,
+        with: asked,
+        state: "asked",
+        mix_id: "blend-" + asked.id,
+      };
+      c.blends = {
+        blends: [...blends, made as Schema["MusicBlend"]],
+        people: people.filter((one) => one !== asked),
+      };
+    }
+    return { body: c.blends };
   }
   if (path === "/v1/music/mixes/refresh") {
     // The new set comes later: the test puts it into `mixes`.

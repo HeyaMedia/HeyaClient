@@ -16,6 +16,7 @@ import { TrackRow } from "../../components/Tracks";
 import { type Playable } from "../../library";
 import { openSection, queueSourceForPage, start } from "../../store";
 import { compact, ink, inset, mainWidth, rounding, row, type } from "../../theme";
+import { BlendButton } from "./Blend";
 import { forgetMixSongs, MixCard, type MixEntry, MixPage, serverMix } from "./Mix";
 import { shuffle, tracksOf } from "./play";
 
@@ -100,6 +101,13 @@ export function loadMixes() {
     });
 }
 alsoAhead(["music"], loadMixes);
+
+/** Reads the list again, after a shared mix began or ended. */
+function readMixes() {
+  mixesFor = -1;
+  forgetMixSongs();
+  loadMixes();
+}
 
 /** Asks for new mixes now. The server allows it once a minute, and draws them on its own. */
 async function newMixes() {
@@ -317,15 +325,21 @@ function MixRail() {
       waiting={mixesAwaited()}
       keyOf={(m) => m.id}
       extra={
-        <Button
-          small
-          quiet
-          id="new-mixes"
-          icon="restart"
-          label={drawing() ? t("Making…") : t("New mixes")}
-          disabled={drawing()}
-          press={() => void newMixes()}
-        />
+        <View style={[row, { gap: 4 }]}>
+          <BlendButton
+            ready={(id) => serverMixes().some((mix) => mix.id === id && mix.available)}
+            changed={readMixes}
+          />
+          <Button
+            small
+            quiet
+            id="new-mixes"
+            icon="restart"
+            label={drawing() ? t("Making…") : t("New mixes")}
+            disabled={drawing()}
+            press={() => void newMixes()}
+          />
+        </View>
       }
       more={() => openSection("Music", "Stations")}
       itemWidth={mixWidth()}

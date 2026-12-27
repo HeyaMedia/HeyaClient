@@ -9,6 +9,7 @@ import { useBrowseList } from "../../api/browseList";
 import { hydrate, songPage } from "../../api/catalog";
 import { describe } from "../../api/client";
 import { loadPreview, smartQuery, type SmartRules, soundList } from "../../api/smart";
+import { freshMix } from "../../components/MixRules";
 import { ListEnd, PageStatus } from "../../components/BrowseControls";
 import { Button } from "../../components/Controls";
 import {
@@ -86,6 +87,11 @@ const sorts = (): RuleKit["sorts"] => [
   { id: "title", label: t("Title") },
 ];
 const starters = (): RuleKit["starters"] => [
+  {
+    id: "monday",
+    label: t("New every Monday"),
+    make: () => ({ rules: [], mix: freshMix(), limit: 50 }),
+  },
   {
     id: "forgotten",
     label: t("Forgotten favorites"),
@@ -260,7 +266,7 @@ export function SmartPlaylists(p: { list?: Playlist }) {
               </Text>
             </View>
             <RuleBuilder kit={kit()} draft={draft} />
-            {draft().rules.length
+            {draft().rules.length || draft().mix
               ? (
                 <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
                   {list
@@ -323,7 +329,11 @@ export function SmartPlaylists(p: { list?: Playlist }) {
         footer={
           <View style={{ paddingHorizontal: inset(), paddingTop: 16 }}>
             {!query()
-              ? <Text style={type.body}>{t("Add a rule, or start from one of the examples.")}</Text>
+              ? draft().mix ? null : (
+                <Text style={type.body}>
+                  {t("Add a rule, or start from one of the examples.")}
+                </Text>
+              )
               : !state.first()
               ? <PageStatus state={state} />
               : !rows().length

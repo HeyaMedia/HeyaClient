@@ -13,6 +13,7 @@ import { playing, trackId } from "../store";
 import { center, ink, radius, raised, ring, rounding, row, sunken, type } from "../theme";
 import { Button, Circle, Tap } from "./Controls";
 import { MenuButton } from "./Menu";
+import { mixReady, MixRules, type SongMix } from "./MixRules";
 import { Icon } from "./Icon";
 
 /** What a rule takes: numbers, words, one or several of a few choices, or values that the library has. */
@@ -70,6 +71,8 @@ export interface RulePage {
   rules: Draft[];
   sort: RuleSort;
   limit: number;
+  /** Playlists only: the sources of the songs, and the days on which they change. */
+  mix?: SongMix;
   /** Which titles a list holds. Playlists have none. */
   media?: SmartRules["media"];
 }
@@ -97,6 +100,7 @@ export function pageOf(kit: RuleKit, saved: SmartRules): RulePage {
     sort: saved.sort ?? kit.sorts[0].id,
     limit: saved.limit ?? (kit.limits.includes(0) ? 0 : 100),
     media: saved.media ?? undefined,
+    mix: saved.mix ?? undefined,
   };
 }
 /** The rule for the server, or undefined while it misses a value. */
@@ -138,6 +142,12 @@ function ruleOf(kit: RuleKit, d: Draft): SmartRule | undefined {
 }
 export function rulesOf(kit: RuleKit, page: RulePage): SmartRules | undefined {
   const rules = page.rules.flatMap((d) => ruleOf(kit, d) ?? []);
+  if (page.mix) {
+    // Its songs come in an order of their own.
+    return mixReady(page.mix)
+      ? { match: page.match, rules, mix: page.mix, limit: page.limit || 100 }
+      : undefined;
+  }
   if (!rules.length) return undefined;
   const sound = rules.some((rule) =>
     !rule.not && (rule.field === "similar" || rule.field === "describe")
@@ -650,7 +660,7 @@ export function RuleBuilder(p: { kit: RuleKit; draft: Signal<RulePage> }) {
             <Tap
               id={"smart-start-" + starter().id}
               label={starter().label}
-              press={() => changePage(draft, { match: "all", ...starter().make() })}
+              press={() => changePage(draft, { match: "all", mix: undefined, ...starter().make() })}
               hover={{ backgroundColor: ink.raised }}
               style={[center, {
                 minHeight: 32,
@@ -665,6 +675,15 @@ export function RuleBuilder(p: { kit: RuleKit; draft: Signal<RulePage> }) {
           )}
         </Each>
       </View>
+      {kit.noun === "songs"
+        ? (
+          <MixRules
+            mix={draft().mix}
+            limit={draft().limit}
+            change={(mix) => changePage(draft, { mix })}
+          />
+        )
+        : null}
       {draft().rules.length > 1
         ? (
           <View style={[row, { gap: 8 }]}>
@@ -704,13 +723,15 @@ export function RuleBuilder(p: { kit: RuleKit; draft: Signal<RulePage> }) {
           }}
         />
         <View style={{ flex: 1 }} />
-        <Pick
-          id="smart-sort"
-          label={t("Order")}
-          value={(kit.sorts.find((sort) => sort.id === draft().sort) ?? kit.sorts[0]).label}
-          items={kit.sorts.map(({ id, label }) => ({ id, label, checked: id === draft().sort }))}
-          choose={(id) => changePage(draft, { sort: id as RuleSort })}
-        />
+        {draft().mix ? null : (
+          <Pick
+            id="smart-sort"
+            label={t("Order")}
+            value={(kit.sorts.find((sort) => sort.id === draft().sort) ?? kit.sorts[0]).label}
+            items={kit.sorts.map(({ id, label }) => ({ id, label, checked: id === draft().sort }))}
+            choose={(id) => changePage(draft, { sort: id as RuleSort })}
+          />
+        )}
         <Pick
           id="smart-limit"
           label={tx("how many titles a list holds", "Length")}

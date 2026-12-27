@@ -52,6 +52,7 @@ export interface MixEntry {
 
 const eyebrows: Record<Schema["MixKind"], string> = {
   moment: later("For this time of day"),
+  blend: later("Shared"),
   daily: later("Today"),
   favorites: later("Your favorites"),
   rediscover: later("Rediscover"),
@@ -118,7 +119,7 @@ const mixArea = (id: string) => area + encodeURIComponent(id);
 /** The mix that a music page shows, by its area. */
 export const mixIn = (page: string) =>
   page.startsWith(area) ? decodeURIComponent(page.slice(area.length)) : undefined;
-const openMix = (id: string) => openSection("Music", mixArea(id));
+export const openMix = (id: string) => openSection("Music", mixArea(id));
 const sourceOf = (mix: MixEntry): QueueSource => ({
   name: mix.title,
   open: () => {
