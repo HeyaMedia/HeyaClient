@@ -338,7 +338,7 @@ export function Sidebar(p: {
                                 paddingVertical: pointed ? 7 : 9,
                               }]}
                             >
-                              <Text style={[type.eyebrow, { color: ink.muted }]}>
+                              <Text style={[type.eyebrow, { color: ink.muted, flexShrink: 1 }]}>
                                 {capitals(titleOf(group()))}
                               </Text>
                               <View
