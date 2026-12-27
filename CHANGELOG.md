@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.7 (2026-12-27)
+
 - The app speaks 21 more languages. It follows the language of your device, so it can change after this update. Settings › Appearance › **Language** changes it, and a button beside it goes back to English. A machine made the translations, so [corrections are welcome](docs/translations.md).
 - Administration › Network has a tab **From outside** for everything about devices that are not at home. Nothing there is on until you choose it. Needs server 0.1.14.
   - **Domain and certificate:** Heya gets a certificate for your own domain from Let's Encrypt, or takes one of your own. It says what stands in the way, and in time when your own certificate ends.
@@ -26,6 +28,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - The questions in Administration say what happens when you press the button: what stops, what goes and what stays.
 - With an open connection to the server, Music and the matching pages read again only when something changed.
 - The TV page opens with less work. The app built the row Coming up again for each row below it, and asked for its pictures up to eight times.
+- Home asks for its banner at once, without waiting for the list of rows. When the library changes, Home reads only the rows that the change concerns.
 - The keyboard stays on **Play** when a season reads itself again.
 - In a small window a long word in the side menu stays whole. The number beside it gives way.
 - On a phone the line below a title breaks between two facts, not inside one.
