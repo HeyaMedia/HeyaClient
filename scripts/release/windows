@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Package the Windows app with a pinned libmpv beside it. Run in Git Bash with
-# 7-Zip and the Visual Studio build tools.
+# 7-Zip, Inno Setup 6 and the Visual Studio build tools.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source scripts/release/common.sh
@@ -29,3 +29,15 @@ archive=$out/Heya-$version-windows-x86_64.zip
 7z x -y -o"$work/unpacked" "$archive" >/dev/null
 "$python" scripts/release/check-windows.py "$work/unpacked/Heya"
 echo "$archive"
+
+# nsh wrote the script of the installer before libmpv was there, so make the
+# installer again. The files are the same as in the archive.
+setup=Heya-$version-windows-x86_64-setup
+"$python" scripts/release/installer.py "$work/package/Heya.iss" "$version"
+MSYS_NO_PATHCONV=1 "$(cygpath -u 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')" /Qp \
+    "/O$(cygpath -w "$out")" "/F$setup" "$(cygpath -w "$work/package/Heya.iss")"
+# It installs Heya, so only on a machine that is thrown away.
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    "$python" scripts/release/check-installer.py "$out/$setup.exe" "$archive" "$version"
+fi
+echo "$out/$setup.exe"

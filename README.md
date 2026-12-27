@@ -64,7 +64,8 @@ Get the file for your system from the [releases page](https://github.com/HeyaMed
 | System | File | Video library |
 | --- | --- | --- |
 | macOS 15 or later, Apple silicon | `Heya-<version>-macos-aarch64.zip` | Included |
-| Windows, 64-bit | `Heya-<version>-windows-x86_64.zip` | Included |
+| Windows 10 (1809) or later, 64-bit | `Heya-<version>-windows-x86_64-setup.exe` | Included |
+| Windows, portable copy | `Heya-<version>-windows-x86_64.zip` | Included |
 | Ubuntu 24.04 or later, Debian 13 or later | `heya_<version>_<arch>.deb` | Installed as a dependency |
 | Fedora | `heya-<version>-1.<arch>.rpm` | Installed as a dependency |
 | Linux with Flatpak | `Heya-<version>-linux-<arch>.flatpak` | Included |
@@ -75,7 +76,8 @@ Get the file for your system from the [releases page](https://github.com/HeyaMed
 Each release has a `SHA256SUMS` file, so you can compare your download with its line there.
 
 - **macOS:** Move `Heya.app` to **Applications**. Open it once and close the warning. Then choose **Open Anyway** in **System Settings** → **Privacy & Security**.
-- **Windows:** Extract the whole folder and run `Heya.exe`. If **Windows protected your PC** appears, choose **More info** → **Run anyway**.
+- **Windows:** Run the installer. It needs no administrator rights. If **Windows protected your PC** appears, choose **More info** → **Run anyway**: Windows does not know the file, because it has no paid certificate.
+- **Windows, portable copy:** Extract the whole folder and run `Heya.exe`.
 - **Debian and Ubuntu:** Run `sudo apt install ./heya_<version>_<arch>.deb`.
 - **Fedora:** Run `sudo dnf install ./heya-<version>-1.<arch>.rpm`.
 - **Flatpak:** Run `flatpak install --user ./Heya-<version>-linux-<arch>.flatpak`, then `flatpak run media.heya.client`.

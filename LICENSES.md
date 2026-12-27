@@ -19,7 +19,7 @@ mpv and FFmpeg are available under the LGPL, but the builds that Heya includes e
 | Package | Where the libraries come from | Their source |
 | --- | --- | --- |
 | macOS app | [Homebrew](https://formulae.brew.sh/formula/mpv) bottles. `Contents/Resources/bundled-libraries.txt` lists each formula and version. | Each Homebrew formula names its source archive. |
-| Windows zip | `libmpv-2.dll` from [mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake), build 20261108, mpv commit `55d3feb45c`. A GPL build. | The build repository lists the source of each library. |
+| Windows installer and zip | `libmpv-2.dll` from [mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake), build 20261108, mpv commit `55d3feb45c`. A GPL build. | The build repository lists the source of each library. |
 | AppImage | Ubuntu 24.04 packages. `usr/share/doc/heya/bundled/` lists each package and version, with its copyright file. | [Ubuntu source packages](https://packages.ubuntu.com/) |
 | Flatpak | mpv 0.42.0 (GPL-2.0-or-later), libass 0.17.5 (ISC) and libplacebo 7.387.0 (LGPL-2.1-or-later), built from the commits in [the manifest](packaging/linux/media.heya.client.yml). FFmpeg comes from the GNOME runtime. | The manifest names each repository. |
 | deb, rpm, tar.gz | None. The system provides libmpv. | |

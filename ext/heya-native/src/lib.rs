@@ -21,6 +21,8 @@ mod nearby;
 pub use nearby::Nearby;
 mod discord;
 pub use discord::Discord;
+#[cfg(target_os = "windows")]
+mod installed;
 mod translate;
 pub use translate::Translator;
 mod media_session;
@@ -28,6 +30,8 @@ pub use media_session::{MediaSession, MediaSessionEvents};
 
 #[native_module("heya-native")]
 fn native(registry: &mut Registry) {
+    #[cfg(target_os = "windows")]
+    installed::renew_version();
     registry.register::<HistorySwipes>().module::<Trackpad>();
     registry.module::<BookFile>();
     registry.module::<SongStore>();

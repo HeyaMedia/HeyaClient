@@ -138,12 +138,17 @@ Run `make presets` first in a new checkout.
 | --- | --- | --- | --- |
 | `linux` | Ubuntu 24.04, x86_64 or arm64 | tar.gz, deb, rpm, AppImage, Flatpak | A dependency of deb and rpm. Copied from Ubuntu into the AppImage. Built from pinned source for Flatpak. |
 | `macos` | macOS | Zipped app for the processor of that Mac | Copied from Homebrew into `Contents/Frameworks` |
-| `windows` | Windows x86_64, Git Bash | zip | A pinned build beside `Heya.exe` |
+| `windows` | Windows x86_64, Git Bash, Inno Setup 6 | Installer, zip | A pinned build beside `Heya.exe` |
 | `web` | Linux or macOS with LLVM and the `wasm32-unknown-unknown` target | `heya-web-<version>.tar.gz` | Not used |
 
 The `linux` script also needs the tools that `scripts/release/appimage-tools <folder>` downloads. Name the folder in `APPIMAGE_TOOLS`.
 
 On a Mac, `make package` packages the last commit without your open changes. The result goes to `dist/<commit>/`.
+
+### Windows installer
+
+`nsh package` writes an Inno Setup script. `scripts/release/installer.py` adds to it, and `check-installer.py` installs, starts, renews and removes Heya on the machine at GitHub.
+An update of the app replaces its whole folder. The program that removes Heya therefore lies beside that folder, and the app writes its version to **Installed apps** when it starts.
 
 ### Signatures
 
@@ -172,7 +177,7 @@ Without the secret, or with another key, the workflow makes no release.
 
 | Package | What the app does |
 | --- | --- |
-| macOS zip, Windows zip, Linux tar.gz | Loads the new version and opens it at the next start |
+| macOS zip, Windows installer and zip, Linux tar.gz | Loads the new version and opens it at the next start |
 | AppImage, deb, rpm, Flatpak | Names the new version and opens its download page |
 
 To change the key:
