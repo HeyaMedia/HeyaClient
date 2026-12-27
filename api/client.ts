@@ -7,6 +7,7 @@
 import { batch, computed, platform, signal, Storage, untracked, UrlScheme } from "nsh";
 import { later, said, t } from "../i18n";
 import type { components, paths } from "./openapi";
+import { START_WITHIN } from "../starting";
 
 export type Schema = components["schemas"];
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -401,6 +402,16 @@ export type Link = "none" | "signedOut" | "online" | "offline" | "expired";
 export const link = signal<Link>("none");
 export const signedIn = computed(() => !!token());
 
+/** Ends with the first of the two. */
+function firstOf(...signals: AbortSignal[]) {
+  const both = new AbortController();
+  for (const signal of signals) {
+    if (signal.aborted) both.abort();
+    else signal.addEventListener("abort", () => both.abort());
+  }
+  return both.signal;
+}
+
 async function send(
   base: string,
   method: Method,
@@ -418,6 +429,7 @@ async function send(
   if (raw) headers["Content-Type"] = body.type || "application/octet-stream";
   else if (body !== undefined) headers["Content-Type"] = "application/json";
   if (secret) headers.Authorization = "Bearer " + secret;
+  const limit = timeout ? AbortSignal.timeout(timeout) : undefined;
   let res: Response;
   try {
     res = await fetch(base + path, {
@@ -425,10 +437,10 @@ async function send(
       headers,
       body: raw ? body : body === undefined ? undefined : JSON.stringify(body),
       redirect,
-      signal: timeout ? AbortSignal.timeout(timeout) : signal,
+      signal: limit && signal ? firstOf(limit, signal) : limit ?? signal,
     });
   } catch (e) {
-    const late = (e as { name?: string } | undefined)?.name === "TimeoutError";
+    const late = limit?.aborted || (e as { name?: string } | undefined)?.name === "TimeoutError";
     throw new ApiError(late ? "timeout" : "offline", 0, late ? "timeout" : "offline");
   }
   if (res.ok && plain === "bytes") {
@@ -596,7 +608,8 @@ async function ask(method: Method, route: string, options: RequestOptions) {
           path,
           options.body,
           secret,
-          options.timeout,
+          options.timeout ??
+            (method === "POST" && route.startsWith("/v1/play") ? START_WITHIN : undefined),
           false,
           options.signal,
           redirectOf(base),

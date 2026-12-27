@@ -17,7 +17,7 @@ import { softEnds } from "../../components/Layout";
 import { ColumnsButton } from "../../components/Columns";
 import { Button } from "../../components/Controls";
 import { collectTracks } from "../../components/MusicTracks";
-import { busy, playFrom } from "../../components/PlayFrom";
+import { playFrom } from "../../components/PlayFrom";
 import { pickedSongs, PlaylistArt } from "../../components/PlaylistArt";
 import { Retry } from "../../components/Retry";
 import type { Art } from "../../model";
@@ -263,7 +263,6 @@ export function ServerTracks(p: {
     // The queue cannot continue a list of rules, so it takes all of its songs.
     if (untracked(ruled) && !untracked(state.done)) {
       return void playFrom(
-        "smart",
         () => collectTracks(untracked(query)),
         (all) =>
           start(all, Math.max(0, all.findIndex((song) => song.id === from)), true, {
@@ -342,15 +341,14 @@ export function ServerTracks(p: {
                       <Button
                         icon="shuffle"
                         label={t("Shuffle")}
-                        disabled={!!busy()}
                         press={() =>
                           ruled()
-                            ? void playFrom("shuffle", () => collectTracks(p.query), (all) =>
-                              shuffle(all, source()))
+                            ? void playFrom(
+                              () => collectTracks(p.query),
+                              (all) => shuffle(all, source()),
+                            )
                             : void playFrom(
-                              "shuffle",
-                              () =>
-                                shuffledSongs(p.query),
+                              () => shuffledSongs(p.query),
                               source(),
                             )}
                       />
@@ -358,7 +356,7 @@ export function ServerTracks(p: {
                         id="playlist-radio"
                         icon="radio"
                         label={t("Radio")}
-                        disabled={!!busy() || !songIds().length}
+                        disabled={!songIds().length}
                         press={() =>
                           playlistRadio(songIds(), {
                             name: t("{title} radio", { title: p.title }),
@@ -461,9 +459,7 @@ export function ServerTracks(p: {
               />
             )}
           {gapsAt(item())?.after.length
-            ? (
-              <MissingRows songs={() => gapsAt(item())?.after ?? []} />
-            )
+            ? <MissingRows songs={() => gapsAt(item())?.after ?? []} />
             : null}
         </View>
       )}

@@ -6,7 +6,7 @@ import { TitleCard } from "../components/Cards";
 import { artPalette } from "../api/palettes";
 import { useBackdrop } from "../components/Backdrop";
 import { ArtView, Button, menuRing, Tap } from "../components/Controls";
-import { playFrom, seedRadio, working } from "../components/PlayFrom";
+import { playFrom, seedRadio } from "../components/PlayFrom";
 import { PersonChip } from "../components/Details";
 import { Icon, type SymbolName } from "../components/Icon";
 import { MenuRow, menuSurface } from "../components/Menu";
@@ -228,8 +228,8 @@ export function TopResult(p: { hit: SearchHit }) {
   const play = () => {
     const who = artist(), shown = screen(), record = album();
     if (shown) return playVideo(shown);
-    if (who) return void playFrom("top", () => artistQueue(who.id), source());
-    if (record) void playFrom("top", () => artistSongs(record.album.id), source());
+    if (who) return void playFrom(() => artistQueue(who.id), source());
+    if (record) void playFrom(() => artistSongs(record.album.id), source());
   };
   const plays = computed(() => playable() || !!artist()?.server || !!album()?.album.server);
   const card = () => (
@@ -328,7 +328,6 @@ export function TopResult(p: { hit: SearchHit }) {
               icon="play"
               label={t("Play")}
               about={it().title}
-              disabled={working("top")}
               press={play}
             />
             {artist()
@@ -339,7 +338,6 @@ export function TopResult(p: { hit: SearchHit }) {
                   icon="radio"
                   label={t("Radio")}
                   about={it().title}
-                  disabled={working("radio")}
                   press={() => seedRadio(p.hit.id, source())}
                 />
               )

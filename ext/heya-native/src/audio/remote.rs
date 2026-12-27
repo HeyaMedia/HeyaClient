@@ -20,6 +20,9 @@ const WINDOW: u64 = 512 * 1024;
 /// The pause before the second request, doubled up to the longest one.
 const FIRST_PAUSE: Duration = Duration::from_millis(250);
 const LONGEST_PAUSE: Duration = Duration::from_secs(4);
+/// How long one request may take. The first bytes can come from a disk that is busy.
+const FIRST_READ: Duration = Duration::from_secs(90);
+const LATER_READ: Duration = Duration::from_secs(10);
 /// How often a waiting read looks whether it is still wanted.
 const TICK: Duration = Duration::from_millis(10);
 /// A server that answers with an error of its own gets this many requests, about
@@ -28,7 +31,7 @@ const BROKEN_TRIES: u32 = 10;
 
 static AGENT: LazyLock<ureq::Agent> = LazyLock::new(|| {
     ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(10)))
+        .timeout_connect(Some(Duration::from_secs(10)))
         .http_status_as_error(false)
         .max_redirects(0)
         .max_redirects_will_error(false)
@@ -172,8 +175,13 @@ impl Remote {
     /// Asks on a thread of its own when the listener can move on meanwhile: a
     /// server that is away can hold a request for seconds.
     fn request(&self) -> Result<(u64, Vec<u8>), Failure> {
+        let within = if self.data.is_empty() {
+            FIRST_READ
+        } else {
+            LATER_READ
+        };
         match self.wait.unwanted() {
-            None => return fetch(&self.url, self.pos, self.len),
+            None => return fetch(&self.url, self.pos, self.len, within),
             Some(true) => return Err(Failure::Final),
             Some(false) => {}
         }
@@ -182,7 +190,7 @@ impl Remote {
         std::thread::Builder::new()
             .name("heya-audio-read".into())
             .spawn(move || {
-                let _ = tx.send(fetch(&url, pos, len));
+                let _ = tx.send(fetch(&url, pos, len, within));
             })
             .map_err(|_| Failure::Away)?;
         loop {
@@ -198,11 +206,14 @@ impl Remote {
 
 /// One range request from `pos` on: the file's length and the bytes that arrived.
 /// `known` is the length so far, 0 before the first answer.
-fn fetch(url: &str, pos: u64, known: u64) -> Result<(u64, Vec<u8>), Failure> {
+fn fetch(url: &str, pos: u64, known: u64, within: Duration) -> Result<(u64, Vec<u8>), Failure> {
     let end = pos.saturating_add(WINDOW - 1);
     // Keep library errors private. HTTP diagnostics can include the ticket.
     let mut response = AGENT
         .get(url)
+        .config()
+        .timeout_global(Some(within))
+        .build()
         .header("Range", format!("bytes={pos}-{end}"))
         .header("Accept-Encoding", "identity")
         .call()

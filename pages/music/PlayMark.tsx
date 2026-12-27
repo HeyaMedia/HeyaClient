@@ -1,9 +1,9 @@
 // The round play mark on the cards of mixes and stations.
 import { View } from "nsh";
 import { Icon } from "../../components/Icon";
-import { center, ink, radius, reduceMotion } from "../../theme";
+import { center, ink, radius } from "../../theme";
 
-export function PlayMark(p: { starting: boolean }) {
+export function PlayMark() {
   return (
     <View
       style={[center, {
@@ -14,19 +14,7 @@ export function PlayMark(p: { starting: boolean }) {
         backgroundColor: ink.artPill,
       }]}
     >
-      <View
-        style={p.starting && !reduceMotion()
-          ? {
-            animationName: "spin",
-            animationDuration: 1000,
-            animationTimingFunction: "linear",
-            animationIterationCount: "infinite",
-            animationFrameRate: 30,
-          }
-          : undefined}
-      >
-        <Icon name={p.starting ? "restart" : "play"} size={15} color={ink.onArt} />
-      </View>
+      <Icon name="play" size={15} color={ink.onArt} />
     </View>
   );
 }

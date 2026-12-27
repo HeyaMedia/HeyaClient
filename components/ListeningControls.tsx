@@ -28,6 +28,7 @@ import { Circle, menuRing, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { MenuRow, menuSurface } from "./Menu";
 import { notify } from "./Toast";
+import { soundStarted, startFailed } from "../starting";
 
 export const speedLabel = (r: number) => (Number.isInteger(r) ? r.toFixed(1) : String(r)) + "×";
 
@@ -37,6 +38,12 @@ const wanted = computed(() => {
   return p?.live ? p.station?.stream ?? "" : "";
 });
 const report = signal({ src: "", state: "connecting" as "connecting" | "playing" | "failed" });
+function tell(src: string, state: "connecting" | "playing" | "failed") {
+  report.set({ src, state });
+  if (src !== untracked(wanted)) return;
+  if (state === "playing") soundStarted();
+  else if (state === "failed") startFailed(t("The stream is unavailable."));
+}
 const retryTick = signal(0);
 /** Retries the current radio stream after a failure. */
 export function retryStream() {
@@ -60,8 +67,8 @@ function useStream() {
   let player: AudioPlayer | undefined;
   const play = (url: string, current: AudioPlayer) =>
     current.play().then(
-      () => report.set({ src: url, state: "playing" }),
-      () => report.set({ src: url, state: "failed" }),
+      () => tell(url, "playing"),
+      () => tell(url, "failed"),
     );
   effect(() => {
     retryTick();
@@ -71,14 +78,14 @@ function useStream() {
     try {
       made = new AudioPlayer(url, { volume: untracked(volume) });
     } catch {
-      queueMicrotask(() => report.set({ src: url, state: "failed" }));
+      queueMicrotask(() => tell(url, "failed"));
       return;
     }
     made.on(
       "buffer",
-      (b) => report.set({ src: url, state: b.buffering ? "connecting" : "playing" }),
+      (b) => tell(url, b.buffering ? "connecting" : "playing"),
     );
-    made.on("error", () => report.set({ src: url, state: "failed" }));
+    made.on("error", () => tell(url, "failed"));
     player = made;
     if (!untracked(paused)) play(url, made);
     return () => {

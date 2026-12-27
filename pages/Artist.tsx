@@ -1,4 +1,4 @@
-import { playFrom, seedRadio, working } from "../components/PlayFrom";
+import { playFrom, seedRadio } from "../components/PlayFrom";
 import { useArtTone } from "../components/ArtTone";
 import { ItemMenu } from "./admin/ItemMenu";
 import { computed, signal, Text, untracked, View } from "nsh";
@@ -116,7 +116,7 @@ function TopSongs(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
   const play = (song: Playable, index: number) => {
     const source = queueSourceForPage(p.artist.title);
     if (view() === songViews()[1]) return start(songs(), index, true, { source });
-    void playFrom("artist-song", () => artistQueue(p.artist.id), (items) => {
+    void playFrom(() => artistQueue(p.artist.id), (items) => {
       const at = items.findIndex((item) => trackId(item) === trackId(song));
       start(items, Math.max(0, at), true, { source });
     });
@@ -302,17 +302,16 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   const play = () => {
     const source = queueSourceForPage(artist().title);
     void playFrom(
-      "artist",
       () => artistQueue(artist().id),
       (items) => start(items, 0, true, { source }),
     );
   };
   const mix = () => {
     const source = queueSourceForPage(artist().title);
-    void playFrom("artist-shuffle", () => serverShuffle(artist().id), source);
+    void playFrom(() => serverShuffle(artist().id), source);
   };
-  const queue = () => (void playFrom("artist-queue", () => artistSongs(artist().id), addToQueue));
-  const next = () => (void playFrom("artist-next", () => artistSongs(artist().id), addNext));
+  const queue = () => (void playFrom(() => artistSongs(artist().id), addToQueue));
+  const next = () => (void playFrom(() => artistSongs(artist().id), addNext));
   const albums = computed(() =>
     artist().albums.filter((a) => a.type === "Album").map((album) => ({ artist: artist(), album }))
   );
@@ -496,14 +495,14 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                       primary
                       icon="play"
                       id="play-artist"
-                      label={working("artist") ? t("Starting…") : t("Play")}
+                      label={t("Play")}
                       detail={capitals(plural(songCount(), "{n} song", "{n} songs"))}
                       press={play}
                     />
                     <Button
                       id="shuffle-artist"
                       icon="shuffle"
-                      label={working("artist-shuffle") ? t("Shuffling…") : t("Shuffle")}
+                      label={t("Shuffle")}
                       press={mix}
                     />
                     <Button

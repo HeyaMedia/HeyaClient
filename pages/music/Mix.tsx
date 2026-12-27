@@ -10,7 +10,7 @@ import { softEnds } from "../../components/Layout";
 import { ColumnsButton } from "../../components/Columns";
 import { Button, Tap } from "../../components/Controls";
 import { MixArt, type MixLook } from "../../components/MixArt";
-import { playFrom, working } from "../../components/PlayFrom";
+import { playFrom } from "../../components/PlayFrom";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
 import { TrackSelectionBar, useTrackSelection } from "../../components/TrackSelection";
 import type { Playable } from "../../library";
@@ -180,7 +180,7 @@ export function MixCard(p: { mix: MixEntry; look: MixLook }) {
   });
   const play = () => {
     const { mix } = p;
-    void playFrom(key(), mix.songs, sourceOf(mix));
+    void playFrom(mix.songs, sourceOf(mix));
   };
   return (
     <View>
@@ -203,9 +203,7 @@ export function MixCard(p: { mix: MixEntry; look: MixLook }) {
             </Tap>
             <Tap
               id={"play-" + key()}
-              label={working(key())
-                ? t("Starting {title}", { title: p.mix.title })
-                : t("Play {title}", { title: p.mix.title })}
+              label={t("Play {title}", { title: p.mix.title })}
               press={play}
               hover={{ transform: "scale(1.1)" }}
               style={[motion, {
@@ -216,7 +214,7 @@ export function MixCard(p: { mix: MixEntry; look: MixLook }) {
                 borderRadius: radius.round,
               }]}
             >
-              <PlayMark starting={working(key())} />
+              <PlayMark />
             </Tap>
           </View>
         )

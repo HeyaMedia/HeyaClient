@@ -21,7 +21,7 @@ import { addSongs, tell } from "../components/Cards";
 import { Button, Empty } from "../components/Controls";
 import { Page, Rail } from "../components/Layout";
 import { TileSkeleton } from "../components/LibraryViews";
-import { busy, mixQueue, playFrom, problem, working } from "../components/PlayFrom";
+import { mixQueue, playFrom } from "../components/PlayFrom";
 import { pickedSongs } from "../components/PlaylistArt";
 import { ImportFromListenBrainz } from "../components/PlaylistDetails";
 import { Retry } from "../components/Retry";
@@ -489,28 +489,6 @@ export function Frame(p: { active: string; art?: Art; model?: PageModel; childre
       }}
     >
       <View style={{ flex: 1, minHeight: 0 }}>
-        {problem()
-          ? (
-            <View
-              style={[row, {
-                gap: 10,
-                paddingHorizontal: inset(),
-                paddingVertical: 10,
-                backgroundColor: ink.poorWash,
-              }]}
-            >
-              <Text testID="music-problem" style={[type.label, { flex: 1, color: ink.text }]}>
-                {problem()}
-              </Text>
-              <Button
-                small
-                quiet
-                label={t("Dismiss")}
-                press={() => problem.set("")}
-              />
-            </View>
-          )
-          : null}
         {p.children}
       </View>
     </Sidebar>
@@ -687,9 +665,8 @@ function MusicHome(p: { model?: PageModel }) {
               <Button
                 small
                 id="shuffle-library"
-                label={working("shuffle") ? t("Shuffling…") : t("Shuffle library")}
+                label={t("Shuffle library")}
                 icon="shuffle"
-                disabled={!!busy()}
                 press={shuffleLibrary}
               />
             )
@@ -699,12 +676,11 @@ function MusicHome(p: { model?: PageModel }) {
               // A radio of songs like the one played last.
               <Button
                 small
-                label={working("radio") ? t("Starting…") : t("My Radio")}
+                label={t("My Radio")}
                 id="my-radio"
                 icon="radio"
-                disabled={!!busy()}
                 press={() =>
-                  void playFrom("radio", () => mixQueue("radio", view()!.radio_seed!), {
+                  void playFrom(() => mixQueue("radio", view()!.radio_seed!), {
                     name: t("Library Radio"),
                     open: () => openSection("Music", "Stations"),
                   })}

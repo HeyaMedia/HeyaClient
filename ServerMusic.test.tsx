@@ -405,7 +405,7 @@ test("Books opens a server book and an audiobook on the shared pages", async () 
     expect(shown(text)).toBe(false);
   }
   await app.press("id:audiobook-play");
-  expect(shown("CHAPTER 1 OF 2")).toBe(true);
+  await app.waitFor("text:CHAPTER 1 OF 2");
   expect(bounded()).toBe(true);
 });
 

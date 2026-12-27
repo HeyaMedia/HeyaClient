@@ -14,7 +14,7 @@ import { Button } from "../../components/Controls";
 import { LetterRail, railWidth } from "../../components/LetterRail";
 import { LibraryToolbar } from "../../components/LibraryToolbar";
 import { TileSkeleton, useSlot } from "../../components/LibraryViews";
-import { busy, playFrom } from "../../components/PlayFrom";
+import { playFrom } from "../../components/PlayFrom";
 import { TrackRow, type TrackSortControls } from "../../components/Tracks";
 import { TrackSelectionBar, useTrackSelection } from "../../components/TrackSelection";
 import { useEndKeys } from "../../components/listKeys";
@@ -114,7 +114,7 @@ export function LibrarySongs(p: { title: string; genre?: string }) {
     if (near.rows[index - near.start]) {
       start(near.rows, index - near.start, true, { source: source() });
     } else {
-      void playFrom("songs", () => songQueue({ ...untracked(query), offset: index }), source());
+      void playFrom(() => songQueue({ ...untracked(query), offset: index }), source());
     }
   };
   // Shuffle by itself leaves out songs the listener dislikes, but knows no filter.
@@ -153,15 +153,13 @@ export function LibrarySongs(p: { title: string; genre?: string }) {
                 id="songs-play"
                 icon="play"
                 label={t("Play")}
-                disabled={!!busy()}
                 press={() => play(0)}
               />
               <Button
                 small
                 icon="shuffle"
                 label={t("Shuffle")}
-                disabled={!!busy()}
-                press={() => void playFrom("shuffle", shuffled, source())}
+                press={() => void playFrom(shuffled, source())}
               />
             </View>
           )

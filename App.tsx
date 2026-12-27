@@ -10,9 +10,8 @@ import { clearArtwork } from "./api/artwork";
 import { forgetAnswers } from "./api/live";
 import { rereadProfile } from "./api/userState";
 import { pickingList } from "./components/ListButton";
-import { Button, Tap } from "./components/Controls";
+import { Button } from "./components/Controls";
 import { Backdrop } from "./components/Backdrop";
-import { pageStart } from "./components/Sidebar";
 import { Toasts } from "./components/Toast";
 import { PageEnd, PageStatus } from "./components/BrowseControls";
 import { onPageEnd } from "./components/Layout";
@@ -69,6 +68,8 @@ import { NewEpisodes } from "./api/newEpisodes";
 import { DiscordPresence } from "./player/Discord";
 import { MediaSession } from "./player/MediaSession";
 import { SongNotices } from "./player/SongNotices";
+import { StartNotice } from "./components/StartNotice";
+import { startsFromSilence } from "./starting";
 import { SettingsKeeper } from "./pages/settings/prefs";
 import { shuffleLibrary } from "./pages/music/play";
 import {
@@ -81,26 +82,12 @@ import {
   forward,
   listSection,
   nowOpen,
-  openingVideo,
   parked,
-  playbackError,
-  playbackRetry,
   resetLibrary,
   resetPreferencesForLibrary,
   type Route,
 } from "./store";
-import {
-  barHeight,
-  center,
-  ink,
-  inset,
-  phone,
-  rounding,
-  row,
-  stageWhile,
-  standsBeside,
-  type,
-} from "./theme";
+import { barHeight, center, ink, inset, phone, stageWhile, standsBeside, type } from "./theme";
 
 function Content(props: { route: Route }) {
   const r = props.route;
@@ -291,7 +278,8 @@ function LibraryContent(
 // A saved queue that only waits to be continued shows in Music, and on every page when music
 // played as Heya closed.
 const barOpen = computed(() =>
-  audioActive() && (!parked() || playerKept() || activeSection() === "Music")
+  audioActive() && !startsFromSilence() &&
+  (!parked() || playerKept() || activeSection() === "Music")
 );
 standsBeside(() => barOpen() ? sidePanelWidth() : 0);
 const remoteOpen = computed(() => signedIn() && !!remotePlayer());
@@ -408,65 +396,7 @@ function Shell() {
                           )
                           : <Content route={p().route} />}
                     </Each>
-                    {openingVideo() || playbackError()
-                      ? (
-                        <View
-                          accessibilityLiveRegion="polite"
-                          style={[
-                            row,
-                            {
-                              position: "absolute",
-                              bottom: 20,
-                              left: pageStart() + inset(),
-                              right: inset(),
-                              padding: 16,
-                              borderWidth: 1,
-                              borderColor: ink.rule,
-                              ...rounding.button,
-                              gap: 16,
-                              // Solid: a message is read over lyrics and pictures too.
-                              backgroundColor: ink.raised.slice(0, 7),
-                            },
-                          ]}
-                        >
-                          <Text style={[type.body, { flex: 1 }]}>
-                            {playbackError() || t("Opening video…")}
-                          </Text>
-                          {playbackError() && playbackRetry()
-                            ? (
-                              // A changed file can play again after a scan: Try again takes the focus.
-                              <Tap
-                                depth="primary"
-                                id="playback-retry"
-                                label={t("Try again")}
-                                press={() => playbackRetry()!()}
-                                node={(node) => queueMicrotask(() => node.focus())}
-                                hover={{ backgroundColor: ink.text }}
-                                style={[row, center, {
-                                  paddingHorizontal: 14,
-                                  minHeight: 39,
-                                  ...rounding.button,
-                                  backgroundColor: ink.primary,
-                                }]}
-                              >
-                                <Text style={[type.label, { color: ink.onPrimary }]}>
-                                  {t("Try again")}
-                                </Text>
-                              </Tap>
-                            )
-                            : null}
-                          {playbackError()
-                            ? (
-                              <Button
-                                small
-                                label={t("Dismiss")}
-                                press={() => playbackError.set("")}
-                              />
-                            )
-                            : null}
-                        </View>
-                      )
-                      : null}
+                    <StartNotice />
                     <Toasts />
                   </View>
                   {barOpen() ? <PlayerSidePanel /> : null}

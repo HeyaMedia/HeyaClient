@@ -3,6 +3,7 @@ import { later, t } from "../i18n";
 import { ApiError, describe, failure, onLibraryChange, request, sessionVersion } from "./client";
 import type { Schema } from "./client";
 import { type AccentName, isAccent } from "../theme";
+import { START_WITHIN } from "../starting";
 
 export const subtitleStyles = [later("None"), later("Outline"), later("Box")] as const;
 export type SubtitleStyle = typeof subtitleStyles[number];
@@ -611,6 +612,8 @@ function operate<S extends OwnedSection>(
         const answer = await request("POST", "/v1/profile/{section}/ops", {
           path: { section },
           body,
+          // A new queue comes before its first song.
+          ...(section === "queue" && { timeout: START_WITHIN }),
         });
         checkScope(expected);
         if (answer.section !== section) throw invalidResponse();

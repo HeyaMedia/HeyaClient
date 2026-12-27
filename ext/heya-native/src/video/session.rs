@@ -1836,7 +1836,7 @@ fn open(api: &'static Api, software: bool) -> Result<*mut Handle, String> {
         (c"sub-margin-y", c"40"),
         (c"audio-display", c"no"),
         (c"ytdl", c"no"),
-        (c"network-timeout", c"8"),
+        (c"network-timeout", c"60"),
         (c"video-timing-offset", c"0.02"),
     ];
     for (name, value) in options {

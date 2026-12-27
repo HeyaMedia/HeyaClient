@@ -424,7 +424,6 @@ export function PersonPage(p: { person: string }) {
   const play = (mixed: boolean) => {
     const source = queueSourceForPage(person()?.name ?? "");
     void playFrom(
-      "person",
       () => songs.more() ? personTracks(p.person, untracked(role)) : Promise.resolve(songs.rows()),
       mixed ? (items) => shuffle(items, source) : source,
     );

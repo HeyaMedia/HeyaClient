@@ -11,7 +11,7 @@ import { Button, Circle, Tap } from "../../components/Controls";
 import { softEnds } from "../../components/Layout";
 import { MenuButton } from "../../components/Menu";
 import { Icon } from "../../components/Icon";
-import { busy, playFrom } from "../../components/PlayFrom";
+import { playFrom } from "../../components/PlayFrom";
 import { TrackHeader, TrackRow } from "../../components/Tracks";
 import type { Playable } from "../../library";
 import { PlaylistName } from "../../components/SongTools";
@@ -304,7 +304,6 @@ export function MixBuilder() {
   const play = (id?: string) => {
     const list = untracked(songs);
     void playFrom(
-      "mix-builder",
       () => Promise.resolve(list),
       (all) =>
         start(all, Math.max(0, all.findIndex((s) => s.id === id)), true, { source: source() }),
@@ -371,7 +370,7 @@ export function MixBuilder() {
                     id="mix-play"
                     icon="play"
                     label={t("Play")}
-                    disabled={!songs().length || !!busy()}
+                    disabled={!songs().length}
                     press={() => play()}
                   />
                   <Button

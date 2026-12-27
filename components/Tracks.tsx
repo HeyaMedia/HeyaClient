@@ -1,5 +1,6 @@
 import {
   cleanup,
+  computed,
   type JSX,
   keymap,
   platform,
@@ -9,6 +10,8 @@ import {
   View,
   type ViewRef,
 } from "nsh";
+import { cancelStart, pressing, startingLabel, startsAt } from "../starting";
+import { StartRing } from "./StartRing";
 import { toneScope } from "./ArtTone";
 import { capitals, later, plural, said, t } from "../i18n";
 import { count, longDate, type Playable, shortDate, time, trackQuality } from "../library";
@@ -341,6 +344,8 @@ export function TrackRow(p: {
   const page = untracked(current);
   const target = focusTarget(() => true, () => false);
   const id = () => "track-" + p.item.id;
+  // This row started a song that has not begun yet.
+  const waits = computed(() => startsAt(id()));
   const selected = () => p.selection?.has(p.item.id) ?? false;
   const selecting = () => p.selection?.mode() || selected();
   let main: ViewRef | undefined;
@@ -458,16 +463,22 @@ export function TrackRow(p: {
         }]}
       >
         {active() ? <Glow on={over()} /> : null}
+        {waits() ? <StartRing shape={rounding.button} inside /> : null}
         <View
           role="button"
           focusable
           testID={id()}
-          accessibilityLabel={p.selection?.mode()
+          accessibilityLabel={waits()
+            ? startingLabel()
+            : p.selection?.mode()
             ? selected()
               ? t("Deselect {title}", { title: p.item.title })
               : t("Select {title}", { title: p.item.title })
             : t("Play {title}", { title: p.item.title })}
-          accessibilityState={{ selected: p.selection ? selected() : undefined }}
+          accessibilityState={{
+            selected: p.selection ? selected() : undefined,
+            busy: waits() || undefined,
+          }}
           ref={(view) => {
             main = view;
             target.ref(view);
@@ -478,7 +489,8 @@ export function TrackRow(p: {
           onPress={(event) => {
             rememberFocus(id());
             if (p.selection?.press(p.item.id, event)) main?.focus();
-            else p.press();
+            else if (untracked(waits)) cancelStart();
+            else pressing(id(), p.press);
           }}
           focusVisibleStyle={ring()}
           activeStyle={{ opacity: 0.72 }}

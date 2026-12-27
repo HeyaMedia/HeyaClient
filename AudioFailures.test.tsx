@@ -167,19 +167,17 @@ test("a start waits for a server that is away and plays when it is back", async 
     asked++;
     return away ? { status: 503, body: { code: "server_error" } } : undefined;
   });
-  await app.waitFor("id:audio-waiting");
+  await app.waitFor("id:start-ring");
   await app.clock!.runFor(1_100);
-  await app.waitFor("text:The server does not answer. Music continues when it is back.");
-  expect(app.shows("label:Pause")).toBe(true);
   await app.clock!.runFor(12_000);
   expect(asked).toBeGreaterThan(2);
   expect(app.shows("id:toast")).toBe(false);
-  expect(app.shows("id:audio-waiting")).toBe(true);
+  expect(app.shows("id:start-ring")).toBe(true);
   away = false;
   await app.clock!.runFor(5_000);
   await app.waitUntil(() => played.length === 1);
   expect(played).toEqual(["first"]);
-  await app.waitFor("id:audio-waiting", { state: "gone" });
+  await app.waitFor("id:start-ring", { state: "gone" });
 });
 
 test("another song ends the wait for the first one", async () => {
@@ -190,26 +188,42 @@ test("another song ends the wait for the first one", async () => {
     asked.push(member);
     return member === "first" ? { status: 503, body: { code: "server_error" } } : undefined;
   });
-  await app.waitFor("id:audio-waiting");
+  await app.waitFor("id:start-ring");
   await app.press("id:track-artist/album/third");
   await app.waitUntil(() => played.length === 1);
   expect(played).toEqual(["third"]);
   const before = asked.length;
   await app.clock!.runFor(12_000);
   expect(asked.slice(before)).not.toContain("first");
-  expect(app.shows("id:audio-waiting")).toBe(false);
+  expect(app.shows("id:start-ring")).toBe(false);
 });
 
-test("Stop ends the wait", async () => {
+test("a second press ends the wait", async () => {
   let asked = 0;
   const { app } = await playFirst((_, path) => {
     if (path !== opening) return;
     asked++;
     return { status: 503, body: { code: "server_error" } };
   });
-  await app.waitFor("id:audio-waiting");
-  await app.press("id:stop");
+  await app.waitFor("id:start-ring");
+  await app.press("id:track-artist/album/first");
   const before = asked;
   await app.clock!.runFor(12_000);
   expect(asked).toBe(before);
+});
+
+test("a server that stays away is named in a popup", async () => {
+  let away = true;
+  const { app, played } = await playFirst((_, path) =>
+    path === opening && away ? { status: 503, body: { code: "server_error" } } : undefined
+  );
+  await app.waitFor("id:start-ring");
+  await app.clock!.runFor(30_000);
+  await app.waitFor("id:playback-retry");
+  expect(app.texts().some((text) => text.startsWith("Could not play First. "))).toBe(true);
+  expect(app.shows("id:start-ring")).toBe(false);
+  away = false;
+  await app.press("id:playback-retry");
+  await app.waitUntil(() => played.length === 1);
+  expect(played).toEqual(["first"]);
 });

@@ -274,6 +274,7 @@ export async function openPlay(
   choice: PlayRequest,
   profile: PlayProfile,
   preview = false,
+  stop?: AbortSignal,
 ): Promise<ServerPlayback> {
   const origin = untracked(way);
   const version = untracked(sessionVersion);
@@ -283,7 +284,7 @@ export async function openPlay(
   // The previous player's final write can land after the destination mounts.
   await Promise.resolve();
   await Promise.all(pending.values());
-  const opened = await play(choice, profile);
+  const opened = await play(choice, profile, stop);
   function checkedSource(answer: PlayResponse) {
     const next = sourceOf(origin, answer, hls);
     if (!next) throw new Error(t("Invalid playback response"));

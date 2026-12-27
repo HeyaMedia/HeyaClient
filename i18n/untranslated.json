@@ -435,7 +435,9 @@
       "resampled to"
     ],
     "player/sound.ts": [
-      "Flat"
+      "Flat",
+      "System default",
+      "This browser"
     ],
     "preferences.ts": [
       "Medium",

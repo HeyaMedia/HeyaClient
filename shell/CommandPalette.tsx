@@ -418,7 +418,7 @@ function here(): Entry[] {
       "play",
       () =>
         album.server
-          ? void playFrom("palette", () => artistSongs(album.id), source)
+          ? void playFrom(() => artistSongs(album.id), source)
           : start(albumQueue(artist, album), 0, true, { source }),
       album.title,
     );
@@ -431,7 +431,7 @@ function here(): Entry[] {
   if (title.kind === "artist" && title.server) {
     const source = queueSourceForPage(title.title);
     add("play", t("Play this artist"), "play", () => {
-      void playFrom("palette", () => artistQueue(title.id), source);
+      void playFrom(() => artistQueue(title.id), source);
     }, title.title);
     add("radio", t("Radio from this artist"), "radio", () => seedRadio(title.id), title.title);
   }

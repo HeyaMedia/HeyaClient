@@ -36,12 +36,12 @@ export function playlistRadio(songs: readonly string[], source: QueueSource) {
     { length: Math.min(6, left.length) },
     () => left.splice(Math.floor(Math.random() * left.length), 1)[0],
   );
-  void playFrom("radio", () => mixQueue("radio", seeds), source);
+  void playFrom(() => mixQueue("radio", seeds), source);
 }
 
 export function shuffleLibrary() {
   const source = { name: t("All songs"), open: () => openLibrary({ group: "songs" }) };
-  void playFrom("shuffle", () => serverShuffle(), source);
+  void playFrom(() => serverShuffle(), source);
 }
 
 export function shuffle(items: Playable[], source?: QueueSource) {

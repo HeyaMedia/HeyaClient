@@ -21,6 +21,7 @@ import { musicExtension } from "../api/profile";
 import { engineFormat, engineState } from "./engine";
 import {
   forgetSong,
+  isStored,
   recordListen,
   storedFile,
   storedNeighbor,
@@ -29,6 +30,7 @@ import {
 import { onPlaybackDoubt, onSongMeasured, playbackCheck } from "../api/events";
 import { analyzeSongs } from "../api/songAnalysis";
 import { notify } from "../components/Toast";
+import { playbackError, playbackRetry, soundStarted, startFailed, startPending } from "../starting";
 import {
   advance,
   audioRate,
@@ -52,6 +54,7 @@ import {
   selectingAudio,
   serverQueue,
   sleep,
+  songOpener,
   start,
   trackId,
   volume,
@@ -85,6 +88,8 @@ const RELOAD_TIME = 5;
 /** The pause before asking an absent server again, doubled up to the longest one. */
 const FIRST_PAUSE = 1000;
 const LONGEST_PAUSE = 5000;
+/** How long a pressed song asks a server that is away, such as one that restarts. */
+const AWAY_WITHIN = 20_000;
 /** Songs in a row that may fail before the player stops trying the next one. */
 const MAX_SKIPS = 3;
 
@@ -170,10 +175,10 @@ function audioIntent(
   };
 }
 
-function sameStart(a: AudioIntent, b: AudioIntent) {
-  return a.intent === "start" && b.intent === "start" && a.item === b.item &&
-    a.member === b.member && a.context === b.context && a.repeat === b.repeat;
-}
+const sameRequest = (a: AudioIntent, b: AudioIntent) =>
+  a.intent === b.intent && a.item === b.item && a.member === b.member &&
+  a.context === b.context && a.repeat === b.repeat;
+const sameStart = (a: AudioIntent, b: AudioIntent) => a.intent === "start" && sameRequest(a, b);
 
 /** Two ticket slots follow the two decks. During a crossfade, both slots
  * stay with their sounding decks until the outgoing deck retires. */
@@ -191,6 +196,8 @@ export function ServerAudio() {
   let checking = false;
   let doubted = false;
   let disposed = false;
+  // A song that somebody pressed is open here before the store shows it.
+  let ahead: { choice: Selection; session?: AudioPlayback; refusal?: unknown } | undefined;
   let skips = 0;
   // The server has yet to answer for the scheduled song.
   let preparing = false;
@@ -264,17 +271,28 @@ export function ServerAudio() {
       );
     release();
     paused.set(true);
-    notify(
-      [t("Could not play {title}.", { title: choice.item.title }), reason].filter(Boolean).join(
-        " ",
-      ),
-      {
-        tone: "poor",
-      },
-    );
-    if (follows && ++skips <= MAX_SKIPS) return advance(1);
+    const text = [t("Could not play {title}.", { title: choice.item.title }), reason]
+      .filter(Boolean).join(" ");
+    if (follows && ++skips <= MAX_SKIPS) {
+      notify(text, { tone: "poor" });
+      // The wait was for this song. The bar shows how the next one does.
+      soundStarted();
+      return advance(1);
+    }
     skips = 0;
     retry.set(() => reopen(choice));
+    if (startFailed(reason, choice.item.title)) return;
+    // Nothing plays anymore, so the reason stays until it is read.
+    playbackError.set(text);
+    playbackRetry.set(() => {
+      playbackError.set("");
+      paused.set(false);
+    });
+  }
+
+  function refused(choice: Selection, error: unknown) {
+    // The limit is on the account, so it stops every song alike.
+    unplayable(choice, audioPlayProblem(error), failure(error).code === "stream_limit");
   }
 
   function reopen(choice: Selection, seek = choice.seek) {
@@ -312,6 +330,71 @@ export function ServerAudio() {
     return { key: "server-audio/" + ++sequence, item, order, version, intent, queueRevision, seek };
   }
 
+  const slotOf = (choice: Selection, session: AudioPlayback): Slot => ({
+    selection: choice,
+    session,
+    retired: false,
+    listened: new ListenedTime(),
+    speed: untracked(audioRate),
+    disk: storedFile(session),
+  });
+  const askFor = (choice: Selection, wanted: () => boolean, extra: {
+    preload?: boolean;
+    signal?: AbortSignal;
+  }) =>
+    playAudio(choice.intent, {
+      progressId: choice.item.serverAudio!.id,
+      version: choice.version,
+      wanted,
+      quality: platform.os === "web" ? 0 : untracked(musicQuality),
+      record: recordListen,
+      ...extra,
+    });
+
+  function dropAhead() {
+    if (ahead?.session) retire(ahead.session);
+    ahead = undefined;
+  }
+  /** Opens a song while what plays goes on. Gives up only when the server does not
+   * answer: any other refusal shows when the song's turn comes. */
+  songOpener.open = async (item, intent, at, start) => {
+    dropAhead();
+    if (!Audio.available() || (untracked(link) === "offline" && isStored(item))) return;
+    const version = untracked(sessionVersion);
+    const choice = selection(
+      item,
+      0,
+      version,
+      { ...intent, repeat: untracked(repeat) },
+      undefined,
+      at,
+    );
+    if (
+      next && next.selection.version === version && at == null &&
+      sameStart(next.selection.intent, choice.intent)
+    ) return;
+    const until = Date.now() + AWAY_WITHIN;
+    for (let pause = FIRST_PAUSE;; pause = Math.min(LONGEST_PAUSE, pause * 2)) {
+      try {
+        const session = await askFor(choice, start.wanted, { signal: start.signal });
+        if (!session) return;
+        if (start.wanted() && !disposed) ahead = { choice, session };
+        else retire(session);
+        return;
+      } catch (e) {
+        if (!start.wanted()) return;
+        if (!serverAway(e)) {
+          // The song that plays can be the one too many, and it ends first.
+          if (!current || failure(e).code !== "stream_limit") ahead = { choice, refusal: e };
+          return;
+        }
+        if (failure(e).kind === "timeout" || Date.now() >= until) throw e;
+      }
+      await new Promise((done) => setTimeout(done, pause));
+      if (!start.wanted()) return;
+    }
+  };
+
   function acquire(
     choice: Selection,
     wanted: () => boolean,
@@ -322,15 +405,7 @@ export function ServerAudio() {
     // At most one creation is in flight. A late response retires its ticket.
     opening = opening.catch(() => {}).then(async () => {
       if (!wanted()) return;
-      const take = (session: AudioPlayback) =>
-        accept({
-          selection: choice,
-          session,
-          retired: false,
-          listened: new ListenedTime(),
-          speed: untracked(audioRate),
-          disk: storedFile(session),
-        });
+      const take = (session: AudioPlayback) => accept(slotOf(choice, session));
       // Without the server, a song on disk plays alone.
       const alone = () => {
         const session = storedPlayback(choice.item, choice.queueRevision);
@@ -339,15 +414,7 @@ export function ServerAudio() {
       };
       if (untracked(link) === "offline" && alone()) return;
       try {
-        const progressId = choice.item.serverAudio!.id;
-        const session = await playAudio(choice.intent, {
-          progressId,
-          version: choice.version,
-          wanted,
-          quality: platform.os === "web" ? 0 : untracked(musicQuality),
-          record: recordListen,
-          preload: preload || undefined,
-        });
+        const session = await askFor(choice, wanted, { preload: preload || undefined });
         if (!session) return;
         if (!wanted()) {
           retire(session);
@@ -386,6 +453,8 @@ export function ServerAudio() {
       seekUntil = Date.now() + 900;
     }
     Audio.play(track(slot), from);
+    // An engine that is not there reports no first sound.
+    if (!Audio.status()) soundStarted();
     if (untracked(paused)) Audio.pause();
     active.set(true);
   }
@@ -442,17 +511,14 @@ export function ServerAudio() {
             : t("Audio playback needs a desktop audio output."),
           { tone: "poor" },
         );
+        soundStarted();
         position.set(slot.session.resolved.position_ms / 1000);
         publish(slot);
         return;
       }
       playSlot(slot);
     }, (error) => {
-      if (!serverAway(error)) {
-        // The limit is on the account, so it stops every song alike.
-        const limit = failure(error).code === "stream_limit";
-        return unplayable(choice, audioPlayProblem(error), limit);
-      }
+      if (!serverAway(error)) return refused(choice, error);
       unanswered.set(true);
       setTimeout(() => {
         if (owns(choice)) request(choice, Math.min(LONGEST_PAUSE, pause * 2));
@@ -537,6 +603,12 @@ export function ServerAudio() {
           sameStart(next.selection.intent, choice.intent)
         ? next
         : undefined;
+      const held = !ready && ahead?.choice.version === version &&
+          trackId(ahead.choice.item) === trackId(item) && ahead.choice.seek === choice.seek &&
+          sameRequest(ahead.choice.intent, choice.intent)
+        ? ahead
+        : undefined;
+      if (held) ahead = undefined;
       if (selected || current) release(ready);
       if (ready) {
         selected = {
@@ -547,7 +619,16 @@ export function ServerAudio() {
         };
         engineFormat.set(null);
         playSlot({ ...ready, selection: selected });
-      } else open(choice);
+      } else if (held) {
+        selected = choice;
+        retry.set(null);
+        engineFormat.set(null);
+        if (held.session) playSlot(slotOf(choice, held.session));
+        else refused(choice, held.refusal);
+      } else {
+        dropAhead();
+        open(choice);
+      }
     });
   });
 
@@ -643,7 +724,7 @@ export function ServerAudio() {
       const items = queue();
       const at = queueIndex();
       release();
-      if (items[at]?.serverAudio) start(items, at);
+      if (items[at]?.serverAudio) start(items, at, false, { unasked: true });
       return;
     }
     const previous = current;
@@ -774,7 +855,9 @@ export function ServerAudio() {
       });
     } else if (ended) {
       queueMicrotask(() => {
-        if (ended && playing()?.serverAudio && !paused()) start(queue(), queueIndex(), true);
+        if (ended && playing()?.serverAudio && !paused()) {
+          start(queue(), queueIndex(), true, { unasked: true });
+        }
       });
     } else Audio.resume();
   });
@@ -831,6 +914,8 @@ export function ServerAudio() {
   cleanup(() => {
     if (rated) Audio.setRate(1);
     disposed = true;
+    songOpener.open = undefined;
+    dropAhead();
     clearInterval(interval);
     release();
     engineFormat.set(null);
@@ -842,6 +927,14 @@ export function ServerAudio() {
     const { chapter } = slot.session;
     savePosition(slot, duration, true);
     if (chapter) Audio.pause();
+    if (startPending()) {
+      // Somebody pressed another song, which comes next.
+      batch(() => {
+        position.set(duration);
+        paused.set(true);
+      });
+      return;
+    }
     const atChapterEnd = sleep()?.kind === "track";
     if (!atChapterEnd && next && queuedItem() === next.selection.item) {
       promoted(next);
@@ -891,6 +984,7 @@ export function ServerAudio() {
           );
         }
         pendingAudio.set(false);
+        soundStarted();
         const duration = slotLength(current, e.duration || current.session.duration);
         native.update((n) => n && { ...n, length: duration || n.length });
         engineFormat.set(Audio.status()?.format ?? null);

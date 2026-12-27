@@ -37,6 +37,8 @@ import type { Art } from "../model";
 import { Icon, type SymbolName } from "./Icon";
 import { modalScope } from "./Modal";
 import { focusTarget } from "../shell/focus";
+import { cancelStart, pressing, startingLabel, startsAt } from "../starting";
+import { StartRing } from "./StartRing";
 
 interface Target {
   id?: string;
@@ -67,6 +69,13 @@ export function Tap(
   const tip = iconTip(() => p.label);
   const tone = toneScope();
   const over = signal(false);
+  // What it started, and has not begun yet.
+  const button = {};
+  const waits = computed(() => startsAt(p.id ?? button));
+  const label = () => {
+    if (!waits()) return p.about ? p.label + ", " + p.about : p.label;
+    return startingLabel();
+  };
   // A raised button keeps its color: another one would take its shading away at once.
   const hover = () => {
     if (!p.depth) return p.hover ?? { backgroundColor: ink.hover };
@@ -79,8 +88,12 @@ export function Tap(
       focusable={!p.disabled}
       disabled={p.disabled}
       testID={p.id}
-      accessibilityLabel={p.about ? p.label + ", " + p.about : p.label}
-      accessibilityState={{ selected: p.selected, disabled: p.disabled }}
+      accessibilityLabel={label()}
+      accessibilityState={{
+        selected: p.selected,
+        disabled: p.disabled,
+        busy: waits() || undefined,
+      }}
       ref={(node) => {
         target.ref(node);
         if (p.id) restoreFocus(page, p.id, node);
@@ -89,7 +102,8 @@ export function Tap(
       onPress={() => {
         if (p.id) rememberFocus(p.id);
         tip.press();
-        p.press();
+        if (untracked(waits)) cancelStart();
+        else pressing(p.id ?? button, p.press);
       }}
       onMouseEnter={() => over.set(true)}
       onMouseLeave={() => {
@@ -128,10 +142,15 @@ export function Tap(
         )
         : null}
       {p.children}
+      {waits() ? <StartRing shape={p.style} inside={!p.depth && !roundOf(p.style)} /> : null}
     </View>
   );
 }
 
+const roundOf = (style: StyleProp<ViewStyle>) => {
+  const corner = cornersOf(style).borderRadius;
+  return typeof corner === "number" && corner >= radius.round;
+};
 /** The corners in a style, for a layer that lies over the whole of it. */
 export function cornersOf(style: StyleProp<ViewStyle>): ViewStyle {
   if (Array.isArray(style)) return Object.assign({}, ...style.map(cornersOf));

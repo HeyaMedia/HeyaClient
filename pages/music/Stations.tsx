@@ -1,4 +1,4 @@
-import { busy, playFrom, working } from "../../components/PlayFrom";
+import { playFrom } from "../../components/PlayFrom";
 import { computed, effect, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { later, said, t } from "../../i18n";
@@ -48,18 +48,13 @@ const stations = () => ([
 
 function StationCard(p: { station: ReturnType<typeof stations>[number] }) {
   const key = () => "library-station-" + p.station.id;
-  const starting = () => working(key());
   return (
     <Tap
       depth="raised"
       id={key()}
-      label={starting()
-        ? t("Starting {title}", { title: p.station.title })
-        : t("Play {title}", { title: p.station.title })}
-      disabled={!!busy()}
+      label={t("Play {title}", { title: p.station.title })}
       press={() =>
         void playFrom(
-          key(),
           () => libraryStationQueue(p.station.id).then(playable),
           queueSourceForPage(p.station.title),
         )}
@@ -79,7 +74,7 @@ function StationCard(p: { station: ReturnType<typeof stations>[number] }) {
       <View style={[row, { justifyContent: "space-between" }]}>
         <Icon name="radio" size={24} color={ink.text} />
         <View style={{ alignSelf: "flex-end" }}>
-          <PlayMark starting={starting()} />
+          <PlayMark />
         </View>
       </View>
       <Text style={[type.title, { fontSize: compact() ? 15 : 17, numberOfLines: 2 }]}>
@@ -185,7 +180,6 @@ export function BuildMix() {
   const selected = signal<MusicMixSeed["kind"]>("artist");
   const query = signal("");
   const retry = signal(0);
-  const startKey = "build-mix";
   const journey = () => selected() === "journey";
   const first = signal<{ choice: Choice; version: number } | undefined>(undefined);
   const origin = computed(() => {
@@ -201,7 +195,6 @@ export function BuildMix() {
     query.set("");
     result.set({ phase: "idle" });
   }
-  const seedInFlight = signal("");
   const term = computed(() => query().trim());
   const search = computed(() => ({ kind: selected(), term: term(), version: sessionVersion() }));
   const result = signal<Lookup>({ phase: "idle" });
@@ -251,7 +244,6 @@ export function BuildMix() {
   });
 
   function start(choice: Choice) {
-    if (untracked(busy)) return;
     if (journey()) {
       const from = origin();
       if (!from) {
@@ -260,9 +252,7 @@ export function BuildMix() {
         return;
       }
       if (from.id === choice.id) return;
-      seedInFlight.set(choice.id);
       void playFrom(
-        startKey,
         async () => {
           const ids = await buildMixQueue({ kind: "journey", from: from.id, to: choice.id }, 12);
           if (!ids.length) {
@@ -274,9 +264,7 @@ export function BuildMix() {
       );
       return;
     }
-    seedInFlight.set(choice.id);
     void playFrom(
-      startKey,
       () => buildMixQueue(choice.seed).then(playable),
       queueSourceForPage(t("{title} mix", { title: choice.title })),
     );
@@ -371,11 +359,11 @@ export function BuildMix() {
           color: ink.text,
         }}
       />
-      {working(startKey) || status()
+      {status()
         ? (
           <View style={[row, { gap: 8, minHeight: 32 }]}>
             <Text accessibilityLiveRegion="polite" style={[type.meta, { flex: 1 }]}>
-              {working(startKey) ? t("Starting…") : status()}
+              {status()}
             </Text>
             {result().phase === "error"
               ? <Retry small quiet label={t("Retry")} press={() => retry.update((n) => n + 1)} />
@@ -396,7 +384,7 @@ export function BuildMix() {
                 : t("Start a mix from {title}", { title: choice().title }),
               choice().note,
             ].filter(Boolean).join(", ")}
-            disabled={!!busy() || origin()?.id === choice().id}
+            disabled={origin()?.id === choice().id}
             press={() => start(choice())}
             style={[row, {
               minHeight: 44,
@@ -414,11 +402,7 @@ export function BuildMix() {
                 : null}
             </View>
             <Icon
-              name={journey() && !origin()
-                ? "plus"
-                : working(startKey) && seedInFlight() === choice().id
-                ? "restart"
-                : "play"}
+              name={journey() && !origin() ? "plus" : "play"}
               size={15}
               color={ink.accent}
             />

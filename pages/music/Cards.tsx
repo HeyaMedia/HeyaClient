@@ -60,7 +60,7 @@ export function AlbumCard(
     return { name: album.title, open: () => openAlbum(artist, album) };
   };
   const songs = (then: (items: Playable[]) => void) =>
-    void playFrom("album-" + p.album.id, () => artistSongs(p.album.id), then);
+    void playFrom(() => artistSongs(p.album.id), then);
   const added = () => p.album.server?.added_at?.slice(0, 10);
   const card = p.line
     ? (
@@ -229,7 +229,7 @@ export function ArtistTile(
 ) {
   const key = "artist-" + p.artist.id;
   const songs = (then: (items: Playable[]) => void) =>
-    void playFrom(key, () => artistQueue(p.artist.id), then);
+    void playFrom(() => artistQueue(p.artist.id), then);
   const about = () =>
     p.played
       ? plural(p.artist.server?.play_count ?? 0, "{n} play", "{n} plays")
@@ -287,7 +287,7 @@ export function ArtistTile(
         run={() => {
           const artist = p.artist;
           const source = { name: artist.title, open: () => openTitle(artist) };
-          void playFrom(key, () => serverShuffle(artist.id), source);
+          void playFrom(() => serverShuffle(artist.id), source);
         }}
       />
     </ArtistActions>

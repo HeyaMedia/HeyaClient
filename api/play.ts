@@ -117,10 +117,11 @@ function playResponse(value: Schema["VideoPlayback"]): PlayResponse {
   };
 }
 
-export const play = (body: PlayRequest, profile: PlayProfile) => {
+export const play = (body: PlayRequest, profile: PlayProfile, signal?: AbortSignal) => {
   const toneMap = profile.preset === "native" && !profile.hdr && Video.clientToneMapping();
   return request("POST", "/v1/play", {
     body: { ...body, profile: { ...profile, client_tone_mapping: toneMap ? true : undefined } },
+    signal,
   }).then(playResponse);
 };
 export const changeQuality = (

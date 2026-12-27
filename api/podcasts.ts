@@ -20,7 +20,6 @@ import {
   favorites,
   native,
   paused,
-  playbackError,
   playing,
   position,
   queue,
@@ -31,6 +30,7 @@ import {
   stop,
   volume,
 } from "../store";
+import { playbackError, soundStarted, startFailed } from "../starting";
 import { saveFavorite, stationRecord } from "./radio";
 import { notify } from "../components/Toast";
 
@@ -699,6 +699,7 @@ export function ServerListening() {
         rate: clampSpokenRate(untracked(rate)),
       });
     } catch {
+      queueMicrotask(soundStarted);
       return;
     }
     player = made;
@@ -724,6 +725,7 @@ export function ServerListening() {
     made.on("progress", (e) => {
       if (!mine()) return;
       own(e.duration);
+      soundStarted();
       heard = e.currentTime;
       position.set(e.currentTime);
     });
@@ -744,12 +746,10 @@ export function ServerListening() {
     made.on("error", (e) => {
       if (!mine()) return;
       paused.set(true);
-      playbackError.set(
-        t("Could not play {title}. {message}", {
-          title: p.title,
-          message: e.message || t("The episode's audio is unavailable."),
-        }),
-      );
+      const message = e.message || t("The episode's audio is unavailable.");
+      if (!startFailed(message)) {
+        playbackError.set(t("Could not play {title}. {message}", { title: p.title, message }));
+      }
     });
     heard = untracked(position);
     if (heard > 0) made.seek(heard);

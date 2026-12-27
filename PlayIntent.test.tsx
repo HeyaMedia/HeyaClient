@@ -315,7 +315,7 @@ for (
     const { app, stub } = await launch({ fail: { status, code } });
     await app.press("id:hero-play");
     await app.waitFor("id:playback-retry");
-    expect(app.texts().some((t) => t.startsWith(text))).toBe(true);
+    expect(app.texts().some((t) => t.startsWith("Could not play Stub Film. " + text))).toBe(true);
     stub.failing.play = undefined;
     await app.press("id:playback-retry");
     await app.waitFor("id:close-player");

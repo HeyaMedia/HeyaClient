@@ -354,6 +354,7 @@ export async function playAudio(
     record?: (item: string, file: string) => ListenRecorder | undefined;
     /** Nobody waits for it, so the server takes time for the song's volume. */
     preload?: boolean;
+    signal?: AbortSignal;
   },
 ): Promise<AudioPlayback | undefined> {
   const { version, progressId, wanted, quality, preload } = options;
@@ -366,6 +367,7 @@ export async function playAudio(
       preload,
       profile: songProfile(quality),
     },
+    signal: options.signal,
   });
   const { file_id: fileId, playback: session } = reply;
   const current = () => version === untracked(sessionVersion);

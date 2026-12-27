@@ -2,7 +2,7 @@
 import { hoursOf } from "../../library";
 import { saveSongs } from "../../components/Cards";
 import { softEnds } from "../../components/Layout";
-import { busy, playFrom } from "../../components/PlayFrom";
+import { playFrom } from "../../components/PlayFrom";
 import { cleanup, computed, effect, List, type Signal, signal, Text, untracked, View } from "nsh";
 import { plural, t } from "../../i18n";
 import { useBrowseList } from "../../api/browseList";
@@ -188,7 +188,6 @@ export function SmartPlaylists(p: { list?: Playlist }) {
   const all = () => collectTracks(untracked(query)!);
   const play = (id?: string) =>
     void playFrom(
-      "smart",
       all,
       (songs) =>
         start(songs, Math.max(0, songs.findIndex((song) => song.id === id)), true, {
@@ -297,16 +296,14 @@ export function SmartPlaylists(p: { list?: Playlist }) {
                     small
                     icon="play"
                     label={t("Play")}
-                    disabled={!!busy()}
                     press={() => play()}
                   />
                   <Button
                     small
                     icon="shuffle"
                     label={t("Shuffle")}
-                    disabled={!!busy()}
                     press={() =>
-                      void playFrom("smart", all, (songs) => shuffle(songs, source()))}
+                      void playFrom(all, (songs) => shuffle(songs, source()))}
                   />
                   <Button
                     small

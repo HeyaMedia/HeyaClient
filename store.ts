@@ -3,6 +3,14 @@ import { pictureLimit } from "./preferences";
 import { playlistArea, playlists } from "./api/playlists";
 import { attempt, type EditFailure, unconfirmed } from "./api/edits";
 import { batch, computed, linkedSignal, signal, Storage, untracked, type ViewRef } from "nsh";
+import {
+  beginStart,
+  dropStart,
+  playbackError,
+  playbackRetry,
+  type Start,
+  startPending,
+} from "./starting";
 import { later, said, t } from "./i18n";
 import {
   describe,
@@ -32,7 +40,14 @@ import {
 } from "./api/library";
 import { nativePlaybackProfile, webPlaybackProfile } from "./api/files";
 import { type PlayContext, playProblem, type PlayRequest, preferenceCode } from "./api/play";
-import { type ActiveAudio, activeAudio, type AudioIntent, readAudioOrder } from "./api/music";
+import {
+  type ActiveAudio,
+  activeAudio,
+  type AudioIntent,
+  audioPlayProblem,
+  readAudioOrder,
+  serverAway,
+} from "./api/music";
 import { isStored, storedNeighbor } from "./api/songStore";
 import { songPlace } from "./api/songPlace";
 import { defaultQuery, type SortField, sortLabels, startsDescending } from "./api/libraryQuery";
@@ -734,7 +749,8 @@ export function start(
   items: Playable[],
   index = 0,
   begin = false,
-  options?: { album?: string; seek?: number; source?: QueueSource },
+  /** Nobody pressed anything for an `unasked` start, such as the next episode of a podcast. */
+  options?: { album?: string; seek?: number; source?: QueueSource; unasked?: boolean },
 ) {
   const item = items[index];
   if (!item) return;
@@ -747,12 +763,24 @@ export function start(
     ? { name: album.title, open: () => openAlbum(artist, album) }
     : null;
   const source = options?.source ?? (sameQueue ? untracked(queueSource) : albumSource);
+  const fromSilence = !untracked(playing);
+  let waiting: Start | undefined;
+  if (
+    !options?.unasked &&
+    (item.serverAudio || item.live || (item.podcast && item.episode && "audio" in item.episode))
+  ) {
+    waiting = beginStart(item.title, {
+      fromSilence,
+      again: () => start(items, index, begin, options),
+    });
+  } else dropStart();
   batch(() => {
     if (!sameQueue) localPodcastQueue.set(items.some((entry) => !!entry.podcast));
     if (item.serverAudio) {
       void startServerAudio(items, index, fromStart ? "start" : "resume", turn, {
         ...options,
         source,
+        waiting,
       });
       return;
     }
@@ -760,7 +788,13 @@ export function start(
     selectingAudio.set(null);
     shared.items = undefined;
     beginPlayback(items, index, fromStart, undefined, source);
+    waiting?.begun(() => takeBack(fromSilence));
   });
+}
+/** Ends what began without a sound yet. */
+function takeBack(fromSilence: boolean) {
+  if (fromSilence) stop();
+  else paused.set(true);
 }
 
 function beginPlayback(
@@ -799,10 +833,7 @@ function beginPlayback(
     expanded.set(!!(item.video || item.serverVideo));
   });
 }
-export const playbackError = signal("");
-/** Plays again after a failure the server says can pass, such as a changed file. */
-export const playbackRetry = signal<(() => void) | null>(null);
-export const openingVideo = signal(false);
+export { playbackError, playbackRetry };
 /** What the server offers after the playing episode, for the Up Next card. */
 export const upNextItem = signal<Playable | null>(null);
 let opening = 0;
@@ -853,30 +884,37 @@ async function streamPlay(
       (!shown.video || shown.video.kind === "movie" ? choice.item : undefined);
     if (forParty([id], true)) return;
   }
+  const waiting = wanted ? undefined : beginStart(shown.title, {
+    onPage: true,
+    again: () => void streamPlay(choice, shown, preview),
+  });
   const operation = ++opening;
   const version = sessionVersion();
   const page = current().key;
   const currentRequest = () =>
     operation === opening && version === untracked(sessionVersion) &&
-    (wanted ? wanted() : page === untracked(current).key);
-  batch(() => {
-    playbackError.set("");
-    playbackRetry.set(null);
-    openingVideo.set(true);
-  });
+    (waiting ? waiting.wanted() && page === untracked(current).key : wanted!());
+  const fail = (text: string, retry = false) =>
+    waiting ? waiting.fail(text, retry) : playbackError.set(text);
   try {
     const { platform } = await import("nsh");
     const web = platform.os === "web";
     if (!web && !Video.available()) {
-      return void playbackError.set(
+      return void fail(
         t("Video plays in the Heya desktop app. This copy was made without its player."),
       );
     }
-    const session = await openPlay(choice, {
-      ...(web ? webPlaybackProfile() : nativePlaybackProfile()),
-      ...(pictureLimit() ? { max_height: pictureLimit() } : {}),
-    }, preview);
+    const session = await openPlay(
+      choice,
+      {
+        ...(web ? webPlaybackProfile() : nativePlaybackProfile()),
+        ...(pictureLimit() ? { max_height: pictureLimit() } : {}),
+      },
+      preview,
+      waiting?.signal,
+    );
     if (!currentRequest()) return void session.close();
+    waiting?.end();
     const id = "play-" + ++runs;
     let latest = recordItem(id, session.source(), shown, session);
     const show = (s: PlaySource) => {
@@ -934,12 +972,9 @@ async function streamPlay(
     if (!currentRequest()) return;
     const { platform } = await import("nsh");
     const problem = playProblem(e, platform.os === "web");
-    batch(() => {
-      playbackError.set(problem.message);
-      playbackRetry.set(problem.retry ? () => void streamPlay(choice, shown, preview) : null);
-    });
+    fail(problem.message, problem.retry || serverAway(e));
   } finally {
-    if (operation === opening) openingVideo.set(false);
+    waiting?.end();
   }
 }
 /** Opens the file that a party plays, paused. `wanted` turns false when the party moved on. */
@@ -1110,7 +1145,7 @@ export function stop() {
   openingQueue = 0;
   selectingAudio.set(null);
   opening++;
-  openingVideo.set(false);
+  dropStart();
   playbackError.set("");
   playbackRetry.set(null);
   upNextItem.set(null);
@@ -1182,9 +1217,9 @@ export function advance(by: number) {
     return;
   }
   const index = queueIndex() + by;
-  if (queue()[index]) start(queue(), index, true);
+  if (queue()[index]) start(queue(), index, true, { unasked: true });
   else if (repeat() === "all" && queue().length) {
-    start(queue(), by > 0 ? 0 : queue().length - 1, true);
+    start(queue(), by > 0 ? 0 : queue().length - 1, true, { unasked: true });
   }
 }
 export function canAdvance(by: number) {
@@ -1733,21 +1768,90 @@ export function refreshAudioOrder(): Promise<ActiveAudio | null> {
   return done;
 }
 
+/** The music player opens a song here before the store shows it. */
+export const songOpener: {
+  open?: (
+    item: Playable,
+    intent: AudioIntent,
+    seek: number | undefined,
+    start: Start,
+  ) => Promise<void>;
+} = {};
+
+/** The operation that makes `items` the queue of the account. */
+function replaceQueue(
+  items: Playable[],
+  index: number,
+  revision: string,
+  purpose?: "album_playback",
+) {
+  const item = items[index];
+  const first = Math.max(0, Math.min(index - 100, items.length - 500));
+  const page = first + 500 >= items.length && item.serverAudio?.kind === "track"
+    ? catalog.nextSongs(items[items.length - 1])
+    : undefined;
+  const songPage = page && page.view != null && page.group != null && page.limit != null &&
+      page.offset != null
+    ? {
+      view: page.view,
+      group: page.group,
+      limit: page.limit,
+      offset: page.offset,
+      library_id: page.library_id,
+      id: page.id,
+      list: page.list,
+      genre: page.genre,
+      sort: page.sort,
+      order: page.order,
+    }
+    : undefined;
+  // A shuffle puts the whole list in the queue, not only what plays soon.
+  fillingQueue.set(!!songPage?.sort?.startsWith("shuffle:"));
+  return {
+    op: "replace",
+    items: items.slice(first, first + 500).map(trackId),
+    files: editionFiles(items.slice(first, first + 500)),
+    index: index - first,
+    purpose,
+    expected_revision: revision,
+    song_page: songPage,
+  } satisfies ProfileOperation;
+}
+
 async function startServerAudio(
   items: Playable[],
   index: number,
   intent: AudioIntent["intent"],
   turn: number,
-  { album, seek, selectOnly = false, source = untracked(queueSource) }: {
+  { album, seek, selectOnly = false, source = untracked(queueSource), waiting }: {
     album?: string;
     seek?: number;
     selectOnly?: boolean;
     source?: QueueSource | null;
+    /** Somebody pressed Play and waits. What plays goes on until this one is open. */
+    waiting?: Start;
   } = {},
 ) {
   const item = items[index];
   const version = untracked(sessionVersion);
-  const owns = () => turn === audioTurn && version === untracked(sessionVersion);
+  // What plays may go on to its next song meanwhile. A pressed one still comes after it.
+  const latest = () => turn === audioTurn && version === untracked(sessionVersion);
+  const owns = () => waiting ? version === untracked(sessionVersion) && waiting.wanted() : latest();
+  const fail = (text: string) => waiting ? waiting.fail(text) : announce(text, "poor");
+  const before = untracked(playing) && mirrors() ? untracked(queue) : undefined;
+  const fromSilence = !untracked(playing);
+  const begun = () => waiting?.begun(() => takeBack(fromSilence));
+  /** Opens the song while what plays goes on. False when nobody waits for it anymore. */
+  const opened = async () => {
+    if (!waiting) return true;
+    try {
+      await songOpener.open?.(item, request, seek, waiting);
+    } catch (e) {
+      if (owns()) fail(audioPlayProblem(e));
+      return false;
+    }
+    return owns();
+  };
   const sameQueue = selectOnly || items === untracked(queue) && mirrors();
   const sharedQueue = !untracked(localPodcastQueue) && items.every(queueable);
   // The album route plays the preferred edition. A chosen one plays from the queue.
@@ -1765,8 +1869,10 @@ async function startServerAudio(
   if (!sharedQueue) {
     openingQueue = 0;
     selectingAudio.set(null);
+    if (!await opened()) return;
     shared.items = undefined;
     beginPlayback(items, index, fromStart, { intent: request, seek }, source);
+    begun();
     return;
   }
 
@@ -1775,43 +1881,13 @@ async function startServerAudio(
   const id = trackId(item);
   const select = sameQueue && !album;
   const current = untracked(serverQueue);
-  const first = Math.max(0, Math.min(index - 100, items.length - 500));
-  const replace = (revision: string) => {
-    const page = first + 500 >= items.length && item.serverAudio?.kind === "track"
-      ? catalog.nextSongs(items[items.length - 1])
-      : undefined;
-    const songPage = page && page.view != null && page.group != null && page.limit != null &&
-        page.offset != null
-      ? {
-        view: page.view,
-        group: page.group,
-        limit: page.limit,
-        offset: page.offset,
-        library_id: page.library_id,
-        id: page.id,
-        list: page.list,
-        genre: page.genre,
-        sort: page.sort,
-        order: page.order,
-      }
-      : undefined;
-    // A shuffle puts the whole list in the queue, not only what plays soon.
-    fillingQueue.set(!!songPage?.sort?.startsWith("shuffle:"));
-    return {
-      op: "replace",
-      items: items.slice(first, first + 500).map(trackId),
-      files: editionFiles(items.slice(first, first + 500)),
-      index: index - first,
-      purpose: album ? "album_playback" : undefined,
-      expected_revision: revision,
-      song_page: songPage,
-    } satisfies ProfileOperation;
-  };
+  const replace = (revision: string) =>
+    replaceQueue(items, index, revision, album ? "album_playback" : undefined);
   const accept = async () => {
     const entry = untracked(serverQueue);
     if (!owns()) return;
     if (!entry || entry.items[entry.index] !== id) {
-      announce(t("The queue changed before playback could start."), "poor");
+      fail(t("The queue changed before playback could start."));
       return;
     }
     const placed = await entries(entry.items, items);
@@ -1830,7 +1906,30 @@ async function startServerAudio(
       queueRevision: queueSection.revision(),
       seek,
     }, source);
+    began = true;
+    begun();
   };
+  /** What still plays keeps its queue when the new one did not begin. */
+  const putBack = async () => {
+    if (!before || before !== untracked(queue)) return;
+    const at = untracked(queueIndex);
+    const back = (revision: string) =>
+      sameQueue && !album
+        ? {
+          op: "select",
+          item: trackId(before[at]),
+          expected_revision: revision,
+        } satisfies ProfileOperation
+        : replaceQueue(before, at, revision);
+    await sendQueue(
+      back(queueSection.revision()),
+      undefined,
+      (state) => latest() ? back(state.revision) : undefined,
+      false,
+    );
+  };
+  let began = false;
+  let sent = false;
   const endSelection = () => {
     if (openingQueue === turn) {
       openingQueue = 0;
@@ -1855,19 +1954,24 @@ async function startServerAudio(
         (state) => owns() ? replace(state.revision) : undefined,
         false,
       );
+    sent = !failed;
     if (!owns()) return;
-    if (!failed) await accept();
-    else if (sameQueue && playStored(0, index)) return;
+    if (!failed) {
+      if (await opened()) await accept();
+    } else if (sameQueue && playStored(0, index)) return;
     else if (direct) {
       shared.items = undefined;
       beginPlayback(items, index, fromStart, { intent: request, seek }, source);
-    } else tellQueue(failed);
+      began = true;
+      begun();
+    } else if (waiting) waiting.fail(failed.text);
+    else tellQueue(failed);
   } catch (e) {
-    if (owns()) {
-      announce(t("Could not load the queue. {describe}", { describe: describe(e) }), "poor");
-    }
+    if (owns()) fail(t("Could not load the queue. {describe}", { describe: describe(e) }));
   } finally {
+    if (sent && !began && waiting && latest()) await putBack();
     endSelection();
+    if (!began) waiting?.end();
   }
 }
 
@@ -1892,14 +1996,18 @@ async function playAudioNeighbor(
 
 /** Reflect a deck that already started. Selecting it must not open another stream. */
 export function promoteAudio(items: Playable[], index: number, intent: AudioIntent) {
-  audioTurn++;
-  openingQueue = 0;
-  selectingAudio.set(null);
+  // The queue on the server may already be that of the song that somebody waits for.
+  const pending = !!openingQueue && startPending();
+  if (!pending) {
+    audioTurn++;
+    openingQueue = 0;
+    selectingAudio.set(null);
+  }
   const item = items[index];
   const revision = mirrors() ? queueSection.revision() : undefined;
   if (revision !== undefined && shared.current !== trackId(item)) {
     shared.current = trackId(item);
-    selectShared();
+    if (!pending) selectShared();
   }
   beginPlayback(items, index, true, { intent, queueRevision: revision });
 }

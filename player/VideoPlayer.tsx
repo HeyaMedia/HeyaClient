@@ -70,6 +70,7 @@ import { ArtView, Button, Circle, menuRing, returnFocus, Tap } from "../componen
 import { onEscape } from "../components/Escape";
 import { FilmChat } from "../party/FilmChat";
 import { PartyButton } from "../party/Menu";
+import { START_WITHIN } from "../starting";
 import { inParty } from "../party/state";
 import { MenuRow, menuSurface } from "../components/Menu";
 import { Icon } from "../components/Icon";
@@ -831,6 +832,12 @@ function followVideo(
   });
   let failures = 0;
   let failedAt = 0;
+  /** Whether the picture of this source has moved. */
+  let shown = {
+    source: undefined as ReturnType<typeof remote.source> | undefined,
+    at: 0,
+    moved: false,
+  };
   let file = "";
   let active = true;
   cleanup(() => {
@@ -871,7 +878,10 @@ function followVideo(
     if (remote.episodeEnded?.()) return;
     // A picture that stands still without a word is no better than one that waits.
     const at = position();
-    const patience = buffering() ? 30_000 : 15_000;
+    if (source !== shown.source) shown = { source, at, moved: false };
+    else if (at !== shown.at) shown.moved = true;
+    // The first picture can wait for a busy disk.
+    const patience = !shown.moved ? START_WITHIN : buffering() ? 30_000 : 15_000;
     const timer = setTimeout(() => {
       if (active && untracked(remote.source) === source && untracked(position) === at) {
         error.set(t("The stream stopped receiving data."));
