@@ -604,6 +604,10 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
   const following = () => detail()?.view.next_id;
   const playback = computed(() => detailPlayback(series(), season(), season()));
   const action = () => playback().action;
+  // Each answer brings a new action. Only its coming and going may make the button anew, or it
+  // would lose the keyboard focus.
+  const plays = computed(() => !!action());
+  const restarts = computed(() => !!action()?.restart);
   const tone = useArtTone(() => [series().poster, series().backdrop]);
   const accent = () => toneOf(series()) ?? tone().accent;
   const items = computed(() => season().episodes.map((e) => videoItem(series(), e)));
@@ -666,13 +670,13 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
       bar={
         <>
           <PathBar parts={parts()} art={season().poster ?? series().poster} />
-          {action()
+          {plays()
             ? (
               <Button
                 small
                 primary
                 icon="play"
-                label={action()!.shortLabel}
+                label={action()?.shortLabel ?? ""}
                 press={() => action()?.play()}
               />
             )
@@ -748,14 +752,14 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
           ? <Text style={type.label}>{next().subtitle}</Text>
           : null}
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-          {action()
+          {plays()
             ? (
               <Button
                 id="season-play"
                 primary
                 icon="play"
-                label={action()!.label}
-                detail={action()!.detail}
+                label={action()?.label ?? ""}
+                detail={action()?.detail}
                 press={() => action()?.play()}
               />
             )
@@ -776,7 +780,7 @@ export function SeasonPage(p: { series: Series; season: number; loadMore?: () =>
               />
             )
             : null}
-          {action()?.restart
+          {restarts()
             ? (
               <Button
                 quiet
@@ -848,6 +852,10 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
   const detail = () => detailOf(p.episode);
   const playback = computed(() => detailPlayback(p.series, p.episode));
   const action = () => playback().action;
+  // Each answer brings a new action. Only its coming and going may make the button anew, or it
+  // would lose the keyboard focus.
+  const plays = computed(() => !!action());
+  const restarts = computed(() => !!action()?.restart);
   const tone = useArtTone(() => [series.poster, series.backdrop]);
   const accent = () => toneOf(series) ?? tone().accent;
   const progressColor = () => toneOf(series);
@@ -939,13 +947,13 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
       bar={
         <>
           <PathBar parts={parts()} art={episode.still} shape="wide" />
-          {action()
+          {plays()
             ? (
               <Button
                 small
                 primary
                 icon="play"
-                label={action()!.shortLabel}
+                label={action()?.shortLabel ?? ""}
                 press={() => action()?.play()}
               />
             )
@@ -992,13 +1000,13 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
           )
           : null}
         <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-          {action()
+          {plays()
             ? (
               <Button
                 id="hero-play"
                 primary
                 icon="play"
-                label={action()!.label}
+                label={action()?.label ?? ""}
                 press={() => action()?.play()}
               />
             )
@@ -1015,7 +1023,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
               />
             )
             : null}
-          {action()?.restart
+          {restarts()
             ? (
               <Button
                 quiet
