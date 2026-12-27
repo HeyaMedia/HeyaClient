@@ -1,6 +1,6 @@
 // Administration › Network: the certificate with which the server speaks https.
 import { Picker, signal, Text, untracked, View } from "nsh";
-import { later, said, t } from "../../i18n";
+import { later, said, t, tx } from "../../i18n";
 import { fullDate } from "../../i18n/dates";
 import { portOf } from "../../api/addresses";
 import {
@@ -140,7 +140,7 @@ export function OwnCertificate() {
       </View>
       <Field
         id="certificate-key"
-        label={t("Key")}
+        label={tx("the private key of a certificate", "Key")}
         value={key()}
         change={(text) => key.set(text)}
         lines={5}
@@ -154,7 +154,7 @@ export function OwnCertificate() {
           small
           id="certificate-key-file"
           label={t("Choose a file")}
-          about={t("Key")}
+          about={tx("the private key of a certificate", "Key")}
           disabled={busy()}
           press={() => void choose("key")}
         />

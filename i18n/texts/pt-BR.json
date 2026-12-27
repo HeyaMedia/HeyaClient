@@ -399,6 +399,7 @@
   "Any length": "Qualquer duração",
   "Any rating": "Qualquer avaliação",
   "Any time": "Qualquer época",
+  "Any time @ background work may run at every hour": "A qualquer hora",
   "Anywhere": "Em qualquer tela",
   "App": "App",
   "App and device": "App e dispositivo",
@@ -2176,6 +2177,7 @@
     "other": "Correspondências de músicas mantidas: {kept} de {n}. {describe}"
   },
   "Key": "Tonalidade",
+  "Key @ the private key of a certificate": "Chave",
   "Key refused": "Chave recusada",
   "Keyboard": "Teclado",
   "Keyboard shortcuts": "Atalhos de teclado",

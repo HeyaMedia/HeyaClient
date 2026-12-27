@@ -398,7 +398,8 @@
   "Any language": "Qualsiasi lingua",
   "Any length": "Qualsiasi durata",
   "Any rating": "Qualsiasi valutazione",
-  "Any time": "Qualsiasi momento",
+  "Any time": "Qualsiasi periodo",
+  "Any time @ background work may run at every hour": "A qualsiasi ora",
   "Anywhere": "Ovunque",
   "App": "App",
   "App and device": "App e dispositivo",
@@ -2176,6 +2177,7 @@
     "other": "Abbinamenti mantenuti: {kept} su {n}. {describe}"
   },
   "Key": "Tonalità",
+  "Key @ the private key of a certificate": "Chiave",
   "Key refused": "Chiave rifiutata",
   "Keyboard": "Tastiera",
   "Keyboard shortcuts": "Scorciatoie da tastiera",

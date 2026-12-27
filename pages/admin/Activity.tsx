@@ -3,7 +3,7 @@
 // Edit holds the hours, the schedule and the number of jobs at once.
 import { scanAll, stopScans } from "./ScanTracker";
 import { computed, signal, Text, untracked, View } from "nsh";
-import { capitals, inside, later, plural, said, sentences, t } from "../../i18n";
+import { capitals, inside, later, plural, said, sentences, t, tx } from "../../i18n";
 import { clockTime, monthDay } from "../../i18n/dates";
 import * as admin from "../../api/admin";
 import { shared } from "../../api/catalog";
@@ -524,7 +524,7 @@ function EditWork(p: {
                 id="work-hours"
                 label={t("Hours")}
                 items={[
-                  { id: "any", label: t("Any time") },
+                  { id: "any", label: tx("background work may run at every hour", "Any time") },
                   { id: "limited", label: t("Only between") },
                 ]}
                 value={limited() ? "limited" : "any"}

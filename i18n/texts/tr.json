@@ -399,7 +399,8 @@
   "Any language": "Tüm diller",
   "Any length": "Süre sınırı yok",
   "Any rating": "Puan sınırı yok",
-  "Any time": "Her zaman",
+  "Any time": "Tüm yıllar",
+  "Any time @ background work may run at every hour": "Her zaman",
   "Anywhere": "Her yerde",
   "App": "Uygulama",
   "App and device": "Uygulama ve cihaz",
@@ -2193,6 +2194,7 @@
     "other": "Korunan şarkı eşleşmeleri: {kept}/{n}. {describe}"
   },
   "Key": "Tonalite",
+  "Key @ the private key of a certificate": "Anahtar",
   "Key refused": "Anahtar reddedildi",
   "Keyboard": "Klavye",
   "Keyboard shortcuts": "Klavye kısayolları",

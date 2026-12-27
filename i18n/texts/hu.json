@@ -398,7 +398,8 @@
   "Any language": "Bármely nyelv",
   "Any length": "Bármilyen hossz",
   "Any rating": "Bármilyen értékelés",
-  "Any time": "Bármikor",
+  "Any time": "Bármely évtized",
+  "Any time @ background work may run at every hour": "Bármikor",
   "Anywhere": "Bárhol",
   "App": "Alkalmazás",
   "App and device": "Alkalmazás és eszköz",
@@ -2177,6 +2178,7 @@
     "other": "{kept}/{n} dal egyezése megmaradt. {describe}"
   },
   "Key": "Hangnem",
+  "Key @ the private key of a certificate": "Kulcs",
   "Key refused": "Kulcs elutasítva",
   "Keyboard": "Billentyűzet",
   "Keyboard shortcuts": "Billentyűparancsok",

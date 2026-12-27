@@ -399,6 +399,7 @@
   "Any length": "Mikä tahansa",
   "Any rating": "Kaikki arvosanat",
   "Any time": "Kaikki vuodet",
+  "Any time @ background work may run at every hour": "Milloin tahansa",
   "Anywhere": "Kaikkialla",
   "App": "Sovellus",
   "App and device": "Sovellus ja laite",
@@ -2176,6 +2177,7 @@
     "other": "Kappaleiden vastaavuuksia säilytettiin {kept}/{n}. {describe}"
   },
   "Key": "Sävellaji",
+  "Key @ the private key of a certificate": "Avain",
   "Key refused": "Avain hylättiin",
   "Keyboard": "Näppäimistö",
   "Keyboard shortcuts": "Pikanäppäimet",

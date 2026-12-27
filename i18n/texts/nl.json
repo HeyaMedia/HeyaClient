@@ -395,6 +395,7 @@
   "Any length": "Elke speelduur",
   "Any rating": "Elke beoordeling",
   "Any time": "Elke periode",
+  "Any time @ background work may run at every hour": "Altijd",
   "Anywhere": "Overal",
   "App": "App",
   "App and device": "App en apparaat",
@@ -2169,6 +2170,7 @@
     "other": "{kept} van {n} nummers behouden. {describe}"
   },
   "Key": "Toonsoort",
+  "Key @ the private key of a certificate": "Sleutel",
   "Key refused": "Sleutel geweigerd",
   "Keyboard": "Toetsenbord",
   "Keyboard shortcuts": "Sneltoetsen",

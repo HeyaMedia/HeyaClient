@@ -399,6 +399,7 @@
   "Any length": "Toutes les durées",
   "Any rating": "Toutes les notes",
   "Any time": "Sans limite",
+  "Any time @ background work may run at every hour": "À toute heure",
   "Anywhere": "Partout",
   "App": "Appli",
   "App and device": "Appli et appareil",
@@ -2177,6 +2178,7 @@
     "other": "Correspondances conservées : {kept} sur {n}. {describe}"
   },
   "Key": "Tonalité",
+  "Key @ the private key of a certificate": "Clé",
   "Key refused": "Clé refusée",
   "Keyboard": "Clavier",
   "Keyboard shortcuts": "Raccourcis clavier",

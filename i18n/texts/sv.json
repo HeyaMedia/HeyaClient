@@ -398,7 +398,8 @@
   "Any language": "Alla språk",
   "Any length": "Valfri längd",
   "Any rating": "Alla betyg",
-  "Any time": "När som helst",
+  "Any time": "Alla årtionden",
+  "Any time @ background work may run at every hour": "När som helst",
   "Anywhere": "Överallt",
   "App": "App",
   "App and device": "App och enhet",
@@ -2172,6 +2173,7 @@
     "other": "Behöll matchningarna för {kept} av {n} låtar. {describe}"
   },
   "Key": "Tonart",
+  "Key @ the private key of a certificate": "Nyckel",
   "Key refused": "Nyckeln nekades",
   "Keyboard": "Tangentbord",
   "Keyboard shortcuts": "Kortkommandon",

@@ -393,7 +393,8 @@
   "Any language": "Cualquier idioma",
   "Any length": "Cualquier duración",
   "Any rating": "Cualquier valoración",
-  "Any time": "Cualquier momento",
+  "Any time": "Cualquier época",
+  "Any time @ background work may run at every hour": "A cualquier hora",
   "Anywhere": "En cualquier pantalla",
   "App": "App",
   "App and device": "App y dispositivo",
@@ -2148,6 +2149,7 @@
     "other": "Coincidencias conservadas: {kept} de {n}. {describe}"
   },
   "Key": "Tonalidad",
+  "Key @ the private key of a certificate": "Clave",
   "Key refused": "Clave rechazada",
   "Keyboard": "Teclado",
   "Keyboard shortcuts": "Atajos de teclado",

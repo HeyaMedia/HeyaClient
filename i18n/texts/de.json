@@ -394,6 +394,7 @@
   "Any length": "Beliebige Länge",
   "Any rating": "Beliebige Bewertung",
   "Any time": "Alle Jahrzehnte",
+  "Any time @ background work may run at every hour": "Jederzeit",
   "Anywhere": "Überall",
   "App": "App",
   "App and device": "App und Gerät",
@@ -2148,6 +2149,7 @@
     "other": "Zuordnungen für {kept} von {n} Songs beibehalten. {describe}"
   },
   "Key": "Tonart",
+  "Key @ the private key of a certificate": "Schlüssel",
   "Key refused": "Schlüssel abgelehnt",
   "Keyboard": "Tastatur",
   "Keyboard shortcuts": "Tastenkürzel",

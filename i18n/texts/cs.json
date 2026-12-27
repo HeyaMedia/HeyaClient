@@ -420,7 +420,8 @@
   "Any language": "Libovolný jazyk",
   "Any length": "Libovolná délka",
   "Any rating": "Libovolné hodnocení",
-  "Any time": "Kdykoli",
+  "Any time": "Všechny roky",
+  "Any time @ background work may run at every hour": "Kdykoli",
   "Anywhere": "Kdekoli",
   "App": "Aplikace",
   "App and device": "Aplikace a zařízení",
@@ -2251,6 +2252,7 @@
     "other": "Zachováno {kept} z {n} skladeb. {describe}"
   },
   "Key": "Tónina",
+  "Key @ the private key of a certificate": "Klíč",
   "Key refused": "Klíč odmítnut",
   "Keyboard": "Klávesnice",
   "Keyboard shortcuts": "Klávesové zkratky",

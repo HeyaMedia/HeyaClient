@@ -421,6 +421,7 @@
   "Any length": "Dowolna długość",
   "Any rating": "Dowolna ocena",
   "Any time": "Dowolny okres",
+  "Any time @ background work may run at every hour": "O każdej porze",
   "Anywhere": "Wszędzie",
   "App": "Aplikacja",
   "App and device": "Aplikacja i urządzenie",
@@ -2251,6 +2252,7 @@
     "other": "Zachowane dopasowania: {kept} z {n}. {describe}"
   },
   "Key": "Tonacja",
+  "Key @ the private key of a certificate": "Klucz",
   "Key refused": "Klucz odrzucony",
   "Keyboard": "Klawiatura",
   "Keyboard shortcuts": "Skróty klawiaturowe",

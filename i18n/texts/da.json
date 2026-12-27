@@ -394,6 +394,7 @@
   "Any length": "Uanset længde",
   "Any rating": "Alle bedømmelser",
   "Any time": "Alle årtier",
+  "Any time @ background work may run at every hour": "Når som helst",
   "Anywhere": "Overalt",
   "App": "App",
   "App and device": "App og enhed",
@@ -2148,6 +2149,7 @@
     "other": "Beholdt {kept} af {n} sange. {describe}"
   },
   "Key": "Toneart",
+  "Key @ the private key of a certificate": "Nøgle",
   "Key refused": "Nøgle afvist",
   "Keyboard": "Tastatur",
   "Keyboard shortcuts": "Tastaturgenveje",
