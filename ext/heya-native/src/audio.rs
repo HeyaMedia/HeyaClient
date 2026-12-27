@@ -53,6 +53,8 @@ mod engine;
 #[cfg(not(target_arch = "wasm32"))]
 mod envelope;
 #[cfg(not(target_arch = "wasm32"))]
+mod facts;
+#[cfg(not(target_arch = "wasm32"))]
 mod filler;
 #[cfg(all(not(target_arch = "wasm32"), feature = "he-aac"))]
 mod he_aac;
@@ -183,6 +185,44 @@ pub struct AudioOutputDevice {
     /// Whether this ID identifies hardware rather than a system route alias.
     pub stable: bool,
     pub transport: Option<String>,
+}
+
+/// How one song follows another, and why not more closely.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct AudioChange {
+    /// The app's IDs of both songs.
+    pub song: Option<String>,
+    pub next: Option<String>,
+    /// `"cut"`, `"gapless"`, `"seconds"`, `"mixramp"` or `"dj"`.
+    pub way: String,
+    pub why: Option<String>,
+    /// `"song"` or `"next"`, for reasons about one of them.
+    pub which: Option<String>,
+    /// Where it begins in the song that goes, and how long both sound.
+    pub at_ms: Option<f64>,
+    pub overlap_ms: Option<f64>,
+    /// Beats a minute of both, in a DJ mix or when they are too far apart.
+    pub song_bpm: Option<f64>,
+    pub next_bpm: Option<f64>,
+    /// How much faster the next song plays: 1.04 is 4 % faster.
+    pub speed: Option<f64>,
+    pub beats: Option<u32>,
+    pub bass_at_ms: Option<f64>,
+}
+
+/// What the engine knows of its own work now.
+#[derive(Debug, Clone, Default, PartialEq, JsObject)]
+pub struct AudioFacts {
+    pub next: Option<AudioChange>,
+    pub last: Option<AudioChange>,
+    /// Decoded sound that waits, and how often there was none in time.
+    pub ready_ms: f64,
+    pub dropouts: f64,
+    pub gain_db: f64,
+    /// Only in a DJ mix, or on the way back from one.
+    pub mix_speed: Option<f64>,
+    pub mix_back_ms: Option<f64>,
+    pub mix_beat: Option<u32>,
 }
 
 /// The listener's ten-band EQ.
@@ -573,6 +613,55 @@ impl Audio {
                 queued: engine.queued(),
                 format: engine.format(),
                 delay: engine.output_delay(),
+            })
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            None
+        }
+    }
+
+    /// How the engine works now; null before it started. For a few looks a second.
+    pub fn facts() -> Option<AudioFacts> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let engine = live::running()?;
+            let facts = engine.facts();
+            let change = |c: facts::Change| {
+                let (song_bpm, next_bpm) = match (c.why, c.mix) {
+                    (Some(facts::Why::TemposApart(song, next)), _) => (Some(song), Some(next)),
+                    (_, Some(mix)) => (Some(60.0 / mix.beat), Some(60.0 / mix.beat / mix.speed)),
+                    _ => (None, None),
+                };
+                AudioChange {
+                    song: engine.song(c.song),
+                    next: engine.song(c.next),
+                    way: c.way.name().into(),
+                    why: c.why.map(|why| why.code().into()),
+                    which: c
+                        .why
+                        .and_then(facts::Why::which)
+                        .map(|which| which.name().into()),
+                    at_ms: c.at.map(|s| s * 1000.0),
+                    overlap_ms: c.overlap.map(|s| s * 1000.0),
+                    song_bpm,
+                    next_bpm,
+                    speed: c.mix.map(|mix| mix.speed),
+                    beats: c.mix.map(|mix| mix.beats as u32),
+                    bass_at_ms: c
+                        .mix
+                        .map(|mix| (mix.at + mix.beats as f64 * mix.beat / 2.0) * 1000.0),
+                }
+            };
+            Some(AudioFacts {
+                next: facts.next.map(change),
+                last: facts.last.map(change),
+                ready_ms: facts.ready_ms as f64,
+                dropouts: facts.dropouts as f64,
+                gain_db: facts.gain_db,
+                mix_speed: facts.mixing.map(|m| m.0),
+                mix_back_ms: facts.mixing.map(|m| m.1 as f64),
+                mix_beat: facts.mixing.map(|m| m.2 as u32).filter(|beat| *beat > 0),
             })
         }
         #[cfg(target_arch = "wasm32")]

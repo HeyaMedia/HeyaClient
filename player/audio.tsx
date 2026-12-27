@@ -81,6 +81,8 @@ function browserAudio(engine: BrowserAudio): Engine {
     spectrum: (bands) => engine.spectrum(bands),
     scope: (points) => engine.scope(points),
     levels: () => engine.levels(),
+    // The browser decides by itself, and does not say what.
+    facts: () => null,
     milkdropPresets: () => [],
   };
 }

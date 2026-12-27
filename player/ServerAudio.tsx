@@ -20,6 +20,8 @@ import {
 import type { Playable } from "../library";
 import { musicExtension } from "../api/profile";
 import { engineFormat, engineState } from "./engine";
+import { engineWatched } from "./engineFacts";
+import { readEngine } from "./engineReader";
 import {
   forgetSong,
   isStored,
@@ -834,6 +836,21 @@ export function ServerAudio() {
     doubted = checking;
     void checkTickets();
   }));
+  // Read only while somebody looks at it.
+  effect(() => {
+    if (!active() || !engineWatched()) return;
+    const titles = new Map<string, string>();
+    const read = () => {
+      const slots = [outgoing, current, next].filter((slot) => slot !== undefined);
+      for (const { selection, session } of slots) {
+        titles.set(selection.key, session.resolved.item.title);
+      }
+      readEngine(current && { ...current.disk, edges: current.session.resolved.edges }, titles);
+    };
+    untracked(read);
+    const timer = setInterval(read, 250);
+    cleanup(() => clearInterval(timer));
+  });
   let looked: Slot | undefined;
   const interval = setInterval(() => {
     if (current && sounding && owns(current.selection)) {

@@ -24,6 +24,7 @@ use super::crossfade::{
 use super::deck::{DeckManager, DeckState, FadeCurve};
 use super::dsp::{DspChain, EqScene};
 use super::envelope::{FADE_MS, LEVEL_FADE_MS, PlaybackEnvelope};
+use super::facts::{Change, Way, Which, Why};
 use super::loudness;
 use super::mixer;
 use super::ramp;
@@ -69,6 +70,16 @@ pub struct SharedAtomics {
     // Only the stream owner and status reader use this lock, never the callback.
     pub output_format: std::sync::Mutex<Option<String>>,
     pub normalization_gain: std::sync::atomic::AtomicU32,
+    /// How often there was no sound in time, since the start.
+    pub dropouts: AtomicU64,
+    /// How much decoded sound waits, in milliseconds.
+    pub ready_ms: AtomicU64,
+    /// The speed of a song in a DJ mix, in millionths; 0 outside of one.
+    pub mix_speed: AtomicU64,
+    /// Milliseconds until that song has its own tempo again.
+    pub mix_back_ms: AtomicU64,
+    /// The beat of the mix that sounds, from 1; 0 after the last.
+    pub mix_beat: AtomicU64,
 }
 
 impl SharedAtomics {
@@ -95,6 +106,11 @@ impl SharedAtomics {
             output_idle: AtomicBool::new(true),
             output_format: std::sync::Mutex::new(None),
             normalization_gain: std::sync::atomic::AtomicU32::new(1.0_f32.to_bits()),
+            dropouts: AtomicU64::new(0),
+            ready_ms: AtomicU64::new(0),
+            mix_speed: AtomicU64::new(0),
+            mix_back_ms: AtomicU64::new(0),
+            mix_beat: AtomicU64::new(0),
         }
     }
 
@@ -177,6 +193,8 @@ pub struct AudioCallbackState {
     scheduled_transition: Option<TransitionPlan>,
     /// The beats of that transition, for a DJ mix.
     scheduled_mix: Option<Plan>,
+    /// The change of songs that was told last.
+    told: Option<Change>,
     pub is_crossfading: bool,
     crossfade_out_key: u64,
     crossfade_out_reason: TrackEndReason,
@@ -224,6 +242,7 @@ impl AudioCallbackState {
             crossfade_settings: CrossfadeSettings::default(),
             scheduled_transition: None,
             scheduled_mix: None,
+            told: None,
             is_crossfading: false,
             crossfade_out_key: 0,
             crossfade_out_reason: TrackEndReason::Natural,
@@ -1025,6 +1044,9 @@ impl AudioCallbackState {
                 && active.renderable(self.playback_rate) == 0 =>
             {
                 // The decoder fell behind.
+                if self.state() == EngineState::Playing {
+                    self.atomics.dropouts.fetch_add(1, Ordering::Relaxed);
+                }
                 self.set_state(EngineState::Buffering);
             }
             None => {}
@@ -1040,6 +1062,11 @@ impl AudioCallbackState {
             // Its decoder has not reached the cue yet: ask again shortly. The
             // beats would be off by then.
             if self.scheduled_mix.take().is_some() {
+                if let Some(change) = &mut self.told {
+                    (change.way, change.why, change.mix) = (Way::MixRamp, Some(Why::NoPlace), None);
+                    let change = *change;
+                    self.emit(EngineEvent::Change(change));
+                }
                 self.scheduled_transition = Some(ramp_transition(&ramp::Meeting::default()));
             }
             let now = self.deck_mgr.active_deck().position_ms() as f32 / 1000.0;
@@ -1189,6 +1216,24 @@ impl AudioCallbackState {
             );
         }
         let active = self.deck_mgr.active_deck();
+        let ready = active.samples.len().saturating_sub(active.position) as u64
+            / u64::from(active.channels.max(1));
+        self.atomics.ready_ms.store(
+            ready * 1000 / u64::from(active.sample_rate.max(1)),
+            Ordering::Relaxed,
+        );
+        let blend = active.blend.as_ref();
+        let speed = blend.map_or(0.0, |b| b.speed() * 1e6);
+        self.atomics
+            .mix_speed
+            .store(speed as u64, Ordering::Relaxed);
+        let back = blend.map_or(0.0, |b| b.back() * 1000.0);
+        self.atomics
+            .mix_back_ms
+            .store(back as u64, Ordering::Relaxed);
+        self.atomics
+            .mix_beat
+            .store(blend.map_or(0, Blend::beat), Ordering::Relaxed);
         if active.loaded {
             self.atomics.set_clock(
                 active.key(),
@@ -1245,15 +1290,42 @@ impl AudioCallbackState {
             .zip(pending.meta.as_ref().and_then(|m| m.ramp.as_ref()))
             .filter(|_| self.crossfade_settings.ramp && !skip);
         let position = active.position_ms() as f64 / 1000.0;
-        let mix = active
-            .meta
-            .as_ref()
-            .and_then(|m| m.beats.as_ref())
-            .zip(pending.meta.as_ref().and_then(|m| m.beats.as_ref()))
-            .filter(|_| self.crossfade_settings.ramp && self.crossfade_settings.dj && !skip)
-            .and_then(|(song, next)| beats::plan(song, next))
-            // A bar that has passed is no place to begin.
-            .filter(|mix| mix.at > position + 0.1);
+        let beats = |deck: &DeckState| deck.meta.as_ref().and_then(|m| m.beats.clone());
+        let mix = if suppress {
+            Err(Why::SameAlbum)
+        } else if skip || !self.crossfade_settings.ramp {
+            Err(Why::Chosen)
+        } else if !self.crossfade_settings.dj {
+            Err(Why::DjOff)
+        } else {
+            match (beats(active), beats(pending)) {
+                (None, _) => Err(Why::BeatsNotMeasured(Which::Song)),
+                (_, None) => Err(Why::BeatsNotMeasured(Which::Next)),
+                (Some(song), Some(next)) => beats::plan(&song, &next),
+            }
+        };
+        // A bar that has passed is no place to begin.
+        let mix = mix.and_then(|mix| {
+            let ahead = mix.at > position + 0.1;
+            ahead.then_some(mix).ok_or(Why::NoPlace)
+        });
+        let ends = |deck: &DeckState| deck.meta.as_ref().is_some_and(|m| m.ramp.is_some());
+        let (way, why) = match mix {
+            Ok(_) => (Way::Dj, None),
+            Err(why) if ramps.is_some() => (Way::MixRamp, Some(why)),
+            Err(why) if skip => (Way::Gapless, Some(why)),
+            Err(why) => {
+                let why = match (self.crossfade_settings.ramp, ends(active)) {
+                    (true, false) => Why::EndsNotMeasured(Which::Song),
+                    (true, true) => Why::EndsNotMeasured(Which::Next),
+                    (false, _) if self.crossfade_settings.window_ms == 0 => Why::Off,
+                    (false, _) => why,
+                };
+                (Way::Seconds, Some(why))
+            }
+        };
+        let mix = mix.ok();
+        let keys = (active.key(), pending.key());
         let (plan, start_ms) = if let Some(mix) = &mix {
             (Some(dj_transition(mix)), (mix.from * 1000.0).round() as u64)
         } else if let Some((song, next)) = ramps {
@@ -1292,6 +1364,19 @@ impl AudioCallbackState {
             (plan, start_ms)
         };
         self.scheduled_mix = mix;
+        let change = Change {
+            song: keys.0,
+            next: keys.1,
+            way: if plan.is_some() { way } else { Way::Gapless },
+            why,
+            at: plan.as_ref().map(|p| f64::from(p.start_time_sec)),
+            overlap: plan.as_ref().map(|p| f64::from(p.duration_sec)),
+            mix,
+        };
+        if self.told != Some(change) {
+            self.told = Some(change);
+            self.emit(EngineEvent::Change(change));
+        }
         self.cue_pending(if plan.is_some() { start_ms } else { 0 });
         match plan {
             Some(plan) => {

@@ -27,6 +27,7 @@ use super::crossfade::CrossfadeSettings;
 use super::decode::{self, DecoderSetup, StereoDownmix};
 use super::device_eq::DeviceEq;
 use super::dsp::NUM_BANDS;
+use super::facts::{Change, Changes};
 use super::loudness;
 use super::output::{self, Output, Wake};
 use super::ramp::{Edges, Ramp};
@@ -122,6 +123,17 @@ struct Known {
     time: Option<(f64, String)>,
 }
 
+/// What the engine knows of its own work.
+pub struct Facts {
+    pub next: Option<Change>,
+    pub last: Option<Change>,
+    pub ready_ms: u64,
+    pub dropouts: u64,
+    pub gain_db: f64,
+    /// Speed, milliseconds until the own tempo, and the beat of the mix.
+    pub mixing: Option<(f64, u64, u64)>,
+}
+
 struct Shared {
     listeners: Mutex<Vec<Listener>>,
     known: Mutex<Known>,
@@ -131,6 +143,7 @@ struct Shared {
     /// Measured track gains by file.
     gains: Mutex<HashMap<PathBuf, f32>>,
     alive: AtomicBool,
+    changes: Mutex<Changes>,
     /// DJ mixing is on: the beats of songs are wanted.
     dj: AtomicBool,
     #[cfg(test)]
@@ -292,6 +305,7 @@ impl Engine {
             next_key: AtomicU64::new(1),
             gains: Mutex::new(HashMap::new()),
             alive: AtomicBool::new(true),
+            changes: Mutex::default(),
             dj: AtomicBool::new(false),
             #[cfg(test)]
             beats_found: Default::default(),
@@ -550,6 +564,30 @@ impl Engine {
             duration as f64 / 1000.0,
             self.shared.id_of(key),
         )
+    }
+
+    /// What the engine knows of its own work now.
+    pub fn facts(&self) -> Facts {
+        let read = |n: &AtomicU64| n.load(Ordering::Relaxed);
+        let changes = lock(&self.shared.changes);
+        let pending = read(&self.atomics.pending_key);
+        let speed = read(&self.atomics.mix_speed);
+        let gain = f32::from_bits(self.atomics.normalization_gain.load(Ordering::Relaxed));
+        Facts {
+            next: changes.next.filter(|c| c.next == pending && pending != 0),
+            last: changes.last,
+            ready_ms: read(&self.atomics.ready_ms),
+            dropouts: read(&self.atomics.dropouts),
+            gain_db: 20.0 * f64::from(gain.max(1e-6)).log10(),
+            mixing: (speed > 0).then(|| {
+                let back = read(&self.atomics.mix_back_ms);
+                (speed as f64 / 1e6, back, read(&self.atomics.mix_beat))
+            }),
+        }
+    }
+
+    pub fn song(&self, key: u64) -> Option<String> {
+        self.shared.id_of(key)
     }
 
     /// The playing file's format, as "Vorbis · 44.1 kHz · Stereo".
@@ -1295,7 +1333,9 @@ fn dispatch(events: Receiver<EngineEvent>, shared: Arc<Shared>, atomics: Arc<Sha
                     shared.emit(Update::State(state));
                     last_time = None;
                 }
+                EngineEvent::Change(change) => lock(&shared.changes).next = Some(change),
                 EngineEvent::TrackStarted { key, duration_ms } => {
+                    lock(&shared.changes).started(key);
                     if let Some(id) = shared.id_of(key) {
                         let duration = duration_ms as f64 / 1000.0;
                         shared.emit(Update::Track { id, duration });

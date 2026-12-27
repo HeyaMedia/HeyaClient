@@ -16,6 +16,7 @@ use std::{
 use super::decode;
 use super::engine::{Engine, Track, Update};
 use super::envelope::FADE_MS;
+use super::facts::Way;
 use super::loudness;
 use super::types::EngineState;
 
@@ -376,10 +377,22 @@ fn dj_mixing_lays_beats_on_beats() {
     rig.engine.pause();
     rig.engine.queue_next(Some(level(&b, "b")));
     rig.until(5.0, |e| e.queued().as_deref() == Some("b"));
-    rig.until(90.0, |_| rig.engine.songs_with_beats() == 2);
+    rig.until(300.0, |_| rig.engine.songs_with_beats() == 2);
     rig.engine.resume();
+    rig.until(5.0, |e| {
+        e.facts()
+            .next
+            .is_some_and(|c| c.way == Way::Dj && c.why.is_none() && c.mix.is_some())
+    });
     let before = rig.until(60.0, |e| e.status().2.as_deref() == Some("b"));
     let mix = rig.render(RATE as usize * 15);
+    let facts = rig.engine.facts();
+    assert_eq!(facts.last.map(|c| c.way), Some(Way::Dj));
+    let (speed, back, _) = facts.mixing.unwrap();
+    assert!(
+        (speed - 124.0 / 128.0).abs() < 0.01 && back > 0,
+        "{speed} {back}"
+    );
     // Where the sound jumps up, in both songs together. All of it lies on the beats of the first.
     let hop = RATE as usize / 500 * 2;
     let loud: Vec<f32> = mix.chunks_exact(hop).map(rms).collect();

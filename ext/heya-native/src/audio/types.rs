@@ -213,4 +213,6 @@ pub enum EngineEvent {
     PreloadDecodeFailed {
         key: u64,
     },
+    /// How the next song will follow.
+    Change(super::facts::Change),
 }

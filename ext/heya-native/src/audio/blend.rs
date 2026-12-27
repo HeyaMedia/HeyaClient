@@ -46,6 +46,21 @@ impl Blend {
         self.plan.speed + (1.0 - self.plan.speed) * back
     }
 
+    /// Seconds until the song has its own tempo again.
+    pub fn back(&self) -> f64 {
+        (self.length() + BACK - self.at).max(0.0)
+    }
+
+    /// The beat of the mix that sounds, from 1; 0 after the last one.
+    pub fn beat(&self) -> u64 {
+        let beat = (self.at / self.plan.beat) as u64;
+        if beat < self.plan.beats as u64 {
+            beat + 1
+        } else {
+            0
+        }
+    }
+
     /// Both songs should still sound.
     pub fn cut_short(&self) -> bool {
         self.at < self.length() - 0.05

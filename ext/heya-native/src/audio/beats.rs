@@ -12,6 +12,7 @@ use beat_this::{BeatThis, Model, Tensor};
 use rten::{NodeId, RunOptions, ThreadPool, ValueView};
 
 use super::decode::{self, DecoderSetup};
+use super::facts::{Which, Why};
 use super::ramp::Edges;
 
 const MEL: &[u8] = include_bytes!("../../models/mel.model");
@@ -502,21 +503,27 @@ fn phrase(bars: &[Bar]) -> usize {
         .unwrap_or(0)
 }
 
-/// How `next` follows `song`, or None when their beats do not fit. Cheap enough for the callback.
-pub fn plan(song: &Beats, next: &Beats) -> Option<Plan> {
-    let (song, next) = (song.end.as_ref()?, next.start.as_ref()?);
+/// How `next` follows `song`, or why their beats do not fit. Cheap enough for the callback.
+pub fn plan(song: &Beats, next: &Beats) -> Result<Plan, Why> {
+    let song = song.end.as_ref().ok_or(Why::NoSteadyBeat(Which::Song))?;
+    let next = next.start.as_ref().ok_or(Why::NoSteadyBeat(Which::Next))?;
     // Counted alike, or one of them half as fast.
     let ((mine, theirs), speed) = [(0, 0), (1, 0), (0, 1)]
         .map(|(m, t)| ((m, t), next.counts[t].beat / song.counts[m].beat))
         .into_iter()
-        .min_by(|a, b| (a.1 - 1.0).abs().total_cmp(&(b.1 - 1.0).abs()))?;
+        .min_by(|a, b| (a.1 - 1.0).abs().total_cmp(&(b.1 - 1.0).abs()))
+        .ok_or(Why::NoPlace)?;
     if (speed - 1.0).abs() > MOST {
-        return None;
+        let tempo = |end: &End| 60.0 / end.counts[0].beat;
+        return Err(Why::TemposApart(tempo(song), tempo(next)));
     }
     let beat = song.counts[mine].beat;
     let (a, b) = (&song.counts[mine].bars, &next.counts[theirs].bars);
     let (mine, theirs) = (phrase(a), phrase(b));
-    let begin = b.iter().position(|bar| bar.at >= next.from - 0.1)?;
+    let begin = b
+        .iter()
+        .position(|bar| bar.at >= next.from - 0.1)
+        .ok_or(Why::NoPlace)?;
     let begin = (begin..begin + 4)
         .find(|i| i % 4 == theirs && *i < b.len())
         .unwrap_or(begin);
@@ -538,7 +545,7 @@ pub fn plan(song: &Beats, next: &Beats) -> Option<Plan> {
                 i % 4 == theirs && b[*i].low - b[i - 1].low > 5.0 && b[*i].low > loudest - 6.0
             })
             .map_or(begin, |i| i - half);
-        return Some(Plan {
+        return Ok(Plan {
             at,
             from: b[from].at,
             beats,
@@ -546,7 +553,7 @@ pub fn plan(song: &Beats, next: &Beats) -> Option<Plan> {
             speed,
         });
     }
-    None
+    Err(Why::NoPlace)
 }
 
 impl Grid {
@@ -647,8 +654,11 @@ mod tests {
     fn far_tempos_and_unsteady_songs_are_left_alone() {
         let a = ends(song(0.5, 200.0, 32, 0));
         let b = starts(song(0.4, 1.0, 32, 0));
-        assert_eq!(plan(&a, &b), None);
-        assert_eq!(plan(&a, &Beats::default()), None);
+        assert!(matches!(plan(&a, &b), Err(Why::TemposApart(..))));
+        assert_eq!(
+            plan(&a, &Beats::default()),
+            Err(Why::NoSteadyBeat(Which::Next))
+        );
     }
 
     /// A made-up drum loop: the whole way from samples to the line of beats.
