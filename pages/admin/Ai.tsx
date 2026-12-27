@@ -52,6 +52,7 @@ const tasks: Record<string, string> = {
   recap: later("Previously on…"),
   covers: later("Covers for playlists"),
   host: later("Radio host"),
+  tidy: later("Suggest matches for titles that wait"),
 };
 const nameOf = (task: AiTask) => tasks[task.name] ? said(tasks[task.name]!) : task.title;
 

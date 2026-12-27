@@ -691,6 +691,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read new and coming releases of the artists that this account plays or loves */
+        get: operations["musicReleases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/music/artists/{id}/members": {
         parameters: {
             query?: never;
@@ -3326,13 +3343,13 @@ export interface paths {
         put?: never;
         /**
          * Look at what could be fixed, or fix what a run found
-         * @description Start with `dry_run`. It changes nothing and goes on after the answer: read it again until its state is `found`. Then send its `run` without `dry_run`. The library's undo takes the run as `undo`, for 30 days.
+         * @description Start with `dry_run`. It changes nothing and goes on after the answer: read it again until its state is `found`. Then send its `run` without `dry_run`. The library's undo takes the run as `undo`, for 30 days. What a model suggested is taken only when `rules` or `items` names it.
          */
         post: operations["adminFixMatches"];
         delete?: never;
         options?: never;
         head?: never;
-        /** Pause, resume or end a run */
+        /** Pause, resume or end a run, or let a model look at what it left */
         patch: operations["adminSteerFix"];
         trace?: never;
     };
@@ -11292,6 +11309,15 @@ export interface components {
         /** @enum {string} */
         MatchConfidence: "unmatched" | "position_only" | "unverified" | "supported" | "verified_ids" | "conflicting";
         MatchFix: {
+            /** @description Why the model stopped before the end: a code of the AI errors. */
+            ai_trouble?: string | null;
+            /** Format: int64 */
+            asked: number;
+            /**
+             * @description A model looks at titles that the rules left, how many it has looked at,
+             *     and how many it still could.
+             */
+            asking: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: int64 */
@@ -11319,6 +11345,8 @@ export interface components {
             run: string;
             /** @description looking, found, fixing, done or cancelled. */
             state: string;
+            /** Format: int64 */
+            to_ask: number;
             /**
              * Format: int64
              * @description Titles that wait, and how many of them the run has looked at.
@@ -11327,7 +11355,7 @@ export interface components {
             /** Format: int64 */
             undone: number;
         };
-        MatchFixAction: ("pause" | "resume") | "cancel";
+        MatchFixAction: ("pause" | "resume" | "stop_asking") | "cancel" | "ask";
         MatchFixExample: {
             artist?: string | null;
             /** Format: uuid */
@@ -11339,12 +11367,15 @@ export interface components {
             /** @description fixed, changed or failed, once the run came to it. */
             result?: string | null;
             title: string;
+            /** @description What the model says about it, in the language of the administrator. */
+            why?: string | null;
             /** Format: int32 */
             year?: number | null;
         };
         MatchFixPart: {
             /**
-             * @description Of `rules`: songs, most_songs, song_count, length, only or edition. Of
+             * @description Of `rules`: songs, most_songs, song_count, length, only, edition,
+             *     model (it is sure) or model_likely. Of
              *     `left`: no_candidates, several_candidates, same_name, kind_mismatch,
              *     title_differs, artist_differs, year_differs, songs_differ,
              *     length_differs, namesake, changed or unread.
@@ -11352,15 +11383,21 @@ export interface components {
             code: string;
             /** Format: int64 */
             count: number;
-            /** @description Up to 20. */
+            /** @description Up to 20, or 200 of what a model suggests. */
             examples: components["schemas"]["MatchFixExample"][];
             kind: string;
         };
         MatchFixStart: {
             /** @description Only look, and change nothing. */
             dry_run: boolean;
+            items?: string[] | null;
             /** @description movie, series, artist, album, track, book or audiobook. With `dry_run`. */
             kind?: string | null;
+            /**
+             * @description Codes of the groups to carry out, and single titles. With neither,
+             *     everything is carried out but what a model suggested.
+             */
+            rules?: string[] | null;
             /**
              * Format: uuid
              * @description The run whose findings are carried out. Without `dry_run`.
@@ -12059,6 +12096,35 @@ export interface components {
             movement?: string | null;
             /** Format: int32 */
             number?: number | null;
+        };
+        MusicRelease: {
+            /**
+             * Format: uuid
+             * @description The local album. Null when the account does not have it.
+             */
+            album_id?: string | null;
+            artist: string;
+            /** Format: uuid */
+            artist_id: string;
+            /**
+             * @description The name of the artist in the language of the library, or else in Latin
+             *     letters, when it is in another script.
+             */
+            artist_known_as?: string | null;
+            cover?: string | null;
+            /** Format: date */
+            date: string;
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @description Album, EP or Single. */
+            type: string;
+        };
+        MusicReleases: {
+            /** @description Releases to come, the next one first. */
+            coming: components["schemas"]["MusicRelease"][];
+            /** @description Releases of the last 90 days, newest first. */
+            recent: components["schemas"]["MusicRelease"][];
         };
         /** @enum {string} */
         MusicRole: "composer" | "lyricist" | "conductor" | "orchestra" | "ensemble" | "performer" | "producer" | "engineer" | "mixer" | "remixer" | "arranger" | "featured" | "other";
@@ -14395,6 +14461,13 @@ export interface components {
         ReleaseNext: {
             /** Format: uint32 */
             preparation: number;
+        };
+        ReleasesQuery: {
+            /**
+             * @description Give singles too. Only albums and EPs without it.
+             * @default false
+             */
+            singles?: boolean;
         };
         /** @description What a removal took from the video cache. */
         Removed: {
@@ -20043,6 +20116,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArtistCatalog"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicReleases: {
+        parameters: {
+            query?: {
+                /** @description Give singles too. Only albums and EPs without it. */
+                singles?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicReleases"];
                 };
             };
             /** @description Invalid request parameters or body */
@@ -33222,7 +33342,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include fix_over. */
+            /** @description Problem codes include fix_over, off, off_for_account, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable. */
             409: {
                 headers: {
                     [name: string]: unknown;

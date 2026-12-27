@@ -248,6 +248,7 @@
       "Moods",
       "Music",
       "My sound",
+      "New releases",
       "Playlists",
       "Smart playlist",
       "Songs",
@@ -365,6 +366,9 @@
       "Playlists",
       "Songs"
     ],
+    "pages/music/Releases.tsx": [
+      "releases and singles"
+    ],
     "pages/music/Smart.tsx": [
       "calm acoustic evening",
       "energetic workout music between 120 and 150 bpm"
@@ -427,6 +431,9 @@
       "Space / Page Down",
       "System",
       "linear-gradient(to right, "
+    ],
+    "pages/settings/RadioHostGroup.tsx": [
+      "English"
     ],
     "pages/settings/controls.tsx": [
       "Page Down",

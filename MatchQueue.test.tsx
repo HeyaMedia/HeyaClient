@@ -141,7 +141,19 @@ function bin() {
   };
 }
 
-async function queue(fix?: ReturnType<typeof fixes>, trash?: ReturnType<typeof bin>) {
+interface Sent {
+  dry_run?: boolean;
+  run?: string;
+  action?: string;
+  rules?: string[];
+  items?: string[];
+}
+async function queue(
+  fix?: { answer: (method: string, body: Sent) => unknown; undo: () => unknown },
+  trash?: ReturnType<typeof bin>,
+  /** The AI provider is ready to suggest matches. */
+  ai = false,
+) {
   const state = serverState();
   const library = state.libraries.find((l) => l.kind === "music")!;
   library.enrich = true;
@@ -152,57 +164,64 @@ async function queue(fix?: ReturnType<typeof fixes>, trash?: ReturnType<typeof b
     height: 1000,
     platform: "macos",
     storage: signedInStorage,
-    network: Object.fromEntries(
-      Object.entries(base).map(([key, answer]) => [key, (r: Parameters<typeof answer>[0]) => {
-        const url = new URL(r.url);
-        const path = url.pathname;
-        const body = () => JSON.parse(r.body ?? "null");
-        if (fix && path.endsWith("/review/fix")) return { body: fix.answer(r.method, body()) };
-        if (trash && path.startsWith("/v1/admin/trash")) {
-          return trash.answer(r.method, path, body());
-        }
-        if (fix && path.endsWith("/review/undo")) return { body: fix.undo() };
-        if (path.endsWith("/sample")) {
-          return {
-            body: { url: "/v1/files/x/sample?ticket=t", expires_in_seconds: 600, start_ms: 0 },
-          };
-        }
-        if (path === "/v1/admin/libraries/" + library.id + "/review") {
-          if (url.searchParams.get("songs")) {
-            const wanted = url.searchParams.get("q");
-            url.searchParams.delete("q");
-            const row = review.page(url).rows.length ? review.row(wanted!) : undefined;
-            return { body: { rows: row ? [withEdition(row)] : [] } };
+    network: {
+      ["GET " + origin + "/v1/admin/ai"]: () => ({
+        body: ai
+          ? { state: "ready", tasks: [{ name: "tidy", on: true }] }
+          : { state: "off", tasks: [] },
+      }),
+      ...Object.fromEntries(
+        Object.entries(base).map(([key, answer]) => [key, (r: Parameters<typeof answer>[0]) => {
+          const url = new URL(r.url);
+          const path = url.pathname;
+          const body = () => JSON.parse(r.body ?? "null");
+          if (fix && path.endsWith("/review/fix")) return { body: fix.answer(r.method, body()) };
+          if (trash && path.startsWith("/v1/admin/trash")) {
+            return trash.answer(r.method, path, body());
           }
-          return { body: review.page(url) };
-        }
-        if (path === "/v1/admin/libraries/" + library.id + "/review/approve") {
-          return { body: review.approve(body()) };
-        }
-        if (path === "/v1/admin/libraries/" + library.id + "/review/undo") {
-          return { body: review.undo(body()) };
-        }
-        if (path === "/v1/admin/libraries/" + library.id + "/review/select") {
-          return { body: review.choose(body()) };
-        }
-        if (/^\/v1\/admin\/metadata\/[^/]+\/matches$/.test(path)) {
-          return {
-            body: [
-              { id: id(901), title: "Silver Rivers", date: "1998", already_linked: false },
-              { id: id(902), title: "Silver River", date: "2004", already_linked: true },
-            ],
-          };
-        }
-        if (path === "/v1/admin/libraries/" + library.id + "/files") {
-          const from = Number(url.searchParams.get("offset") ?? 0);
-          const most = Math.min(200, Number(url.searchParams.get("limit")));
-          return { body: { files: loose.slice(from, from + most), total: loose.length } };
-        }
-        const select = /^\/v1\/admin\/metadata\/([^/]+)\/select$/.exec(path);
-        if (select) return { body: review.select(select[1], body().choice, body().batch) };
-        return answer(r);
-      }]),
-    ),
+          if (fix && path.endsWith("/review/undo")) return { body: fix.undo() };
+          if (path.endsWith("/sample")) {
+            return {
+              body: { url: "/v1/files/x/sample?ticket=t", expires_in_seconds: 600, start_ms: 0 },
+            };
+          }
+          if (path === "/v1/admin/libraries/" + library.id + "/review") {
+            if (url.searchParams.get("songs")) {
+              const wanted = url.searchParams.get("q");
+              url.searchParams.delete("q");
+              const row = review.page(url).rows.length ? review.row(wanted!) : undefined;
+              return { body: { rows: row ? [withEdition(row)] : [] } };
+            }
+            return { body: review.page(url) };
+          }
+          if (path === "/v1/admin/libraries/" + library.id + "/review/approve") {
+            return { body: review.approve(body()) };
+          }
+          if (path === "/v1/admin/libraries/" + library.id + "/review/undo") {
+            return { body: review.undo(body()) };
+          }
+          if (path === "/v1/admin/libraries/" + library.id + "/review/select") {
+            return { body: review.choose(body()) };
+          }
+          if (/^\/v1\/admin\/metadata\/[^/]+\/matches$/.test(path)) {
+            return {
+              body: [
+                { id: id(901), title: "Silver Rivers", date: "1998", already_linked: false },
+                { id: id(902), title: "Silver River", date: "2004", already_linked: true },
+              ],
+            };
+          }
+          if (path === "/v1/admin/libraries/" + library.id + "/files") {
+            const from = Number(url.searchParams.get("offset") ?? 0);
+            const most = Math.min(200, Number(url.searchParams.get("limit")));
+            return { body: { files: loose.slice(from, from + most), total: loose.length } };
+          }
+          const select = /^\/v1\/admin\/metadata\/([^/]+)\/select$/.exec(path);
+          if (select) return { body: review.select(select[1], body().choice, body().batch) };
+          return answer(r);
+        }]),
+      ),
+    },
   });
   await app.press("id:settings");
   await app.press("id:side-Metadata");
@@ -468,6 +487,103 @@ test("Heya looks first, fixes after a yes, and takes it back", async () => {
   expect(fix.sent[1]).toEqual({ dry_run: false, run });
   await app.press("id:guess-undo");
   await app.waitUntil(() => !app.shows("id:guess-undo"));
+});
+
+/** A run whose rules left three titles that an AI provider can look at. */
+function asking() {
+  const sent: { action?: string; rules?: string[]; items?: string[] }[] = [];
+  let asked = 0;
+  let going = false;
+  const taken = new Set<string>();
+  const suggestion = (n: number, why: string) => ({
+    id: id(7200 + n),
+    title: "Harbour Lites " + n,
+    artist: "The Quiet",
+    year: 1998,
+    record_title: "Harbor Lights " + n,
+    record_artist: "The Quiet",
+    record_year: 1998,
+    why,
+    result: taken.has(id(7200 + n)) ? "fixed" : undefined,
+  });
+  return {
+    sent,
+    undo: () => ({ restored: [], kept: [], remaining: 0 }),
+    answer(method: string, body: { action?: string; rules?: string[]; items?: string[] }) {
+      if (method !== "GET") sent.push(body);
+      if (body?.action === "ask") going = true;
+      else if (going) {
+        asked = 3;
+        going = false;
+      }
+      for (const one of body?.items ?? []) taken.add(one);
+      if (body?.rules?.includes("model")) [1, 2].forEach((n) => taken.add(id(7200 + n)));
+      return {
+        fix: {
+          run,
+          state: "found",
+          paused: false,
+          created_at: new Date().toISOString(),
+          total: 3,
+          examined: 3,
+          fixable: asked,
+          fixed: taken.size,
+          undone: 0,
+          asking: going,
+          asked,
+          to_ask: 3 - asked,
+          ai_trouble: null,
+          rules: asked
+            ? [{
+              code: "model",
+              kind: "album",
+              count: 2,
+              examples: [
+                suggestion(1, "Same songs, spelled the British way."),
+                suggestion(2, "The second part of the same series."),
+              ],
+            }, {
+              code: "model_likely",
+              kind: "album",
+              count: 1,
+              examples: [suggestion(3, "The year is one off.")],
+            }]
+            : [],
+          left: asked
+            ? []
+            : [{ code: "title_differs", kind: "album", count: 3, examples: [suggestion(1, "")] }],
+        },
+      };
+    },
+  };
+}
+
+test("the AI suggests matches for what is left, and each one is taken by hand", async () => {
+  const fix = asking();
+  const { app } = await queue(fix, undefined, true);
+  await app.press("id:guess-open");
+  await app.waitFor("text:Ask the AI about 3 titles");
+  expect(app.shows("id:plan-start")).toBe(false);
+  await app.press("id:suggest-ask");
+  await app.waitFor("id:suggest-take-model", { timeout: 6000 });
+  expect(fix.sent).toEqual([{ run, action: "ask" }]);
+  expect(app.shows("text:Same songs, spelled the British way.")).toBe(true);
+  // What is only likely stands folded.
+  expect(app.shows("text:The year is one off.")).toBe(false);
+  await app.press("id:suggest-one-" + id(7202));
+  await app.waitFor("text:Take 1 match");
+  expect(fix.sent[1]).toEqual({ dry_run: false, run, items: [id(7202)] });
+  await app.press("id:suggest-take-model");
+  await app.waitUntil(() => !app.shows("id:suggest-take-model"));
+  expect(fix.sent[2]).toEqual({ dry_run: false, run, rules: ["model"] });
+  expect(app.shows("id:suggest-take-model_likely")).toBe(true);
+});
+
+test("without a ready AI provider, nothing about AI shows in the run", async () => {
+  const { app } = await queue(asking());
+  await app.press("id:guess-open");
+  await app.waitFor("id:plan-cancel");
+  expect(app.shows("id:suggested")).toBe(false);
 });
 
 test("files that make no sense go to the trash after a look, and come back", async () => {

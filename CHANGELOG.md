@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Fix it as best you can** can ask the AI about the titles that its rules leave. The AI suggests a match and says why, and you take each one or not. No file is renamed, and folders are never sent. Needs a newer server with AI turned on.
 - A radio host can speak a few words between two songs, every 5 to 8 songs or as often as you like. The voice is made by AI. The music keeps playing quietly under it, and never waits. It is off until you turn it on in Settings › AI, where you also choose the voice and the language. Needs a newer server with AI turned on.
 - Music has a page **New releases**: albums and EPs of the last 90 days, and those still to come, from the artists that you play or love. A check marks what is in your library. Singles are one press away, and the newest twelve are on the start page of Music. Needs a newer server.
 - A playlist can get a cover that AI paints, from its name, its genres and a wish of your own. You see the picture first, and then keep it or not. Look in the menu of the playlist. Needs a newer server with AI turned on.

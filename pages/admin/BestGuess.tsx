@@ -10,8 +10,9 @@ import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { ink, rounding, row, type } from "../../theme";
 import { count, named } from "./format";
-import { facts, Half } from "./matchParts";
+import { facts, Half, things } from "./matchParts";
 import { Fold, Meter, narrow, outcome } from "./parts";
+import { ruled, Suggested, suggested, sure, type Taken, useAsking } from "./Suggested";
 
 type Fix = Schema["MatchFix"];
 type Reason = Schema["MatchFixPart"];
@@ -38,19 +39,8 @@ const reasons: Record<string, string> = {
   changed: later("It changed while Heya looked"),
   unread: later("The details could not be read"),
 };
-const kinds: Record<string, (n: number) => string> = {
-  album: (n) => plural(n, "{n} album", "{n} albums"),
-  track: (n) => plural(n, "{n} song", "{n} songs"),
-  artist: (n) => plural(n, "{n} artist", "{n} artists"),
-  movie: (n) => plural(n, "{n} movie", "{n} movies"),
-  series: (n) => plural(n, "{n} series", "{n} series"),
-  book: (n) => plural(n, "{n} book", "{n} books"),
-  audiobook: (n) => plural(n, "{n} audiobook", "{n} audiobooks"),
-};
-const things = (n: number, kind: string) =>
-  (kinds[kind] ?? ((n) => plural(n, "{n} item", "{n} items")))(n);
 const moving = (fix?: Fix | null) =>
-  !!fix && !fix.paused && ["looking", "fixing"].includes(fix.state);
+  !!fix && (fix.asking || !fix.paused && ["looking", "fixing"].includes(fix.state));
 
 export function BestGuess(p: {
   library: string;
@@ -88,7 +78,7 @@ export function BestGuess(p: {
     }
   }
   const look = () => void act(() => matching.lookForFixes(p.library));
-  const steer = (action: "pause" | "resume" | "cancel") => () => {
+  const steer = (action: Schema["MatchFixAction"]) => () => {
     const run = untracked(fix)?.run;
     if (run) void act(() => matching.steerFix(p.library, run, action));
   };
@@ -97,6 +87,14 @@ export function BestGuess(p: {
     open.set(false);
     if (run) void act(() => matching.applyFixes(p.library, run));
   };
+  /** Takes suggestions of the AI. The list stays open for the next ones. */
+  const take = (what: Taken) => {
+    const run = untracked(fix)?.run;
+    if (run) void act(() => matching.applyFixes(p.library, run, what));
+  };
+  const asks = useAsking();
+  /** The rules leave titles that the AI can look at. */
+  const more = computed(() => !!fix() && fix()!.to_ask > 0 && asks());
   const undo = () => {
     const run = untracked(fix)?.run;
     if (!run) return;
@@ -132,10 +130,29 @@ export function BestGuess(p: {
           }),
         ];
       case "found":
-        return now.fixable
+        if (now.asking) {
+          return [
+            t("The AI looks at the rest"),
+            t("Asked about {asked} of {total}. Nothing changes yet.", {
+              asked: count(now.asked),
+              total: count(now.asked + now.to_ask),
+            }),
+          ];
+        }
+        if (suggested(now) && !sure(now)) {
+          return [
+            plural(
+              suggested(now),
+              "{n} suggestion of the AI waits for you",
+              "{n} suggestions of the AI wait for you",
+            ),
+            t("Look at each one, and take what is right."),
+          ];
+        }
+        return sure(now)
           ? [
             t("Heya can fix {fixable} of {total}", {
-              fixable: count(now.fixable),
+              fixable: count(sure(now)),
               total: count(now.total),
             }),
             t("Look at what it would do. Nothing has changed yet."),
@@ -144,10 +161,13 @@ export function BestGuess(p: {
       case "fixing":
         return [
           now.paused ? t("Paused") : t("Fixing"),
-          t("Fixed {fixed} of {fixable}.", {
-            fixed: count(now.fixed),
-            fixable: count(now.fixable),
-          }),
+          // With suggestions of the AI, only some of them were chosen.
+          ruled(now).length === now.rules.length
+            ? t("Fixed {fixed} of {fixable}.", {
+              fixed: count(now.fixed),
+              fixable: count(now.fixable),
+            })
+            : t("Fixed {fixed}", { fixed: count(now.fixed) }),
         ];
       case "done":
         if (now.fixed && now.undone >= now.fixed) break;
@@ -218,7 +238,13 @@ export function BestGuess(p: {
                           primary
                           small
                           id="guess-open"
-                          label={fix()!.fixable ? t("See what it would do") : t("See why")}
+                          label={sure(fix()!)
+                            ? t("See what it would do")
+                            : suggested(fix()!)
+                            ? t("See the suggestions")
+                            : more()
+                            ? t("See what is left")
+                            : t("See why")}
                           press={() => open.set(true)}
                         />
                       )
@@ -264,29 +290,60 @@ export function BestGuess(p: {
               ? <Meter label={t("Looked at")} fraction={fix()!.examined / (fix()!.total || 1)} />
               : null}
             {phase() === "fixing"
-              ? <Meter label={t("Fixed")} fraction={fix()!.fixed / (fix()!.fixable || 1)} />
+              ? (
+                <Meter
+                  label={t("Fixed")}
+                  fraction={ruled(fix()!).length === fix()!.rules.length
+                    ? fix()!.fixed / (fix()!.fixable || 1)
+                    : undefined}
+                />
+              )
               : null}
             {result.view("guess-result")}
           </View>
         )
         : null}
-      {open() && fix() ? <Plan fix={fix()!} start={start} close={() => open.set(false)} /> : null}
+      {open() && fix()
+        ? (
+          <Plan
+            fix={fix()!}
+            busy={busy()}
+            start={start}
+            ask={steer("ask")}
+            stop={steer("stop_asking")}
+            take={take}
+            close={() => open.set(false)}
+          />
+        )
+        : null}
     </>
   );
 }
 
 /** What a run would do, with examples, before it does it. */
-function Plan(p: { fix: Fix; start: () => void; close: () => void }) {
+function Plan(p: {
+  fix: Fix;
+  busy: boolean;
+  start: () => void;
+  ask: () => void;
+  stop: () => void;
+  take: (what: Taken) => void;
+  close: () => void;
+}) {
+  const mine = computed(() => ruled(p.fix));
+  const now = computed(() => sure(p.fix));
   const found = () => p.fix.state === "found";
   const left = () => p.fix.left.reduce((sum, part) => sum + part.count, 0);
   return (
     <Modal
       label={t("What Heya would fix")}
-      title={found()
+      title={found() && now()
         ? t("Heya can fix {fixable} of {total}", {
-          fixable: count(p.fix.fixable),
+          fixable: count(now()),
           total: count(p.fix.total),
         })
+        : found() && !p.fix.fixed
+        ? t("Heya can't fix any of these safely")
         : t("Fixed {fixed}", { fixed: count(p.fix.fixed) })}
       eyebrow={t("Your files → the match")}
       closeId="plan-close"
@@ -295,13 +352,13 @@ function Plan(p: { fix: Fix; start: () => void; close: () => void }) {
       height="86%"
     >
       <Scroll style={{ flex: 1 }} contentStyle={{ padding: 20, gap: 22 }}>
-        {p.fix.rules.length
+        {mine().length
           ? (
             <View style={{ gap: 6 }}>
               <Text role="header" style={type.mono}>
-                {found() ? capitals(t("Would be fixed")) : capitals(t("Fixed"))}
+                {found() && now() ? capitals(t("Would be fixed")) : capitals(t("Fixed"))}
               </Text>
-              <Each of={p.fix.rules} key={(part) => part.kind + part.code}>
+              <Each of={mine()} key={(part) => part.kind + part.code}>
                 {(part, i) => (
                   <Group
                     part={part()}
@@ -313,6 +370,13 @@ function Plan(p: { fix: Fix; start: () => void; close: () => void }) {
             </View>
           )
           : null}
+        <Suggested
+          fix={p.fix}
+          busy={p.busy}
+          ask={p.ask}
+          stop={p.stop}
+          take={p.take}
+        />
         {left()
           ? (
             <View style={{ gap: 6 }}>
@@ -343,13 +407,13 @@ function Plan(p: { fix: Fix; start: () => void; close: () => void }) {
           : null}
         <View style={[row, { gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }]}>
           <Button quiet id="plan-cancel" label={t("Close")} press={p.close} />
-          {found() && p.fix.fixable
+          {found() && now()
             ? (
               <Button
                 primary
                 id="plan-start"
                 icon="check"
-                label={t("Fix {fixable}", { fixable: count(p.fix.fixable) })}
+                label={t("Fix {fixable}", { fixable: count(now()) })}
                 press={p.start}
               />
             )

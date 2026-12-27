@@ -125,11 +125,16 @@ export const lookForFixes = (library: string) =>
     path: { id: library },
     body: { dry_run: true },
   });
-/** Fixes exactly what the run found. `undo` takes the run back. */
-export const applyFixes = (library: string, run: string) =>
+/** Fixes what the run found, or only `what`. `undo` takes the run back. Without `what`,
+ * the suggestions of the AI provider stay as they are. */
+export const applyFixes = (
+  library: string,
+  run: string,
+  what: { rules?: string[]; items?: string[] } = {},
+) =>
   request("POST", "/v1/admin/libraries/{id}/review/fix", {
     path: { id: library },
-    body: { dry_run: false, run },
+    body: { dry_run: false, run, ...what },
   });
 export const steerFix = (library: string, run: string, action: Schema["MatchFixAction"]) =>
   request("PATCH", "/v1/admin/libraries/{id}/review/fix", {

@@ -78,3 +78,16 @@ export function Half(p: { title: string; note: string }) {
     </View>
   );
 }
+
+const kinds: Record<string, (n: number) => string> = {
+  album: (n) => plural(n, "{n} album", "{n} albums"),
+  track: (n) => plural(n, "{n} song", "{n} songs"),
+  artist: (n) => plural(n, "{n} artist", "{n} artists"),
+  movie: (n) => plural(n, "{n} movie", "{n} movies"),
+  series: (n) => plural(n, "{n} series", "{n} series"),
+  book: (n) => plural(n, "{n} book", "{n} books"),
+  audiobook: (n) => plural(n, "{n} audiobook", "{n} audiobooks"),
+};
+/** "4 albums", by the kind of the server. */
+export const things = (n: number, kind: string) =>
+  (kinds[kind] ?? ((n) => plural(n, "{n} item", "{n} items")))(n);
