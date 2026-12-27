@@ -31,8 +31,6 @@ export interface ServerItem extends
     Record<"poster" | "cover" | "portrait" | "logo" | "backdrop" | "still", string>
   >;
   release_type?: "Album" | "EP" | "Single";
-  /** The name of a song or album for people who do not read the script of its title. */
-  known_as?: string | null;
   quality?: string;
   pages?: number;
   ratings?: Rating[];

@@ -90,6 +90,7 @@ function CreateUser(
         sessions: 0,
         played_ms_30d: 0,
         streaming: unlimited,
+        outside: {},
         permissions: usualRights,
         age: {},
       }, n);

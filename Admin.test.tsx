@@ -1143,7 +1143,7 @@ test("Network lets new devices find the server on the home network", async () =>
 
 test("Network gets a certificate for a domain, and says what stands in the way", async () => {
   const state = serverState();
-  state.engine.domain = { domain: null };
+  state.engine.domain = { domain: null, left: [] };
   const { app } = await admin("From outside", state);
   await press(app, "domain-add");
   await app.waitFor("id:domain-name");
@@ -1162,7 +1162,14 @@ test("Network gets a certificate for a domain, and says what stands in the way",
   expect(shown(app, "Heya gets the certificate now.")).toBe(true);
   // The page looks again by itself until there is an answer.
   state.engine.domain = {
-    domain: { name: "heya.example.com", ready: false, problem: "refused", detail: "Timeout" },
+    domain: {
+      name: "heya.example.com",
+      ready: false,
+      problem: "refused",
+      detail: "Timeout",
+      next_at: "2030-01-01T00:00:00Z",
+    },
+    left: [],
   };
   await app.waitFor("id:domain-problem", { timeout: 9000 });
   expect(shown(app, "Let's Encrypt says: Timeout")).toBe(true);
@@ -1175,7 +1182,11 @@ test("Network gets a certificate for a domain, and says what stands in the way",
 
 test("Network lets Heya keep a domain at Cloudflare, and asks before it replaces anything", async () => {
   const state = serverState();
-  state.engine.domain = { domain: { name: "heya.example.com", ready: true }, cloudflare: null };
+  state.engine.domain = {
+    domain: { name: "heya.example.com", ready: true, next_at: "2030-01-01T00:00:00Z" },
+    cloudflare: null,
+    left: [],
+  };
   state.engine.records = "A 198.51.100.4";
   const { app } = await admin("From outside", state);
   const put = () => sent(app, "PUT", "/v1/admin/network/domain/cloudflare").at(-1);
@@ -1207,7 +1218,11 @@ test("Network lets Heya keep a domain at Cloudflare, and asks before it replaces
 
 test("Network follows the way to a domain, and stops where it breaks", async () => {
   const state = serverState();
-  state.engine.domain = { domain: { name: "heya.example.com", ready: true }, cloudflare: null };
+  state.engine.domain = {
+    domain: { name: "heya.example.com", ready: true, next_at: "2030-01-01T00:00:00Z" },
+    cloudflare: null,
+    left: [],
+  };
   const reach = { address: "203.0.113.7", open: true, same_address: false };
   const answer = (now: object) => void (state.engine.reach = { ...reach, ...now } as never);
   const { app } = await admin("From outside", state);
@@ -1227,7 +1242,6 @@ test("Network follows the way to a domain, and stops where it breaks", async () 
 test("From outside sets limits for everybody, and an account can have its own", async () => {
   const state = serverState();
   state.engine.limits = { outside: {}, pause_minutes: null };
-  Object.assign(state.users[1], { outside: {} });
   const { app } = await admin("From outside", state);
   await press(app, "outside-video-8000");
   await press(app, "pause-60");

@@ -2865,6 +2865,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/stream-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show the limits for players outside the home networks and for long pauses */
+        get: operations["adminStreamLimits"];
+        /**
+         * Replace the limits for players outside the home networks and for long pauses
+         * @description An account can have its own limits outside, and administrators have none. A stricter limit ends what plays outside.
+         */
+        put: operations["adminSetStreamLimits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/subtitles": {
         parameters: {
             query?: never;
@@ -3534,7 +3555,7 @@ export interface paths {
         put?: never;
         /**
          * Try from outside whether a port leads to this server
-         * @description heya.media tells the public IPv4 address and calls the port there, for up to 8 seconds. It learns the address and the port and stores neither. `open` null means that it cannot tell: it asked from the same home and got no answer, or the port is 443, where most servers speak TLS only.
+         * @description heya.media tells the public IPv4 address and calls the port there, for up to 8 seconds. It learns the address and the port and stores neither. `open` null means that it cannot tell: it asked from the same home and got no answer, or the port is 443, where most servers speak TLS only. With `domain` it also looks the own domain up and asks over HTTPS, where the certificate has to be valid.
          */
         post: operations["adminTryPort"];
         delete?: never;
@@ -3581,6 +3602,91 @@ export interface paths {
         post?: never;
         /** Remove the certificate and stop HTTPS */
         delete: operations["adminRemoveCertificate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/network/domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show the own domain and its certificate */
+        get: operations["adminDomain"];
+        /**
+         * Get a certificate from Let's Encrypt for a domain
+         * @description Let's Encrypt connects to port 443 of the name, which has to lead to this server. The order runs in the background: ask again until `ready` or `problem` is set. Send the same name again to try at once. `terms_agreed` says that the person accepts the terms of Let's Encrypt. An own certificate goes before this one.
+         */
+        put: operations["adminSetDomain"];
+        post?: never;
+        /** Forget the domain, its records and its certificate */
+        delete: operations["adminRemoveDomain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/network/domain/cloudflare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Let the server look after its domain at Cloudflare
+         * @description The token needs Zone Read and DNS Edit for one zone, the one that holds the domain. It is stored encrypted and never shown; leave it out to keep the stored one. The server makes an A record for the domain, follows the public address, and proves the domain for the certificate with a record, so that no port has to be open. It changes only its own records. When the name leads elsewhere already, the answer is `name_taken` with the records in `value`; `take_over` replaces them. `home_address` makes `home.<domain>` lead to that private address. `proxied` sends all requests through Cloudflare, whose terms do not allow video there.
+         */
+        put: operations["adminSetCloudflare"];
+        post?: never;
+        /** Delete the server's records at Cloudflare and forget the token */
+        delete: operations["adminRemoveCloudflare"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/network/secure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read who has to use HTTPS */
+        get: operations["adminSecureConnections"];
+        /**
+         * Choose who has to use HTTPS
+         * @description At home HTTP always works. With `required`, everybody else gets `https_required` over HTTP. The choice counts at once. `https_missing` means that the server has neither a certificate nor a trusted proxy. `you_use_http` means that this request itself came over HTTP from outside, so that the choice would lock the caller out.
+         */
+        put: operations["adminSetSecureConnections"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/network/router": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show the port that the router forwards */
+        get: operations["adminRouterPort"];
+        /**
+         * Open or close a port at the router
+         * @description Asks the router with PCP, NAT-PMP or UPnP. It works in the background: read again until `open` or `problem` is set. `not_ready` means that something in `missing` has to be right first. When that changes later, Heya closes the port. The router forwards for one hour at a time, and Heya renews it.
+         */
+        put: operations["adminSetRouterPort"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5897,6 +6003,12 @@ export interface components {
              *     A list ends `all_libraries`.
              */
             library_ids?: string[] | null;
+            /**
+             * @description Replace all limits outside the home networks. Omit to keep them. Null is
+             *     what the server has, and 0 is no limit. A stricter one ends what the
+             *     account plays outside.
+             */
+            outside?: components["schemas"]["Outside"] | null;
             /** @description Resetting the password revokes all current sessions. */
             password?: string | null;
             /**
@@ -7155,6 +7267,31 @@ export interface components {
             /** Format: uuid */
             stationuuid: string;
         };
+        /** @description How the domain stands at Cloudflare. */
+        Cloudflare: {
+            /**
+             * Format: ip
+             * @description The public address that the domain leads to.
+             */
+            address?: string | null;
+            detail?: string | null;
+            /** Format: ip */
+            home_address?: string | null;
+            /** @description The second name, which leads to the server inside the home. */
+            home_name?: string | null;
+            /** Format: date-time */
+            next_at: string;
+            /**
+             * @description Why the records are not as they should be. With `name_taken`, `detail`
+             *     holds the records of somebody else.
+             */
+            problem?: string | null;
+            /** @description Requests go through Cloudflare, which hides the address. */
+            proxied: boolean;
+            /** @description The records that the server made. */
+            records: components["schemas"]["OwnRecord"][];
+            zone: string;
+        };
         CollectionDestination: {
             collection: string;
             group: string;
@@ -7944,6 +8081,24 @@ export interface components {
             value: number;
             /** @description Original provider vote count, or null when unavailable. */
             votes: unknown;
+        };
+        Domain: {
+            /** @description What the authority said, in English. */
+            detail?: string | null;
+            name: string;
+            /**
+             * Format: date-time
+             * @description When the server looks at the certificate again.
+             */
+            next_at: string;
+            /**
+             * @description Why the last attempt failed. `refused` means that the authority does not
+             *     accept the name, or did not find this server at port 443 of it. The
+             *     codes of Cloudflare are possible too.
+             */
+            problem?: string | null;
+            /** @description There is a valid certificate for the name. */
+            ready: boolean;
         };
         /** @description The download that a subtitle track comes from. */
         DownloadedSubtitle: {
@@ -9039,6 +9194,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             kind: string;
+            /**
+             * @description What a song or album is known as to people who do not read the script of
+             *     its title, in the language of the library or in Latin letters. A source
+             *     gives the name. Absent when the title can be read or no source has one.
+             */
+            known_as?: string | null;
             /** Format: date-time */
             last_played_at?: string | null;
             /** Format: uuid */
@@ -11370,6 +11531,18 @@ export interface components {
              */
             online_markers: boolean;
         };
+        OpenPort: {
+            /** @description The address of the router on the internet, when it says so. */
+            address?: string | null;
+            /**
+             * Format: uint16
+             * @description The port that the router gave. It can differ from the one asked for.
+             */
+            port: number;
+            /** Format: date-time */
+            until: string;
+            way: components["schemas"]["RouterWay"];
+        };
         OperationConflict: {
             code: string;
             entry?: unknown;
@@ -11387,6 +11560,33 @@ export interface components {
         /** @enum {string} */
         Order: "queue";
         Outcome: "selected" | "review_changed" | "not_found";
+        /**
+         * @description Limits for players outside the home networks. The limits that hold
+         *     everywhere count there too. For the server null is no limit. For an account
+         *     null is what the server has, and 0 is no limit.
+         */
+        Outside: {
+            /**
+             * Format: int32
+             * @description 128 to 10000.
+             */
+            max_music_kbps?: number | null;
+            /**
+             * Format: int32
+             * @description Players of one account at the same time, 1 to 100.
+             */
+            max_streams?: number | null;
+            /**
+             * Format: int32
+             * @description 144 to 8640.
+             */
+            max_video_height?: number | null;
+            /**
+             * Format: int32
+             * @description 500 to 200000.
+             */
+            max_video_kbps?: number | null;
+        };
         Overview: {
             activity: components["schemas"]["Event"][];
             counts: components["schemas"]["Counts"];
@@ -11401,6 +11601,10 @@ export interface components {
             stats: components["schemas"]["Stats"];
             /** @description Counters for the HTTP process serving this request. */
             traffic: components["schemas"]["Traffic"];
+        };
+        OwnRecord: {
+            content: string;
+            name: string;
         };
         Page: {
             /**
@@ -13094,6 +13298,12 @@ export interface components {
              */
             address?: string | null;
             /**
+             * @description Whether the own domain has the public address. Null when it was not
+             *     asked for. Behind the proxy of Cloudflare it is false.
+             * @default null
+             */
+            leads_here?: boolean | null;
+            /**
              * @description Whether this server answered at the port. Null means that nobody can
              *     tell from there.
              */
@@ -13103,6 +13313,12 @@ export interface components {
              *     the router forwards the port, and not that others get through.
              */
             same_address?: boolean | null;
+            /**
+             * @description Whether this server answered over HTTPS with a valid certificate for the
+             *     own domain. Null when that was not asked for, or nobody can tell.
+             * @default null
+             */
+            secure?: boolean | null;
         };
         Reader: {
             /** Format: uuid */
@@ -13894,6 +14110,36 @@ export interface components {
              */
             slow_ms: number;
         };
+        /** @description What has to be right before a port opens. */
+        RouterMissing: "https" | "required" | "password";
+        RouterPort: {
+            /**
+             * @description The server runs in a container, whose network mostly keeps the question
+             *     to the router inside.
+             */
+            contained: boolean;
+            enabled: boolean;
+            /** @description The address and port of this server at home, as far as it knows. */
+            found?: string | null;
+            /** @description Where the router sends the connections. Null means `found`. */
+            inside_address?: string | null;
+            /** Format: uint16 */
+            inside_port?: number | null;
+            /** @description What has to be right before the port opens. */
+            missing: components["schemas"]["RouterMissing"][];
+            open?: components["schemas"]["OpenPort"] | null;
+            /**
+             * Format: uint16
+             * @description The port on the internet that was asked for.
+             */
+            outside_port: number;
+            /** @description Why the port is not open, or why nobody gets through. */
+            problem?: components["schemas"]["RouterProblem"] | null;
+        };
+        /** @description Why the port is not open, or does not help. */
+        RouterProblem: "no_router" | "refused" | "taken" | "only_forever" | "double_nat" | "no_address" | "only_here" | "offline";
+        /** @enum {string} */
+        RouterWay: "pcp" | "nat_pmp" | "upnp";
         Run: {
             /** Format: int64 */
             affected?: number | null;
@@ -14286,6 +14532,14 @@ export interface components {
         SectionPath: {
             section: components["schemas"]["Section"];
         };
+        Secure: "off" | "preferred" | "required";
+        SecureConnections: {
+            /** @description The server has a certificate or a trusted proxy. */
+            possible: boolean;
+            secure: components["schemas"]["Secure"];
+            /** @description This request would still get through with `required`. */
+            you: boolean;
+        };
         SeedReport: {
             /**
              * Format: uint
@@ -14367,6 +14621,15 @@ export interface components {
              */
             problem?: string | null;
         };
+        ServerDomain: {
+            cloudflare?: components["schemas"]["Cloudflare"] | null;
+            domain?: components["schemas"]["Domain"] | null;
+            /**
+             * @description After a removal: names whose records are still at Cloudflare, because
+             *     it did not accept the token.
+             */
+            left: string[];
+        };
         ServerHistory: {
             /** @description Oldest first, at most 124. */
             points: components["schemas"]["Point"][];
@@ -14376,6 +14639,19 @@ export interface components {
              *     server running.
              */
             step_seconds: number;
+        };
+        /** @description What holds for the players of all accounts. */
+        ServerLimits: {
+            /**
+             * @description Limits for players outside the home networks. Null is no limit. An account
+             *     can have its own.
+             */
+            outside: components["schemas"]["Outside"];
+            /**
+             * Format: int32
+             * @description End a video that has been paused for this long, 5 to 1440. Null never does.
+             */
+            pause_minutes?: number | null;
         };
         ServerTime: {
             /**
@@ -14564,6 +14840,15 @@ export interface components {
             chain: string;
             key: string;
         };
+        SetCloudflare: {
+            /** Format: ipv4 */
+            home_address?: string | null;
+            /** @default false */
+            proxied?: boolean;
+            /** @default false */
+            take_over?: boolean;
+            token?: string | null;
+        };
         SetCompatibleApps: {
             enabled: boolean;
         };
@@ -14571,6 +14856,10 @@ export interface components {
             engine?: string | null;
             /** Format: uint64 */
             video_jobs?: number | null;
+        };
+        SetDomain: {
+            name: string;
+            terms_agreed: boolean;
         };
         SetLogLevel: {
             /** @description Null returns to the configured level. */
@@ -14609,6 +14898,18 @@ export interface components {
         SetPreviews: {
             generation: components["schemas"]["Generation"];
         };
+        SetRouterPort: {
+            enabled: boolean;
+            /** @description An IPv4 address at home. Null means what the server finds itself. */
+            inside_address?: string | null;
+            /** Format: uint16 */
+            inside_port?: number | null;
+            /**
+             * Format: uint16
+             * @description 443, or from 1024 to 65535.
+             */
+            outside_port: number;
+        };
         SetRuntimeLimits: {
             /**
              * @description Kinds with their new limit in seconds, from 10 to 604800. Null returns
@@ -14617,6 +14918,9 @@ export interface components {
             limits: {
                 [key: string]: number | null;
             };
+        };
+        SetSecureConnections: {
+            secure: components["schemas"]["Secure"];
         };
         SetSeriesEpisodeOrder: {
             order: components["schemas"]["SeriesOrderChoice"];
@@ -15844,6 +16148,11 @@ export interface components {
         };
         TryPort: {
             /**
+             * @description Try the own domain too: whether it leads here, and its certificate.
+             * @default false
+             */
+            domain?: boolean;
+            /**
              * Format: uint16
              * @description The public port at the router: 80, 443, or from 1024.
              */
@@ -15954,6 +16263,11 @@ export interface components {
             /** Format: date-time */
             last_played_at?: string | null;
             library_ids: string[];
+            /**
+             * @description The account's own limits outside the home networks. Null is what the
+             *     server has, and 0 is no limit.
+             */
+            outside: components["schemas"]["Outside"];
             permissions: components["schemas"]["Permissions"];
             /**
              * Format: int64
@@ -16183,6 +16497,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             kind: string;
+            /**
+             * @description What a song or album is known as to people who do not read the script of
+             *     its title, in the language of the library or in Latin letters. A source
+             *     gives the name. Absent when the title can be read or no source has one.
+             */
+            known_as?: string | null;
             /** Format: date-time */
             last_played_at?: string | null;
             /** Format: uuid */
@@ -29341,6 +29661,132 @@ export interface operations {
             };
         };
     };
+    adminStreamLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What holds for the players of all accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerLimits"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetStreamLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What holds for the players of all accounts. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServerLimits"];
+            };
+        };
+        responses: {
+            /** @description What holds for the players of all accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerLimits"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminSubtitles: {
         parameters: {
             query?: never;
@@ -32843,7 +33289,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include check_running, offline. */
+            /** @description Problem codes include check_running, offline, no_domain. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -33142,6 +33588,553 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerDomain"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDomain"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerDomain"];
+                };
+            };
+            /** @description Problem codes include invalid_input, invalid_domain, terms_not_agreed, other_zone. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveDomain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerDomain"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetCloudflare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCloudflare"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerDomain"];
+                };
+            };
+            /** @description Problem codes include invalid_input, invalid_home_address, token_refused, token_too_wide, token_lost, zone_not_found, other_zone. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include no_domain, name_taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRemoveCloudflare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerDomain"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSecureConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecureConnections"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetSecureConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSecureConnections"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecureConnections"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include https_missing, you_use_http. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminRouterPort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouterPort"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSetRouterPort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetRouterPort"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouterPort"];
+                };
+            };
+            /** @description Problem codes include invalid_input, invalid_port, invalid_address. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_ready. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
             /** @description Problem codes include service_unavailable. */

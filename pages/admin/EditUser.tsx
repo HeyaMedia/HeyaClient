@@ -42,7 +42,7 @@ const asServer = {
 } as Required<OutsideLimits>;
 const outsideNames = Object.keys(asServer) as (keyof OutsideLimits)[];
 /** The own limits of an account outside the home. A server before 0.1.14 has none. */
-const outsideOf = (user: User) => (user as { outside?: OutsideLimits }).outside;
+const outsideOf = (user: User) => user.outside as OutsideLimits | undefined;
 
 /** Why the role and the sign-in of this account have to stay. */
 function lockedText(user: User, users: User[], self: boolean) {

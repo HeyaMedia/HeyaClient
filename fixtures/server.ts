@@ -959,6 +959,7 @@ export function serverState() {
       sessions: 2,
       played_ms_30d: 97_320_000,
       streaming: { may_convert_video: true },
+      outside: {},
       permissions: {
         may_download: true,
         may_edit_metadata: true,
@@ -980,6 +981,7 @@ export function serverState() {
       sessions: 1,
       played_ms_30d: 0,
       streaming: { may_convert_video: true },
+      outside: {},
       permissions: {
         may_download: true,
         may_edit_metadata: false,
@@ -1894,7 +1896,11 @@ function upkeep(
       return e.domain ? { body: e.domain } : problem(404, "not_found");
     case "PUT admin/network/domain":
       if (!String(body.name).includes(".")) return problem(400, "invalid_domain");
-      e.domain = { ...e.domain, domain: { name: String(body.name), ready: false } };
+      e.domain = {
+        left: [],
+        ...e.domain,
+        domain: { name: String(body.name), ready: false, next_at: "2030-01-01T00:00:00Z" },
+      };
       return { body: e.domain };
     case "PUT admin/network/domain/cloudflare": {
       const sent = body as unknown as SetCloudflare;
@@ -1903,14 +1909,16 @@ function upkeep(
         return { status: 409, body: { code: "name_taken", value: e.records } };
       }
       e.domain = {
+        left: [],
         ...e.domain,
         cloudflare: {
           zone: "example.com",
           address: "203.0.113.7",
           home_name: sent.home_address ? "home.heya.example.com" : null,
           home_address: sent.home_address,
-          proxied: sent.proxied,
+          proxied: !!sent.proxied,
           records: [],
+          next_at: "2030-01-01T00:00:00Z",
         },
       };
       return { body: e.domain };
@@ -1919,7 +1927,7 @@ function upkeep(
       e.domain = { ...e.domain, cloudflare: null, left: ["home.heya.example.com"] };
       return { body: e.domain };
     case "DELETE admin/network/domain":
-      e.domain = { domain: null };
+      e.domain = { domain: null, left: [] };
       return { body: e.domain };
     case "GET admin/network/certificate":
       return e.certificate ? { body: e.certificate } : problem(404, "not_found");
