@@ -1,7 +1,7 @@
 // Lists from other services (/v1/services), such as the playlists of a Plex server.
 import { signal } from "nsh";
-import { later, said } from "../i18n";
-import { failure, request, type Schema } from "./client";
+import { later, said, t } from "../i18n";
+import { failure, request, type Schema, upload } from "./client";
 import { opId } from "./profile";
 
 /** On since the server read a real Plex server, on December 25, 2026. */
@@ -73,6 +73,28 @@ export const previewRows = (run: string, remote: string): RowSource => ({
     }),
   choose: (position, body) =>
     request("PUT", "/v1/services/plex/runs/{run}/lists/{remote}/items/{position}", {
+      path: { run, remote, position },
+      body,
+    }),
+});
+
+// Playlists from a file. A preview and an import work like those from Plex.
+export const previewFile = async (name: string, file: Blob) =>
+  await upload("/v1/services/file/runs?name=" + encodeURIComponent(name), file) as Run;
+export const importFileLists = (run: string, lists: { remote_id: string; target: Target }[]) =>
+  request("POST", "/v1/services/file/runs/{run}/import", { path: { run }, body: { lists } });
+export const readFileRun = (run: string) =>
+  request("GET", "/v1/services/file/runs/{run}", { path: { run } });
+export const stopFileRun = (run: string) =>
+  request("POST", "/v1/services/file/runs/{run}/stop", { path: { run } });
+export const filePreviewRows = (run: string, remote: string): RowSource => ({
+  read: (filter, offset) =>
+    request("GET", "/v1/services/file/runs/{run}/lists/{remote}/items", {
+      path: { run, remote },
+      query: page(filter, offset),
+    }),
+  choose: (position, body) =>
+    request("PUT", "/v1/services/file/runs/{run}/lists/{remote}/items/{position}", {
       path: { run, remote, position },
       body,
     }),
@@ -169,6 +191,10 @@ const reasons: Record<string, string> = {
   remote_missing: later("This playlist is no longer in Plex."),
   failed: later("Heya could not import this playlist. Try again."),
   interrupted: later("This import was interrupted. Start it again."),
+  preview_full: later("This is too much for one import. Import some of the playlists first."),
+  unnamed: later(
+    "The file has no titles for these songs. Ask Google for the music library songs and the history as well.",
+  ),
   changed: later("The playlist changed in Plex again. Look at the new numbers."),
 };
 export const plexCode = (code?: string | null) => said(reasons[code ?? ""]) ?? "";
@@ -176,6 +202,20 @@ export function plexReason(e: unknown) {
   const f = failure(e);
   return said(reasons[f.code]) ?? f.message;
 }
+const fileReasons: Record<string, string> = {
+  busy: later("Another import is running. Wait until it is done."),
+  unreadable_file: later("Heya cannot open this file. It may be damaged."),
+  file_too_large: later("This file is too large when unpacked."),
+  no_playlists: later("Heya found no playlists in this file."),
+  too_many_lists: later("This file has more than 200 playlists."),
+};
+/** The same, for an import from a file. */
+export const fileReason = (e: unknown) => said(fileReasons[failure(e).code]) ?? plexReason(e);
+/** Why a file was refused. A server that lacks this import does not know the address. */
+export const refusedFile = (e: unknown) =>
+  [404, 405].includes(failure(e).status)
+    ? t("Your server is too old for this. Update it first.")
+    : fileReason(e);
 const linkReasons: Record<string, string> = {
   not_linked: later("This playlist is no longer connected to the one in Plex. Import it again."),
   unsupported: later("Heya cannot write this playlist to the other service."),

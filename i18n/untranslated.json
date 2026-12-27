@@ -398,6 +398,9 @@
     "pages/settings/AiSetup.tsx": [
       "claude mcp add --transport http heya {…} --header \"Authorization: Bearer {…}\""
     ],
+    "pages/settings/FileImport.tsx": [
+      "YouTube Music"
+    ],
     "pages/settings/Panels.tsx": [
       " kbit/s",
       "Alt ← / Alt →",

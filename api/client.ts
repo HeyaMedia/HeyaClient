@@ -662,15 +662,16 @@ export async function requestBytes(path: string): Promise<Uint8Array> {
 }
 
 /** Sends a file as it is, such as a picture for a poster. */
-export async function upload(path: string, file: Blob): Promise<void> {
+export async function upload(path: string, file: Blob): Promise<unknown> {
   const secret = untracked(token);
   if (!untracked(way) || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
   edited = Date.now();
-  await through(
+  const answer = await through(
     (base) => send(base, "POST", path, file, secret, 120000, false, undefined, redirectOf(base)),
     { once: true },
   );
   edited = Date.now();
+  return answer;
 }
 
 /** Ends the session on this device, because another server answers at the typed address. */

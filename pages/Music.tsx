@@ -45,7 +45,7 @@ import {
 import { cardWidth, compact, ink, inset, mainWidth, row, type } from "../theme";
 import { MusicStats } from "./Stats";
 import { AlbumCard, ArtistTile } from "./music/Cards";
-import { importPlaylist } from "./music/Files";
+import { ImportFile } from "./settings/FileImport";
 import { Genre, Genres } from "./music/Genres";
 import { LibraryHub, YourLibraryHub } from "./music/Hubs";
 import { mixIn } from "./music/Mix";
@@ -396,6 +396,7 @@ function LovedArtistsPage() {
 /** Every playlist as a grid of covers, Loved songs first. */
 function PlaylistsPage() {
   const bringing = signal(false);
+  const fromFile = signal(false);
   loadAutoLists();
   return (
     <Page flush>
@@ -432,7 +433,7 @@ function PlaylistsPage() {
           small
           id="import-playlist"
           label={t("Import")}
-          press={() => void importPlaylist()}
+          press={() => fromFile.set(true)}
         />
         <Button
           small
@@ -440,6 +441,7 @@ function PlaylistsPage() {
           label={t("From ListenBrainz")}
           press={() => bringing.set(true)}
         />
+        {fromFile() ? <ImportFile close={() => fromFile.set(false)} /> : null}
         {bringing() ? <ImportFromListenBrainz close={() => bringing.set(false)} /> : null}
         <Button
           small

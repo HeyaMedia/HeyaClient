@@ -29,6 +29,7 @@ import { type Playable } from "../../library";
 import { current, nav, openSection, trackId } from "../../store";
 import { center, ink, inset, row } from "../../theme";
 import { confirmation } from "../admin/parts";
+import { FilePlaylist } from "../settings/FileImport";
 import { chooseCover, exportPlaylist, removeCover } from "./Files";
 import { playlistCardSource, shelfPlaylists } from "./shelf";
 
@@ -172,11 +173,12 @@ export function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
  */
 export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }) {
   const renaming = signal(false);
-  const editing = signal<"" | "details" | "sync" | "plex">("");
+  const editing = signal<"" | "details" | "sync" | "plex" | "file">("");
   const link = p.linked && untracked(plexOpen)
     ? live(() => readLink(untracked(p.list).id))
     : undefined;
   const fromPlex = computed(() => link?.data()?.service === "plex");
+  const fromFile = computed(() => link?.data()?.service === "file");
   const confirm = confirmation();
   const rename = async (name: string) => {
     const { id, name: before } = untracked(p.list);
@@ -229,6 +231,9 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
         />
         {fromPlex()
           ? <Action icon="restart" label={t("Sync with Plex")} run={() => editing.set("plex")} />
+          : null}
+        {fromFile()
+          ? <Action icon="info" label={t("Songs from the file")} run={() => editing.set("file")} />
           : null}
         {p.list().rules || fromPlex() ? null : (
           <Action
@@ -300,6 +305,17 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
       {editing() === "plex"
         ? (
           <PlexPlaylist
+            list={untracked(p.list)}
+            close={() => {
+              editing.set("");
+              void link?.refresh();
+            }}
+          />
+        )
+        : null}
+      {editing() === "file"
+        ? (
+          <FilePlaylist
             list={untracked(p.list)}
             close={() => {
               editing.set("");

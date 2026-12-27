@@ -47,7 +47,7 @@ const states: Record<RunList["state"], string> = {
   stopped: later("Stopped"),
   failed: later("Failed"),
 };
-function progress(l: RunList) {
+export function progress(l: RunList) {
   if (l.state === "failed") return plexCode(l.error) || t("This playlist could not be read.");
   if (l.state === "reading" || l.state === "matching") {
     return said(states[l.state]) +
@@ -63,11 +63,11 @@ function progress(l: RunList) {
 }
 
 const staysText = later("They stay linked to Plex. Heya looks for changes every hour.");
-const readyLists = (run?: Run | null) => run?.lists.filter((l) => l.state === "done") ?? [];
+export const readyLists = (run?: Run | null) => run?.lists.filter((l) => l.state === "done") ?? [];
 const sumOf = (run: Run | null | undefined, of: "found" | "unsure" | "missing") =>
   readyLists(run).reduce((n, l) => n + l[of], 0);
 /** What an import made: "21 playlists with 1,594 songs are here. 40 songs were not found." */
-function madeText(run?: Run | null) {
+export function madeText(run?: Run | null) {
   const lists = readyLists(run).length;
   const left = sumOf(run, "unsure") + sumOf(run, "missing");
   return sentences(
@@ -81,7 +81,7 @@ function madeText(run?: Run | null) {
   );
 }
 /** "45 playlists looked at: 3,210 found, 12 unsure, 40 missing." */
-function readyText(run?: Run | null) {
+export function readyText(run?: Run | null) {
   const lists = readyLists(run);
   return plural(
     lists.length,

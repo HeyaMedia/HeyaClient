@@ -1,13 +1,9 @@
 import { Clipboard, Picker } from "nsh";
-import { plural, t } from "../../i18n";
+import { t } from "../../i18n";
 import { describe, request, requestText, upload } from "../../api/client";
-import { opId } from "../../api/profile";
 import { saveDownload } from "../../components/download";
 import { notify } from "../../components/Toast";
-import { openPlaylist } from "../../store";
 import { type Playlist, playlistSection } from "../../api/playlists";
-
-const songs = (n: number) => plural(n, "{n} song", "{n} songs");
 
 /** Saves a playlist as M3U8 in Downloads. A browser has no such folder, so it copies the text. */
 export async function exportPlaylist(list: Playlist) {
@@ -56,50 +52,6 @@ export async function removeCover(list: Playlist) {
     await playlistSection.load();
   } catch (e) {
     notify(t("Could not remove the cover. {describe}", { describe: describe(e) }), {
-      tone: "poor",
-    });
-  }
-}
-
-/** Makes a playlist from an M3U file the listener picks, and opens it. */
-export async function importPlaylist() {
-  try {
-    const [picked] = await Picker.pickFiles({
-      maxSize: 1024 * 1024,
-      filters: [{ name: t("Playlists"), extensions: ["m3u8", "m3u"] }],
-    });
-    if (!picked) return;
-    if (!picked.file) return notify(t("That file is larger than 1 MB."), { tone: "fair" });
-    const made = await request("POST", "/v1/music/playlists/import", {
-      body: {
-        op_id: opId(),
-        name: picked.name.replace(/\.m3u8?$/i, "").trim() ||
-          t("Playlist"),
-        content: await picked.file.text(),
-      },
-    });
-    const found = made.entries - made.unmatched.length;
-    if (!made.playlist_id) {
-      return notify(
-        t("None of the {entries} is in your library.", { entries: songs(made.entries) }),
-        {
-          tone: "fair",
-        },
-      );
-    }
-    await playlistSection.load();
-    openPlaylist(made.playlist_id);
-    notify(
-      made.unmatched.length
-        ? t("Added {found} of {entries}. The rest are not in your library.", {
-          found,
-          entries: songs(made.entries),
-        })
-        : t("Added {found}", { found: songs(found) }),
-      { tone: "good" },
-    );
-  } catch (e) {
-    notify(t("Could not import the playlist. {describe}", { describe: describe(e) }), {
       tone: "poor",
     });
   }

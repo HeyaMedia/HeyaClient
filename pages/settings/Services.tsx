@@ -26,6 +26,7 @@ import { when } from "../admin/format";
 import { confirmation, Field, Notice, Panel, Pending } from "../admin/parts";
 import { LastFmKeys } from "../admin/Scrobbling";
 import { Group, Row, SwitchChoice } from "./controls";
+import { ImportFile } from "./FileImport";
 import { PlexPanel } from "./Plex";
 
 type Connection = NonNullable<
@@ -464,6 +465,7 @@ function ServiceCard(p: {
 export function ServicesPanel() {
   const state = live(() => scrobbling());
   const connecting = signal<Service | "keys" | "">("");
+  const fromFile = signal(false);
   const ask = confirmation();
   const close = () => connecting.set("");
   const done = (service: Service) => (now: Schema["Scrobbling"]) => {
@@ -474,6 +476,23 @@ export function ServicesPanel() {
   return (
     <Panel>
       <View style={{ maxWidth: 760, width: "100%", gap: 24 }}>
+        <Group title={t("From a file")}>
+          <Row
+            id="file-import"
+            name={t("Import playlists")}
+            description={t(
+              "From Spotify, YouTube Music or another player, with a file that you got there.",
+            )}
+          >
+            <Button
+              small
+              id="file-import-open"
+              label={t("Import…")}
+              press={() => fromFile.set(true)}
+            />
+          </Row>
+        </Group>
+        {fromFile() ? <ImportFile close={() => fromFile.set(false)} /> : null}
         <PlexPanel />
         <Pending live={state} id="scrobbling" what={t("outside services")} />
         {loaded()
