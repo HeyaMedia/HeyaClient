@@ -761,8 +761,14 @@ function Panel(p: { close: () => void; place?: () => number }) {
     <Scroll testID="party-menu" style={{ maxHeight: windowSize().height - 90 }}>
       {inParty() ? <Together place={p.place} /> : (
         <>
-          <PanelHead title={tx("people who watch or listen together", "Party")} />
-          <Start />
+          {hasParties()
+            ? (
+              <>
+                <PanelHead title={tx("people who watch or listen together", "Party")} />
+                <Start />
+              </>
+            )
+            : null}
         </>
       )}
       {elsewhere()
@@ -778,7 +784,11 @@ function Panel(p: { close: () => void; place?: () => number }) {
 
 /** The button in the top bar, and in the film's controls with `place`. */
 export function PartyButton(p: { place?: () => number; opened?: (open: boolean) => void }) {
-  return <>{hasParties() ? <Trigger place={p.place} opened={p.opened} /> : null}</>;
+  // Without parties, a film can still go to a television. Music has its own button for that.
+  const shown = computed(() =>
+    hasParties() || (!!p.place && (canLook() || otherPlayers().some((player) => player.video)))
+  );
+  return <>{shown() ? <Trigger place={p.place} opened={p.opened} /> : null}</>;
 }
 function Trigger(p: { place?: () => number; opened?: (open: boolean) => void }) {
   const open = signal(false);
