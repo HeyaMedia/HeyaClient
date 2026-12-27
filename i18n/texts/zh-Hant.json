@@ -471,6 +471,9 @@
   "Ask again for other titles. Names of titles in your library go to the AI provider.": "再問一次，看看其他推薦。媒體庫裡的作品名稱會送給 AI 提供者。",
   "Ask first": "先詢問",
   "Ask something": "想問什麼？",
+  "Ask the AI about {n} title | Ask the AI about {n} titles": {
+    "other": "問 AI（{n} 項）"
+  },
   "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.": "請伺服器擁有者到「管理 › 中繼資料」新增 OpenSubtitles 帳號。",
   "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.": "請伺服器擁有者到「管理 › 中繼資料」確認 OpenSubtitles 帳號。",
   "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.": "請伺服器擁有者先將這部電影或已有編號的單集與 TMDB 或 IMDb 上的資料比對。",
@@ -479,6 +482,9 @@
   "Ask the server owner to share a library with movies.": "請伺服器擁有者分享含有電影的媒體庫。",
   "Ask the server owner to share a library with music.": "請伺服器擁有者分享含有音樂的媒體庫。",
   "Ask the server owner to share a library.": "請伺服器擁有者分享媒體庫。",
+  "Asked": "已詢問",
+  "Asked about {asked} of {total}": "共 {total} 項，已請 AI 查看 {asked} 項",
+  "Asked about {asked} of {total}. Nothing changes yet.": "共 {total} 項，已請 AI 查看 {asked} 項。目前還沒有任何變更。",
   "Asking Cloudflare…": "正在連線至 Cloudflare…",
   "Asking…": "詢問中…",
   "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.": "播放項目或偵測媒體庫的片頭時，Heya 會向 TheIntroDB 和 AniSkip 查詢。這些服務會陸續得知媒體庫中的標題和伺服器位址，但不會收到帳號資料。",
@@ -1413,6 +1419,7 @@
   "EZ @ country": "歐元區",
   "Each account chooses under Playback whether the player skips by itself.": "每個帳號可以在「播放」設定中選擇是否自動略過。",
   "Each answer costs money, up to the limit that you set under AI.": "每次回答都會收費，費用最多到你在「AI」設定的上限。",
+  "Each one says why": "每筆建議都附有理由。",
   "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.": "每個需要轉檔的串流會占用一個名額。名額用完時，其他串流會等候。如果觀看時伺服器變慢，可以調低上限。",
   "Each time the host speaks costs about two cents.": "電台主持人每說一段，費用約 0.02 美元。",
   "Each user has one switch for AI and one for AI apps.": "每位使用者都有兩個開關，分別控制 AI 使用和 AI App 連結。",
@@ -2033,6 +2040,7 @@
   "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.": "播放器支援檔案格式時，Heya 會直接傳送原始檔案。這幾乎不占用伺服器資源，也能保留完整品質。",
   "Heya server": "Heya 伺服器",
   "Heya shows": "Heya 顯示的內容",
+  "Heya shows the first {n}.": "Heya 只顯示前 {n} 筆。",
   "Heya started. This page shows when it is done.": "Heya 已開始處理。完成後會在這裡顯示。",
   "Heya starts to watch when you save.": "儲存後，Heya 就會開始監看。",
   "Heya still answers your last question. Try again in a moment.": "Heya 還在回答上一個問題。等一下再試。",
@@ -2575,6 +2583,7 @@
   "Longest call": "單次最長耗時",
   "Longest: {longestStreak}": "最長：{longestStreak}",
   "Look again": "重新檢查",
+  "Look at each one, and take what is right.": "逐一查看，採用正確的建議。",
   "Look at the {n} skipped | Look at the {n} skipped": {
     "other": "查看略過的 {n} 個項目"
   },
@@ -4357,6 +4366,8 @@
   "See all": "查看全部",
   "See all {label}": "查看全部：{label}",
   "See new episodes": "查看新單集",
+  "See the suggestions": "查看建議",
+  "See what is left": "查看剩餘項目",
   "See what it would do": "預覽修正內容",
   "See why": "查看原因",
   "Seek back or forward 10 seconds": "往回或往前跳 10 秒",
@@ -4849,6 +4860,8 @@
   "Subtitle timing": "字幕同步",
   "Subtitles": "字幕",
   "Subtitles {id}": "字幕 {id}",
+  "Suggest matches for titles that wait": "為待確認的項目提供比對建議",
+  "Suggested by AI": "AI 建議",
   "Suggested for you": "為你精選",
   "Suggested · {proposed}": "建議 · {proposed}",
   "Suggestion": "建議",
@@ -4909,6 +4922,11 @@
   "Take it from the top": "從頭來一遍",
   "Take off Home": "從首頁移除",
   "Take the administrator role from {username}?": "要移除「{username}」的管理員權限嗎？",
+  "Take this": "採用這筆",
+  "Take {n} match | Take {n} matches": {
+    "other": "採用 {n} 筆比對結果"
+  },
+  "Taken": "已採用",
   "Taking back…": "正在復原…",
   "Tall": "高",
   "Tamil": "坦米爾文",
@@ -4952,9 +4970,13 @@
   "That track is not available for this file.": "這個檔案沒有該軌道。",
   "That was a lot at once. Wait a moment, then try again.": "操作太頻繁了。等一下再試。",
   "That were many checks at once. Try again in a minute.": "檢查次數太多。等一分鐘再試。",
+  "The AI finds it likely": "AI 認為很可能比對正確",
+  "The AI is sure": "AI 很有把握",
+  "The AI looks at the rest": "AI 正在查看剩下的項目。",
   "The AI provider does not answer. Try again later.": "AI 提供者沒有回應。晚點再試試看。",
   "The AI provider does not want to paint this. Change your wish or the name.": "AI 提供者拒絕製作這張圖。換個描述或名稱試試看。",
   "The AI provider is busy. Try again in a few minutes.": "AI 提供者目前忙碌。過幾分鐘再試試看。",
+  "The AI provider only suggests matches, and you decide. No file is renamed. It gets titles, artists, years, song lengths and the name of a file, but never its folders.": "AI 提供者只會提出比對建議，要不要採用由你決定。檔案名稱不會變更。提供者會收到標題、藝人、年份、歌曲長度和檔案名稱，但不會收到資料夾資訊。",
   "The AI provider wants to be paid first. Tell the administrator.": "AI 提供者要求先付款。請告訴管理員。",
   "The API account of this server, so that people can connect their own profile.": "此伺服器的 API 帳號，讓使用者可以連結自己的個人檔案。",
   "The AutoEQ download is too large.": "AutoEQ 下載檔案太大。",
@@ -7338,6 +7360,9 @@
   },
   "{n} subscribed | {n} subscribed": {
     "other": "已訂閱 {n} 個"
+  },
+  "{n} suggestion of the AI waits for you | {n} suggestions of the AI wait for you": {
+    "other": "有 {n} 筆 AI 建議等你確認。"
   },
   "{n} sure | {n} sure": {
     "other": "{n} 個已確認"

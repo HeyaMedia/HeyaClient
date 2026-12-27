@@ -482,6 +482,10 @@
   "Ask again for other titles. Names of titles in your library go to the AI provider.": "Fråga igen för att få andra förslag. Titlarna på filmer och serier i ditt bibliotek skickas till AI-leverantören.",
   "Ask first": "Fråga först",
   "Ask something": "Fråga något",
+  "Ask the AI about {n} title | Ask the AI about {n} titles": {
+    "one": "Fråga AI:n om {n} titel",
+    "other": "Fråga AI:n om {n} titlar"
+  },
   "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.": "Be serverägaren lägga till ett OpenSubtitles-konto under Administration › Metadata.",
   "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.": "Be serverägaren kontrollera OpenSubtitles-kontot under Administration › Metadata.",
   "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.": "Be serverägaren först matcha filmen eller det numrerade avsnittet mot TMDB eller IMDb.",
@@ -490,6 +494,9 @@
   "Ask the server owner to share a library with movies.": "Be serverägaren dela ett filmbibliotek med dig.",
   "Ask the server owner to share a library with music.": "Be serverägaren dela ett musikbibliotek med dig.",
   "Ask the server owner to share a library.": "Be serverägaren dela ett bibliotek med dig.",
+  "Asked": "Frågat",
+  "Asked about {asked} of {total}": "Frågat om {asked} av {total} titlar",
+  "Asked about {asked} of {total}. Nothing changes yet.": "Frågat om {asked} av {total} titlar. Inget ändras ännu.",
   "Asking Cloudflare…": "Kontaktar Cloudflare …",
   "Asking…": "Frågar …",
   "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.": "Frågar TheIntroDB och AniSkip när någon spelar en titel eller när ett bibliotek letar efter intron. Med tiden ser tjänsterna alla titlar i biblioteket och serverns adress. De får inga kontouppgifter.",
@@ -1433,6 +1440,7 @@
   "EZ @ country": "euroområdet",
   "Each account chooses under Playback whether the player skips by itself.": "Under Uppspelning kan du välja om spelaren ska hoppa över delarna automatiskt.",
   "Each answer costs money, up to the limit that you set under AI.": "Varje svar kostar pengar, upp till gränsen du har satt under ”AI”.",
+  "Each one says why": "Varje förslag förklarar varför",
   "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.": "Varje ström som behöver konverteras tar en plats. När alla platser är upptagna får nya strömmar vänta. Sänk gränsen om servern blir långsam under uppspelning.",
   "Each time the host speaks costs about two cents.": "Det kostar ungefär två cent varje gång värden pratar.",
   "Each user has one switch for AI and one for AI apps.": "Varje användare har ett reglage för AI och ett för AI-appar.",
@@ -2063,6 +2071,7 @@
   "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.": "Heya skickar filen som den är när spelaren kan öppna den. Det belastar knappt servern och bevarar full kvalitet.",
   "Heya server": "Heya-server",
   "Heya shows": "Visas i Heya",
+  "Heya shows the first {n}.": "Heya visar de första {n}.",
   "Heya started. This page shows when it is done.": "Heya har börjat. Här ser du när det är klart.",
   "Heya starts to watch when you save.": "Heya börjar bevaka när du sparar.",
   "Heya still answers your last question. Try again in a moment.": "Heya svarar fortfarande på din förra fråga. Försök igen om en stund.",
@@ -2615,6 +2624,7 @@
   "Longest call": "Längsta anrop",
   "Longest: {longestStreak}": "Längsta svit: {longestStreak}",
   "Look again": "Kontrollera igen",
+  "Look at each one, and take what is right.": "Gå igenom förslagen och godkänn dem som stämmer.",
   "Look at the {n} skipped | Look at the {n} skipped": {
     "one": "Visa {n} överhoppad post",
     "other": "Visa {n} överhoppade poster"
@@ -4424,6 +4434,8 @@
   "See all": "Visa alla",
   "See all {label}": "Visa alla: {label}",
   "See new episodes": "Visa nya avsnitt",
+  "See the suggestions": "Visa förslagen",
+  "See what is left": "Visa resten",
   "See what it would do": "Förhandsvisa",
   "See why": "Se varför",
   "Seek back or forward 10 seconds": "Hoppa 10 sekunder bakåt eller framåt",
@@ -4925,6 +4937,8 @@
   "Subtitle timing": "Undertextsynk",
   "Subtitles": "Undertexter",
   "Subtitles {id}": "Undertexter {id}",
+  "Suggest matches for titles that wait": "Föreslå matchningar för titlar som väntar",
+  "Suggested by AI": "Föreslaget av AI",
   "Suggested for you": "Förslag för dig",
   "Suggested · {proposed}": "Förslag · {proposed}",
   "Suggestion": "Förslag",
@@ -4985,6 +4999,12 @@
   "Take it from the top": "Vi tar det från början",
   "Take off Home": "Ta bort från Hem",
   "Take the administrator role from {username}?": "Ta bort administratörsrollen för {username}?",
+  "Take this": "Godkänn",
+  "Take {n} match | Take {n} matches": {
+    "one": "Godkänn {n} matchning",
+    "other": "Godkänn {n} matchningar"
+  },
+  "Taken": "Godkänd",
   "Taking back…": "Ångrar…",
   "Tall": "Hög",
   "Tamil": "Tamil",
@@ -5030,9 +5050,13 @@
   "That track is not available for this file.": "Spåret finns inte för den här filen.",
   "That was a lot at once. Wait a moment, then try again.": "Det blev för mycket på en gång. Vänta en stund och försök igen.",
   "That were many checks at once. Try again in a minute.": "För många kontroller på en gång. Försök igen om en minut.",
+  "The AI finds it likely": "AI:n tror att det stämmer",
+  "The AI is sure": "AI:n är säker",
+  "The AI looks at the rest": "AI:n tittar på resten",
   "The AI provider does not answer. Try again later.": "AI-leverantören svarar inte. Försök igen senare.",
   "The AI provider does not want to paint this. Change your wish or the name.": "AI-leverantören vill inte skapa bilden. Prova en annan beskrivning eller ett annat namn.",
   "The AI provider is busy. Try again in a few minutes.": "AI-leverantören har mycket att göra. Försök igen om några minuter.",
+  "The AI provider only suggests matches, and you decide. No file is renamed. It gets titles, artists, years, song lengths and the name of a file, but never its folders.": "AI-leverantören föreslår bara matchningar. Du bestämmer. Inga filer byter namn. Leverantören får titlar, artister, årtal, låtlängder och filnamn. Mappnamn delas aldrig.",
   "The AI provider wants to be paid first. Tell the administrator.": "AI-leverantören vill ha betalt i förväg. Säg till administratören.",
   "The API account of this server, so that people can connect their own profile.": "Serverns API-konto, som användarna behöver för att kunna ansluta sina profiler.",
   "The AutoEQ download is too large.": "Filen från AutoEQ är för stor.",
@@ -7638,6 +7662,10 @@
   "{n} subscribed | {n} subscribed": {
     "one": "{n} prenumeration",
     "other": "{n} prenumerationer"
+  },
+  "{n} suggestion of the AI waits for you | {n} suggestions of the AI wait for you": {
+    "one": "{n} förslag från AI:n väntar på dig",
+    "other": "{n} förslag från AI:n väntar på dig"
   },
   "{n} sure | {n} sure": {
     "one": "{n} säkra",

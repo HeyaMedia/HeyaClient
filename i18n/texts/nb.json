@@ -482,6 +482,10 @@
   "Ask again for other titles. Names of titles in your library go to the AI provider.": "Spør på nytt for å få andre forslag. Titlene på filmer og serier i biblioteket ditt sendes til KI-leverandøren.",
   "Ask first": "Spør først",
   "Ask something": "Spør om noe",
+  "Ask the AI about {n} title | Ask the AI about {n} titles": {
+    "one": "Spør KI-en om {n} tittel",
+    "other": "Spør KI-en om {n} titler"
+  },
   "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.": "Be servereieren legge til en OpenSubtitles-konto under Administrasjon › Metadata.",
   "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.": "Be servereieren sjekke OpenSubtitles-kontoen under Administrasjon › Metadata.",
   "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.": "Be servereieren knytte filmen eller den nummererte episoden til et treff i TMDB eller IMDb først.",
@@ -490,6 +494,9 @@
   "Ask the server owner to share a library with movies.": "Be servereieren dele et filmbibliotek med deg.",
   "Ask the server owner to share a library with music.": "Be servereieren dele et musikkbibliotek med deg.",
   "Ask the server owner to share a library.": "Be servereieren dele et bibliotek med deg.",
+  "Asked": "Spurt",
+  "Asked about {asked} of {total}": "Spurt om {asked} av {total} titler",
+  "Asked about {asked} of {total}. Nothing changes yet.": "Spurt om {asked} av {total} titler. Ingenting endres ennå.",
   "Asking Cloudflare…": "Kontakter Cloudflare …",
   "Asking…": "Spør …",
   "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.": "Spør TheIntroDB og AniSkip når noen spiller av en tittel eller når biblioteket leter etter introer. Over tid får tjenestene se titlene i hele biblioteket og serveradressen. Ingen kontoopplysninger deles.",
@@ -1433,6 +1440,7 @@
   "EZ @ country": "eurosonen",
   "Each account chooses under Playback whether the player skips by itself.": "Du velger under Avspilling om spilleren skal hoppe over automatisk.",
   "Each answer costs money, up to the limit that you set under AI.": "Hvert svar koster penger, opp til grensen du satte under «KI».",
+  "Each one says why": "Hvert forslag forklarer hvorfor",
   "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.": "Hver strøm som må konverteres, bruker én plass. Når alle er opptatt, må neste strøm vente. Sett en lavere grense hvis serveren går tregt når noen ser på.",
   "Each time the host speaks costs about two cents.": "Det koster rundt to cent hver gang verten snakker.",
   "Each user has one switch for AI and one for AI apps.": "Hver bruker har én bryter for KI og én for KI-apper.",
@@ -2063,6 +2071,7 @@
   "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.": "Heya sender filen som den er når spilleren kan åpne den. Det krever nesten ingenting av serveren, og du beholder full kvalitet.",
   "Heya server": "Heya-server",
   "Heya shows": "Vises i Heya",
+  "Heya shows the first {n}.": "Heya viser de første {n}.",
   "Heya started. This page shows when it is done.": "Heya har startet. Du ser på denne siden når jobben er ferdig.",
   "Heya starts to watch when you save.": "Heya begynner å overvåke mappene når du lagrer.",
   "Heya still answers your last question. Try again in a moment.": "Heya svarer fortsatt på det forrige spørsmålet ditt. Prøv igjen om litt.",
@@ -2615,6 +2624,7 @@
   "Longest call": "Lengste kall",
   "Longest: {longestStreak}": "Lengste rekke: {longestStreak}",
   "Look again": "Sjekk igjen",
+  "Look at each one, and take what is right.": "Se gjennom forslagene og godkjenn dem som stemmer.",
   "Look at the {n} skipped | Look at the {n} skipped": {
     "one": "Se oppføringen du hoppet over ({n})",
     "other": "Se de {n} du hoppet over"
@@ -4424,6 +4434,8 @@
   "See all": "Se alle",
   "See all {label}": "Se alle: {label}",
   "See new episodes": "Se nye episoder",
+  "See the suggestions": "Se forslagene",
+  "See what is left": "Se resten",
   "See what it would do": "Se forslag",
   "See why": "Se hvorfor",
   "Seek back or forward 10 seconds": "Spol 10 sekunder bakover eller fremover",
@@ -4925,6 +4937,8 @@
   "Subtitle timing": "Undertekstforskyvning",
   "Subtitles": "Undertekster",
   "Subtitles {id}": "Undertekst {id}",
+  "Suggest matches for titles that wait": "Foreslå treff for titler som venter",
+  "Suggested by AI": "Foreslått av KI",
   "Suggested for you": "Anbefalt for deg",
   "Suggested · {proposed}": "Forslag · {proposed}",
   "Suggestion": "Forslag",
@@ -4985,6 +4999,12 @@
   "Take it from the top": "Fra begynnelsen",
   "Take off Home": "Fjern fra Hjem",
   "Take the administrator role from {username}?": "Fjerne administratorrollen fra {username}?",
+  "Take this": "Godkjenn",
+  "Take {n} match | Take {n} matches": {
+    "one": "Godkjenn {n} treff",
+    "other": "Godkjenn {n} treff"
+  },
+  "Taken": "Godkjent",
   "Taking back…": "Angrer …",
   "Tall": "Høy",
   "Tamil": "Tamil",
@@ -5030,9 +5050,13 @@
   "That track is not available for this file.": "Sporet er ikke tilgjengelig for denne filen.",
   "That was a lot at once. Wait a moment, then try again.": "Det ble for mye på én gang. Vent litt og prøv igjen.",
   "That were many checks at once. Try again in a minute.": "For mange sjekker på én gang. Prøv igjen om et minutt.",
+  "The AI finds it likely": "KI-en tror det stemmer",
+  "The AI is sure": "KI-en er sikker",
+  "The AI looks at the rest": "KI-en ser på resten",
   "The AI provider does not answer. Try again later.": "KI-leverandøren svarer ikke. Prøv igjen senere.",
   "The AI provider does not want to paint this. Change your wish or the name.": "KI-leverandøren vil ikke lage bildet. Prøv en annen beskrivelse eller et annet navn.",
   "The AI provider is busy. Try again in a few minutes.": "KI-leverandøren har det travelt. Prøv igjen om noen minutter.",
+  "The AI provider only suggests matches, and you decide. No file is renamed. It gets titles, artists, years, song lengths and the name of a file, but never its folders.": "KI-leverandøren foreslår bare treff. Du bestemmer. Ingen filer får nytt navn. Leverandøren får titler, artister, årstall, låtlengder og filnavn. Mappenavn deles aldri.",
   "The AI provider wants to be paid first. Tell the administrator.": "KI-leverandøren må få betalt først. Si fra til administratoren.",
   "The API account of this server, so that people can connect their own profile.": "Serverens API-konto, som lar brukere koble til sin egen profil.",
   "The AutoEQ download is too large.": "AutoEQ-filen er for stor til å laste ned.",
@@ -7638,6 +7662,10 @@
   "{n} subscribed | {n} subscribed": {
     "one": "{n} abonnement",
     "other": "{n} abonnementer"
+  },
+  "{n} suggestion of the AI waits for you | {n} suggestions of the AI wait for you": {
+    "one": "{n} forslag fra KI-en venter på deg",
+    "other": "{n} forslag fra KI-en venter på deg"
   },
   "{n} sure | {n} sure": {
     "one": "{n} sikre",

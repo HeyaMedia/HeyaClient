@@ -471,6 +471,9 @@
   "Ask again for other titles. Names of titles in your library go to the AI provider.": "別の作品を探すには、もう一度聞いてください。ライブラリにある作品のタイトルはAIの提供元に送信されます。",
   "Ask first": "実行前に確認",
   "Ask something": "何か聞いてみよう",
+  "Ask the AI about {n} title | Ask the AI about {n} titles": {
+    "other": "AIに依頼（{n}件）"
+  },
   "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.": "サーバーの所有者に「サーバー管理 › メタデータ」でOpenSubtitlesのアカウントを追加してもらってください。",
   "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.": "サーバーの所有者に「サーバー管理 › メタデータ」でOpenSubtitlesのアカウントを確認してもらってください。",
   "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.": "先にサーバーの所有者に、映画や話数付きのエピソードをTMDBまたはIMDbの情報と照合してもらってください。",
@@ -479,6 +482,9 @@
   "Ask the server owner to share a library with movies.": "映画のライブラリを共有してもらえるよう、サーバーの所有者に頼んでください。",
   "Ask the server owner to share a library with music.": "音楽のライブラリを共有してもらえるよう、サーバーの所有者に頼んでください。",
   "Ask the server owner to share a library.": "ライブラリを共有してもらえるよう、サーバーの所有者に頼んでください。",
+  "Asked": "依頼済み",
+  "Asked about {asked} of {total}": "AIに依頼済み（{asked} / {total}）",
+  "Asked about {asked} of {total}. Nothing changes yet.": "AIに依頼済み（{asked} / {total}）。まだ変更はありません。",
   "Asking Cloudflare…": "Cloudflareに問い合わせ中…",
   "Asking…": "確認中…",
   "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.": "作品の再生時と、ライブラリでイントロを検出するときに、TheIntroDBとAniSkipに問い合わせます。利用を続けると、ライブラリにあるすべての作品名とサーバーのアドレスがサービスに伝わります。アカウント情報は送信されません。",
@@ -1413,6 +1419,7 @@
   "EZ @ country": "ユーロ圏",
   "Each account chooses under Playback whether the player skips by itself.": "自動でスキップするかどうかは、アカウントごとに「再生」で設定できます。",
   "Each answer costs money, up to the limit that you set under AI.": "回答ごとに料金がかかります。上限は「AI」で設定できます。",
+  "Each one says why": "候補ごとに理由が表示されます。",
   "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.": "変換が必要なストリームは1件につき1枠使います。枠が埋まると次のストリームは空き待ちになります。視聴中にサーバーの動作が遅くなる場合は上限を下げてください。",
   "Each time the host speaks costs about two cents.": "ラジオのホストが話すたびに、約2セントかかります。",
   "Each user has one switch for AI and one for AI apps.": "ユーザーごとに、AIの利用とAIアプリとの連携を別々にオン・オフできます。",
@@ -2033,6 +2040,7 @@
   "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.": "プレーヤーが対応しているファイルは、そのまま送信します。サーバーにほとんど負荷をかけず、元の画質を保てます。",
   "Heya server": "Heyaサーバー",
   "Heya shows": "Heyaの表示",
+  "Heya shows the first {n}.": "Heyaでは最初の{n}件を表示します。",
   "Heya started. This page shows when it is done.": "処理を開始しました。完了するとこのページに結果が表示されます。",
   "Heya starts to watch when you save.": "保存すると監視を開始します。",
   "Heya still answers your last question. Try again in a moment.": "Heyaはまだ前の質問に答えています。少し待ってからもう一度お試しください。",
@@ -2575,6 +2583,7 @@
   "Longest call": "最長実行時間",
   "Longest: {longestStreak}": "最長：{longestStreak}",
   "Look again": "もう一度確認",
+  "Look at each one, and take what is right.": "一つずつ確認して、合っている候補を採用してください。",
   "Look at the {n} skipped | Look at the {n} skipped": {
     "other": "スキップした{n}件を確認"
   },
@@ -4357,6 +4366,8 @@
   "See all": "すべて見る",
   "See all {label}": "すべて見る：{label}",
   "See new episodes": "新着エピソードを見る",
+  "See the suggestions": "提案を見る",
+  "See what is left": "残りを見る",
   "See what it would do": "変更予定を見る",
   "See why": "理由を見る",
   "Seek back or forward 10 seconds": "10秒戻る／進む",
@@ -4849,6 +4860,8 @@
   "Subtitle timing": "字幕のタイミング",
   "Subtitles": "字幕",
   "Subtitles {id}": "字幕{id}",
+  "Suggest matches for titles that wait": "保留中のタイトルの照合候補を出す",
+  "Suggested by AI": "AIの提案",
   "Suggested for you": "おすすめ",
   "Suggested · {proposed}": "候補・{proposed}",
   "Suggestion": "候補",
@@ -4909,6 +4922,11 @@
   "Take it from the top": "最初からいこう",
   "Take off Home": "ホームから外す",
   "Take the administrator role from {username}?": "{username}の管理者権限を取り消しますか？",
+  "Take this": "これを採用",
+  "Take {n} match | Take {n} matches": {
+    "other": "採用（{n}件）"
+  },
+  "Taken": "採用済み",
   "Taking back…": "元に戻しています…",
   "Tall": "高め",
   "Tamil": "タミル語",
@@ -4952,9 +4970,13 @@
   "That track is not available for this file.": "そのトラックはこのファイルでは利用できません。",
   "That was a lot at once. Wait a moment, then try again.": "短時間に操作が多すぎました。少し待ってから、もう一度試してください。",
   "That were many checks at once. Try again in a minute.": "確認リクエストが集中しました。1分待ってから、もう一度試してください。",
+  "The AI finds it likely": "AIが有力と見た候補",
+  "The AI is sure": "AIが確信している候補",
+  "The AI looks at the rest": "AIが残りのタイトルを確認しています",
   "The AI provider does not answer. Try again later.": "AIの提供元から応答がありません。しばらくしてからもう一度お試しください。",
   "The AI provider does not want to paint this. Change your wish or the name.": "AIの提供元が画像の作成を受け付けませんでした。リクエストか名前を変えてください。",
   "The AI provider is busy. Try again in a few minutes.": "AIの提供元が混み合っています。数分後にもう一度お試しください。",
+  "The AI provider only suggests matches, and you decide. No file is renamed. It gets titles, artists, years, song lengths and the name of a file, but never its folders.": "AIの提供元は照合候補を提案するだけです。採用する候補は自分で選べます。ファイル名は変更されません。提供元に送るのはタイトル、アーティスト名、年、曲の長さ、ファイル名です。フォルダーの情報は送信しません。",
   "The AI provider wants to be paid first. Tell the administrator.": "AIの提供元への前払いが必要です。管理者に知らせてください。",
   "The API account of this server, so that people can connect their own profile.": "各ユーザーが自分のプロフィールと連携するために、サーバーが使うAPIアカウントです。",
   "The AutoEQ download is too large.": "AutoEQのダウンロードサイズが上限を超えています。",
@@ -7338,6 +7360,9 @@
   },
   "{n} subscribed | {n} subscribed": {
     "other": "{n}番組をフォロー中"
+  },
+  "{n} suggestion of the AI waits for you | {n} suggestions of the AI wait for you": {
+    "other": "AIの提案が{n}件、確認待ちです。"
   },
   "{n} sure | {n} sure": {
     "other": "確実な項目：{n}件"

@@ -471,6 +471,9 @@
   "Ask again for other titles. Names of titles in your library go to the AI provider.": "再问一次，看看其他推荐。媒体库里的作品名称会发给 AI 提供方。",
   "Ask first": "先询问",
   "Ask something": "问点什么吧",
+  "Ask the AI about {n} title | Ask the AI about {n} titles": {
+    "other": "问 AI（{n} 项）"
+  },
   "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.": "请让服务器所有者在“管理 › 元数据”中添加 OpenSubtitles 账号。",
   "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.": "请让服务器所有者在“管理 › 元数据”中检查 OpenSubtitles 账号。",
   "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.": "请让服务器所有者先将这部电影或有集号的分集匹配到 TMDB 或 IMDb 上的记录。",
@@ -479,6 +482,9 @@
   "Ask the server owner to share a library with movies.": "请让服务器所有者共享电影媒体库。",
   "Ask the server owner to share a library with music.": "请让服务器所有者共享音乐媒体库。",
   "Ask the server owner to share a library.": "请让服务器所有者共享媒体库。",
+  "Asked": "已询问",
+  "Asked about {asked} of {total}": "共 {total} 项，已向 AI 询问 {asked} 项",
+  "Asked about {asked} of {total}. Nothing changes yet.": "共 {total} 项，已向 AI 询问 {asked} 项。目前还没有任何改动。",
   "Asking Cloudflare…": "正在连接 Cloudflare…",
   "Asking…": "请求中…",
   "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.": "有人播放节目或媒体库查找片头时，会查询 TheIntroDB 和 AniSkip。这些服务会逐渐获知媒体库中的所有节目标题和服务器地址，但不会收到账号信息。",
@@ -1413,6 +1419,7 @@
   "EZ @ country": "欧元区",
   "Each account chooses under Playback whether the player skips by itself.": "每个账号都可以在“播放”设置中选择是否自动跳过。",
   "Each answer costs money, up to the limit that you set under AI.": "每次回答都会产生费用，最多达到你在“AI”中设定的上限。",
+  "Each one says why": "每个候选结果都附有理由。",
   "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.": "每个需要转码的串流占用一个名额。名额用完后，新的串流需要等待。若观看时服务器变慢，可调低此值。",
   "Each time the host speaks costs about two cents.": "电台主持人每说一段，费用约为 0.02 美元。",
   "Each user has one switch for AI and one for AI apps.": "每个用户都有两个开关，分别控制 AI 使用和 AI 应用连接。",
@@ -2033,6 +2040,7 @@
   "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.": "播放器支持直接播放时，服务器会发送原文件，既能保持原画质，也几乎不占用服务器资源。",
   "Heya server": "Heya 服务器",
   "Heya shows": "Heya 显示",
+  "Heya shows the first {n}.": "Heya 只显示前 {n} 项。",
   "Heya started. This page shows when it is done.": "Heya 已开始处理。完成后，本页会显示结果。",
   "Heya starts to watch when you save.": "保存后，Heya 会开始监控。",
   "Heya still answers your last question. Try again in a moment.": "Heya 还在回答上一个问题。稍等一下再试。",
@@ -2575,6 +2583,7 @@
   "Longest call": "最长查询耗时",
   "Longest: {longestStreak}": "最长连续纪录：{longestStreak}",
   "Look again": "重新检查",
+  "Look at each one, and take what is right.": "逐个查看，采纳匹配正确的结果。",
   "Look at the {n} skipped | Look at the {n} skipped": {
     "other": "查看跳过的 {n} 项"
   },
@@ -4357,6 +4366,8 @@
   "See all": "查看全部",
   "See all {label}": "查看全部：{label}",
   "See new episodes": "查看最新分集",
+  "See the suggestions": "查看候选结果",
+  "See what is left": "查看剩余条目",
   "See what it would do": "预览更改",
   "See why": "查看原因",
   "Seek back or forward 10 seconds": "快退或快进 10 秒",
@@ -4849,6 +4860,8 @@
   "Subtitle timing": "调整字幕同步",
   "Subtitles": "字幕",
   "Subtitles {id}": "字幕 {id}",
+  "Suggest matches for titles that wait": "为待确认条目推荐匹配结果",
+  "Suggested by AI": "AI 推荐的候选结果",
   "Suggested for you": "为你推荐",
   "Suggested · {proposed}": "候选结果 · {proposed}",
   "Suggestion": "候选结果",
@@ -4909,6 +4922,11 @@
   "Take it from the top": "从头再来",
   "Take off Home": "从首页取消固定",
   "Take the administrator role from {username}?": "撤销 {username} 的管理员权限？",
+  "Take this": "采纳这项",
+  "Take {n} match | Take {n} matches": {
+    "other": "采纳 {n} 个匹配结果"
+  },
+  "Taken": "已采纳",
   "Taking back…": "正在撤销…",
   "Tall": "高",
   "Tamil": "泰米尔语",
@@ -4952,9 +4970,13 @@
   "That track is not available for this file.": "此文件没有所选轨道。",
   "That was a lot at once. Wait a moment, then try again.": "操作太频繁了。请稍等片刻再试。",
   "That were many checks at once. Try again in a minute.": "检查太频繁了。请等一分钟再试。",
+  "The AI finds it likely": "AI 认为很可能匹配",
+  "The AI is sure": "AI 很有把握",
+  "The AI looks at the rest": "AI 正在查看剩下的条目。",
   "The AI provider does not answer. Try again later.": "AI 提供方没有响应。稍后再试试。",
   "The AI provider does not want to paint this. Change your wish or the name.": "AI 提供方拒绝生成这张图。换个描述或名称试试。",
   "The AI provider is busy. Try again in a few minutes.": "AI 提供方正忙。过几分钟再试试。",
+  "The AI provider only suggests matches, and you decide. No file is renamed. It gets titles, artists, years, song lengths and the name of a file, but never its folders.": "AI 提供方只推荐匹配结果，是否采纳由你决定。文件名不会更改。提供方会收到标题、艺人、年份、歌曲时长和文件名，但不会收到文件夹信息。",
   "The AI provider wants to be paid first. Tell the administrator.": "AI 提供方要求先付款。请告诉管理员。",
   "The API account of this server, so that people can connect their own profile.": "设置此服务器的 API 账号，供用户关联自己的账号。",
   "The AutoEQ download is too large.": "AutoEQ 下载文件过大。",
@@ -7338,6 +7360,9 @@
   },
   "{n} subscribed | {n} subscribed": {
     "other": "已订阅 {n} 个"
+  },
+  "{n} suggestion of the AI waits for you | {n} suggestions of the AI wait for you": {
+    "other": "有 {n} 个 AI 推荐的候选结果等你确认。"
   },
   "{n} sure | {n} sure": {
     "other": "{n} 项已确认"

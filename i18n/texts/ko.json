@@ -471,6 +471,9 @@
   "Ask again for other titles. Names of titles in your library go to the AI provider.": "다시 물어보면 다른 작품을 추천해요. 라이브러리에 있는 작품 제목은 AI 제공처로 보내요.",
   "Ask first": "먼저 묻기",
   "Ask something": "궁금한 걸 물어보세요",
+  "Ask the AI about {n} title | Ask the AI about {n} titles": {
+    "other": "AI에 {n} 개 확인 요청"
+  },
   "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.": "서버 소유자에게 관리 › 메타데이터에서 OpenSubtitles 계정을 추가해 달라고 요청해 주세요.",
   "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.": "서버 소유자에게 관리 › 메타데이터에서 OpenSubtitles 계정을 확인해 달라고 요청해 주세요.",
   "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.": "서버 소유자에게 먼저 이 영화나 번호가 있는 에피소드를 TMDB 또는 IMDb에 매칭해 달라고 요청해 주세요.",
@@ -479,6 +482,9 @@
   "Ask the server owner to share a library with movies.": "서버 소유자에게 영화 라이브러리를 공유해 달라고 요청해 주세요.",
   "Ask the server owner to share a library with music.": "서버 소유자에게 음악 라이브러리를 공유해 달라고 요청해 주세요.",
   "Ask the server owner to share a library.": "서버 소유자에게 라이브러리를 공유해 달라고 요청해 주세요.",
+  "Asked": "요청한 항목",
+  "Asked about {asked} of {total}": "AI 확인 요청: {asked} / {total}",
+  "Asked about {asked} of {total}. Nothing changes yet.": "AI 확인 요청: {asked} / {total}. 아직 바뀐 건 없어요.",
   "Asking Cloudflare…": "Cloudflare에 요청 중…",
   "Asking…": "요청 중…",
   "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.": "콘텐츠를 재생하거나 라이브러리에서 오프닝을 찾을 때 TheIntroDB와 AniSkip에 조회해요. 조회가 쌓이면 라이브러리의 전체 제목과 이 서버의 주소가 전달될 수 있어요. 계정 정보는 보내지 않아요.",
@@ -1413,6 +1419,7 @@
   "EZ @ country": "유로존",
   "Each account chooses under Playback whether the player skips by itself.": "자동으로 건너뛸지는 계정마다 재생 설정에서 정해요.",
   "Each answer costs money, up to the limit that you set under AI.": "답변마다 요금이 들어요. ‘AI’에서 정한 한도까지만 사용해요.",
+  "Each one says why": "각 제안에 이유가 나와요.",
   "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.": "변환이 필요한 스트리밍마다 변환 작업 하나가 필요해요. 동시 변환 한도에 도달하면 새 스트리밍은 대기해요. 재생 중 서버가 느려지면 이 값을 줄여 주세요.",
   "Each time the host speaks costs about two cents.": "라디오 진행자가 한 번 말할 때마다 약 2센트가 들어요.",
   "Each user has one switch for AI and one for AI apps.": "사용자마다 AI 사용과 AI 앱 연결을 따로 허용할 수 있어요.",
@@ -2033,6 +2040,7 @@
   "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.": "플레이어가 지원하는 파일은 원본 그대로 보내요. 서버 부하가 거의 없고 원래 품질을 유지해요.",
   "Heya server": "Heya 서버",
   "Heya shows": "Heya 표시 정보",
+  "Heya shows the first {n}.": "Heya는 처음 {n} 개만 보여줘요.",
   "Heya started. This page shows when it is done.": "작업을 시작했어요. 완료되면 이 페이지에 표시돼요.",
   "Heya starts to watch when you save.": "저장하면 Heya에서 폴더 변경 감지를 시작해요.",
   "Heya still answers your last question. Try again in a moment.": "Heya가 아직 이전 질문에 답하고 있어요. 잠시 후 다시 시도해 주세요.",
@@ -2575,6 +2583,7 @@
   "Longest call": "최장 실행 시간",
   "Longest: {longestStreak}": "최장 기록: {longestStreak}",
   "Look again": "다시 확인",
+  "Look at each one, and take what is right.": "하나씩 확인하고 맞는 제안만 적용하세요.",
   "Look at the {n} skipped | Look at the {n} skipped": {
     "other": "건너뛴 항목 {n}개 보기"
   },
@@ -4357,6 +4366,8 @@
   "See all": "전체 보기",
   "See all {label}": "전체 보기: {label}",
   "See new episodes": "새 에피소드 보기",
+  "See the suggestions": "제안 보기",
+  "See what is left": "남은 항목 보기",
   "See what it would do": "변경 미리보기",
   "See why": "이유 보기",
   "Seek back or forward 10 seconds": "10초 뒤로 또는 앞으로",
@@ -4849,6 +4860,8 @@
   "Subtitle timing": "자막 싱크",
   "Subtitles": "자막",
   "Subtitles {id}": "자막 {id}",
+  "Suggest matches for titles that wait": "확인 대기 중인 항목의 매칭 제안",
+  "Suggested by AI": "AI 제안",
   "Suggested for you": "나를 위한 추천",
   "Suggested · {proposed}": "후보 · {proposed}",
   "Suggestion": "후보",
@@ -4909,6 +4922,11 @@
   "Take it from the top": "처음부터 다시",
   "Take off Home": "홈에서 고정 해제",
   "Take the administrator role from {username}?": "‘{username}’ 계정의 관리자 권한을 해제할까요?",
+  "Take this": "적용",
+  "Take {n} match | Take {n} matches": {
+    "other": "매칭 {n} 개 적용"
+  },
+  "Taken": "적용됨",
   "Taking back…": "되돌리는 중…",
   "Tall": "높게",
   "Tamil": "타밀어",
@@ -4952,9 +4970,13 @@
   "That track is not available for this file.": "이 파일에서는 해당 트랙을 사용할 수 없어요.",
   "That was a lot at once. Wait a moment, then try again.": "동시에 다른 기기에서 같이 보기에 참여했어요.",
   "That were many checks at once. Try again in a minute.": "짧은 시간에 너무 많이 확인했어요. 1분 뒤 다시 시도해 주세요.",
+  "The AI finds it likely": "AI가 맞을 가능성이 높다고 봐요",
+  "The AI is sure": "AI가 확신해요",
+  "The AI looks at the rest": "AI가 남은 항목을 살펴보고 있어요.",
   "The AI provider does not answer. Try again later.": "AI 제공처가 응답하지 않아요. 나중에 다시 시도해 주세요.",
   "The AI provider does not want to paint this. Change your wish or the name.": "AI 제공처에서 그림 요청을 거절했어요. 요청 내용이나 이름을 바꿔 보세요.",
   "The AI provider is busy. Try again in a few minutes.": "AI 제공처에 요청이 몰렸어요. 몇 분 뒤에 다시 시도해 주세요.",
+  "The AI provider only suggests matches, and you decide. No file is renamed. It gets titles, artists, years, song lengths and the name of a file, but never its folders.": "AI 제공처는 매칭만 제안해요. 적용 여부는 직접 결정해요. 파일 이름은 바뀌지 않아요. AI 제공처에는 제목, 아티스트, 연도, 곡 길이, 파일 이름만 전달하고 폴더 정보는 보내지 않아요.",
   "The AI provider wants to be paid first. Tell the administrator.": "AI 제공처에 먼저 결제해야 해요. 관리자에게 알려 주세요.",
   "The API account of this server, so that people can connect their own profile.": "사용자가 각자 프로필을 연결할 때 사용하는 이 서버의 API 계정이에요.",
   "The AutoEQ download is too large.": "AutoEQ 다운로드 파일이 너무 커요.",
@@ -7338,6 +7360,9 @@
   },
   "{n} subscribed | {n} subscribed": {
     "other": "{n}개 구독 중"
+  },
+  "{n} suggestion of the AI waits for you | {n} suggestions of the AI wait for you": {
+    "other": "확인할 AI 제안이 {n} 개 있어요."
   },
   "{n} sure | {n} sure": {
     "other": "{n}개 확인됨"

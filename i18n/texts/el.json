@@ -482,6 +482,10 @@
   "Ask again for other titles. Names of titles in your library go to the AI provider.": "Ρώτα ξανά για άλλους τίτλους. Στον πάροχο ΤΝ στέλνονται τα ονόματα των ταινιών και των σειρών της βιβλιοθήκης σου.",
   "Ask first": "Με επιβεβαίωση",
   "Ask something": "Ρώτα κάτι",
+  "Ask the AI about {n} title | Ask the AI about {n} titles": {
+    "one": "Ρώτα την ΤΝ για {n} τίτλο",
+    "other": "Ρώτα την ΤΝ για {n} τίτλους"
+  },
   "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.": "Ζήτησε από τον ιδιοκτήτη του διακομιστή να προσθέσει λογαριασμό OpenSubtitles από Διαχείριση › Μεταδεδομένα.",
   "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.": "Ζήτησε από τον ιδιοκτήτη του διακομιστή να ελέγξει τον λογαριασμό OpenSubtitles από Διαχείριση › Μεταδεδομένα.",
   "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.": "Ζήτησε από τον ιδιοκτήτη του διακομιστή να αντιστοιχίσει πρώτα την ταινία ή το αριθμημένο επεισόδιο με το TMDB ή το IMDb.",
@@ -490,6 +494,9 @@
   "Ask the server owner to share a library with movies.": "Ζήτησε από τον ιδιοκτήτη του διακομιστή να μοιραστεί μια βιβλιοθήκη ταινιών.",
   "Ask the server owner to share a library with music.": "Ζήτησε από τον ιδιοκτήτη του διακομιστή να μοιραστεί μια βιβλιοθήκη μουσικής.",
   "Ask the server owner to share a library.": "Ζήτησε από τον ιδιοκτήτη του διακομιστή να μοιραστεί μια βιβλιοθήκη.",
+  "Asked": "Στάλθηκαν",
+  "Asked about {asked} of {total}": "Ρωτήσαμε την ΤΝ για {asked} από {total}",
+  "Asked about {asked} of {total}. Nothing changes yet.": "Ρωτήσαμε την ΤΝ για {asked} από {total}. Ακόμα δεν έχει αλλάξει τίποτα.",
   "Asking Cloudflare…": "Αίτημα στο Cloudflare…",
   "Asking…": "Έλεγχος…",
   "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.": "Γίνεται αναζήτηση στο TheIntroDB και στο AniSkip κατά την αναπαραγωγή ενός τίτλου ή τον εντοπισμό εισαγωγών σε μια βιβλιοθήκη. Με τον καιρό, οι υπηρεσίες λαμβάνουν τους τίτλους της βιβλιοθήκης και τη διεύθυνση του διακομιστή, χωρίς στοιχεία λογαριασμού.",
@@ -1433,6 +1440,7 @@
   "EZ @ country": "Ευρωζώνη",
   "Each account chooses under Playback whether the player skips by itself.": "Κάθε λογαριασμός επιλέγει στην «Αναπαραγωγή» αν θα γίνεται αυτόματη παράλειψη.",
   "Each answer costs money, up to the limit that you set under AI.": "Κάθε απάντηση χρεώνεται, μέχρι το όριο που έβαλες στην ενότητα «ΤΝ».",
+  "Each one says why": "Κάθε πρόταση εξηγεί γιατί έγινε",
   "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.": "Κάθε ροή που χρειάζεται μετατροπή πιάνει μία θέση. Αν γεμίσουν όλες, η επόμενη ροή περιμένει. Μείωσε το όριο αν ο διακομιστής αργεί όσο γίνεται προβολή.",
   "Each time the host speaks costs about two cents.": "Κάθε φορά που μιλάει ο παρουσιαστής του ραδιοφώνου, το κόστος είναι περίπου δύο σεντ.",
   "Each user has one switch for AI and one for AI apps.": "Κάθε χρήστης έχει έναν διακόπτη για την ΤΝ και έναν για τις εφαρμογές ΤΝ.",
@@ -2063,6 +2071,7 @@
   "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.": "Το Heya στέλνει το αρχείο όπως είναι αν μπορεί να το ανοίξει η συσκευή αναπαραγωγής. Αυτό επιβαρύνει ελάχιστα τον διακομιστή και διατηρεί την πλήρη ποιότητα.",
   "Heya server": "Διακομιστής Heya",
   "Heya shows": "Εμφάνιση στο Heya",
+  "Heya shows the first {n}.": "Το Heya δείχνει τις πρώτες {n}.",
   "Heya started. This page shows when it is done.": "Η εργασία ξεκίνησε. Η σελίδα θα ενημερωθεί μόλις ολοκληρωθεί.",
   "Heya starts to watch when you save.": "Το Heya ξεκινά την παρακολούθηση μόλις αποθηκεύσεις.",
   "Heya still answers your last question. Try again in a moment.": "Το Heya απαντά ακόμα στην τελευταία σου ερώτηση. Δοκίμασε ξανά σε λίγο.",
@@ -2615,6 +2624,7 @@
   "Longest call": "Αργότερη εκτέλεση",
   "Longest: {longestStreak}": "Μεγαλύτερο σερί: {longestStreak}",
   "Look again": "Νέος έλεγχος",
+  "Look at each one, and take what is right.": "Δες κάθε πρόταση και αποδέξου όσες ταιριάζουν.",
   "Look at the {n} skipped | Look at the {n} skipped": {
     "one": "Προβολή παράλειψης ({n})",
     "other": "Προβολή παραλείψεων ({n})"
@@ -4424,6 +4434,8 @@
   "See all": "Προβολή όλων",
   "See all {label}": "Προβολή όλων: {label}",
   "See new episodes": "Δες νέα επεισόδια",
+  "See the suggestions": "Δες τις προτάσεις",
+  "See what is left": "Δες τι μένει",
   "See what it would do": "Προεπισκόπηση",
   "See why": "Δες γιατί",
   "Seek back or forward 10 seconds": "Μετάβαση 10 δευτ. πίσω ή μπροστά",
@@ -4925,6 +4937,8 @@
   "Subtitle timing": "Χρονισμός υποτίτλων",
   "Subtitles": "Υπότιτλοι",
   "Subtitles {id}": "Υπότιτλοι {id}",
+  "Suggest matches for titles that wait": "Πρότεινε αντιστοιχίσεις για τίτλους σε αναμονή",
+  "Suggested by AI": "Πρόταση της ΤΝ",
   "Suggested for you": "Προτάσεις για σένα",
   "Suggested · {proposed}": "Πρόταση · {proposed}",
   "Suggestion": "Πρόταση",
@@ -4985,6 +4999,12 @@
   "Take it from the top": "Πάμε από την αρχή",
   "Take off Home": "Αφαίρεση από αρχική",
   "Take the administrator role from {username}?": "Να αφαιρεθεί ο ρόλος διαχειριστή από τον λογαριασμό «{username}»;",
+  "Take this": "Αποδέξου",
+  "Take {n} match | Take {n} matches": {
+    "one": "Αποδέξου {n} αντιστοίχιση",
+    "other": "Αποδέξου {n} αντιστοιχίσεις"
+  },
+  "Taken": "Έγινε αποδεκτή",
   "Taking back…": "Αναίρεση…",
   "Tall": "Ψηλό",
   "Tamil": "Ταμίλ",
@@ -5030,9 +5050,13 @@
   "That track is not available for this file.": "Το κομμάτι δεν είναι διαθέσιμο σε αυτό το αρχείο.",
   "That was a lot at once. Wait a moment, then try again.": "Έγιναν πολλές ενέργειες μαζί. Περίμενε λίγο και δοκίμασε ξανά.",
   "That were many checks at once. Try again in a minute.": "Έγιναν πολλοί έλεγχοι ταυτόχρονα. Δοκίμασε σε ένα λεπτό.",
+  "The AI finds it likely": "Η ΤΝ το θεωρεί πιθανό",
+  "The AI is sure": "Η ΤΝ είναι σίγουρη",
+  "The AI looks at the rest": "Η ΤΝ εξετάζει τους υπόλοιπους τίτλους",
   "The AI provider does not answer. Try again later.": "Ο πάροχος ΤΝ δεν απαντά. Δοκίμασε ξανά αργότερα.",
   "The AI provider does not want to paint this. Change your wish or the name.": "Ο πάροχος ΤΝ δεν δέχτηκε να φτιάξει την εικόνα. Άλλαξε την περιγραφή ή το όνομα.",
   "The AI provider is busy. Try again in a few minutes.": "Ο πάροχος ΤΝ έχει πολλή κίνηση. Δοκίμασε ξανά σε λίγα λεπτά.",
+  "The AI provider only suggests matches, and you decide. No file is renamed. It gets titles, artists, years, song lengths and the name of a file, but never its folders.": "Ο πάροχος ΤΝ απλώς προτείνει αντιστοιχίσεις. Εσύ αποφασίζεις. Τα ονόματα των αρχείων μένουν ίδια. Ο πάροχος λαμβάνει τίτλους, ονόματα καλλιτεχνών, χρονιές, τη διάρκεια των τραγουδιών και τα ονόματα των αρχείων. Δεν λαμβάνει ποτέ στοιχεία για τους φακέλους τους.",
   "The AI provider wants to be paid first. Tell the administrator.": "Ο πάροχος ΤΝ ζητά πρώτα πληρωμή. Ενημέρωσε τον διαχειριστή.",
   "The API account of this server, so that people can connect their own profile.": "Ο λογαριασμός API του διακομιστή που επιτρέπει στους χρήστες να συνδέουν το δικό τους προφίλ.",
   "The AutoEQ download is too large.": "Το αρχείο του AutoEQ είναι πολύ μεγάλο.",
@@ -7638,6 +7662,10 @@
   "{n} subscribed | {n} subscribed": {
     "one": "Ακολουθείς {n} podcast",
     "other": "Ακολουθείς {n} podcast"
+  },
+  "{n} suggestion of the AI waits for you | {n} suggestions of the AI wait for you": {
+    "one": "Σε περιμένει {n} πρόταση από την ΤΝ",
+    "other": "Σε περιμένουν {n} προτάσεις από την ΤΝ"
   },
   "{n} sure | {n} sure": {
     "one": "{n} βέβαιη αντιστοίχιση",

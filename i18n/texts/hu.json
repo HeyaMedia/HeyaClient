@@ -482,6 +482,10 @@
   "Ask again for other titles. Names of titles in your library go to the AI provider.": "Kérdezz újra, ha más ajánlásokat szeretnél. Az MI-szolgáltató megkapja a könyvtáradban lévő művek címét.",
   "Ask first": "Előbb kérdezzen",
   "Ask something": "Kérdezz valamit",
+  "Ask the AI about {n} title | Ask the AI about {n} titles": {
+    "one": "Kérdezd meg az MI-t {n} címről",
+    "other": "Kérdezd meg az MI-t {n} címről"
+  },
   "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.": "Kérd meg a szerver tulajdonosát, hogy adjon hozzá OpenSubtitles-fiókot az Adminisztráció › Metaadatok oldalon.",
   "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.": "Kérd meg a szerver tulajdonosát, hogy ellenőrizze az OpenSubtitles-fiókot az Adminisztráció › Metaadatok oldalon.",
   "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.": "Kérd meg a szerver tulajdonosát, hogy előbb párosítsa ezt a filmet vagy számozott epizódot egy TMDB- vagy IMDb-bejegyzéssel.",
@@ -490,6 +494,9 @@
   "Ask the server owner to share a library with movies.": "Kérd meg a szerver tulajdonosát, hogy osszon meg veled egy filmkönyvtárat.",
   "Ask the server owner to share a library with music.": "Kérd meg a szerver tulajdonosát, hogy osszon meg veled egy zenekönyvtárat.",
   "Ask the server owner to share a library.": "Kérd meg a szerver tulajdonosát, hogy osszon meg veled egy könyvtárat.",
+  "Asked": "Elküldve az MI-nek",
+  "Asked about {asked} of {total}": "Ennyi címről kérdeztük az MI-t: {asked} / {total}",
+  "Asked about {asked} of {total}. Nothing changes yet.": "Ennyi címről kérdeztük az MI-t: {asked} / {total}. Egyelőre semmi sem változik.",
   "Asking Cloudflare…": "Kapcsolódás a Cloudflare-hez…",
   "Asking…": "Tesztelés…",
   "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.": "A Heya a TheIntroDB-t és az AniSkipet kérdezi lejátszáskor és akkor, amikor egy könyvtárban intrókat keres. Ezek idővel a teljes könyvtár címeit és a szerver címét megismerhetik. A fiókadatokat nem kapják meg.",
@@ -1433,6 +1440,7 @@
   "EZ @ country": "Eurózóna",
   "Each account chooses under Playback whether the player skips by itself.": "Fiókonként a Lejátszás menüben állítható be az automatikus kihagyás.",
   "Each answer costs money, up to the limit that you set under AI.": "Minden válasz pénzbe kerül. A keretet az „MI” menüben adhatod meg.",
+  "Each one says why": "Minden javaslatnál ott az indoklás.",
   "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.": "Minden átalakítandó adatfolyam elfoglal egy helyet. Ha betelnek a helyek, az új adatfolyam várakozik. Csökkentsd az értéket, ha lejátszás közben lelassul a szerver.",
   "Each time the host speaks costs about two cents.": "A műsorvezető minden megszólalása nagyjából két centbe kerül.",
   "Each user has one switch for AI and one for AI apps.": "Minden felhasználónál külön kapcsoló van az MI-hez és az MI-alkalmazásokhoz.",
@@ -2063,6 +2071,7 @@
   "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.": "Ha a lejátszó meg tudja nyitni a fájlt, a Heya eredeti formájában küldi el. Ez alig terheli a szervert, és megőrzi az eredeti minőséget.",
   "Heya server": "Heya-szerver",
   "Heya shows": "A Heyában látható",
+  "Heya shows the first {n}.": "A Heya az első {n} javaslatot mutatja.",
   "Heya started. This page shows when it is done.": "A Heya elindította a feladatot. Itt látod majd, ha befejeződött.",
   "Heya starts to watch when you save.": "Mentés után a Heya figyelni kezdi a mappákat.",
   "Heya still answers your last question. Try again in a moment.": "Heya még az előző kérdésedre válaszol. Próbáld újra egy pillanat múlva.",
@@ -2615,6 +2624,7 @@
   "Longest call": "Leghosszabb futás",
   "Longest: {longestStreak}": "Leghosszabb: {longestStreak}",
   "Look again": "Újraellenőrzés",
+  "Look at each one, and take what is right.": "Nézd át mindet, és fogadd el a helyeseket.",
   "Look at the {n} skipped | Look at the {n} skipped": {
     "one": "Kihagyottak ellenőrzése ({n})",
     "other": "Kihagyottak ellenőrzése ({n})"
@@ -4424,6 +4434,8 @@
   "See all": "Összes",
   "See all {label}": "Összes megtekintése: {label}",
   "See new episodes": "Új epizódok",
+  "See the suggestions": "Javaslatok",
+  "See what is left": "Hátralévő címek",
   "See what it would do": "Előnézet",
   "See why": "Okok",
   "Seek back or forward 10 seconds": "Tekerés 10 másodperccel hátra vagy előre",
@@ -4925,6 +4937,8 @@
   "Subtitle timing": "Felirat időzítése",
   "Subtitles": "Felirat",
   "Subtitles {id}": "Felirat {id}",
+  "Suggest matches for titles that wait": "Egyezési javaslatok a függőben lévő címekhez",
+  "Suggested by AI": "Az MI javaslatai",
   "Suggested for you": "Neked ajánljuk",
   "Suggested · {proposed}": "Javaslat · {proposed}",
   "Suggestion": "Javaslat",
@@ -4985,6 +4999,12 @@
   "Take it from the top": "Kezdd az elején",
   "Take off Home": "Levétel a kezdőlapról",
   "Take the administrator role from {username}?": "Elveszed a rendszergazdai jogosultságot? Felhasználó: {username}",
+  "Take this": "Fogadd el",
+  "Take {n} match | Take {n} matches": {
+    "one": "Fogadj el {n} egyezést",
+    "other": "Fogadj el {n} egyezést"
+  },
+  "Taken": "Elfogadva",
   "Taking back…": "Visszavonás…",
   "Tall": "Magas",
   "Tamil": "Tamil",
@@ -5030,9 +5050,13 @@
   "That track is not available for this file.": "Ez a sáv nem érhető el ennél a fájlnál.",
   "That was a lot at once. Wait a moment, then try again.": "Egyszerre túl sok kérés érkezett. Várj egy kicsit, és próbáld újra.",
   "That were many checks at once. Try again in a minute.": "Túl sok ellenőrzést indítottál egyszerre. Próbáld újra egy perc múlva.",
+  "The AI finds it likely": "Az MI szerint valószínű",
+  "The AI is sure": "Az MI biztos benne",
+  "The AI looks at the rest": "Az MI átnézi a többit",
   "The AI provider does not answer. Try again later.": "Az MI-szolgáltató nem válaszol. Próbáld újra később.",
   "The AI provider does not want to paint this. Change your wish or the name.": "Az MI-szolgáltató elutasította a képkérést. Módosítsd a kérést vagy a nevet.",
   "The AI provider is busy. Try again in a few minutes.": "Az MI-szolgáltató leterhelt. Próbáld újra pár perc múlva.",
+  "The AI provider only suggests matches, and you decide. No file is renamed. It gets titles, artists, years, song lengths and the name of a file, but never its folders.": "Az MI-szolgáltató csak egyezéseket javasol. Te döntöd el, melyiket fogadod el. A fájlnevek nem változnak. A szolgáltató megkapja a címeket, az előadók nevét, az évszámokat, a dalok hosszát és a fájlneveket. A mappákról nem kap adatot.",
   "The AI provider wants to be paid first. Tell the administrator.": "Az MI-szolgáltató előre kéri a fizetést. Szólj a rendszergazdának.",
   "The API account of this server, so that people can connect their own profile.": "A szerver API-fiókja, amelyen keresztül mindenki csatlakoztathatja a saját profilját.",
   "The AutoEQ download is too large.": "Az AutoEQ-fájl túl nagy.",
@@ -7638,6 +7662,10 @@
   "{n} subscribed | {n} subscribed": {
     "one": "{n} feliratkozás",
     "other": "{n} feliratkozás"
+  },
+  "{n} suggestion of the AI waits for you | {n} suggestions of the AI wait for you": {
+    "one": "Az MI {n} javaslata vár rád",
+    "other": "Az MI {n} javaslata vár rád"
   },
   "{n} sure | {n} sure": {
     "one": "{n} biztos",

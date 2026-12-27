@@ -482,6 +482,10 @@
   "Ask again for other titles. Names of titles in your library go to the AI provider.": "Chiedi di nuovo per vedere altri titoli. Il fornitore di IA riceve i nomi dei titoli nella tua libreria.",
   "Ask first": "Chiedi prima",
   "Ask something": "Chiedi qualcosa",
+  "Ask the AI about {n} title | Ask the AI about {n} titles": {
+    "one": "Fai esaminare {n} titolo all’IA",
+    "other": "Fai esaminare {n} titoli all’IA"
+  },
   "Ask the server owner to add an OpenSubtitles account under Administration, Metadata.": "Chiedi al proprietario del server di aggiungere un account OpenSubtitles in Amministrazione › Metadati.",
   "Ask the server owner to check the OpenSubtitles account under Administration, Metadata.": "Chiedi al proprietario del server di verificare l’account OpenSubtitles in Amministrazione › Metadati.",
   "Ask the server owner to match this movie or numbered episode to TMDB or IMDb first.": "Chiedi al proprietario del server di abbinare prima il film o l’episodio numerato a TMDB o IMDb.",
@@ -490,6 +494,9 @@
   "Ask the server owner to share a library with movies.": "Chiedi al proprietario del server di condividere una libreria di film.",
   "Ask the server owner to share a library with music.": "Chiedi al proprietario del server di condividere una libreria musicale.",
   "Ask the server owner to share a library.": "Chiedi al proprietario del server di condividere una libreria.",
+  "Asked": "Titoli inviati",
+  "Asked about {asked} of {total}": "Richieste inviate all’IA per {asked} titoli su {total}",
+  "Asked about {asked} of {total}. Nothing changes yet.": "Richieste inviate all’IA per {asked} titoli su {total}. Per ora non cambia nulla.",
   "Asking Cloudflare…": "Connessione a Cloudflare…",
   "Asking…": "Attendi…",
   "Asks TheIntroDB and AniSkip when somebody plays a title, and when a library finds intros. In time they see the titles of your whole library, and this server's address, but no account.": "Consulta TheIntroDB e AniSkip quando qualcuno riproduce un titolo e durante la ricerca delle sigle di una libreria. Nel tempo i servizi ricevono tutti i titoli della libreria e l’indirizzo del server, senza dati degli account.",
@@ -1433,6 +1440,7 @@
   "EZ @ country": "Eurozona",
   "Each account chooses under Playback whether the player skips by itself.": "Ogni account può scegliere in «Riproduzione» se saltare queste parti in automatico.",
   "Each answer costs money, up to the limit that you set under AI.": "Ogni risposta ha un costo, fino al limite che imposti in «IA».",
+  "Each one says why": "Ogni suggerimento spiega il perché",
   "Each stream that needs converting takes one. When all are in use, another stream waits. Lower this if the server slows down while people watch.": "Ogni flusso da convertire occupa uno dei posti disponibili. Quando non ci sono posti liberi, le nuove conversioni aspettano. Riduci il limite se il server rallenta durante la visione.",
   "Each time the host speaks costs about two cents.": "Ogni intervento del conduttore costa circa due centesimi.",
   "Each user has one switch for AI and one for AI apps.": "Ogni utente ha un interruttore per l’IA e uno per le app di IA.",
@@ -2063,6 +2071,7 @@
   "Heya sends a file as it is when the player can open it. That costs the server almost nothing and keeps the full quality.": "Heya invia il file originale se il lettore può riprodurlo. Il server usa pochissime risorse e la qualità resta quella originale.",
   "Heya server": "Server Heya",
   "Heya shows": "In Heya",
+  "Heya shows the first {n}.": "Heya mostra i primi {n}.",
   "Heya started. This page shows when it is done.": "Heya ha avviato l’operazione. Qui vedrai quando sarà completata.",
   "Heya starts to watch when you save.": "Heya avvia il monitoraggio quando salvi.",
   "Heya still answers your last question. Try again in a moment.": "Heya sta ancora rispondendo alla tua ultima domanda. Riprova tra poco.",
@@ -2615,6 +2624,7 @@
   "Longest call": "Esecuzione più lunga",
   "Longest: {longestStreak}": "Record: {longestStreak}",
   "Look again": "Verifica di nuovo",
+  "Look at each one, and take what is right.": "Esamina ogni suggerimento e accetta quelli giusti.",
   "Look at the {n} skipped | Look at the {n} skipped": {
     "one": "Verifica {n} elemento saltato",
     "other": "Verifica {n} elementi saltati"
@@ -4424,6 +4434,8 @@
   "See all": "Vedi tutto",
   "See all {label}": "Vedi tutto: {label}",
   "See new episodes": "Vedi nuovi episodi",
+  "See the suggestions": "Vedi i suggerimenti",
+  "See what is left": "Vedi i titoli rimasti",
   "See what it would do": "Vedi le modifiche",
   "See why": "Vedi perché",
   "Seek back or forward 10 seconds": "Vai indietro o avanti di 10 secondi",
@@ -4925,6 +4937,8 @@
   "Subtitle timing": "Sincronia sottotitoli",
   "Subtitles": "Sottotitoli",
   "Subtitles {id}": "Sottotitoli {id}",
+  "Suggest matches for titles that wait": "Suggerisci corrispondenze per i titoli in sospeso",
+  "Suggested by AI": "Suggerimenti dell’IA",
   "Suggested for you": "Consigliati per te",
   "Suggested · {proposed}": "Proposta · {proposed}",
   "Suggestion": "Proposta",
@@ -4985,6 +4999,12 @@
   "Take it from the top": "Ripartiamo dall’inizio",
   "Take off Home": "Togli dalla Home",
   "Take the administrator role from {username}?": "Revocare il ruolo di amministratore a {username}?",
+  "Take this": "Accetta",
+  "Take {n} match | Take {n} matches": {
+    "one": "Accetta {n} corrispondenza",
+    "other": "Accetta {n} corrispondenze"
+  },
+  "Taken": "Accettato",
   "Taking back…": "Annullamento…",
   "Tall": "Alto",
   "Tamil": "Tamil",
@@ -5030,9 +5050,13 @@
   "That track is not available for this file.": "La traccia non è disponibile per questo file.",
   "That was a lot at once. Wait a moment, then try again.": "Troppe richieste in poco tempo. Aspetta un momento e riprova.",
   "That were many checks at once. Try again in a minute.": "Troppe verifiche in poco tempo. Riprova tra un minuto.",
+  "The AI finds it likely": "Per l’IA è probabile",
+  "The AI is sure": "L’IA è sicura",
+  "The AI looks at the rest": "L’IA sta esaminando i titoli rimasti",
   "The AI provider does not answer. Try again later.": "Il fornitore di IA non risponde. Riprova più tardi.",
   "The AI provider does not want to paint this. Change your wish or the name.": "Il fornitore di IA ha rifiutato la richiesta. Cambia la descrizione o il nome.",
   "The AI provider is busy. Try again in a few minutes.": "Il fornitore di IA è occupato. Riprova tra qualche minuto.",
+  "The AI provider only suggests matches, and you decide. No file is renamed. It gets titles, artists, years, song lengths and the name of a file, but never its folders.": "Il fornitore di IA suggerisce solo le corrispondenze. Decidi tu. Nessun file viene rinominato. Il fornitore riceve titoli, artisti, anni, durata dei brani e nomi dei file. I nomi delle cartelle restano esclusi.",
   "The AI provider wants to be paid first. Tell the administrator.": "Il fornitore di IA richiede un pagamento per continuare. Avvisa l’amministratore.",
   "The API account of this server, so that people can connect their own profile.": "L’account API del server, che permette agli utenti di collegare il proprio profilo.",
   "The AutoEQ download is too large.": "Il file di AutoEQ da scaricare è troppo grande.",
@@ -7638,6 +7662,10 @@
   "{n} subscribed | {n} subscribed": {
     "one": "{n} iscrizione",
     "other": "{n} iscrizioni"
+  },
+  "{n} suggestion of the AI waits for you | {n} suggestions of the AI wait for you": {
+    "one": "Hai {n} suggerimento dell’IA da valutare.",
+    "other": "Hai {n} suggerimenti dell’IA da valutare."
   },
   "{n} sure | {n} sure": {
     "one": "{n} corrispondenza certa",
