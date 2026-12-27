@@ -50,6 +50,7 @@ const tasks: Record<string, string> = {
   titles: later("Find a movie or show from a description"),
   tonight: later("Tonight"),
   recap: later("Previously on…"),
+  covers: later("Covers for playlists"),
 };
 const nameOf = (task: AiTask) => tasks[task.name] ? said(tasks[task.name]!) : task.title;
 
@@ -213,7 +214,9 @@ function ChooseModel(
           id="ai-model"
           label={t("Model")}
           items={[
-            ...settings.models.map((m) => ({ id: m.model, label: m.model })),
+            // A picture model cannot write, and the other way round.
+            ...settings.models.filter((m) => m.makes === task.needs)
+              .map((m) => ({ id: m.model, label: m.model })),
             { id: another, label: t("Another model") },
           ]}
           value={model()}
@@ -222,7 +225,7 @@ function ChooseModel(
         {priceOf()
           ? (
             <Text testID="ai-price" style={type.meta}>
-              {t(
+              {task.needs === "pictures" ? t("A picture costs one to five cents.") : t(
                 "A million tokens, about 750,000 words, cost {input} to read and {output} to write.",
                 {
                   input: dollars(priceOf()!.input_cents),

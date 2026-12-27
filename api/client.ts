@@ -661,6 +661,18 @@ export async function requestBytes(path: string): Promise<Uint8Array> {
   ) as Uint8Array;
 }
 
+/** A picture that the server has painted for this. Painting takes up to some minutes. */
+export async function paint(path: string, body: unknown, signal: AbortSignal): Promise<Blob> {
+  const secret = untracked(token);
+  if (!untracked(way) || !secret) throw new ApiError("unauthorized", 401, "unauthorized");
+  const bytes = await through(
+    (base) => send(base, "POST", path, body, secret, 330000, "bytes", signal, redirectOf(base)),
+    { once: true },
+  ) as Uint8Array;
+  const type = bytes[0] === 137 ? "image/png" : bytes[0] === 255 ? "image/jpeg" : "image/webp";
+  return new Blob([bytes as Uint8Array<ArrayBuffer>], { type });
+}
+
 /** Sends a file as it is, such as a picture for a poster. */
 export async function upload(path: string, file: Blob): Promise<unknown> {
   const secret = untracked(token);

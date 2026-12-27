@@ -5654,6 +5654,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/playlists/{id}/cover/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paint a cover for a playlist
+         * @description Returns a square JPEG, PNG or WebP picture and stores nothing. It can take a minute. To keep the picture, upload it with `uploadPlaylistCover`.
+         */
+        post: operations["suggestPlaylistCover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assistant/recaps": {
         parameters: {
             query?: never;
@@ -6584,7 +6604,7 @@ export interface components {
             key: string;
         };
         /** @description Cents for a million tokens. */
-        AiModel: {
+        AiKnownModel: {
             /**
              * Format: double
              * @description Input that the provider still has from the question before.
@@ -6592,6 +6612,8 @@ export interface components {
             cached_cents: number;
             /** Format: double */
             input_cents: number;
+            /** @description `text` or `pictures`. It fits the tasks that need the same. */
+            makes: string;
             model: string;
             /** Format: double */
             output_cents: number;
@@ -6622,7 +6644,7 @@ export interface components {
             cents_used: number;
             has_key: boolean;
             /** @description The models that need no prices. */
-            models: components["schemas"]["AiModel"][];
+            models: components["schemas"]["AiKnownModel"][];
             /**
              * Format: date-time
              * @description When the next month begins (UTC).
@@ -6647,6 +6669,8 @@ export interface components {
             input_cents: number;
             model: string;
             name: string;
+            /** @description `text` or `pictures`: what its model has to make. */
+            needs: string;
             on: boolean;
             /** Format: double */
             output_cents: number;
@@ -8086,6 +8110,14 @@ export interface components {
         };
         /** @enum {string} */
         CoverRole: "cover";
+        CoverSuggestionPath: {
+            /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+            id: string;
+        };
+        CoverWish: {
+            /** @description What the picture shows, in own words, at most 300 characters. */
+            wish?: string | null;
+        };
         /**
          * @description Where the videos of a library have intro or credits times from. A video
          *     counts once, at the first source that a player would take.
@@ -42737,6 +42769,86 @@ export interface operations {
             };
         };
     };
+    suggestPlaylistCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The playlist ID, `playlist-<uuid>` or the bare UUID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverWish"];
+            };
+        };
+        responses: {
+            /** @description byte stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_allowed, off_for_account. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, declined, failed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
     recapShow: {
         parameters: {
             query?: never;
@@ -42793,7 +42905,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, failed. */
+            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, declined, failed. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -42868,7 +42980,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, failed. */
+            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, declined, failed. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -42944,7 +43056,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, failed. */
+            /** @description Problem codes include off, no_key, limit_reached, key_refused, no_credit, model_unknown, waiting, unreachable, too_long, declined, failed. */
             409: {
                 headers: {
                     [name: string]: unknown;

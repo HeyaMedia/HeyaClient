@@ -1,6 +1,7 @@
 // Editing one of the listener's playlists: its rows, their order, its header and its menu.
 import { computed, type JSX, signal, untracked, View } from "nsh";
 import { plural, t } from "../../i18n";
+import { aiTasks } from "../../api/ai";
 import { plexOpen, readLink } from "../../api/imports";
 import { live } from "../../api/live";
 import {
@@ -21,6 +22,7 @@ import {
 import { Action, Divider, MoreActions, PlaylistCardActions, tell } from "../../components/Cards";
 import { Circle } from "../../components/Controls";
 import { DescribePlaylist, SyncPlaylist } from "../../components/PlaylistDetails";
+import { PaintCover } from "../../components/PaintCover";
 import { PlexPlaylist } from "../../components/PlexPlaylist";
 import { DropLine, PlaylistName } from "../../components/SongTools";
 import { notify } from "../../components/Toast";
@@ -174,7 +176,7 @@ export function PlaylistHeader(p: { own: boolean; sort?: TrackSortControls }) {
  */
 export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }) {
   const renaming = signal(false);
-  const editing = signal<"" | "details" | "sync" | "plex" | "file">("");
+  const editing = signal<"" | "details" | "sync" | "plex" | "file" | "paint">("");
   const link = p.linked && untracked(plexOpen)
     ? live(() => readLink(untracked(p.list).id))
     : undefined;
@@ -284,6 +286,15 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
           label={p.list().cover ? t("Change cover") : t("Add a cover")}
           run={() => void chooseCover(untracked(p.list))}
         />
+        {aiTasks().includes("covers")
+          ? (
+            <Action
+              icon="autopilot"
+              label={t("Paint a cover")}
+              run={() => editing.set("paint")}
+            />
+          )
+          : null}
         {p.list().cover
           ? (
             <Action
@@ -331,6 +342,9 @@ export function usePlaylistActions(p: { list: () => Playlist; linked?: boolean }
             }}
           />
         )
+        : null}
+      {editing() === "paint"
+        ? <PaintCover list={untracked(p.list)} close={() => editing.set("")} />
         : null}
       {editing() === "file"
         ? (

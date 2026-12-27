@@ -12,6 +12,7 @@ const texts: Record<string, string> = {
   no_credit: later("The AI provider wants to be paid first. Tell the administrator."),
   waiting: later("The AI provider is busy. Try again in a few minutes."),
   unreachable: later("The AI provider does not answer. Try again later."),
+  declined: later("The AI provider does not want to paint this. Change your wish or the name."),
   too_long: later("This conversation is too long. Start a new one."),
   assistant_busy: later("Heya still answers your last question. Try again in a moment."),
   conversation_gone: later("The server forgot this conversation. Ask again."),

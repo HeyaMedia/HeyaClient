@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- A playlist can get a cover that AI paints, from its name, its genres and a wish of your own. You see the picture first, and then keep it or not. Look in the menu of the playlist. Needs a newer server with AI turned on.
 - Administration › Clean up can delete unused data: Trickplay pictures, loudness and subtitles that Heya made for files that are gone. It says how many files and how much before you confirm. No media file is touched. Needs server 0.1.13.
 - Music has a page **Collections** with series of albums, such as Dream Dance Vol. 1 to 95. A series opens with all its covers in order, marks each year, and shows the missing volumes in their place. Play the whole series, a radio of it, one song of each album through the years, or only the years you choose. Needs a newer server.
 - The player bar, the queue and the large player also show the name that people know, for a song whose title is in another script.
