@@ -6,6 +6,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - New in **Administration** › **Network** › **Server addresses**: an address of its own for Chromecasts, for when nothing plays there. It needs server 0.1.23.
+- A film can go to a Chromecast on servers without watch parties too: the button with the devices was missing there.
 
 ## 0.1.14 (2026-12-27)
 
