@@ -134,6 +134,14 @@
   "About 4 hours": "Cirka 4 timmar",
   "About Heya": "Om Heya",
   "About Heya @ in the menu bar, as the system says it": "Om Heya",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Ungefär {n} dag kvar.",
+    "other": "Ungefär {n} dagar kvar."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Ungefär {n} timme kvar.",
+    "other": "Ungefär {n} timmar kvar."
+  },
   "About {value}": "Cirka {value}",
   "Accent color": "Accentfärg",
   "Accent color hue": "Accentfärgens nyans",
@@ -644,6 +652,7 @@
   "Basses change at": "Basbyte vid",
   "Beat @ a beat of the music": "Taktslag",
   "Beat the slump": "Skaka av dig tröttheten",
+  "Beats and tempo": "Takt och tempo",
   "Beats together": "Synkade taktslag",
   "Because much of what you play sounds acoustic": "Du lyssnar ofta på akustisk musik",
   "Because much of what you play sounds intense": "Du lyssnar ofta på intensiv musik",
@@ -2074,6 +2083,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Heya väljer låtar från de här källorna och behåller dem till nästa dag du har valt. Du kan lägga till regler för vilka låtar som får vara med.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heya hittar låtar utifrån deras filer. Därför behöver Heya veta vilka mappar här som motsvarar mapparna i Plex. Kopplingen görs vid den första importen. Lägg till en mapp manuellt om låtar fortfarande saknas.",
   "Heya finds songs that gradually connect the two sounds.": "Heya hittar låtar som leder från den ena ljudbilden till den andra.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heya hittar taktslagen i början och slutet av varje låt. DJ-mix lägger låtar på varandra med dem, och de ger låtens tempo. Låtar i en kö går först.",
   "Heya found no playlists in this file.": "Heya hittade inga spellistor i filen.",
   "Heya found no server on this network. Enter its address below.": "Heya hittade ingen server i nätverket. Ange serverns adress nedan.",
   "Heya found nothing that fits.": "Heya hittade inget som passar.",
@@ -2581,6 +2591,7 @@
   "Length: {label}": "Längd: {label}",
   "Less like this": "Mindre som det här",
   "Less memory": "Mindre minne",
+  "Less than an hour to go.": "Mindre än en timme kvar.",
   "Let AI apps use my account": "Låt AI-appar använda mitt konto",
   "Let Heya fix what it can": "Låt Heya rätta det som går",
   "Let Jellyfin apps use this server": "Tillåt Jellyfin-appar på servern",
@@ -4933,6 +4944,7 @@
   "Songs to load ahead": "Läs in låtar i förväg",
   "Songs to show": "Låtar att visa",
   "Songs waiting": "Väntande låtar",
+  "Songs whose beats are known": "Låtar med kända taktslag",
   "Songs with acoustic instruments": "Låtar med akustiska instrument",
   "Songs with electronic instruments": "Låtar med elektroniska instrument",
   "Songs without a match are recognized by their sound.": "Låtar utan matchning känns igen på ljudet.",
@@ -5266,6 +5278,7 @@
   "The administrator turned this off.": "Administratören har stängt av det här.",
   "The album @ heading: what the sources below name": "Albumet",
   "The album found under this name does not hold these songs.": "Albumet med det här namnet innehåller inte de här låtarna.",
+  "The analysis of songs goes first. The beats follow after it.": "Analysen av låtar går först. Taktslagen följer efteråt.",
   "The archive has no page images.": "Arkivet innehåller inga sidbilder.",
   "The archive is damaged.": "Arkivet är skadat.",
   "The artist @ heading: what the sources below name": "Artisten",
@@ -5278,6 +5291,7 @@
   "The audio file for this title is missing.": "Ljudfilen för titeln saknas.",
   "The audio is shorter than half a second.": "Ljudet är kortare än en halv sekund.",
   "The band is ready": "Bandet är redo",
+  "The beats go on when you resume the music analysis in Activity.": "Taktslagen fortsätter när du återupptar musikanalysen under Aktivitet.",
   "The beats of the song that begins are not measured yet.": "Taktslagen i nästa låt har inte mätts än.",
   "The beats of the song that ends are not measured yet.": "Taktslagen i den första låten har inte mätts än.",
   "The beginning of the next song is not measured yet.": "Början på nästa låt har inte analyserats än.",
@@ -5419,6 +5433,7 @@
   "The metadata service found nothing for this.": "Metadatatjänsten hittade ingen träff.",
   "The metadata service is still preparing this record. Try again in a moment.": "Metadatatjänsten förbereder fortfarande posten. Försök igen om en stund.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "Modellen svarar, men kan inte använda verktygen som Heya erbjuder. Välj en annan.",
+  "The model for beats is missing, or its task is off.": "Modellen för taktslag saknas, eller så är dess uppgift avstängd.",
   "The model works.": "Modellen fungerar.",
   "The most popular shows of this category.": "De populäraste poddarna i kategorin.",
   "The movie @ heading: what the sources below name": "Filmen",
@@ -7689,6 +7704,7 @@
     "one": "{n} saknas i ditt bibliotek",
     "other": "{n} saknas i ditt bibliotek"
   },
+  "{n} of {all} songs": "{n} av {all} låtar",
   "{n} of {total}": "{n} av {total}",
   "{n} other device | {n} other devices": {
     "one": "{n} annan enhet",
@@ -7863,6 +7879,10 @@
     "one": "{n} låt på båda ställena",
     "other": "{n} låtar på båda ställena"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "{n} låt i timmen",
+    "other": "{n} låtar i timmen"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "{n} låt borttagen",
     "other": "{n} låtar borttagna"
@@ -7986,6 +8006,10 @@
   "{n} watched | {n} watched": {
     "one": "Sedda: {n}",
     "other": "Sedda: {n}"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} med jämn takt",
+    "other": "{n} med jämn takt"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "{n} låt utan MusicBrainz-ID finns bara kvar här",

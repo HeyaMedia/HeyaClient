@@ -224,7 +224,21 @@ export const setMarkers = (online_markers: boolean) =>
   request("PUT", "/v1/admin/markers", { body: { online_markers } });
 export const queuePreviews = (id: string) =>
   request("POST", "/v1/admin/libraries/{id}/previews", { path: { id }, timeout: 120_000 });
-export const musicAnalysis = () => request("GET", "/v1/admin/music-analysis");
+/** How far the server is with the beats of all songs. */
+export interface BeatsProgress {
+  /** Songs that can have beats. */
+  tracks: number;
+  /** Of these, the ones that were read, also those without a steady beat. */
+  measured: number;
+  steady: number;
+  /** Null while nothing ran yet. */
+  per_hour?: number | null;
+  state: "running" | "waiting" | "paused" | "off" | "done";
+}
+export const musicAnalysis = () =>
+  request("GET", "/v1/admin/music-analysis") as Promise<
+    Schema["MusicAnalysis"] & { beats?: BeatsProgress | null }
+  >;
 /** What is left out stays as it is. */
 export const setMusicAnalysis = (body: Schema["SetMusicAnalysis"]) =>
   request("PUT", "/v1/admin/music-analysis", { body });

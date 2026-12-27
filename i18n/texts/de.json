@@ -134,6 +134,14 @@
   "About 4 hours": "Etwa 4 Stunden",
   "About Heya": "Über Heya",
   "About Heya @ in the menu bar, as the system says it": "Über Heya",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Noch etwa {n} Tag.",
+    "other": "Noch etwa {n} Tage."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Noch etwa {n} Stunde.",
+    "other": "Noch etwa {n} Stunden."
+  },
   "About {value}": "Etwa {value}",
   "Accent color": "Akzentfarbe",
   "Accent color hue": "Farbton",
@@ -644,6 +652,7 @@
   "Basses change at": "Basswechsel bei",
   "Beat @ a beat of the music": "Beat",
   "Beat the slump": "Raus aus dem Tief",
+  "Beats and tempo": "Beats und Tempo",
   "Beats together": "Synchrone Beats",
   "Because much of what you play sounds acoustic": "Weil du viel akustische Musik hörst",
   "Because much of what you play sounds intense": "Weil du viel intensive Musik hörst",
@@ -2074,6 +2083,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Heya stellt den Mix aus diesen Quellen zusammen. Die Songs bleiben bis zum nächsten gewählten Wochentag im Mix. Wenn du möchtest, kannst du mit Regeln festlegen, welche Songs infrage kommen.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heya erkennt Songs anhand ihrer Dateien und ordnet die Plex-Ordner beim ersten Import den passenden Ordnern in Heya zu. Fehlen danach noch Songs, füge die Ordnerzuordnung manuell hinzu.",
   "Heya finds songs that gradually connect the two sounds.": "Heya findet Songs, die klanglich vom ersten zum letzten Song überleiten.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heya findet die Beats am Anfang und am Ende jedes Songs. Der DJ-Mix legt Songs damit übereinander, und sie ergeben das Tempo eines Songs. Songs in einer Warteschlange kommen zuerst.",
   "Heya found no playlists in this file.": "Heya hat in dieser Datei keine Playlists gefunden.",
   "Heya found no server on this network. Enter its address below.": "Heya hat in diesem Netzwerk keinen Server gefunden. Gib unten die Serveradresse ein.",
   "Heya found nothing that fits.": "Heya hat nichts Passendes gefunden.",
@@ -2581,6 +2591,7 @@
   "Length: {label}": "Länge: {label}",
   "Less like this": "Weniger davon",
   "Less memory": "Weniger Arbeitsspeicher",
+  "Less than an hour to go.": "Noch weniger als eine Stunde.",
   "Let AI apps use my account": "KI-Apps Zugriff auf mein Konto erlauben",
   "Let Heya fix what it can": "Automatisch korrigieren",
   "Let Jellyfin apps use this server": "Jellyfin-Apps zulassen",
@@ -4933,6 +4944,7 @@
   "Songs to load ahead": "Songs vorab laden",
   "Songs to show": "Anzuzeigende Songs",
   "Songs waiting": "Wartende Songs",
+  "Songs whose beats are known": "Songs mit bekannten Beats",
   "Songs with acoustic instruments": "Songs mit akustischen Instrumenten",
   "Songs with electronic instruments": "Songs mit elektronischen Instrumenten",
   "Songs without a match are recognized by their sound.": "Songs ohne Zuordnung werden am Klang erkannt.",
@@ -5266,6 +5278,7 @@
   "The administrator turned this off.": "Der Administrator hat das ausgeschaltet.",
   "The album @ heading: what the sources below name": "Das Album",
   "The album found under this name does not hold these songs.": "Das gefundene Album enthält diese Songs nicht.",
+  "The analysis of songs goes first. The beats follow after it.": "Die Analyse der Songs geht vor. Die Beats folgen danach.",
   "The archive has no page images.": "Das Archiv enthält keine Bilder für die Seiten.",
   "The archive is damaged.": "Das Archiv ist beschädigt.",
   "The artist @ heading: what the sources below name": "Der Interpret",
@@ -5278,6 +5291,7 @@
   "The audio file for this title is missing.": "Die Audiodatei zu diesem Titel fehlt.",
   "The audio is shorter than half a second.": "Der Ton ist kürzer als eine halbe Sekunde.",
   "The band is ready": "Die Band ist bereit",
+  "The beats go on when you resume the music analysis in Activity.": "Die Beats laufen weiter, wenn du die Musikanalyse unter „Aktivität“ fortsetzt.",
   "The beats of the song that begins are not measured yet.": "Die Beats im nächsten Song sind noch nicht vermessen.",
   "The beats of the song that ends are not measured yet.": "Die Beats im ersten Song sind noch nicht vermessen.",
   "The beginning of the next song is not measured yet.": "Der Anfang des nächsten Songs wurde noch nicht analysiert.",
@@ -5419,6 +5433,7 @@
   "The metadata service found nothing for this.": "Der Metadatendienst hat dazu nichts gefunden.",
   "The metadata service is still preparing this record. Try again in a moment.": "Der Metadatendienst bereitet diesen Datensatz noch vor. Versuch es gleich noch mal.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "Das Modell antwortet, kann aber die Werkzeuge von Heya nicht nutzen. Wähle ein anderes Modell.",
+  "The model for beats is missing, or its task is off.": "Das Modell für Beats fehlt, oder seine Aufgabe ist ausgeschaltet.",
   "The model works.": "Das Modell funktioniert.",
   "The most popular shows of this category.": "Die beliebtesten Podcasts dieser Kategorie.",
   "The movie @ heading: what the sources below name": "Der Film",
@@ -7689,6 +7704,7 @@
     "one": "{n} nicht in deiner Mediathek",
     "other": "{n} nicht in deiner Mediathek"
   },
+  "{n} of {all} songs": "{n} von {all} Songs",
   "{n} of {total}": "{n} von {total}",
   "{n} other device | {n} other devices": {
     "one": "{n} anderes Gerät",
@@ -7863,6 +7879,10 @@
     "one": "{n} Song auf beiden Seiten",
     "other": "{n} Songs auf beiden Seiten"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "{n} Song pro Stunde",
+    "other": "{n} Songs pro Stunde"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "{n} Song entfernt",
     "other": "{n} Songs entfernt"
@@ -7986,6 +8006,10 @@
   "{n} watched | {n} watched": {
     "one": "{n} angesehen",
     "other": "{n} angesehen"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} mit gleichmäßigem Beat",
+    "other": "{n} mit gleichmäßigem Beat"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "{n} Song ohne MusicBrainz-ID bleibt nur hier",

@@ -134,6 +134,14 @@
   "About 4 hours": "Yaklaşık 4 saat",
   "About Heya": "Heya hakkında",
   "About Heya @ in the menu bar, as the system says it": "Heya Hakkında",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Yaklaşık {n} gün kaldı.",
+    "other": "Yaklaşık {n} gün kaldı."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Yaklaşık {n} saat kaldı.",
+    "other": "Yaklaşık {n} saat kaldı."
+  },
   "About {value}": "Yaklaşık {value}",
   "Accent color": "Vurgu rengi",
   "Accent color hue": "Vurgu renginin tonu",
@@ -644,6 +652,7 @@
   "Basses change at": "Bas geçiş noktası",
   "Beat @ a beat of the music": "Vuruş",
   "Beat the slump": "Uyuşukluğu üzerinden at",
+  "Beats and tempo": "Vuruşlar ve tempo",
   "Beats together": "Vuruş uyumu",
   "Because much of what you play sounds acoustic": "Akustik şarkıları sık dinlediğin için",
   "Because much of what you play sounds intense": "Sert şarkıları sık dinlediğin için",
@@ -2074,6 +2083,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Heya bu kaynaklardan şarkı seçer ve seçtiğin bir sonraki güne kadar mikste tutar. İstersen hangi şarkıların mikse girebileceğini kurallarla belirleyebilirsin.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heya şarkıyı dosyasından bulur. Bunun için Plex’teki klasörün Heya’daki karşılığını bilmesi gerekir. Bu bilgiyi ilk içe aktarmadan öğrenir. Eksik kalan şarkılar varsa klasörü elle ekle.",
   "Heya finds songs that gradually connect the two sounds.": "Heya, iki tını arasında yumuşak geçiş yapan bir şarkı seçkisi hazırlar.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heya, her şarkının başındaki ve sonundaki vuruşları bulur. DJ miksajı şarkıları bunlarla üst üste bindirir; şarkının temposu da bunlardan çıkar. Kuyruktaki şarkılar önce gelir.",
   "Heya found no playlists in this file.": "Heya bu dosyada çalma listesi bulamadı.",
   "Heya found no server on this network. Enter its address below.": "Heya bu ağda sunucu bulamadı. Sunucu adresini aşağıya gir.",
   "Heya found nothing that fits.": "Heya uyan bir sonuç bulamadı.",
@@ -2581,6 +2591,7 @@
   "Length: {label}": "Süre: {label}",
   "Less like this": "Benzerlerini azalt",
   "Less memory": "Daha az bellek",
+  "Less than an hour to go.": "Bir saatten az kaldı.",
   "Let AI apps use my account": "Yapay zekâ uygulamaları hesabımı kullanabilsin",
   "Let Heya fix what it can": "Heya düzeltebildiklerini düzeltsin",
   "Let Jellyfin apps use this server": "Jellyfin uygulamalarına izin ver",
@@ -4933,6 +4944,7 @@
   "Songs to load ahead": "Önceden yüklenecek şarkılar",
   "Songs to show": "Gösterilecek şarkılar",
   "Songs waiting": "Bekleyen şarkılar",
+  "Songs whose beats are known": "Vuruşları bilinen şarkılar",
   "Songs with acoustic instruments": "Akustik enstrümanlı şarkılar",
   "Songs with electronic instruments": "Elektronik enstrümanlı şarkılar",
   "Songs without a match are recognized by their sound.": "Eşleşmesi olmayan şarkılar seslerinden tanınır.",
@@ -5266,6 +5278,7 @@
   "The administrator turned this off.": "Yönetici bu özelliği kapattı.",
   "The album @ heading: what the sources below name": "Albüm",
   "The album found under this name does not hold these songs.": "Bu adla bulunan albümde bu şarkılar yok.",
+  "The analysis of songs goes first. The beats follow after it.": "Önce şarkıların analizi yapılır. Vuruşlar ondan sonra gelir.",
   "The archive has no page images.": "Arşivde sayfa görselleri yok.",
   "The archive is damaged.": "Arşiv hasarlı.",
   "The artist @ heading: what the sources below name": "Sanatçı",
@@ -5278,6 +5291,7 @@
   "The audio file for this title is missing.": "Bu içeriğin ses dosyası bulunamadı.",
   "The audio is shorter than half a second.": "Ses yarım saniyeden kısa.",
   "The band is ready": "Grup hazır",
+  "The beats go on when you resume the music analysis in Activity.": "Etkinlik sayfasında müzik analizini sürdürdüğünüzde vuruşlar devam eder.",
   "The beats of the song that begins are not measured yet.": "Başlayan şarkının vuruşları henüz ölçülmedi.",
   "The beats of the song that ends are not measured yet.": "Biten şarkının vuruşları henüz ölçülmedi.",
   "The beginning of the next song is not measured yet.": "Sıradaki şarkının başı henüz analiz edilmedi.",
@@ -5419,6 +5433,7 @@
   "The metadata service found nothing for this.": "Üst veri hizmeti bu içerik için sonuç bulamadı.",
   "The metadata service is still preparing this record. Try again in a moment.": "Üst veri hizmeti bu kaydı hâlâ hazırlıyor. Birazdan tekrar dene.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "Model yanıt veriyor ama Heya’nın sunduğu araçları kullanamıyor. Başka bir model seç.",
+  "The model for beats is missing, or its task is off.": "Vuruş modeli eksik veya görevi kapalı.",
   "The model works.": "Model çalışıyor.",
   "The most popular shows of this category.": "Bu kategorinin en popüler podcastleri.",
   "The movie @ heading: what the sources below name": "Film",
@@ -7689,6 +7704,7 @@
     "one": "{n} içerik kitaplığında yok",
     "other": "{n} içerik kitaplığında yok"
   },
+  "{n} of {all} songs": "{n} / {all} şarkı",
   "{n} of {total}": "{n} / {total}",
   "{n} other device | {n} other devices": {
     "one": "diğer {n} cihaz",
@@ -7863,6 +7879,10 @@
     "one": "İki listede de olan şarkı: {n}",
     "other": "İki listede de olan şarkı: {n}"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "Saatte {n} şarkı",
+    "other": "Saatte {n} şarkı"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "{n} şarkı kaldırıldı",
     "other": "{n} şarkı kaldırıldı"
@@ -7986,6 +8006,10 @@
   "{n} watched | {n} watched": {
     "one": "{n} içerik izlendi",
     "other": "{n} içerik izlendi"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} düzenli ritimli",
+    "other": "{n} düzenli ritimli"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "MusicBrainz kimliği olmayan {n} şarkı yalnızca burada kalır",

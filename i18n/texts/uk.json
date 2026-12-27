@@ -136,6 +136,18 @@
   "About 4 hours": "Близько 4 год",
   "About Heya": "Про Heya",
   "About Heya @ in the menu bar, as the system says it": "Про Heya",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Залишився приблизно {n} день.",
+    "few": "Залишилося приблизно {n} дні.",
+    "many": "Залишилося приблизно {n} днів.",
+    "other": "Залишилося приблизно {n} дня."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Залишилася приблизно {n} година.",
+    "few": "Залишилося приблизно {n} години.",
+    "many": "Залишилося приблизно {n} годин.",
+    "other": "Залишилося приблизно {n} години."
+  },
   "About {value}": "Приблизно: {value}",
   "Accent color": "Колір акценту",
   "Accent color hue": "Відтінок акценту",
@@ -674,6 +686,7 @@
   "Basses change at": "Точка зміни басів",
   "Beat @ a beat of the music": "Біт",
   "Beat the slump": "Прожени втому",
+  "Beats and tempo": "Ритм і темп",
   "Beats together": "Збіг бітів",
   "Because much of what you play sounds acoustic": "Ти часто слухаєш акустичну музику",
   "Because much of what you play sounds intense": "Ти часто слухаєш напружену музику",
@@ -2130,6 +2143,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Heya добирає пісні з цих джерел і залишає їх у міксі до наступного вибраного дня. Якщо хочеш, задай правила добору пісень.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heya знаходить пісні за файлами. Для цього їй потрібно знати, які папки в Heya відповідають папкам у Plex. Heya визначає це під час першого імпорту. Якщо пісень і далі бракує, вкажи відповідну папку вручну.",
   "Heya finds songs that gradually connect the two sounds.": "Heya добере пісні, щоб плавно перейти від звучання першої до звучання останньої.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heya знаходить удари ритму на початку й наприкінці кожної пісні. Діджейське зведення накладає за ними пісні одна на одну, і вони дають темп пісні. Пісні з черги йдуть першими.",
   "Heya found no playlists in this file.": "Heya не знайшла в цьому файлі жодного плейліста.",
   "Heya found no server on this network. Enter its address below.": "Heya не знайшла серверів у цій мережі. Введи адресу сервера нижче.",
   "Heya found nothing that fits.": "Heya не знайшла відповідних варіантів.",
@@ -2663,6 +2677,7 @@
   "Length: {label}": "Тривалість: {label}",
   "Less like this": "Менше схожого",
   "Less memory": "Менше пам’яті",
+  "Less than an hour to go.": "Залишилося менше години.",
   "Let AI apps use my account": "Дозволити застосункам з ШІ доступ до мого облікового запису",
   "Let Heya fix what it can": "Автоматичне виправлення",
   "Let Jellyfin apps use this server": "Доступ для застосунків Jellyfin",
@@ -5089,6 +5104,7 @@
   "Songs to load ahead": "Завантажувати наперед",
   "Songs to show": "Показувати пісні",
   "Songs waiting": "Пісні в черзі",
+  "Songs whose beats are known": "Пісні з відомими ударами ритму",
   "Songs with acoustic instruments": "Пісні з акустичними інструментами",
   "Songs with electronic instruments": "Пісні з електронними інструментами",
   "Songs without a match are recognized by their sound.": "Heya розпізнає за звуком пісні без збігів.",
@@ -5432,6 +5448,7 @@
   "The administrator turned this off.": "Адміністратор вимкнув цю функцію.",
   "The album @ heading: what the sources below name": "Альбом",
   "The album found under this name does not hold these songs.": "В альбомі з такою назвою немає цих пісень.",
+  "The analysis of songs goes first. The beats follow after it.": "Спочатку йде аналіз пісень. Пошук ударів ритму — після нього.",
   "The archive has no page images.": "В архіві немає зображень сторінок.",
   "The archive is damaged.": "Архів пошкоджено.",
   "The artist @ heading: what the sources below name": "Виконавець",
@@ -5444,6 +5461,7 @@
   "The audio file for this title is missing.": "Для цього матеріалу бракує аудіофайлу.",
   "The audio is shorter than half a second.": "Звук коротший за пів секунди.",
   "The band is ready": "Гурт готовий",
+  "The beats go on when you resume the music analysis in Activity.": "Пошук ударів ритму продовжиться, коли ви відновите аналіз музики в розділі «Активність».",
   "The beats of the song that begins are not measured yet.": "Біти пісні, що починається, ще не виміряно.",
   "The beats of the song that ends are not measured yet.": "Біти пісні, що закінчується, ще не виміряно.",
   "The beginning of the next song is not measured yet.": "Початок наступної пісні ще не проаналізовано.",
@@ -5591,6 +5609,7 @@
   "The metadata service found nothing for this.": "Сервіс метаданих нічого не знайшов.",
   "The metadata service is still preparing this record. Try again in a moment.": "Сервіс метаданих ще готує цей запис. Трохи зачекай і спробуй ще раз.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "Модель відповідає, але не може скористатися тим, що їй пропонує Heya. Вибери іншу.",
+  "The model for beats is missing, or its task is off.": "Немає моделі для ударів ритму, або її завдання вимкнено.",
   "The model works.": "Модель працює.",
   "The most popular shows of this category.": "Найпопулярніші подкасти цієї категорії.",
   "The movie @ heading: what the sources below name": "Фільм",
@@ -8195,6 +8214,7 @@
     "many": "Поза бібліотекою: {n}",
     "other": "Поза бібліотекою: {n}"
   },
+  "{n} of {all} songs": "{n} з {all} пісень",
   "{n} of {total}": "{n} з {total}",
   "{n} other device | {n} other devices": {
     "one": "{n} інший пристрій",
@@ -8455,6 +8475,12 @@
     "many": "{n} пісень в обох сервісах",
     "other": "{n} пісні в обох сервісах"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "{n} пісня за годину",
+    "few": "{n} пісні за годину",
+    "many": "{n} пісень за годину",
+    "other": "{n} пісні за годину"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "Видалено {n} пісню",
     "few": "Видалено {n} пісні",
@@ -8640,6 +8666,12 @@
     "few": "переглянуто {n}",
     "many": "переглянуто {n}",
     "other": "переглянуто {n}"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} з рівним ритмом",
+    "few": "{n} з рівним ритмом",
+    "many": "{n} з рівним ритмом",
+    "other": "{n} з рівним ритмом"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "Лише тут лишається {n} пісня без ID MusicBrainz",

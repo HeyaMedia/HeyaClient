@@ -26,6 +26,7 @@ import {
   Table,
 } from "./parts";
 import { Amount, amountOf, songsNote } from "./Amount";
+import { BeatsPart } from "./Beats";
 import { changes } from "./changes";
 import { bytes, count } from "./format";
 
@@ -240,7 +241,7 @@ function Speed(p: { state: Schema["MusicAnalysis"]; change: ReturnType<typeof ch
 
 /** The analysis models, how many tracks run at once, and description search. */
 function Analysis(p: { say: ReturnType<typeof outcome> }) {
-  const state = live(admin.musicAnalysis, onNews);
+  const state = live(admin.musicAnalysis, whileWork(30_000));
   const change = changes(p.say, () => state.refresh());
   const missing = () => state.data()?.models.filter((m) => !m.installed) ?? [];
   return (
@@ -307,6 +308,7 @@ function Analysis(p: { say: ReturnType<typeof outcome> }) {
                 ]}
               />
             </Part>
+            {s().beats ? <BeatsPart beats={s().beats!} /> : null}
             {s().libraries.length
               ? (
                 <Part id="description-search" title={t("Search by description")}>

@@ -136,6 +136,18 @@
   "About 4 hours": "Asi 4 hodiny",
   "About Heya": "O aplikaci Heya",
   "About Heya @ in the menu bar, as the system says it": "O aplikaci Heya",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Zbývá asi {n} den.",
+    "few": "Zbývají asi {n} dny.",
+    "many": "Zbývá asi {n} dne.",
+    "other": "Zbývá asi {n} dní."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Zbývá asi {n} hodina.",
+    "few": "Zbývají asi {n} hodiny.",
+    "many": "Zbývá asi {n} hodiny.",
+    "other": "Zbývá asi {n} hodin."
+  },
   "About {value}": "Přibližně {value}",
   "Accent color": "Barva zvýraznění",
   "Accent color hue": "Odstín zvýrazňovací barvy",
@@ -674,6 +686,7 @@
   "Basses change at": "Výměna basů",
   "Beat @ a beat of the music": "Doba",
   "Beat the slump": "Zažeň odpolední únavu",
+  "Beats and tempo": "Rytmus a tempo",
   "Beats together": "Sladěné doby",
   "Because much of what you play sounds acoustic": "Protože často posloucháš akustickou hudbu",
   "Because much of what you play sounds intense": "Protože často posloucháš intenzivní hudbu",
@@ -2130,6 +2143,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Heya losuje skladby z těchto zdrojů a nechá je v mixu do dalšího vybraného dne. Pokud chceš, nastav pravidla pro výběr skladeb.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heya hledá skladby podle souborů. Musí proto vědět, která složka v Plexu odpovídá které složce v aplikaci Heya. Zjistí to při prvním importu. Pokud některé skladby pořád chybí, přidej složku ručně.",
   "Heya finds songs that gradually connect the two sounds.": "Heya najde skladby, které obě postupně propojí.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heya hledá doby na začátku a na konci každé skladby. DJ mixování podle nich skladby překrývá a udávají i tempo skladby. Skladby ve frontě mají přednost.",
   "Heya found no playlists in this file.": "Heya v souboru nenašla žádné playlisty.",
   "Heya found no server on this network. Enter its address below.": "Heya v této síti nenašla žádný server. Zadej jeho adresu níže.",
   "Heya found nothing that fits.": "Heya nenašla žádnou shodu.",
@@ -2663,6 +2677,7 @@
   "Length: {label}": "Délka: {label}",
   "Less like this": "Méně podobných",
   "Less memory": "Méně paměti",
+  "Less than an hour to go.": "Zbývá méně než hodina.",
   "Let AI apps use my account": "Povolit aplikacím s AI používat můj účet",
   "Let Heya fix what it can": "Nech aplikaci Heya opravit, co zvládne",
   "Let Jellyfin apps use this server": "Povolit aplikace Jellyfin",
@@ -5089,6 +5104,7 @@
   "Songs to load ahead": "Skladby k načtení předem",
   "Songs to show": "Zobrazit skladby",
   "Songs waiting": "Čekající skladby",
+  "Songs whose beats are known": "Skladby se známými dobami",
   "Songs with acoustic instruments": "Skladby s akustickými nástroji",
   "Songs with electronic instruments": "Skladby s elektronickými nástroji",
   "Songs without a match are recognized by their sound.": "Skladby bez shody se rozpoznávají podle zvuku.",
@@ -5432,6 +5448,7 @@
   "The administrator turned this off.": "Tuhle funkci vypnul správce.",
   "The album @ heading: what the sources below name": "Album",
   "The album found under this name does not hold these songs.": "Album s tímto názvem neobsahuje tyto skladby.",
+  "The analysis of songs goes first. The beats follow after it.": "Analýza skladeb má přednost. Doby přijdou po ní.",
   "The archive has no page images.": "Archiv neobsahuje obrázky stran.",
   "The archive is damaged.": "Archiv je poškozený.",
   "The artist @ heading: what the sources below name": "Interpret",
@@ -5444,6 +5461,7 @@
   "The audio file for this title is missing.": "K tomuto titulu chybí zvukový soubor.",
   "The audio is shorter than half a second.": "Zvuk je kratší než půl sekundy.",
   "The band is ready": "Kapela je připravená",
+  "The beats go on when you resume the music analysis in Activity.": "Hledání dob bude pokračovat, až v části Aktivita obnovíte analýzu hudby.",
   "The beats of the song that begins are not measured yet.": "Doby v začínající skladbě zatím nejsou změřené.",
   "The beats of the song that ends are not measured yet.": "Doby v končící skladbě zatím nejsou změřené.",
   "The beginning of the next song is not measured yet.": "Začátek další skladby zatím není zanalyzovaný.",
@@ -5591,6 +5609,7 @@
   "The metadata service found nothing for this.": "Služba metadat k této položce nic nenašla.",
   "The metadata service is still preparing this record. Try again in a moment.": "Služba metadat ještě připravuje záznam. Zkus to za chvíli.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "Model odpovídá, ale neumí použít to, co mu Heya nabízí. Vyber jiný.",
+  "The model for beats is missing, or its task is off.": "Chybí model pro doby, nebo je jeho úloha vypnutá.",
   "The model works.": "Model funguje.",
   "The most popular shows of this category.": "Nejpopulárnější podcasty v této kategorii.",
   "The movie @ heading: what the sources below name": "Film",
@@ -8195,6 +8214,7 @@
     "many": "Mimo tvou knihovnu: {n}",
     "other": "Mimo tvou knihovnu: {n}"
   },
+  "{n} of {all} songs": "{n} z {all} skladeb",
   "{n} of {total}": "{n} z {total}",
   "{n} other device | {n} other devices": {
     "one": "{n} další zařízení",
@@ -8455,6 +8475,12 @@
     "many": "{n} skladby v obou playlistech",
     "other": "{n} skladeb v obou playlistech"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "{n} skladba za hodinu",
+    "few": "{n} skladby za hodinu",
+    "many": "{n} skladby za hodinu",
+    "other": "{n} skladeb za hodinu"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "Odebrána {n} skladba",
     "few": "Odebrány {n} skladby",
@@ -8640,6 +8666,12 @@
     "few": "{n} zhlédnuto",
     "many": "{n} zhlédnuto",
     "other": "{n} zhlédnuto"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} s pravidelným rytmem",
+    "few": "{n} s pravidelným rytmem",
+    "many": "{n} s pravidelným rytmem",
+    "other": "{n} s pravidelným rytmem"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "{n} skladba bez ID MusicBrainz zůstane jen tady",

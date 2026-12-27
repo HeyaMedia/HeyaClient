@@ -134,6 +134,14 @@
   "About 4 hours": "Ongeveer 4 uur",
   "About Heya": "Over Heya",
   "About Heya @ in the menu bar, as the system says it": "Over Heya",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Nog ongeveer {n} dag.",
+    "other": "Nog ongeveer {n} dagen."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Nog ongeveer {n} uur.",
+    "other": "Nog ongeveer {n} uur."
+  },
   "About {value}": "Ongeveer {value}",
   "Accent color": "Accentkleur",
   "Accent color hue": "Tint van de accentkleur",
@@ -644,6 +652,7 @@
   "Basses change at": "Baswissel bij",
   "Beat @ a beat of the music": "Beat",
   "Beat the slump": "Weg met de middagdip",
+  "Beats and tempo": "Beats en tempo",
   "Beats together": "Gelijklopende beats",
   "Because much of what you play sounds acoustic": "Omdat je vaak naar akoestische muziek luistert",
   "Because much of what you play sounds intense": "Omdat je vaak naar intense muziek luistert",
@@ -2074,6 +2083,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Heya kiest nummers uit deze bronnen. Ze blijven in de mix tot de eerstvolgende dag die je hebt gekozen. Met regels kun je aangeven welke nummers in de mix mogen.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heya herkent nummers aan hun bestand. Daarvoor moet Heya weten welke Plex-map overeenkomt met welke map in Heya. Dat gebeurt bij de eerste import. Voeg zelf een map toe als er nummers blijven ontbreken.",
   "Heya finds songs that gradually connect the two sounds.": "Heya kiest nummers die de twee klanken geleidelijk in elkaar laten overgaan.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heya zoekt de beats aan het begin en het einde van elk nummer. De dj-mix legt nummers daarmee over elkaar, en ze geven het tempo van een nummer. Nummers in een wachtrij gaan voor.",
   "Heya found no playlists in this file.": "Heya heeft geen afspeellijsten gevonden in dit bestand.",
   "Heya found no server on this network. Enter its address below.": "Heya heeft op dit netwerk geen server gevonden. Vul hieronder het serveradres in.",
   "Heya found nothing that fits.": "Heya heeft geen passende match gevonden.",
@@ -2581,6 +2591,7 @@
   "Length: {label}": "Lengte: {label}",
   "Less like this": "Minder van dit soort",
   "Less memory": "Minder geheugen",
+  "Less than an hour to go.": "Nog minder dan een uur.",
   "Let AI apps use my account": "AI-apps toegang geven tot mijn account",
   "Let Heya fix what it can": "Laat Heya corrigeren wat het kan",
   "Let Jellyfin apps use this server": "Jellyfin-apps toegang geven",
@@ -4933,6 +4944,7 @@
   "Songs to load ahead": "Nummers vooraf laden",
   "Songs to show": "Te tonen nummers",
   "Songs waiting": "Nummers in de wachtrij",
+  "Songs whose beats are known": "Nummers waarvan de beats bekend zijn",
   "Songs with acoustic instruments": "Nummers met akoestische instrumenten",
   "Songs with electronic instruments": "Nummers met elektronische instrumenten",
   "Songs without a match are recognized by their sound.": "Heya herkent nummers zonder match aan hun geluid.",
@@ -5266,6 +5278,7 @@
   "The administrator turned this off.": "De beheerder heeft dit uitgezet.",
   "The album @ heading: what the sources below name": "Het album",
   "The album found under this name does not hold these songs.": "Op het album met deze naam staan deze nummers niet.",
+  "The analysis of songs goes first. The beats follow after it.": "De analyse van nummers gaat voor. De beats volgen daarna.",
   "The archive has no page images.": "Het archief bevat geen pagina-afbeeldingen.",
   "The archive is damaged.": "Het archief is beschadigd.",
   "The artist @ heading: what the sources below name": "De artiest",
@@ -5278,6 +5291,7 @@
   "The audio file for this title is missing.": "Het audiobestand van deze titel ontbreekt.",
   "The audio is shorter than half a second.": "De audio is korter dan een halve seconde.",
   "The band is ready": "De band staat klaar",
+  "The beats go on when you resume the music analysis in Activity.": "De beats gaan verder wanneer je de muziekanalyse hervat bij Activiteit.",
   "The beats of the song that begins are not measured yet.": "De beats van het volgende nummer zijn nog niet gemeten.",
   "The beats of the song that ends are not measured yet.": "De beats van het eerste nummer zijn nog niet gemeten.",
   "The beginning of the next song is not measured yet.": "Het begin van het volgende nummer is nog niet geanalyseerd.",
@@ -5419,6 +5433,7 @@
   "The metadata service found nothing for this.": "De metadatadienst heeft hiervoor niets gevonden.",
   "The metadata service is still preparing this record. Try again in a moment.": "De metadatadienst is nog bezig met dit item. Probeer het zo opnieuw.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "Het model antwoordt, maar kan de tools van Heya niet gebruiken. Kies een ander model.",
+  "The model for beats is missing, or its task is off.": "Het model voor beats ontbreekt, of de taak ervan staat uit.",
   "The model works.": "Het model werkt.",
   "The most popular shows of this category.": "De populairste podcasts in deze categorie.",
   "The movie @ heading: what the sources below name": "De film",
@@ -7689,6 +7704,7 @@
     "one": "{n} staat niet in je bibliotheek",
     "other": "{n} staan niet in je bibliotheek"
   },
+  "{n} of {all} songs": "{n} van {all} nummers",
   "{n} of {total}": "{n} van {total}",
   "{n} other device | {n} other devices": {
     "one": "{n} ander apparaat",
@@ -7863,6 +7879,10 @@
     "one": "{n} nummer in beide lijsten",
     "other": "{n} nummers in beide lijsten"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "{n} nummer per uur",
+    "other": "{n} nummers per uur"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "{n} nummer verwijderd",
     "other": "{n} nummers verwijderd"
@@ -7986,6 +8006,10 @@
   "{n} watched | {n} watched": {
     "one": "{n} bekeken",
     "other": "{n} bekeken"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} met een vaste beat",
+    "other": "{n} met een vaste beat"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "{n} nummer zonder MusicBrainz-ID blijft alleen hier staan",

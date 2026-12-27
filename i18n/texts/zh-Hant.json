@@ -133,6 +133,12 @@
   "About 4 hours": "約 4 小時",
   "About Heya": "關於 Heya",
   "About Heya @ in the menu bar, as the system says it": "關於 Heya",
+  "About {n} day to go. | About {n} days to go.": {
+    "other": "大約還剩 {n} 天。"
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "other": "大約還剩 {n} 小時。"
+  },
   "About {value}": "約 {value}",
   "Accent color": "強調色",
   "Accent color hue": "強調色的色相",
@@ -629,6 +635,7 @@
   "Basses change at": "低音切換時間",
   "Beat @ a beat of the music": "節拍",
   "Beat the slump": "趕走午後的倦意",
+  "Beats and tempo": "節拍與速度",
   "Beats together": "同步的節拍",
   "Because much of what you play sounds acoustic": "因為你常聽原聲樂器演奏的歌曲",
   "Because much of what you play sounds intense": "因為你常聽激昂的歌曲",
@@ -2046,6 +2053,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Heya 會從這些來源挑歌，到你選的下一個換歌日再更新。你也可以設定規則，決定哪些歌能入選。",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heya 依檔案辨識歌曲，因此需要知道 Plex 和 Heya 的資料夾如何對應。第一次匯入時會自動比對路徑。如果仍有歌曲找不到，可手動指定對應的資料夾。",
   "Heya finds songs that gradually connect the two sounds.": "Heya 會找出能讓兩種聲音風格自然銜接的歌曲。",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heya 會找出每首歌曲開頭和結尾的節拍。DJ 混音據此疊放歌曲，歌曲的速度也由此得出。佇列中的歌曲優先。",
   "Heya found no playlists in this file.": "Heya 沒在這個檔案裡找到播放清單。",
   "Heya found no server on this network. Enter its address below.": "Heya 在此網路找不到伺服器。請在下方輸入位址。",
   "Heya found nothing that fits.": "Heya 找不到符合的資料。",
@@ -2540,6 +2548,7 @@
   "Length: {label}": "長度：{label}",
   "Less like this": "少播類似內容",
   "Less memory": "減少記憶體用量",
+  "Less than an hour to go.": "剩餘不到一小時。",
   "Let AI apps use my account": "允許 AI App 使用我的帳號",
   "Let Heya fix what it can": "讓 Heya 自動修正",
   "Let Jellyfin apps use this server": "允許 Jellyfin 應用程式使用此伺服器",
@@ -4855,6 +4864,7 @@
   "Songs to load ahead": "預先載入的歌曲數",
   "Songs to show": "要顯示的歌曲",
   "Songs waiting": "等候辨識的歌曲",
+  "Songs whose beats are known": "已知節拍的歌曲",
   "Songs with acoustic instruments": "用原聲樂器演奏的歌曲",
   "Songs with electronic instruments": "用電子樂器演奏的歌曲",
   "Songs without a match are recognized by their sound.": "找不到比對結果時，會用聲音辨識歌曲。",
@@ -5183,6 +5193,7 @@
   "The administrator turned this off.": "管理員關閉了這項功能。",
   "The album @ heading: what the sources below name": "專輯",
   "The album found under this name does not hold these songs.": "以這個名稱找到的專輯沒有收錄這些歌曲。",
+  "The analysis of songs goes first. The beats follow after it.": "先分析歌曲，然後再分析節拍。",
   "The archive has no page images.": "壓縮檔中沒有頁面圖片。",
   "The archive is damaged.": "壓縮檔已損壞。",
   "The artist @ heading: what the sources below name": "藝人",
@@ -5195,6 +5206,7 @@
   "The audio file for this title is missing.": "找不到這個項目的音訊檔案。",
   "The audio is shorter than half a second.": "音訊不到半秒。",
   "The band is ready": "樂團準備好了",
+  "The beats go on when you resume the music analysis in Activity.": "在「活動」中繼續音樂分析後，節拍分析也會繼續。",
   "The beats of the song that begins are not measured yet.": "下一首歌的節拍還沒分析。",
   "The beats of the song that ends are not measured yet.": "前一首歌的節拍還沒分析。",
   "The beginning of the next song is not measured yet.": "下一首歌的開頭還沒分析。",
@@ -5333,6 +5345,7 @@
   "The metadata service found nothing for this.": "中繼資料服務找不到相符的資料。",
   "The metadata service is still preparing this record. Try again in a moment.": "中繼資料服務還在準備這筆資料，等一下再試。",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "模型能回應，但無法使用 Heya 提供的工具。請換個模型。",
+  "The model for beats is missing, or its task is off.": "缺少節拍模型，或其工作已關閉。",
   "The model works.": "模型運作正常。",
   "The most popular shows of this category.": "這個類別中最熱門的節目。",
   "The movie @ heading: what the sources below name": "電影",
@@ -7436,6 +7449,7 @@
   "{n} not in your library | {n} not in your library": {
     "other": "{n} 個項目不在你的媒體庫中"
   },
+  "{n} of {all} songs": "{n}/{all} 首歌曲",
   "{n} of {total}": "{n} / {total}",
   "{n} other device | {n} other devices": {
     "other": "{n} 部其他裝置"
@@ -7567,6 +7581,9 @@
   "{n} song on both sides | {n} songs on both sides": {
     "other": "兩邊都有 {n} 首歌曲"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "other": "每小時 {n} 首歌曲"
+  },
   "{n} song removed | {n} songs removed": {
     "other": "移除 {n} 首歌曲"
   },
@@ -7659,6 +7676,9 @@
   },
   "{n} watched | {n} watched": {
     "other": "已看過 {n} 個"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "other": "{n} 首節拍穩定"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "other": "{n} 首歌曲沒有 MusicBrainz ID，因此只留在這裡"

@@ -134,6 +134,14 @@
   "About 4 hours": "Περίπου 4 ώρες",
   "About Heya": "Σχετικά με το Heya",
   "About Heya @ in the menu bar, as the system says it": "Πληροφορίες για το Heya",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Απομένει περίπου {n} ημέρα.",
+    "other": "Απομένουν περίπου {n} ημέρες."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Απομένει περίπου {n} ώρα.",
+    "other": "Απομένουν περίπου {n} ώρες."
+  },
   "About {value}": "Περίπου {value}",
   "Accent color": "Χρώμα έμφασης",
   "Accent color hue": "Απόχρωση χρώματος έμφασης",
@@ -644,6 +652,7 @@
   "Basses change at": "Σημείο αλλαγής μπάσων",
   "Beat @ a beat of the music": "Χτύπος",
   "Beat the slump": "Διώξε τη νύστα",
+  "Beats and tempo": "Χτύποι και τέμπο",
   "Beats together": "Συγχρονισμός χτύπων",
   "Because much of what you play sounds acoustic": "Επειδή ακούς συχνά ακουστική μουσική",
   "Because much of what you play sounds intense": "Επειδή ακούς συχνά μουσική με ένταση",
@@ -2074,6 +2083,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Το Heya διαλέγει τραγούδια από αυτές τις πηγές και τα κρατά μέχρι την επόμενη μέρα που έχεις επιλέξει. Αν θέλεις, βάλε κανόνες για το ποια τραγούδια μπαίνουν στο μιξ.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Το Heya βρίσκει κάθε τραγούδι από το αρχείο του. Μαθαίνει από την πρώτη εισαγωγή σε ποιον φάκελο εδώ αντιστοιχεί κάθε φάκελος του Plex. Αν λείπουν τραγούδια, πρόσθεσε την αντιστοίχιση του φακέλου χειροκίνητα.",
   "Heya finds songs that gradually connect the two sounds.": "Το Heya βρίσκει τραγούδια που γεφυρώνουν σταδιακά τους δύο ήχους.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Το Heya βρίσκει τους χτύπους στην αρχή και στο τέλος κάθε τραγουδιού. Η μίξη DJ βάζει με αυτούς το ένα τραγούδι πάνω στο άλλο, και δίνουν το τέμπο ενός τραγουδιού. Τα τραγούδια μιας ουράς προηγούνται.",
   "Heya found no playlists in this file.": "Το Heya δεν βρήκε λίστες αναπαραγωγής σε αυτό το αρχείο.",
   "Heya found no server on this network. Enter its address below.": "Το Heya δεν βρήκε διακομιστή στο δίκτυο. Αν ξέρεις τη διεύθυνσή του, γράψε τη παρακάτω.",
   "Heya found nothing that fits.": "Το Heya δεν βρήκε κάτι που να ταιριάζει.",
@@ -2581,6 +2591,7 @@
   "Length: {label}": "Διάρκεια: {label}",
   "Less like this": "Λιγότερα παρόμοια",
   "Less memory": "Λιγότερη μνήμη",
+  "Less than an hour to go.": "Απομένει λιγότερο από μία ώρα.",
   "Let AI apps use my account": "Να χρησιμοποιούν οι εφαρμογές ΤΝ τον λογαριασμό μου",
   "Let Heya fix what it can": "Αυτόματη διόρθωση",
   "Let Jellyfin apps use this server": "Πρόσβαση για εφαρμογές Jellyfin",
@@ -4933,6 +4944,7 @@
   "Songs to load ahead": "Προφόρτωση τραγουδιών",
   "Songs to show": "Τραγούδια για εμφάνιση",
   "Songs waiting": "Τραγούδια σε αναμονή",
+  "Songs whose beats are known": "Τραγούδια με γνωστούς χτύπους",
   "Songs with acoustic instruments": "Τραγούδια με ακουστικά όργανα",
   "Songs with electronic instruments": "Τραγούδια με ηλεκτρονικά όργανα",
   "Songs without a match are recognized by their sound.": "Τα τραγούδια χωρίς αντιστοίχιση αναγνωρίζονται από τον ήχο τους.",
@@ -5266,6 +5278,7 @@
   "The administrator turned this off.": "Ο διαχειριστής απενεργοποίησε αυτή τη λειτουργία.",
   "The album @ heading: what the sources below name": "Άλμπουμ",
   "The album found under this name does not hold these songs.": "Το άλμπουμ που βρέθηκε με αυτό το όνομα δεν περιέχει αυτά τα τραγούδια.",
+  "The analysis of songs goes first. The beats follow after it.": "Πρώτα γίνεται η ανάλυση των τραγουδιών. Οι χτύποι ακολουθούν μετά.",
   "The archive has no page images.": "Το συμπιεσμένο αρχείο δεν περιέχει εικόνες σελίδων.",
   "The archive is damaged.": "Το συμπιεσμένο αρχείο είναι κατεστραμμένο.",
   "The artist @ heading: what the sources below name": "Καλλιτέχνης",
@@ -5278,6 +5291,7 @@
   "The audio file for this title is missing.": "Λείπει το αρχείο ήχου για αυτόν τον τίτλο.",
   "The audio is shorter than half a second.": "Ο ήχος διαρκεί λιγότερο από μισό δευτερόλεπτο.",
   "The band is ready": "Η μπάντα είναι έτοιμη",
+  "The beats go on when you resume the music analysis in Activity.": "Οι χτύποι συνεχίζονται όταν συνεχίσετε την ανάλυση μουσικής στη Δραστηριότητα.",
   "The beats of the song that begins are not measured yet.": "Οι χτύποι του τραγουδιού που ξεκινά δεν έχουν μετρηθεί ακόμα.",
   "The beats of the song that ends are not measured yet.": "Οι χτύποι του τραγουδιού που τελειώνει δεν έχουν μετρηθεί ακόμα.",
   "The beginning of the next song is not measured yet.": "Η αρχή του επόμενου τραγουδιού δεν έχει αναλυθεί ακόμα.",
@@ -5419,6 +5433,7 @@
   "The metadata service found nothing for this.": "Η υπηρεσία μεταδεδομένων δεν βρήκε αποτέλεσμα.",
   "The metadata service is still preparing this record. Try again in a moment.": "Η υπηρεσία μεταδεδομένων ετοιμάζει ακόμη την εγγραφή. Δοκίμασε σε λίγο.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "Το μοντέλο απαντά, αλλά δεν μπορεί να χρησιμοποιήσει τα εργαλεία του Heya. Επίλεξε άλλο.",
+  "The model for beats is missing, or its task is off.": "Λείπει το μοντέλο για τους χτύπους ή η εργασία του είναι ανενεργή.",
   "The model works.": "Το μοντέλο λειτουργεί.",
   "The most popular shows of this category.": "Τα πιο δημοφιλή podcast της κατηγορίας.",
   "The movie @ heading: what the sources below name": "Ταινία",
@@ -7689,6 +7704,7 @@
     "one": "{n} εκτός της βιβλιοθήκης σου",
     "other": "{n} εκτός της βιβλιοθήκης σου"
   },
+  "{n} of {all} songs": "{n} από {all} τραγούδια",
   "{n} of {total}": "{n} από {total}",
   "{n} other device | {n} other devices": {
     "one": "{n} άλλη συσκευή",
@@ -7863,6 +7879,10 @@
     "one": "{n} κοινό τραγούδι",
     "other": "{n} κοινά τραγούδια"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "{n} τραγούδι την ώρα",
+    "other": "{n} τραγούδια την ώρα"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "Αφαιρέθηκε {n} τραγούδι",
     "other": "Αφαιρέθηκαν {n} τραγούδια"
@@ -7986,6 +8006,10 @@
   "{n} watched | {n} watched": {
     "one": "προβλήθηκε {n}",
     "other": "προβλήθηκαν {n}"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} με σταθερό ρυθμό",
+    "other": "{n} με σταθερό ρυθμό"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "{n} τραγούδι χωρίς αναγνωριστικό MusicBrainz μένει μόνο εδώ",

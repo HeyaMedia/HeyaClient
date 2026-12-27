@@ -136,6 +136,18 @@
   "About 4 hours": "Около 4 часов",
   "About Heya": "О Heya",
   "About Heya @ in the menu bar, as the system says it": "О приложении Heya",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Остался примерно {n} день.",
+    "few": "Осталось примерно {n} дня.",
+    "many": "Осталось примерно {n} дней.",
+    "other": "Осталось примерно {n} дня."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Остался примерно {n} час.",
+    "few": "Осталось примерно {n} часа.",
+    "many": "Осталось примерно {n} часов.",
+    "other": "Осталось примерно {n} часа."
+  },
   "About {value}": "Около {value}",
   "Accent color": "Акцентный цвет",
   "Accent color hue": "Оттенок акцентного цвета",
@@ -674,6 +686,7 @@
   "Basses change at": "Точка смены баса",
   "Beat @ a beat of the music": "Доля",
   "Beat the slump": "Встряхнись",
+  "Beats and tempo": "Ритм и темп",
   "Beats together": "Совпадение долей",
   "Because much of what you play sounds acoustic": "Ты часто слушаешь акустическую музыку",
   "Because much of what you play sounds intense": "Ты часто слушаешь напряжённую музыку",
@@ -2130,6 +2143,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Heya выбирает песни из этих источников и оставляет их в миксе до следующего выбранного дня. Если хочешь, задай правила отбора песен.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heya находит песню по её файлу. Для этого нужно знать, какие папки в Plex соответствуют папкам в Heya. Heya определяет это при первом импорте. Если песни не нашлись, добавь папку вручную.",
   "Heya finds songs that gradually connect the two sounds.": "Heya подберёт песни так, чтобы звучание менялось постепенно.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heya находит удары ритма в начале и в конце каждой песни. Диджейское сведение накладывает по ним песни друг на друга, и они дают темп песни. Песни из очереди идут первыми.",
   "Heya found no playlists in this file.": "Heya не нашла плейлисты в этом файле.",
   "Heya found no server on this network. Enter its address below.": "Heya не нашла сервер в этой сети. Введи его адрес ниже.",
   "Heya found nothing that fits.": "Heya не нашла подходящих вариантов.",
@@ -2663,6 +2677,7 @@
   "Length: {label}": "Длительность: {label}",
   "Less like this": "Меньше таких",
   "Less memory": "Меньше памяти",
+  "Less than an hour to go.": "Осталось меньше часа.",
   "Let AI apps use my account": "Разрешить приложениям с ИИ доступ к моему аккаунту",
   "Let Heya fix what it can": "Автоисправление",
   "Let Jellyfin apps use this server": "Разрешить приложения Jellyfin",
@@ -5089,6 +5104,7 @@
   "Songs to load ahead": "Песен для предзагрузки",
   "Songs to show": "Какие песни показывать",
   "Songs waiting": "Песни в очереди",
+  "Songs whose beats are known": "Песни с известными ударами ритма",
   "Songs with acoustic instruments": "Песни с акустическими инструментами",
   "Songs with electronic instruments": "Песни с электронными инструментами",
   "Songs without a match are recognized by their sound.": "Heya распознаёт по звуку песни без совпадений.",
@@ -5432,6 +5448,7 @@
   "The administrator turned this off.": "Администратор выключил эту функцию.",
   "The album @ heading: what the sources below name": "Альбом",
   "The album found under this name does not hold these songs.": "В альбоме с таким названием нет этих песен.",
+  "The analysis of songs goes first. The beats follow after it.": "Сначала идёт анализ песен. Поиск ударов ритма — после него.",
   "The archive has no page images.": "В архиве нет изображений страниц.",
   "The archive is damaged.": "Архив повреждён.",
   "The artist @ heading: what the sources below name": "Исполнитель",
@@ -5444,6 +5461,7 @@
   "The audio file for this title is missing.": "Аудиофайл для этого материала отсутствует.",
   "The audio is shorter than half a second.": "Аудио короче половины секунды.",
   "The band is ready": "Группа готова",
+  "The beats go on when you resume the music analysis in Activity.": "Поиск ударов ритма продолжится, когда вы возобновите анализ музыки в разделе «Активность».",
   "The beats of the song that begins are not measured yet.": "Доли песни, которая начинается, ещё не размечены.",
   "The beats of the song that ends are not measured yet.": "Доли песни, которая заканчивается, ещё не размечены.",
   "The beginning of the next song is not measured yet.": "Начало следующей песни ещё не проанализировано.",
@@ -5591,6 +5609,7 @@
   "The metadata service found nothing for this.": "Сервис метаданных ничего не нашёл.",
   "The metadata service is still preparing this record. Try again in a moment.": "Сервис метаданных ещё готовит эту запись. Попробуй чуть позже.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "Модель отвечает, но не может использовать инструменты Heya. Выбери другую.",
+  "The model for beats is missing, or its task is off.": "Нет модели для ударов ритма, или её задача выключена.",
   "The model works.": "Модель работает.",
   "The most popular shows of this category.": "Самые популярные подкасты в этой категории.",
   "The movie @ heading: what the sources below name": "Фильм",
@@ -8195,6 +8214,7 @@
     "many": "Нет в твоей библиотеке: {n}",
     "other": "Нет в твоей библиотеке: {n}"
   },
+  "{n} of {all} songs": "{n} из {all} песен",
   "{n} of {total}": "{n} из {total}",
   "{n} other device | {n} other devices": {
     "one": "{n} другое устройство",
@@ -8455,6 +8475,12 @@
     "many": "{n} песен в обоих плейлистах",
     "other": "{n} песни в обоих плейлистах"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "{n} песня в час",
+    "few": "{n} песни в час",
+    "many": "{n} песен в час",
+    "other": "{n} песни в час"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "Удалена {n} песня",
     "few": "Удалены {n} песни",
@@ -8640,6 +8666,12 @@
     "few": "Просмотрено: {n}",
     "many": "Просмотрено: {n}",
     "other": "Просмотрено: {n}"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} с ровным ритмом",
+    "few": "{n} с ровным ритмом",
+    "many": "{n} с ровным ритмом",
+    "other": "{n} с ровным ритмом"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "{n} песня без ID MusicBrainz останется только здесь",

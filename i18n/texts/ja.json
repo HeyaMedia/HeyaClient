@@ -133,6 +133,12 @@
   "About 4 hours": "約4時間",
   "About Heya": "Heyaについて",
   "About Heya @ in the menu bar, as the system says it": "Heyaについて",
+  "About {n} day to go. | About {n} days to go.": {
+    "other": "残り約{n}日です。"
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "other": "残り約{n}時間です。"
+  },
   "About {value}": "約{value}",
   "Accent color": "アクセントカラー",
   "Accent color hue": "アクセントカラーの色相",
@@ -629,6 +635,7 @@
   "Basses change at": "低音の切り替え位置",
   "Beat @ a beat of the music": "ビート",
   "Beat the slump": "午後のだるさを吹き飛ばそう",
+  "Beats and tempo": "拍とテンポ",
   "Beats together": "そろうビート",
   "Because much of what you play sounds acoustic": "よく聴くアコースティックな曲から",
   "Because much of what you play sounds intense": "よく聴く激しい曲から",
@@ -2046,6 +2053,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "選んだ候補リストからHeyaが曲を集めます。曲は次に指定の曜日が来るまで入れ替わりません。ルールを追加すると、入る曲を絞り込めます。",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heyaはファイルを手がかりに曲を探すため、PlexとHeyaのフォルダーを対応付ける必要があります。最初のインポートで自動的に対応付けられます。見つからない曲が残る場合は、フォルダーを手動で追加してください。",
   "Heya finds songs that gradually connect the two sounds.": "最初と最後の曲を、少しずつ雰囲気が変わる選曲でつなぎます。",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heyaは各曲の始めと終わりの拍を見つけます。DJミックスは拍に合わせて曲を重ね、曲のテンポも拍からわかります。キューにある曲が先です。",
   "Heya found no playlists in this file.": "Heyaはこのファイルにプレイリストを見つけられませんでした。",
   "Heya found no server on this network. Enter its address below.": "このネットワークでサーバーが見つかりませんでした。下の欄にアドレスを入力してください。",
   "Heya found nothing that fits.": "一致する候補が見つかりませんでした。",
@@ -2540,6 +2548,7 @@
   "Length: {label}": "長さ：{label}",
   "Less like this": "低評価",
   "Less memory": "メモリを減らす",
+  "Less than an hour to go.": "残り1時間未満です。",
   "Let AI apps use my account": "AIアプリに自分のアカウントの利用を許可",
   "Let Heya fix what it can": "Heyaに修正を任せる",
   "Let Jellyfin apps use this server": "Jellyfin対応アプリにサーバーの利用を許可",
@@ -4855,6 +4864,7 @@
   "Songs to load ahead": "先読みする曲数",
   "Songs to show": "表示する曲",
   "Songs waiting": "待機中の曲",
+  "Songs whose beats are known": "拍がわかっている曲",
   "Songs with acoustic instruments": "アコースティック楽器を使った曲",
   "Songs with electronic instruments": "電子楽器を使った曲",
   "Songs without a match are recognized by their sound.": "照合で一致する曲が見つからないときは、音声から識別します。",
@@ -5183,6 +5193,7 @@
   "The administrator turned this off.": "管理者がこの機能をオフにしています。",
   "The album @ heading: what the sources below name": "アルバム",
   "The album found under this name does not hold these songs.": "同名で見つかったアルバムにはこれらの曲がありません。",
+  "The analysis of songs goes first. The beats follow after it.": "曲の解析が先です。拍の解析はその後に続きます。",
   "The archive has no page images.": "アーカイブにページ画像がありません。",
   "The archive is damaged.": "アーカイブが壊れています。",
   "The artist @ heading: what the sources below name": "アーティスト",
@@ -5195,6 +5206,7 @@
   "The audio file for this title is missing.": "この作品の音声ファイルが見つかりません。",
   "The audio is shorter than half a second.": "音声の長さが0.5秒未満です。",
   "The band is ready": "バンドの準備は万端",
+  "The beats go on when you resume the music analysis in Activity.": "「アクティビティ」で音楽解析を再開すると、拍の解析も続きます。",
   "The beats of the song that begins are not measured yet.": "次の曲のビートはまだ解析されていません。",
   "The beats of the song that ends are not measured yet.": "前の曲のビートはまだ解析されていません。",
   "The beginning of the next song is not measured yet.": "次の曲の始まりはまだ解析されていません。",
@@ -5333,6 +5345,7 @@
   "The metadata service found nothing for this.": "メタデータサービスで該当する情報が見つかりませんでした。",
   "The metadata service is still preparing this record. Try again in a moment.": "メタデータサービスでこのレコードを準備しています。少し待ってから、もう一度試してください。",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "モデルは応答しましたが、Heyaのツールを使えません。別のモデルを選んでください。",
+  "The model for beats is missing, or its task is off.": "拍のモデルがないか、そのタスクがオフになっています。",
   "The model works.": "モデルは正常に動作します。",
   "The most popular shows of this category.": "このカテゴリで人気の番組です。",
   "The movie @ heading: what the sources below name": "映画",
@@ -7436,6 +7449,7 @@
   "{n} not in your library | {n} not in your library": {
     "other": "ライブラリにない項目が{n}件"
   },
+  "{n} of {all} songs": "{all}曲中{n}曲",
   "{n} of {total}": "{n} / {total}",
   "{n} other device | {n} other devices": {
     "other": "ほかのデバイス{n}台"
@@ -7567,6 +7581,9 @@
   "{n} song on both sides | {n} songs on both sides": {
     "other": "両方に{n}曲"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "other": "1時間に{n}曲"
+  },
   "{n} song removed | {n} songs removed": {
     "other": "{n}曲削除"
   },
@@ -7659,6 +7676,9 @@
   },
   "{n} watched | {n} watched": {
     "other": "{n}件視聴済み"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "other": "一定の拍：{n}曲"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "other": "MusicBrainz IDのない{n}曲はHeyaにのみ残ります"

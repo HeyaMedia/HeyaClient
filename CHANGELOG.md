@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- New in **Administration** › **Music analysis**: **Beats and tempo**. You see how many songs have their beats, how fast it goes, and why it waits. It needs server 0.1.26.
 - On a **Chromecast**, a film or an episode keeps the version, sound and subtitles that you have here, and the bar has a button to change them there. Music has **Repeat** there. A speaker group says that it is one. It needs server 0.1.25.
 - New in **Administration** › **Network** › **Server addresses**: **Chromecasts**. You see the ones that the apps found, add one by its address, choose which accounts may use it, or remove it. It needs server 0.1.25.
 - New in **Administration** › **Network** › **Server addresses**: an address of its own for Chromecasts, for when nothing plays there. It needs server 0.1.25.

@@ -134,6 +134,14 @@
   "About 4 hours": "Kb. 4 óra",
   "About Heya": "A Heyáról",
   "About Heya @ in the menu bar, as the system says it": "A Heya névjegye",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Körülbelül {n} nap van hátra.",
+    "other": "Körülbelül {n} nap van hátra."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Körülbelül {n} óra van hátra.",
+    "other": "Körülbelül {n} óra van hátra."
+  },
   "About {value}": "Kb. {value}",
   "Accent color": "Kiemelőszín",
   "Accent color hue": "Kiemelőszín árnyalata",
@@ -644,6 +652,7 @@
   "Basses change at": "Basszusváltás ideje",
   "Beat @ a beat of the music": "Ütés",
   "Beat the slump": "Dobd fel a délutánt",
+  "Beats and tempo": "Ütések és tempó",
   "Beats together": "Ütések szinkronban",
   "Because much of what you play sounds acoustic": "Mert sok akusztikus zenét hallgatsz",
   "Because much of what you play sounds intense": "Mert sok erőteljes zenét hallgatsz",
@@ -2074,6 +2083,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "A Heya ezekből a forrásokból válogat, és a következő kijelölt napig ugyanazokat a dalokat tartja a mixben. Ha szeretnéd, szabályokkal megadhatod, mely dalok kerülhetnek bele.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "A Heya a fájl alapján találja meg a dalt. Ehhez tudnia kell, hogy a Plex melyik mappája melyik itteni mappának felel meg. Ezt az első importáláskor deríti ki. Ha maradnak hiányzó dalok, adj hozzá mappát kézzel.",
   "Heya finds songs that gradually connect the two sounds.": "A Heya olyan dalokat keres, amelyek fokozatos átmenetet adnak a két hangzás között.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "A Heya megkeresi az ütéseket minden dal elején és végén. A DJ-keverés ezek alapján illeszti egymásra a dalokat, és ezek adják meg a dal tempóját. A sorban lévő dalok kerülnek előre.",
   "Heya found no playlists in this file.": "A Heya nem talált lejátszási listákat a fájlban.",
   "Heya found no server on this network. Enter its address below.": "A Heya nem talált szervert ezen a hálózaton. Add meg a címét lent.",
   "Heya found nothing that fits.": "A Heya nem talált egyezést.",
@@ -2581,6 +2591,7 @@
   "Length: {label}": "Hossz: {label}",
   "Less like this": "Kevesebb hasonlót",
   "Less memory": "Kevesebb memória",
+  "Less than an hour to go.": "Kevesebb mint egy óra van hátra.",
   "Let AI apps use my account": "Az MI-alkalmazások használhatják a fiókomat",
   "Let Heya fix what it can": "A Heya javítsa, amit tud",
   "Let Jellyfin apps use this server": "Jellyfin-alkalmazások engedélyezése",
@@ -4933,6 +4944,7 @@
   "Songs to load ahead": "Előre betöltendő dalok",
   "Songs to show": "Látható dalok",
   "Songs waiting": "Várakozó dalok",
+  "Songs whose beats are known": "Dalok ismert ütésekkel",
   "Songs with acoustic instruments": "Dalok akusztikus hangszerekkel",
   "Songs with electronic instruments": "Dalok elektronikus hangszerekkel",
   "Songs without a match are recognized by their sound.": "Ha egy dalhoz nincs egyezés, a szerver a hangja alapján ismeri fel.",
@@ -5266,6 +5278,7 @@
   "The administrator turned this off.": "Ezt a rendszergazda kapcsolta ki.",
   "The album @ heading: what the sources below name": "Az album",
   "The album found under this name does not hold these songs.": "Az ezen a néven talált albumon nincsenek meg ezek a dalok.",
+  "The analysis of songs goes first. The beats follow after it.": "Először a dalok elemzése fut. Az ütések utána következnek.",
   "The archive has no page images.": "Az archívumban nincsenek oldalképek.",
   "The archive is damaged.": "Az archívum sérült.",
   "The artist @ heading: what the sources below name": "Az előadó",
@@ -5278,6 +5291,7 @@
   "The audio file for this title is missing.": "Hiányzik a címhez tartozó hangfájl.",
   "The audio is shorter than half a second.": "A hanganyag fél másodpercnél rövidebb.",
   "The band is ready": "A zenekar készen áll",
+  "The beats go on when you resume the music analysis in Activity.": "Az ütések keresése folytatódik, ha a Tevékenység oldalon folytatod a zeneelemzést.",
   "The beats of the song that begins are not measured yet.": "A kezdődő dal ütemét még nem elemeztük.",
   "The beats of the song that ends are not measured yet.": "A véget érő dal ütemét még nem elemeztük.",
   "The beginning of the next song is not measured yet.": "A következő dal elejét még nem elemeztük.",
@@ -5419,6 +5433,7 @@
   "The metadata service found nothing for this.": "A metaadat-szolgáltatás nem talált egyezést.",
   "The metadata service is still preparing this record. Try again in a moment.": "A metaadat-szolgáltatás még dolgozik a bejegyzésen. Próbáld újra egy kis idő múlva.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "A modell válaszol, de nem tudja használni a Heya eszközeit. Válassz másikat.",
+  "The model for beats is missing, or its task is off.": "Hiányzik az ütések modellje, vagy ki van kapcsolva a feladata.",
   "The model works.": "A modell működik.",
   "The most popular shows of this category.": "A kategória legnépszerűbb podcastjai.",
   "The movie @ heading: what the sources below name": "A film",
@@ -7689,6 +7704,7 @@
     "one": "{n} nincs a könyvtáradban",
     "other": "{n} nincs a könyvtáradban"
   },
+  "{n} of {all} songs": "{n} dal a(z) {all} dalból",
   "{n} of {total}": "{n} / {total}",
   "{n} other device | {n} other devices": {
     "one": "{n} másik eszköz",
@@ -7863,6 +7879,10 @@
     "one": "{n} dal mindkét listán",
     "other": "{n} dal mindkét listán"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "{n} dal óránként",
+    "other": "{n} dal óránként"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "{n} dal eltávolítva",
     "other": "{n} dal eltávolítva"
@@ -7986,6 +8006,10 @@
   "{n} watched | {n} watched": {
     "one": "{n} megnézve",
     "other": "{n} megnézve"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} egyenletes ütemű",
+    "other": "{n} egyenletes ütemű"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "{n} dalnak nincs MusicBrainz-azonosítója, így csak itt marad",

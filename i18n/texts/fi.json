@@ -134,6 +134,14 @@
   "About 4 hours": "Noin 4 tuntia",
   "About Heya": "Tietoja Heyasta",
   "About Heya @ in the menu bar, as the system says it": "Tietoja: Heya",
+  "About {n} day to go. | About {n} days to go.": {
+    "one": "Noin {n} päivä jäljellä.",
+    "other": "Noin {n} päivää jäljellä."
+  },
+  "About {n} hour to go. | About {n} hours to go.": {
+    "one": "Noin {n} tunti jäljellä.",
+    "other": "Noin {n} tuntia jäljellä."
+  },
   "About {value}": "Noin {value}",
   "Accent color": "Korostusväri",
   "Accent color hue": "Korostusvärin sävy",
@@ -644,6 +652,7 @@
   "Basses change at": "Basson vaihtokohta",
   "Beat @ a beat of the music": "Isku",
   "Beat the slump": "Karkota iltapäiväväsymys",
+  "Beats and tempo": "Iskut ja tempo",
   "Beats together": "Iskut kohdakkain",
   "Because much of what you play sounds acoustic": "Kuuntelet paljon akustista musiikkia",
   "Because much of what you play sounds intense": "Kuuntelet paljon voimakasta musiikkia",
@@ -2074,6 +2083,7 @@
   "Heya draws the songs from these sources and keeps them until the next day you choose. Rules are optional, and say which songs may take part.": "Heya poimii kappaleet näistä lähteistä. Samat kappaleet pysyvät listalla seuraavaan valitsemaasi viikonpäivään asti. Voit rajata säännöillä, mitkä kappaleet pääsevät mukaan.",
   "Heya finds a song by its file. For that it must know which folder in Plex is which folder here. It learns this from the first import. Add a folder by hand when songs stay missing.": "Heya löytää kappaleen tiedoston perusteella. Sitä varten sen pitää tietää, mikä Heyan kansio vastaa Plexin kansiota. Heya päättelee vastaavuuden ensimmäisestä tuonnista. Jos kappaleita jää puuttumaan, lisää kansio itse.",
   "Heya finds songs that gradually connect the two sounds.": "Heya etsii kappaleita, joiden kautta siirryt vähitellen ensimmäisestä soinnista toiseen.",
+  "Heya finds the beats at the beginning and the end of each song. DJ mixing lays songs on each other with them, and they give the tempo of a song. Songs in a queue go first.": "Heya etsii iskut jokaisen kappaleen alusta ja lopusta. DJ-miksaus asettaa kappaleet päällekkäin niiden avulla, ja niistä saadaan kappaleen tempo. Jonossa olevat kappaleet käsitellään ensin.",
   "Heya found no playlists in this file.": "Heya ei löytänyt tiedostosta soittolistoja.",
   "Heya found no server on this network. Enter its address below.": "Heya ei löytänyt tästä verkosta palvelinta. Anna sen osoite alla.",
   "Heya found nothing that fits.": "Heya ei löytänyt sopivaa vastaavuutta.",
@@ -2581,6 +2591,7 @@
   "Length: {label}": "Kesto: {label}",
   "Less like this": "Vähemmän samanlaista",
   "Less memory": "Vähemmän muistia",
+  "Less than an hour to go.": "Alle tunti jäljellä.",
   "Let AI apps use my account": "Salli tekoälysovellusten käyttää tiliäni",
   "Let Heya fix what it can": "Anna Heyan ehdottaa korjauksia",
   "Let Jellyfin apps use this server": "Salli Jellyfin-sovellukset",
@@ -4933,6 +4944,7 @@
   "Songs to load ahead": "Lataa kappaleita ennakkoon",
   "Songs to show": "Näytettävät kappaleet",
   "Songs waiting": "Odottavat kappaleet",
+  "Songs whose beats are known": "Kappaleet, joiden iskut tunnetaan",
   "Songs with acoustic instruments": "Akustisia kappaleita",
   "Songs with electronic instruments": "Elektronisia kappaleita",
   "Songs without a match are recognized by their sound.": "Kappaleet, joille ei löydy vastaavuutta, tunnistetaan äänen perusteella.",
@@ -5266,6 +5278,7 @@
   "The administrator turned this off.": "Ylläpitäjä poisti tämän käytöstä.",
   "The album @ heading: what the sources below name": "Albumi",
   "The album found under this name does not hold these songs.": "Tällä nimellä löytyneellä albumilla ei ole näitä kappaleita.",
+  "The analysis of songs goes first. The beats follow after it.": "Kappaleiden analyysi tehdään ensin. Iskut tulevat sen jälkeen.",
   "The archive has no page images.": "Arkistossa ei ole sivukuvia.",
   "The archive is damaged.": "Arkisto on vioittunut.",
   "The artist @ heading: what the sources below name": "Artisti",
@@ -5278,6 +5291,7 @@
   "The audio file for this title is missing.": "Nimikkeen äänitiedosto puuttuu.",
   "The audio is shorter than half a second.": "Ääni kestää alle puoli sekuntia.",
   "The band is ready": "Bändi on valmis",
+  "The beats go on when you resume the music analysis in Activity.": "Iskujen haku jatkuu, kun jatkat musiikkianalyysiä Toiminta-sivulla.",
   "The beats of the song that begins are not measured yet.": "Alkavan kappaleen iskuja ei ole vielä mitattu.",
   "The beats of the song that ends are not measured yet.": "Päättyvän kappaleen iskuja ei ole vielä mitattu.",
   "The beginning of the next song is not measured yet.": "Seuraavan kappaleen alkua ei ole vielä analysoitu.",
@@ -5419,6 +5433,7 @@
   "The metadata service found nothing for this.": "Metatietopalvelu ei löytänyt osumia.",
   "The metadata service is still preparing this record. Try again in a moment.": "Metatietopalvelu valmistelee vielä tietuetta. Yritä hetken päästä uudelleen.",
   "The model answers, but it cannot use what Heya offers it. Choose another.": "Malli vastaa, mutta ei voi käyttää Heyan tarjoamia työkaluja. Valitse toinen.",
+  "The model for beats is missing, or its task is off.": "Iskujen malli puuttuu, tai sen tehtävä on pois päältä.",
   "The model works.": "Malli toimii.",
   "The most popular shows of this category.": "Tämän kategorian suosituimmat podcastit.",
   "The movie @ heading: what the sources below name": "Elokuva",
@@ -7689,6 +7704,7 @@
     "one": "{n} puuttuu kirjastostasi",
     "other": "{n} puuttuu kirjastostasi"
   },
+  "{n} of {all} songs": "{n}/{all} kappaletta",
   "{n} of {total}": "{n} / {total}",
   "{n} other device | {n} other devices": {
     "one": "{n} muu laite",
@@ -7863,6 +7879,10 @@
     "one": "{n} kappale molemmissa",
     "other": "{n} kappaletta molemmissa"
   },
+  "{n} song per hour | {n} songs per hour": {
+    "one": "{n} kappale tunnissa",
+    "other": "{n} kappaletta tunnissa"
+  },
   "{n} song removed | {n} songs removed": {
     "one": "{n} kappale poistettu",
     "other": "{n} kappaletta poistettu"
@@ -7986,6 +8006,10 @@
   "{n} watched | {n} watched": {
     "one": "{n} katsottu",
     "other": "{n} katsottu"
+  },
+  "{n} with a steady beat | {n} with a steady beat": {
+    "one": "{n} tasarytminen",
+    "other": "{n} tasarytmistä"
   },
   "{n} without a MusicBrainz ID stay only here | {n} without a MusicBrainz ID stay only here": {
     "one": "{n} kappale jää vain tänne, koska MusicBrainz-tunniste puuttuu",
