@@ -88,6 +88,18 @@ case "$("$runtime" --version)" in
     "nsh $version"|"nsh $version "*) ;;
     *) echo "Install Native Shell $version for this platform." >&2; exit 1 ;;
 esac
+# Tests on the web take a browser of their own. A headless run of the installed Google Chrome
+# keeps macOS from opening the one that somebody uses.
+if [ "${1:-}" = test ]; then
+    case " $* " in
+        *" --browser"*) ;;
+        *" --target web "*|*" --target=web "*)
+            for browser in "$HOME"/Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell; do
+                if [ -x "$browser" ]; then own=$browser; fi
+            done
+            if [ -n "${own:-}" ]; then set -- "$@" --browser "$own"; fi ;;
+    esac
+fi
 # A standalone client checkout works without the workspace development tools.
 workspace=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd -P)
 if [ -n "${HEYA_EXPERIMENT_TARGET:-}" ]; then
