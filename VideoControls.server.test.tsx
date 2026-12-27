@@ -34,6 +34,22 @@ async function press(app: App, id: string) {
   await app.press("id:" + id);
 }
 
+serverTest("the list of people comes and goes with the controls", async () => {
+  const app = await film();
+  await press(app, "cast");
+  await app.waitFor("id:on-screen", slow);
+  expect(name(app, "cast")).toBe("Hide who is on screen");
+  // Statistics take the same corner.
+  await press(app, "stats");
+  expect(app.shows("id:on-screen")).toBe(false);
+  await press(app, "cast");
+  expect(app.texts()).not.toContain("STATS FOR NERDS");
+  await app.press("id:on-screen-close");
+  await app.waitFor("id:on-screen", { state: "gone" });
+  await app.keyboard.press("escape");
+  await app.waitFor("id:play-pause", { state: "gone", ...slow });
+}, 60000);
+
 serverTest("statistics, mute, seek keys and Escape in the video player", async () => {
   const app = await film();
   await press(app, "play-pause");

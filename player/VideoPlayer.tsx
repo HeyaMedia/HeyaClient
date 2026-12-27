@@ -88,6 +88,7 @@ import {
   setNativeRendition,
   VideoTimeline,
 } from "./NativeVideo";
+import { castShown, OnScreenPanel } from "./OnScreen";
 import { dynamicRangeLabel, Stats } from "./Stats";
 import { webSession } from "./WebVideo";
 import { episodeCode, type ServerPlayback } from "../api/library";
@@ -1776,12 +1777,24 @@ function VideoTitle(p: { item: Playable }) {
               )}
             </View>
             <Circle
+              id="cast"
+              label={castShown() ? t("Hide who is on screen") : t("Who is on screen?")}
+              icon="users"
+              selected={castShown()}
+              press={() => {
+                stats.set(false);
+                statsFocus.set(false);
+                castShown.update((v) => !v);
+              }}
+            />
+            <Circle
               id="stats"
               label={stats() ? t("Hide statistics") : t("Show statistics")}
               icon="info"
               selected={stats()}
               press={() => {
                 statsFocus.set(false);
+                castShown.set(false);
                 stats.update((v) => !v);
               }}
             />
@@ -1870,6 +1883,16 @@ function VideoTitle(p: { item: Playable }) {
         write={writing.set}
         back={() => stage?.focus()}
       />
+      {castShown() && chromeVisible()
+        ? (
+          <OnScreenPanel
+            item={playing()}
+            file={remote.source().file_id}
+            chrome={chrome}
+            below={footerHeight}
+          />
+        )
+        : null}
       {stats()
         ? (
           <Stats

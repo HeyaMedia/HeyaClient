@@ -617,6 +617,11 @@ export function SettingsTab(p: {
   const saves = (initial.save_pictures as boolean | undefined) !== undefined;
   const pictures = signal(!!initial.save_pictures);
   const nfo = signal(!!initial.save_nfo);
+  // Older servers do not name it.
+  const seenOf = (of: AdminLibrary) => of.on_screen as boolean | undefined;
+  const finds = seenOf(initial) !== undefined &&
+    (initial.kind === "movies" || initial.kind === "tv");
+  const cast = signal(!!seenOf(initial));
   const episodes = initial.kind === "tv" || initial.kind === "anime";
   const interval = signal<AdminLibrary["metadata_refresh_days"]>(
     initial.metadata_refresh_days ?? 0,
@@ -631,7 +636,7 @@ export function SettingsTab(p: {
     enrich() !== l().enrich || watch() !== l().watch ||
     markers() !== l().detect_markers ||
     local() !== l().use_local_data || collections() !== l().auto_collections ||
-    pictures() !== !!l().save_pictures || nfo() !== !!l().save_nfo ||
+    cast() !== !!seenOf(l()) || pictures() !== !!l().save_pictures || nfo() !== !!l().save_nfo ||
     interval() !== (l().metadata_refresh_days ?? 0) ||
     language() !== l().metadata_language;
 
@@ -644,6 +649,7 @@ export function SettingsTab(p: {
     markers.set(saved.detect_markers);
     local.set(saved.use_local_data);
     collections.set(saved.auto_collections);
+    cast.set(!!seenOf(saved));
     pictures.set(!!saved.save_pictures);
     nfo.set(!!saved.save_nfo);
     interval.set(saved.metadata_refresh_days ?? 0);
@@ -671,6 +677,7 @@ export function SettingsTab(p: {
         auto_collections: untracked(collections) === saved.auto_collections
           ? undefined
           : untracked(collections),
+        ...untracked(cast) !== !!seenOf(saved) && { on_screen: untracked(cast) },
         save_pictures: untracked(pictures) === !!saved.save_pictures
           ? undefined
           : untracked(pictures),
@@ -840,6 +847,19 @@ export function SettingsTab(p: {
               )}
               on={collections()}
               change={(value) => collections.set(value)}
+            />
+          )
+          : null}
+        {shows("metadata") && enrich() && finds
+          ? (
+            <Switch
+              id="library-on-screen"
+              name={t("Find out who is on screen")}
+              description={t(
+                "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.",
+              )}
+              on={cast()}
+              change={(value) => cast.set(value)}
             />
           )
           : null}

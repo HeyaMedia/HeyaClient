@@ -4748,6 +4748,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/blends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the mixes shared with another account and who can be asked */
+        get: operations["musicBlends"];
+        put?: never;
+        /**
+         * Ask another account for a mix of what both play
+         * @description If that account has asked before, this agrees.
+         */
+        post: operations["askForBlend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/blends/{id}/agree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say yes to a shared mix that another account asked for */
+        post: operations["agreeToBlend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/blends/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * End a shared mix, decline it or take the question back
+         * @description It is gone for both accounts at once.
+         */
+        delete: operations["endBlend"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/sonic": {
         parameters: {
             query?: never;
@@ -6171,6 +6229,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{id}/on-screen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Say when the cast of a film or an episode is on screen
+         * @description One answer for the whole file. Faces are compared with the photos of the title's own cast. Somebody who is not sure enough is left out.
+         */
+        get: operations["onScreen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/playback/{id}/subtitles.ass": {
         parameters: {
             query?: never;
@@ -6602,6 +6680,11 @@ export interface components {
              */
             metadata_refresh_days: 0 | 30 | 60 | 90;
             name: string;
+            /**
+             * @description Look who of the cast is on screen when somebody starts a title. For
+             *     films and shows; on by default.
+             */
+            on_screen: boolean;
             paths: components["schemas"]["LibraryPath"][];
             /** @description Save details in NFO files beside the media. Off unless turned on. */
             save_nfo: boolean;
@@ -6976,6 +7059,10 @@ export interface components {
             /** @description The picture that this server shows. It can return 404 when there is none. */
             url: string;
         };
+        AskForBlend: {
+            /** Format: uuid */
+            account_id: string;
+        };
         Asked: {
             /** @description The default is `day`. */
             range?: components["schemas"]["Range"] | null;
@@ -7242,6 +7329,12 @@ export interface components {
             /** @description `musicbrainz` or `discogs`. */
             source: string;
         };
+        BlendPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        BlendState: "agreed" | "asked" | "waiting";
         BreakAccess: {
             ticket: string;
         };
@@ -10186,7 +10279,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             /** @enum {string} */
-            kind: "probe" | "library_scan" | "library_identify" | "library_process" | "library_probe" | "maintenance" | "sonic_analysis" | "detect_markers" | "track_loudness" | "track_fingerprint" | "video_keyframes" | "video_trickplay" | "artwork_warm" | "listenbrainz_scrobble" | "lastfm_scrobble" | "library_purge" | "reindex";
+            kind: "probe" | "library_scan" | "library_identify" | "library_process" | "library_probe" | "maintenance" | "sonic_analysis" | "detect_markers" | "track_loudness" | "track_fingerprint" | "video_keyframes" | "video_trickplay" | "artwork_warm" | "on_screen" | "listenbrainz_scrobble" | "lastfm_scrobble" | "library_purge" | "reindex";
             /** Format: uuid */
             library_id?: string | null;
             /**
@@ -10591,6 +10684,8 @@ export interface components {
              */
             metadata_refresh_days?: 0 | 30 | 60 | 90 | null;
             name?: string | null;
+            /** @description Libraries of films and shows only. */
+            on_screen?: boolean | null;
             /**
              * @description Save details in NFO files beside the media. Adds what is missing in the
              *     files of other programs.
@@ -11618,7 +11713,7 @@ export interface components {
             id: string;
             role: components["schemas"]["CoverRole"];
         };
-        MixKind: ("daily" | "favorites" | "rediscover" | "discovery" | "genre" | "mood" | "decade" | "artist" | "sound" | "unplayed" | "fresh" | "surprise") | "moment";
+        MixKind: ("daily" | "favorites" | "rediscover" | "discovery" | "genre" | "mood" | "decade" | "artist" | "sound" | "unplayed" | "fresh" | "surprise") | "moment" | "blend";
         MixLoudness: {
             /** Format: double */
             integrated_lufs: number;
@@ -11858,6 +11953,22 @@ export interface components {
              * @description Tracks analyzed at once by each worker, from 1 to `most_tracks_at_once`.
              */
             tracks_at_once: number;
+        };
+        MusicBlend: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description The mix in `GET /v1/music/mixes`. It is missing there while one of the
+             *     two has too few songs that the other can open.
+             */
+            mix_id: string;
+            state: components["schemas"]["BlendState"];
+            with: components["schemas"]["BlendPerson"];
+        };
+        MusicBlends: {
+            blends: components["schemas"]["MusicBlend"][];
+            /** @description Other accounts that can be asked: they have music and take invitations. */
+            people: components["schemas"]["BlendPerson"][];
         };
         MusicCollection: {
             /** @description Null for a series by several artists. */
@@ -12448,6 +12559,40 @@ export interface components {
              */
             undo_files?: number | null;
         };
+        OnScreen: {
+            /** Format: uuid */
+            file_id: string;
+            /** @description In the order of the cast. */
+            people: components["schemas"]["OnScreenPerson"][];
+            state: components["schemas"]["OnScreenState"];
+        };
+        OnScreenFile: {
+            /**
+             * Format: uuid
+             * @description The file that plays. Without it: the saved version, else the first part
+             *     in its highest resolution.
+             */
+            file_id?: string | null;
+        };
+        OnScreenPerson: {
+            character?: string | null;
+            name: string;
+            /** Format: uuid */
+            person_id: string;
+            photo?: string | null;
+            /**
+             * @description The same as `[from, to]`, joined where the person is gone for up to 30
+             *     seconds.
+             */
+            scenes: number[][];
+            /**
+             * @description When the person is in the picture, as `[from, to, x]`. Times are in
+             *     milliseconds and can be off by some seconds. `x` is the middle of the
+             *     face from 0 at the left edge to 1000.
+             */
+            seen: number[][];
+        };
+        OnScreenState: "ready" | "working" | "none";
         OnlineMarkers: {
             /**
              * @description Ask TheIntroDB and AniSkip for the times when a movie or episode plays,
@@ -16120,6 +16265,50 @@ export interface components {
         SmartMatch: "all" | "any";
         /** @description What a list of titles holds. Rules without it pick songs. */
         SmartMedia: ("movies" | "anime") | "shows" | "video";
+        SmartMix: {
+            /**
+             * @description The days on which the songs change, from 1 for Monday to 7 for Sunday,
+             *     at midnight UTC. All seven change it daily.
+             */
+            days: number[];
+            shares: components["schemas"]["SmartMixShares"];
+        };
+        /**
+         * @description How much comes from each source, as parts of their sum. A source with too
+         *     few songs leaves its place to the others.
+         */
+        SmartMixShares: {
+            /**
+             * Format: uint8
+             * @description Loved, thumbs up or played often.
+             * @default 0
+             */
+            favorites?: number;
+            /**
+             * Format: uint8
+             * @description Never played, and sounds like what the account plays. Needs analyzed
+             *     songs.
+             * @default 0
+             */
+            near_taste?: number;
+            /**
+             * Format: uint8
+             * @default 0
+             */
+            never_played?: number;
+            /**
+             * Format: uint8
+             * @description Added in the last 60 days.
+             * @default 0
+             */
+            new_in_library?: number;
+            /**
+             * Format: uint8
+             * @description Played before, but not for 60 days.
+             * @default 0
+             */
+            not_heard_lately?: number;
+        };
         SmartRule: {
             /**
              * @description Several values, any of which is enough, in place of `text`. Only for the
@@ -16150,6 +16339,11 @@ export interface components {
             match?: components["schemas"]["SmartMatch"];
             /** @description The titles to pick. Without it the rules pick songs. */
             media?: components["schemas"]["SmartMedia"] | null;
+            /**
+             * @description Songs only: draw from several sources in shares, and keep the songs
+             *     until a chosen day. The rules say which songs may take part.
+             */
+            mix?: components["schemas"]["SmartMix"] | null;
             /** @default [] */
             rules?: components["schemas"]["SmartRule"][];
             sort?: components["schemas"]["SmartSort"] | null;
@@ -39682,6 +39876,190 @@ export interface operations {
             };
         };
     };
+    musicBlends: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicBlends"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    askForBlend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskForBlend"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicBlends"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    agreeToBlend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicBlends"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    endBlend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicBlends"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminSonic: {
         parameters: {
             query?: never;
@@ -45246,6 +45624,66 @@ export interface operations {
                 };
             };
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    onScreen: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The file that plays. Without it: the saved version, else the first part
+                 *     in its highest resolution.
+                 */
+                file_id?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnScreen"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

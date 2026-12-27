@@ -1653,6 +1653,31 @@ test("a library stops reading local files and making collections", async () => {
   ]);
 });
 
+test("a library finds out who is on screen, when its server can", async () => {
+  const state = serverState();
+  const [films, other] = state.libraries.filter((library) => library.enrich);
+  Object.assign(films, { kind: "movies", on_screen: false });
+  Object.assign(other, { kind: "movies", on_screen: undefined });
+  const app = await open("./App.tsx", {
+    ...wide,
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await settings(app, "Libraries");
+  await press(app, "open-library-" + films.id);
+  await press(app, "library-tab-settings");
+  await press(app, "library-on-screen");
+  await press(app, "library-save");
+  await app.waitUntil(() => sent(app, "PATCH", adminLibraries + "/" + films.id).length > 0);
+  expect(sent(app, "PATCH", adminLibraries + "/" + films.id)).toEqual([{ on_screen: true }]);
+  // The server of the other library does not name the switch.
+  await press(app, "library-back-to-grid");
+  await press(app, "open-library-" + other.id);
+  await press(app, "library-tab-settings");
+  await app.waitFor("id:library-save");
+  expect(app.shows("id:library-on-screen")).toBe(false);
+});
+
 test("Network lets Jellyfin apps in with one switch", async () => {
   const { app } = await admin("Network");
   await press(app, "jellyfin");

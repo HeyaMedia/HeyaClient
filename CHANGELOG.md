@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Who is on screen?** While a movie or episode plays, a button lists the people in the picture, from left to right, and the others of the scene. Press one to open their page. The server looks through a title after somebody starts it. A library's settings can turn it off. Needs a newer server.
+- Two people can share a mix of what both play: **Mix with someone**, beside the mixes. It starts when both agree, and either can end it. Needs a newer server.
+- A smart playlist can draw its songs from your favorites, from what you have not heard for a while and from what is new to you, and change them on the days you choose. Needs a newer server.
 - **Fix it as best you can** can ask the AI about the titles that its rules leave. The AI suggests a match and says why, and you take each one or not. No file is renamed, and folders are never sent. Needs a newer server with AI turned on.
 - A radio host can speak a few words between two songs, every 5 to 8 songs or as often as you like. The voice is made by AI. The music keeps playing quietly under it, and never waits. It is off until you turn it on in Settings › AI, where you also choose the voice and the language. Needs a newer server with AI turned on.
 - Music has a page **New releases**: albums and EPs of the last 90 days, and those still to come, from the artists that you play or love. A check marks what is in your library. Singles are one press away, and the newest twelve are on the start page of Music. Needs a newer server.
