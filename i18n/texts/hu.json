@@ -5248,6 +5248,7 @@
   "The pick": "A találat",
   "The picked suggestion is no longer offered.": "A kiválasztott javaslat már nem érhető el.",
   "The playback session expired. Try again to continue watching.": "A lejátszási munkamenet lejárt. A folytatáshoz indítsd újra a lejátszást.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "Így a lejátszó meg tudja mondani, ki látható a képen. Amikor valaki elindít egy videót, a szerver összehasonlítja a benne látható arcokat a szereplők fotóival. Ezt fájlonként egyszer végzi el, és semmilyen adat nem hagyja el a szervert.",
   "The player's sound button opens the same controls while you listen.": "Hallgatás közben a lejátszó Hangzás gombjával ugyanezeket a beállításokat nyithatod meg.",
   "The playlist changed in Plex again. Look at the new numbers.": "A lejátszási lista ismét megváltozott a Plexben. Nézd meg a friss számokat.",
   "The playlist changed in Plex at the same moment. Try again.": "A lejátszási lista közben megváltozott a Plexben. Próbáld újra.",

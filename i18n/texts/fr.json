@@ -5248,6 +5248,7 @@
   "The pick": "Le titre tiré au sort",
   "The picked suggestion is no longer offered.": "La proposition choisie n’est plus disponible.",
   "The playback session expired. Try again to continue watching.": "La session de lecture a expiré. Réessaie pour reprendre la lecture.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "Le lecteur peut alors afficher qui est à l’écran. Quand quelqu’un lance la lecture d’un titre, le serveur compare les visages dans la vidéo aux photos des membres de la distribution. Il le fait une seule fois par fichier, et tout reste sur le serveur.",
   "The player's sound button opens the same controls while you listen.": "Pendant l’écoute, retrouve les mêmes commandes avec le bouton « Son » du lecteur.",
   "The playlist changed in Plex again. Look at the new numbers.": "La playlist a encore changé dans Plex. Vérifie les nouveaux chiffres.",
   "The playlist changed in Plex at the same moment. Try again.": "La playlist a changé au même moment dans Plex. Réessaie.",

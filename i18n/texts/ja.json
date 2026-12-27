@@ -5166,6 +5166,7 @@
   "The pick": "選ばれた作品",
   "The picked suggestion is no longer offered.": "選んだ項目は候補から外れました。",
   "The playback session expired. Try again to continue watching.": "再生セッションの有効期限が切れました。もう一度試すと、続きから視聴できます。",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "オンにすると、画面に誰が映っているかをプレーヤーが教えてくれます。作品の再生が始まると、サーバーは映像に映る顔をキャストの写真と照合します。照合はファイルごとに一度だけ行い、データがサーバーの外に出ることはありません。",
   "The player's sound button opens the same controls while you listen.": "再生中にプレーヤーのサウンドボタンを押しても、同じ設定を開けます。",
   "The playlist changed in Plex again. Look at the new numbers.": "Plexでプレイリストが再び変わりました。更新後の件数を確認してください。",
   "The playlist changed in Plex at the same moment. Try again.": "操作中にPlexでプレイリストが変わりました。もう一度試してください。",

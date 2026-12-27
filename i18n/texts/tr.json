@@ -5248,6 +5248,7 @@
   "The pick": "Seçim",
   "The picked suggestion is no longer offered.": "Seçilen öneri artık sunulmuyor.",
   "The playback session expired. Try again to continue watching.": "Oynatma oturumunun süresi doldu. İzlemeye devam etmek için tekrar dene.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "Bu özellik açıkken oynatıcı ekranda kimin olduğunu söyleyebilir. Biri bir video oynatmaya başladığında sunucu, videodaki yüzleri oyuncuların fotoğraflarıyla karşılaştırır. Bu karşılaştırma dosya başına bir kez yapılır ve hiçbir veri sunucu dışına çıkmaz.",
   "The player's sound button opens the same controls while you listen.": "Dinlerken aynı ayarları oynatıcının ses düğmesinden açabilirsin.",
   "The playlist changed in Plex again. Look at the new numbers.": "Plex’teki çalma listesi yine değişti. Güncel sayılara bak.",
   "The playlist changed in Plex at the same moment. Try again.": "Plex’teki çalma listesi tam o sırada değişti. Tekrar dene.",

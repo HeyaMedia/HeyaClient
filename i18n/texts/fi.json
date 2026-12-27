@@ -5248,6 +5248,7 @@
   "The pick": "Valinta",
   "The picked suggestion is no longer offered.": "Valittu ehdotus ei ole enää saatavilla.",
   "The playback session expired. Try again to continue watching.": "Toistoistunto vanheni. Yritä uudelleen, niin voit jatkaa katselua.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "Kun otat toiminnon käyttöön, soitin osaa kertoa, keitä ruudulla näkyy. Kun joku aloittaa katselun, palvelin vertaa videolla näkyviä kasvoja näyttelijöiden kuviin. Vertailu tehdään vain kerran tiedostoa kohti, eikä palvelimelta lähde tietoja.",
   "The player's sound button opens the same controls while you listen.": "Voit avata samat säätimet kuuntelun aikana soittimen äänipainikkeella.",
   "The playlist changed in Plex again. Look at the new numbers.": "Plex-soittolista muuttui jälleen. Tarkista uudet määrät.",
   "The playlist changed in Plex at the same moment. Try again.": "Plex-soittolista muuttui samaan aikaan. Yritä uudelleen.",

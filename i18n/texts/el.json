@@ -5248,6 +5248,7 @@
   "The pick": "Η επιλογή",
   "The picked suggestion is no longer offered.": "Η πρόταση που επέλεξες δεν είναι πια διαθέσιμη.",
   "The playback session expired. Try again to continue watching.": "Η συνεδρία αναπαραγωγής έληξε. Δοκίμασε ξανά για να συνεχίσεις την προβολή.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "Έτσι, το πρόγραμμα αναπαραγωγής μπορεί να δείχνει ποιοι είναι στο πλάνο. Όταν κάποιος ξεκινά την αναπαραγωγή ενός τίτλου, αυτός ο διακομιστής συγκρίνει τα πρόσωπα στο βίντεο με τις φωτογραφίες των ηθοποιών. Το κάνει μία φορά για κάθε αρχείο και κανένα δεδομένο δεν φεύγει από τον διακομιστή.",
   "The player's sound button opens the same controls while you listen.": "Το κουμπί ήχου στα χειριστήρια αναπαραγωγής ανοίγει τις ίδιες ρυθμίσεις όσο ακούς.",
   "The playlist changed in Plex again. Look at the new numbers.": "Η λίστα αναπαραγωγής άλλαξε ξανά στο Plex. Δες τα ενημερωμένα στοιχεία.",
   "The playlist changed in Plex at the same moment. Try again.": "Η λίστα αναπαραγωγής άλλαξε ταυτόχρονα στο Plex. Δοκίμασε ξανά.",

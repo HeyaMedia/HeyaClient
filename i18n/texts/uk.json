@@ -5412,6 +5412,7 @@
   "The pick": "Вибір рулетки",
   "The picked suggestion is no longer offered.": "Вибраний варіант більше не пропонується.",
   "The playback session expired. Try again to continue watching.": "Сеанс відтворення завершився. Спробуй ще раз, щоб дивитися далі.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "Тоді плеєр зможе показувати, хто зараз у кадрі. Коли хтось запускає відео, цей сервер порівнює обличчя у відео з фото акторів. Це відбувається лише раз для кожного файлу, і жодні дані не виходять за межі сервера.",
   "The player's sound button opens the same controls while you listen.": "Під час прослуховування ці налаштування можна відкрити кнопкою звуку в програвачі.",
   "The playlist changed in Plex again. Look at the new numbers.": "Плейліст знову змінився в Plex. Переглянь оновлені дані.",
   "The playlist changed in Plex at the same moment. Try again.": "Плейліст щойно змінився в Plex. Спробуй ще раз.",

@@ -5166,6 +5166,7 @@
   "The pick": "抽选结果",
   "The picked suggestion is no longer offered.": "所选候选结果已不可用。",
   "The playback session expired. Try again to continue watching.": "播放会话已过期。请重试以继续观看。",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "开启后，播放器就能告诉你画面里有谁。有人开始播放影片时，服务器会把画面中的人脸和演员照片作比对。每个文件只比对一次，数据不会离开服务器。",
   "The player's sound button opens the same controls while you listen.": "收听时，点击播放器的“声音”按钮可打开这些设置。",
   "The playlist changed in Plex again. Look at the new numbers.": "Plex 上的播放列表又有变更。请查看更新后的数量。",
   "The playlist changed in Plex at the same moment. Try again.": "Plex 上的播放列表刚刚发生了变化。请重试。",

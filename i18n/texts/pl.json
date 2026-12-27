@@ -5412,6 +5412,7 @@
   "The pick": "Wylosowany tytuł",
   "The picked suggestion is no longer offered.": "Wybrana propozycja nie jest już dostępna.",
   "The playback session expired. Try again to continue watching.": "Sesja odtwarzania wygasła. Spróbuj ponownie, aby oglądać dalej.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "Odtwarzacz może wtedy pokazać, kto jest na ekranie. Gdy ktoś włączy odtwarzanie, ten serwer porównuje twarze z nagrania ze zdjęciami obsady. Robi to raz dla każdego pliku, a żadne dane nie opuszczają serwera.",
   "The player's sound button opens the same controls while you listen.": "Podczas słuchania te same opcje otworzysz przyciskiem dźwięku w odtwarzaczu.",
   "The playlist changed in Plex again. Look at the new numbers.": "Playlista w Plex znów się zmieniła. Sprawdź aktualne liczby.",
   "The playlist changed in Plex at the same moment. Try again.": "Playlista w Plex właśnie się zmieniła. Spróbuj ponownie.",

@@ -5412,6 +5412,7 @@
   "The pick": "Vybraný titul",
   "The picked suggestion is no longer offered.": "Vybraný návrh už není k dispozici.",
   "The playback session expired. Try again to continue watching.": "Relace přehrávání vypršela. Zkus to znovu a pokračuj ve sledování.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "Přehrávač pak může ukázat, kdo je právě v záběru. Když někdo spustí video, tenhle server porovná tváře ve videu s fotkami herců z obsazení. U každého souboru to udělá jen jednou a žádná data server neopustí.",
   "The player's sound button opens the same controls while you listen.": "Během poslechu otevřeš stejné ovládací prvky tlačítkem zvuku v přehrávači.",
   "The playlist changed in Plex again. Look at the new numbers.": "Playlist se v Plexu znovu změnil. Zkontroluj nové počty skladeb.",
   "The playlist changed in Plex at the same moment. Try again.": "Playlist se mezitím v Plexu změnil. Zkus to znovu.",

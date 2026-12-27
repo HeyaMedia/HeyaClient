@@ -5248,6 +5248,7 @@
   "The pick": "Ha salido",
   "The picked suggestion is no longer offered.": "La sugerencia elegida ya no está disponible.",
   "The playback session expired. Try again to continue watching.": "La sesión de reproducción ha caducado. Vuelve a intentarlo para seguir viendo el título.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "Así, el reproductor puede mostrar quién aparece en pantalla. Cuando alguien reproduce un título, el servidor compara las caras del vídeo con las fotos del reparto. Lo hace una sola vez por archivo y todo se queda en el servidor.",
   "The player's sound button opens the same controls while you listen.": "El botón de sonido del reproductor abre estos mismos controles mientras escuchas.",
   "The playlist changed in Plex again. Look at the new numbers.": "La lista de reproducción ha vuelto a cambiar en Plex. Revisa las cifras actualizadas.",
   "The playlist changed in Plex at the same moment. Try again.": "La lista de reproducción acaba de cambiar en Plex. Vuelve a intentarlo.",

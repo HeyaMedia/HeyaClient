@@ -5166,6 +5166,7 @@
   "The pick": "추천 콘텐츠",
   "The picked suggestion is no longer offered.": "선택한 후보가 더 이상 목록에 없어요.",
   "The playback session expired. Try again to continue watching.": "재생 세션이 만료됐어요. 이어서 보려면 다시 시도해 주세요.",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "이 기능을 켜면 플레이어가 화면에 누가 나오는지 알려 줘요. 누군가 작품을 재생하면 서버가 영상 속 얼굴을 출연진 사진과 비교해요. 파일마다 한 번만 비교하고, 데이터는 서버 밖으로 나가지 않아요.",
   "The player's sound button opens the same controls while you listen.": "듣는 중에 플레이어의 사운드 버튼을 누르면 같은 설정을 열 수 있어요.",
   "The playlist changed in Plex again. Look at the new numbers.": "Plex에서 플레이리스트가 다시 바뀌었어요. 변경된 곡 수를 확인해 주세요.",
   "The playlist changed in Plex at the same moment. Try again.": "그사이 Plex에서 플레이리스트가 바뀌었어요. 다시 시도해 주세요.",

@@ -5166,6 +5166,7 @@
   "The pick": "這次挑到",
   "The picked suggestion is no longer offered.": "選取的建議已無法使用。",
   "The playback session expired. Try again to continue watching.": "播放連線已逾時。再試一次即可繼續觀看。",
+  "The player can then say who is in the picture. When somebody starts a title, this server compares the faces in it with the photos of the cast. It does so once for each file, and nothing leaves the server.": "開啟後，播放器就能告訴你畫面上有誰。有人開始播放影片時，伺服器會把畫面中的人臉和演員照片做比對。每個檔案只比對一次，所有資料都留在伺服器上。",
   "The player's sound button opens the same controls while you listen.": "收聽音樂時，用播放器的聲音按鈕也能開啟同樣的控制項。",
   "The playlist changed in Plex again. Look at the new numbers.": "Plex 上的播放清單又有變更。請查看更新後的數量。",
   "The playlist changed in Plex at the same moment. Try again.": "Plex 上的播放清單剛有變更。再試一次。",
