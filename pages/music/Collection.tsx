@@ -183,7 +183,11 @@ function YearStrip(
   );
 }
 
-const albumOf = (entry: CollectionEntry): { artist: Artist; album: Album } => {
+type AlbumFacts =
+  & Pick<CollectionEntry, "album_id" | "title">
+  & Partial<Pick<CollectionEntry, "year" | "songs" | "known_as" | "artist" | "artist_id">>;
+/** What opens an album of which only these facts are known. */
+export const albumRecord = (entry: AlbumFacts): { artist: Artist; album: Album } => {
   const album: Album = {
     id: entry.album_id!,
     title: entry.title,
@@ -252,7 +256,7 @@ function Volume(p: { place: Place; several: boolean }) {
   const tone = toneScope();
   const entry = () => p.place.entry;
   const missing = computed(() => !entry().album_id);
-  const model = computed(() => albumOf(entry()));
+  const model = computed(() => albumRecord(entry()));
   return (
     <View style={{ gap: 9 }}>
       {/* The line runs through the wall, and each year stands where it begins. */}

@@ -61,6 +61,7 @@ import {
 } from "./music/Mixes";
 import { MusicCollectionAt } from "./music/Collection";
 import { collectionIn, MusicCollections } from "./music/Collections";
+import { NewReleases, ReleasesPage } from "./music/Releases";
 import { Moods } from "./music/Moods";
 import { People, PersonPage, WorkPage } from "./music/People";
 import { ProfileProblem, ServerTracks } from "./music/ServerTracks";
@@ -83,6 +84,7 @@ const pages = [
   "Albums",
   "Songs",
   "Collections",
+  "New releases",
   "Genres",
   "Moods",
   "Credits",
@@ -174,6 +176,7 @@ export const sections = (model?: PageModel): SideGroup[] =>
           { name: "Albums", label: t("Albums"), icon: "grid", count: totals(model).albums },
           { name: "Songs", label: t("Songs"), icon: "music", count: totals(model).songs },
           { name: "Collections", label: t("Collections"), icon: "libraryList" as const },
+          { name: "New releases", label: t("New releases"), icon: "calendar" as const },
           { name: "Genres", label: t("Genres"), icon: "grid" },
           { name: "Moods", label: t("Moods"), icon: "equalizer" as const },
           { name: "Credits", label: t("Credits"), icon: "user" as const },
@@ -713,6 +716,7 @@ function MusicHome(p: { model?: PageModel }) {
         itemWidth={cardWidth(mainWidth(), true)}
         cell={(p) => <PlaylistCard list={p} />}
       />
+      <NewReleases />
       <MusicShelves model={p.model} />
     </Page>
   );
@@ -799,6 +803,8 @@ export function Music() {
         ? <Genres />
         : active === "Collections"
         ? <MusicCollections />
+        : active === "New releases"
+        ? <ReleasesPage />
         : collection
         ? <MusicCollectionAt id={collection} />
         : active === "Moods"
