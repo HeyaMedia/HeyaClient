@@ -197,14 +197,20 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
                 ? (
                   <Cell id="added">
                     {sorting()
-                      ? column("added", capitals(t("Date added")))
-                      : label(capitals(t("Date added")))}
+                      ? column("added", capitals(t("Date added @ heading of a narrow column")))
+                      : label(capitals(t("Date added @ heading of a narrow column")))}
                   </Cell>
                 )
                 : null}
-              {showsColumn("plays") ? <Cell id="plays">{label(capitals(t("Plays")))}</Cell> : null}
+              {showsColumn("plays")
+                ? <Cell id="plays">{label(capitals(t("Plays @ heading of a narrow column")))}</Cell>
+                : null}
               {showsColumn("played")
-                ? <Cell id="played">{label(capitals(t("Last played")))}</Cell>
+                ? (
+                  <Cell id="played">
+                    {label(capitals(t("Last played @ heading of a narrow column")))}
+                  </Cell>
+                )
                 : null}
             </>
           )
@@ -213,26 +219,37 @@ export function TrackHeader(p: { showArt?: boolean; columns?: boolean; sort?: Tr
       {p.columns && showsColumn("rating")
         ? <Cell id="rating">{label(capitals(t("Rating")), { textAlign: "center" })}</Cell>
         : null}
-      <View style={{ width: tv() ? 56 : 44 }}>
-        {sorting() && compact()
-          ? (
-            <>
+      {sorting() && compact()
+        ? (
+          <>
+            <View style={{ width: tv() ? 56 : 44 }}>
               {column("album", capitals(t("Album")), "center")}
               {column("year", capitals(t("Year")), "center")}
-            </>
-          )
-          : null}
-      </View>
-      <View style={{ width: 44 }}>
-        {sorting() && !showsColumn("added")
-          ? column("added", capitals(t("Added")), "center")
-          : null}
-      </View>
-      <View style={{ width: 48 }}>
-        {sorting()
-          ? column("duration", capitals(t("Time")), "right")
-          : label(capitals(t("Time")), { textAlign: "right", paddingRight: 12 })}
-      </View>
+            </View>
+            <View style={{ width: 92 }}>
+              {column("added", capitals(t("Added @ heading of a narrow column")), "right")}
+              {column("duration", capitals(t("Time @ heading of a narrow column")), "right")}
+            </View>
+          </>
+        )
+        : (
+          <>
+            {/* The heart has no heading, so a long word may stand over it. */}
+            <View style={{ width: (tv() ? 56 : 44) + beside() + 44 }}>
+              {sorting() && !showsColumn("added")
+                ? column("added", capitals(t("Added @ heading of a narrow column")), "right")
+                : null}
+            </View>
+            <View style={{ width: 48 }}>
+              {sorting()
+                ? column("duration", capitals(t("Time @ heading of a narrow column")), "right")
+                : label(capitals(t("Time @ heading of a narrow column")), {
+                  textAlign: "right",
+                  paddingRight: 12,
+                })}
+            </View>
+          </>
+        )}
     </View>
   );
 }
