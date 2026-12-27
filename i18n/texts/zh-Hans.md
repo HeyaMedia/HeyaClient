@@ -31,9 +31,11 @@
 | Station | 电台 |
 | Podcast | 播客 |
 | Audiobook | 有声书 |
-| Chapter | 章节 |
+| Chapter | 章节（通用）、章（编号或计数） |
 | Shuffle | 随机播放 |
 | Repeat | 循环播放 |
+| Crossfade | 交叉淡化 |
+| Sleep timer | 定时暂停 |
 | Lyrics | 歌词 |
 | Subtitles | 字幕 |
 | Audio track | 音轨 |
@@ -42,7 +44,7 @@
 | Quality | 播放质量（通用）、画质（视频）、音质（音频） |
 | Conversion | 转码 |
 | Direct play | 直接播放 |
-| Stream | 串流 |
+| Stream | 串流（技术信息）、播放地址（电台链接） |
 | Server | 服务器 |
 | Client | 客户端 |
 | Account | 账号 |
@@ -56,11 +58,12 @@
 | Filter | 筛选 |
 | Sort | 排序 |
 | Rating | 评分 |
-| Loved | 已加爱心 |
-| Thumbs up / Favorite (music rating) | 点赞（状态为“已点赞”） |
+| Loved (music heart) | 加爱心（操作）、已加爱心（状态） |
+| Thumbs up / Favorite (music rating) | 点赞（操作）、已点赞（状态） |
 | Favorite (station or preset) | 收藏 |
 | Collection | 合集 |
 | Match | 匹配 |
+| Suggestion (metadata matching) | 候选结果 |
 | Metadata | 元数据 |
 | Artwork | 媒体图片 |
 | Poster | 海报 |
@@ -79,6 +82,9 @@
 | Run now | 立即运行 |
 | Search settings | 搜索设置 |
 | Up next | 接下来播放 |
+| Now playing | 正在播放（状态）、播放界面（页面） |
+| My sound | 音乐足迹 |
+| Support report | 支持报告 |
 | Watch progress | 观看进度 |
 | Play history | 播放记录 |
 | Podcast feed | 播客订阅源 |
