@@ -121,6 +121,9 @@ const messages: Record<string, string> = {
   too_fast: later("That was a lot at once. Wait a moment, then try again."),
   party_link: later("This is not a link to a party. Copy the whole link again."),
   party_empty: later("Nothing plays in this party."),
+  playlist_listen_only: later("You can listen to this playlist, but not change it."),
+  playlist_not_yours: later("Only the owner of this playlist can add or remove people."),
+  playlist_full: later("This playlist is full. It can be shared with 50 people."),
   already_exists: later("That name is already in use (HTTP 409)."),
   stream_limit: later(
     "This account already plays on as many devices as it may. Stop one of them first (HTTP 409).",
