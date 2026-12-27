@@ -56,6 +56,7 @@ import { remotePlayer } from "./api/players";
 import { PartyConnection } from "./party/Connect";
 import { PartyPlayer } from "./party/Player";
 import { inParty } from "./party/state";
+import { RadioHost } from "./player/RadioHost";
 import { ServerAudio } from "./player/ServerAudio";
 import { StationSongs } from "./api/onAir";
 import { KeepRights } from "./api/rights";
@@ -424,6 +425,7 @@ function Shell() {
             <AnalyzeSongs />
             <PartyConnection />
             {inParty() ? <PartyPlayer /> : <ServerAudio />}
+            {inParty() ? null : <RadioHost />}
             <RemoteControl />
             <ServerListening />
             <NewEpisodes />

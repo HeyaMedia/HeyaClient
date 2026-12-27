@@ -10,6 +10,7 @@ import { notify } from "../../components/Toast";
 import { openSection } from "../../store";
 import { Notice, Panel, Pending } from "../admin/parts";
 import { Group, Row, SwitchChoice } from "./controls";
+import { RadioHostGroup } from "./RadioHostGroup";
 
 export function AiForMePanel() {
   const state = live(() => accountAi());
@@ -18,6 +19,9 @@ export function AiForMePanel() {
   );
   const refused = computed(() => !!state.data() && !offered());
   const admin = computed(() => !!rights()?.admin);
+  const hosts = computed(() =>
+    !!state.data()?.on && state.data()!.state === "ready" && !!state.data()!.tasks?.includes("host")
+  );
   const old = computed(() => state.error()?.status === 404);
   async function change(part: { on?: boolean; may_use_history?: boolean }) {
     const { on, may_use_history } = untracked(state.data)!;
@@ -94,6 +98,7 @@ export function AiForMePanel() {
             </Group>
           )
           : null}
+        {hosts() ? <RadioHostGroup /> : null}
       </View>
     </Panel>
   );

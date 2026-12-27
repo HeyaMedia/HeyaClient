@@ -1,0 +1,180 @@
+// The radio host speaks between two songs, over the beginning of the second one, which is quieter
+// meanwhile. The words are made while the song before plays. Without them in time, the music goes
+// on as always.
+import { AudioPlayer, cleanup, computed, effect, signal, untracked } from "nsh";
+import { shownLanguage, t } from "../i18n";
+import { aiTasks } from "../api/ai";
+import { activeAudio } from "../api/music";
+import { makeBreak, radioHost, readRadioHost } from "../api/radioHost";
+import { notify } from "../components/Toast";
+import { paused, playing, queue, trackId, volume } from "../store";
+import { engineState } from "./engine";
+import { duck } from "./sound";
+
+/** How loud the music stays while the host speaks: 18 dB less, as the voices are soft. */
+const UNDER = 0.12;
+/** The music gets quieter and louder in steps, so that it does not jump. */
+const STEP = 0.06;
+const STEP_TIME = 40;
+/** A song has to stay this long before words are made for its end. Each break costs money. */
+const SETTLED = 8000;
+/** The song is heard this long before the voice, also when it had to load first. */
+const LEAD = 800;
+/** Without a sign of the voice for this long, the music comes back. */
+const SILENT = 4000;
+
+export interface Voice {
+  on: (event: "progress" | "end" | "error", run: () => void) => void;
+  play: () => Promise<void>;
+  pause: () => void;
+  preload: () => void;
+  dispose: () => void;
+  volume: number;
+}
+/** The player of the voice, beside the one of the music. Tests put their own here. */
+export const voiceOf = signal<(url: string) => Voice>((url) =>
+  new AudioPlayer(url) as unknown as Voice
+);
+
+const songKey = () => {
+  const now = playing();
+  return now?.serverAudio?.kind === "track" ? trackId(now) : "";
+};
+const draw = (from: number, to: number) =>
+  from + Math.floor(Math.random() * (Math.max(from, to) - from + 1));
+
+export function RadioHost() {
+  const offered = computed(() => aiTasks().includes("host"));
+  effect(() => {
+    if (offered()) void readRadioHost().catch(() => {});
+    else radioHost.set(null);
+  });
+  const on = computed(() => offered() && !!radioHost()?.on);
+
+  /** Songs until the next break, the playing one included. 0: not counted yet. */
+  let left = 0;
+  let last = "";
+  const due = signal(false);
+  let asked: AbortController | undefined;
+  let ready: { before: string; text: string; voice: Voice } | undefined;
+  const speaks = signal<Voice | null>(null);
+  const heard = signal(false);
+  let watch: ReturnType<typeof setTimeout> | undefined;
+
+  function forget() {
+    asked?.abort();
+    asked = undefined;
+    ready?.voice.dispose();
+    ready = undefined;
+    due.set(false);
+  }
+  function hush() {
+    clearTimeout(watch);
+    untracked(speaks)?.dispose();
+    speaks.set(null);
+    heard.set(false);
+  }
+  function listen(voice: Voice) {
+    clearTimeout(watch);
+    watch = setTimeout(() => {
+      if (untracked(speaks) === voice) hush();
+    }, SILENT);
+  }
+
+  function moved(key: string) {
+    hush();
+    const now = untracked(radioHost);
+    if (!key || !now || !untracked(on)) {
+      left = 0;
+      return forget();
+    }
+    const said = ready?.before === key ? ready : undefined;
+    if (said) ready = undefined;
+    forget();
+    left = said || left <= 1 ? draw(now.songs_from, now.songs_to) : left - 1;
+    due.set(left === 1);
+    if (!said) return;
+    speaks.set(said.voice);
+    notify(t("Radio host (AI voice): {text}", { text: said.text }), {
+      action: { label: t("Stop"), run: hush },
+    });
+  }
+  effect(() => {
+    const key = songKey();
+    on();
+    if (key === last && (untracked(on) ? left > 0 : left === 0)) return;
+    last = key;
+    untracked(() => moved(key));
+  });
+
+  const next = computed(() => {
+    const id = activeAudio()?.next_id;
+    const item = id ? queue().find((one) => trackId(one) === id) : undefined;
+    return item?.serverAudio?.kind === "track" ? item : undefined;
+  });
+  effect(() => {
+    const item = due() && !paused() && volume() > 0 ? next() : undefined;
+    const now = untracked(playing);
+    if (!item || !now?.serverAudio || trackId(item) === trackId(now)) return;
+    const timer = setTimeout(() => {
+      due.set(false);
+      const mine = asked = new AbortController();
+      void makeBreak(
+        now.serverAudio!.id,
+        item.serverAudio!.id,
+        untracked(shownLanguage),
+        mine.signal,
+      ).then(({ text, url }) => {
+        if (asked !== mine || !url) return;
+        const voice = untracked(voiceOf)(url);
+        voice.preload();
+        ready = { before: trackId(item), text, voice };
+      }).catch(() => {});
+    }, SETTLED);
+    cleanup(() => clearTimeout(timer));
+  });
+
+  effect(() => {
+    const voice = speaks();
+    if (!voice) return;
+    voice.on("progress", () => {
+      heard.set(true);
+      listen(voice);
+    });
+    voice.on("end", hush);
+    voice.on("error", hush);
+  });
+  effect(() => {
+    const voice = speaks();
+    if (voice) voice.volume = Math.min(1, volume() ** 3);
+  });
+  effect(() => {
+    const voice = speaks();
+    if (!voice) return;
+    if (paused() || engineState() !== "playing") {
+      clearTimeout(watch);
+      return voice.pause();
+    }
+    const timer = setTimeout(() => {
+      listen(voice);
+      void voice.play().catch(hush);
+    }, LEAD);
+    cleanup(() => clearTimeout(timer));
+  });
+  effect(() => {
+    const goal = speaks() && heard() ? UNDER : 1;
+    const timer = setInterval(() => {
+      const now = untracked(duck);
+      const to = goal < now ? Math.max(goal, now - STEP) : Math.min(goal, now + STEP);
+      if (to === now) clearInterval(timer);
+      else duck.set(to);
+    }, STEP_TIME);
+    cleanup(() => clearInterval(timer));
+  });
+  cleanup(() => {
+    forget();
+    hush();
+    duck.set(1);
+  });
+  return null;
+}

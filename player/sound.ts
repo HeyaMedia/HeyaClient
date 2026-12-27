@@ -93,3 +93,5 @@ export function setOutputToneBand(index: number, gain: number) {
 }
 /** Seconds a track's end overlaps the next one's start; 0 plays tracks gaplessly. Native audio only. */
 export const crossfade = signal(0);
+/** How loud the music is while the radio host speaks over it. 1: as chosen. */
+export const duck = signal(1);

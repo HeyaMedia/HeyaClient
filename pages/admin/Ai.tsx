@@ -51,6 +51,7 @@ const tasks: Record<string, string> = {
   tonight: later("Tonight"),
   recap: later("Previously on…"),
   covers: later("Covers for playlists"),
+  host: later("Radio host"),
 };
 const nameOf = (task: AiTask) => tasks[task.name] ? said(tasks[task.name]!) : task.title;
 
@@ -225,13 +226,17 @@ function ChooseModel(
         {priceOf()
           ? (
             <Text testID="ai-price" style={type.meta}>
-              {task.needs === "pictures" ? t("A picture costs one to five cents.") : t(
-                "A million tokens, about 750,000 words, cost {input} to read and {output} to write.",
-                {
-                  input: dollars(priceOf()!.input_cents),
-                  output: dollars(priceOf()!.output_cents),
-                },
-              )}
+              {task.needs === "pictures"
+                ? t("A picture costs one to five cents.")
+                : task.needs === "speech"
+                ? t("Each time the host speaks costs about two cents.")
+                : t(
+                  "A million tokens, about 750,000 words, cost {input} to read and {output} to write.",
+                  {
+                    input: dollars(priceOf()!.input_cents),
+                    output: dollars(priceOf()!.output_cents),
+                  },
+                )}
             </Text>
           )
           : (

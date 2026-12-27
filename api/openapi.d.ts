@@ -5654,6 +5654,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/radio-host": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read how the radio host speaks for this account */
+        get: operations["radioHost"];
+        /** Turn the radio host on or off, and choose how it speaks */
+        put: operations["setRadioHost"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/breaks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let the radio host speak between two songs
+         * @description It takes about five seconds, so ask while the song before still plays. The same two songs give the same break again for an hour. Ending the request does not stop it.
+         */
+        post: operations["speakBreak"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/breaks/{id}/sound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load the sound of a break by its ticket */
+        get: operations["breakSound"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/playlists/{id}/cover/suggestion": {
         parameters: {
             query?: never;
@@ -6612,7 +6667,7 @@ export interface components {
             cached_cents: number;
             /** Format: double */
             input_cents: number;
-            /** @description `text` or `pictures`. It fits the tasks that need the same. */
+            /** @description `text`, `pictures` or `speech`. It fits the tasks that need the same. */
             makes: string;
             model: string;
             /** Format: double */
@@ -6669,7 +6724,7 @@ export interface components {
             input_cents: number;
             model: string;
             name: string;
-            /** @description `text` or `pictures`: what its model has to make. */
+            /** @description `text`, `pictures` or `speech`: what its model has to make. */
             needs: string;
             on: boolean;
             /** Format: double */
@@ -7169,6 +7224,23 @@ export interface components {
             owned?: string | null;
             /** @description `musicbrainz` or `discogs`. */
             source: string;
+        };
+        BreakAccess: {
+            ticket: string;
+        };
+        BreakWish: {
+            /**
+             * Format: uuid
+             * @description The song before the break, or null.
+             */
+            after?: string | null;
+            /**
+             * Format: uuid
+             * @description The song that comes next.
+             */
+            before: string;
+            /** @description The language of the app, for an account that chose none for the host. */
+            language: string;
         };
         Browse: {
             /**
@@ -14013,6 +14085,24 @@ export interface components {
             /** @description The queues that changed. One that already was so is left alone. */
             queues: string[];
         };
+        RadioBreak: {
+            /** @description Always true. A client has to show that the voice is made by AI. */
+            ai_voice: boolean;
+            /**
+             * Format: int64
+             * @description The length of the sound, when it is known.
+             */
+            duration_ms?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** @description What is said. */
+            text: string;
+            /**
+             * @description Resolve against the server origin. It needs no other sign-in, and works
+             *     for an hour after the break was made.
+             */
+            url: string;
+        };
         RadioBrowse: {
             actions: components["schemas"]["StationAction"][];
             favorites: string[];
@@ -14024,6 +14114,33 @@ export interface components {
             name: string;
             /** Format: int64 */
             stations: number;
+        };
+        RadioHost: {
+            language?: string | null;
+            on: boolean;
+            /**
+             * Format: int32
+             * @description The client picks a new number from this to `songs_to` after each break.
+             */
+            songs_from: number;
+            /** Format: int32 */
+            songs_to: number;
+            voice: string;
+            voices: string[];
+        };
+        RadioHostChange: {
+            /** @description A code such as `da`. Null is the language of the app. */
+            language?: string | null;
+            on: boolean;
+            /**
+             * Format: int32
+             * @description It speaks after so many songs, by chance from this to `songs_to`. 1 to 50.
+             */
+            songs_from: number;
+            /** Format: int32 */
+            songs_to: number;
+            /** @description One of `voices`. */
+            voice: string;
         };
         RadioNameInput: {
             name: string;
@@ -42766,6 +42883,242 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Problem"];
                 };
+            };
+        };
+    };
+    radioHost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioHost"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setRadioHost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RadioHostChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioHost"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    speakBreak: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BreakWish"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RadioBreak"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_allowed, off_for_account. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include host_off, host_busy, host_resting, off, no_key, limit_reached, key_refused, no_credit, model_unknown, declined, waiting, unreachable, failed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    breakSound: {
+        parameters: {
+            query: {
+                ticket: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description byte stream */
+            200: {
+                headers: {
+                    /** @description bytes */
+                    "Accept-Ranges": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": unknown;
+                };
+            };
+            /** @description byte stream */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": unknown;
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description no content */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

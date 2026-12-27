@@ -59,7 +59,7 @@ import {
   trackId,
   volume,
 } from "../store";
-import { crossfade } from "./sound";
+import { crossfade, duck } from "./sound";
 import { loudnessMode, loudnessTarget, musicQuality } from "../preferences";
 
 const pendingAudio = signal(false);
@@ -862,7 +862,7 @@ export function ServerAudio() {
     } else Audio.resume();
   });
   effect(() => {
-    if (active()) Audio.setVolume(volume() ** 3);
+    if (active()) Audio.setVolume(volume() ** 3 * duck());
   });
   applySound(active);
   // A changed loudness choice also reaches the loaded tracks. Zero is unity.
