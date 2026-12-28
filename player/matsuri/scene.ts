@@ -502,30 +502,31 @@ fn sheltered(id: i32, kind: f32) -> f32 {
 }
 
 // Someone who walks past or stands and looks up, in meters from their feet.
-fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
+// view.x goes from the side, 0, to the front, 1. view.y is 0 in the middle of a turn, where left and right change.
+fn someone(q: vec2f, id: i32, walk: f32, view: vec2f) -> f32 {
   let kind = own(id, 41);
-  let step_ = select(sin(walk), 0.0, stands);
-  let lift = abs(cos(walk)) * 0.028 * select(1.0, 0.0, stands);
+  let step_ = mix(sin(walk), 0.0, view.x);
+  let lift = abs(cos(walk)) * 0.028 * mix(1.0, 0.0, view.x);
   let p = vec2f(q.x, q.y - lift);
   var d = 9.0;
   for (var i = 0; i < 2; i++) {
     let s = f32(i) * 2.0 - 1.0;
-    let swing = select(sin(walk + f32(i) * 3.14159) * 0.36, 0.0, stands);
+    let swing = mix(sin(walk + f32(i) * 3.14159) * 0.36, 0.0, view.x);
     // The knee gives a little under the weight, and bends far as the leg comes forward.
-    let bend = select(0.1 + max(0.0, cos(walk + f32(i) * 3.14159 - 0.35)) * 1.05, 0.0, stands);
-    let hip = vec2f(select(0.0, s * 0.085, stands), 0.84);
+    let bend = mix(0.1 + max(0.0, cos(walk + f32(i) * 3.14159 - 0.35)) * 1.05, 0.0, view.x);
+    let hip = vec2f(mix(0.0, s * 0.085, view.x), 0.84);
     let knee = hip + vec2f(sin(swing), -cos(swing)) * 0.42;
     let foot = knee + vec2f(sin(swing - bend), -cos(swing - bend)) * 0.41;
     d = min(d, line(p, hip, knee) - 0.072);
     d = min(d, line(p, knee, foot) - 0.05);
-    d = min(d, line(p, foot, foot + vec2f(select(0.1, s * 0.03, stands), -0.012)) - 0.034);
-    let reach = select(-swing * 0.85, s * 0.1, stands);
-    let shoulder = vec2f(select(0.0, s * 0.145, stands), select(1.28, 1.25, stands));
+    d = min(d, line(p, foot, foot + vec2f(mix(0.1, s * 0.03, view.x), -0.012)) - 0.034);
+    let reach = mix(-swing * 0.85, s * 0.1, view.x);
+    let shoulder = vec2f(mix(0.0, s * 0.145, view.x), mix(1.28, 1.25, view.x));
     let elbow = shoulder + vec2f(sin(reach), -cos(reach)) * 0.27;
     var hand = elbow + vec2f(sin(reach + 0.45), -cos(reach + 0.45)) * 0.24;
     if (i == 1 && kind > 0.3 && kind < 0.55) {
       // A round fan, waved before the face.
-      hand = vec2f(0.27, 1.27 + 0.03 * sin(uniforms.now.x * 6.0 + f32(id)));
+      hand = vec2f(0.27 * view.y, 1.27 + 0.03 * sin(uniforms.now.x * 6.0 + f32(id)));
     }
     // The slope from the neck, so that the arm hangs from a shoulder.
     d = min(d, line(p, vec2f(0.0, 1.33), shoulder) - 0.045);
@@ -534,7 +535,7 @@ fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
   }
   // The trunk: hips, a waist, and shoulders that fall off to the arms.
   let rise = clamp((p.y - 0.86) / 0.5, 0.0, 1.0);
-  let girth = select(0.125, 0.165, stands) * (1.0 - 0.16 * sin(rise * 3.0) * step(0.62, kind)) * (1.0 - smoothstep(0.7, 1.0, rise) * 0.72);
+  let girth = mix(0.125, 0.165, view.x) * (1.0 - 0.16 * sin(rise * 3.0) * step(0.62, kind)) * (1.0 - smoothstep(0.7, 1.0, rise) * 0.72);
   d = soft(d, max(abs(p.x - 0.012 * rise) - girth, max(0.86 - p.y, p.y - 1.4)) - 0.012, 0.05);
   if (kind < 0.62) {
     // A yukata falls straight and follows the step.
@@ -545,24 +546,24 @@ fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
     // Wide sleeves hang from the arms and swing after them.
     for (var i = 0; i < 2; i++) {
       let s = f32(i) * 2.0 - 1.0;
-      let arm = vec2f(select(s * step_ * 0.1, s * 0.15, stands), 1.27);
+      let arm = vec2f(mix(s * step_ * 0.1, s * 0.15, view.x), 1.27);
       let c = p - arm;
       let drop = clamp(-c.y / 0.38, 0.0, 1.0);
-      let out = select(s * step_ * 0.09, s * 0.09, stands) * drop;
+      let out = mix(s * step_ * 0.09, s * 0.09, view.x) * drop;
       d = soft(d, max(abs(c.x - out) - 0.025 - 0.07 * drop, abs(c.y + 0.19) - 0.19) - 0.012, 0.045);
     }
   }
-  let head = vec2f(0.03, 1.53);
+  let head = vec2f(0.03 * view.y, 1.53);
   d = min(d, line(p, vec2f(0.005, 1.33), head) - 0.04);
   d = min(d, length((p - head) * vec2f(1.12, 0.9)) - 0.1);
   // A nose and a chin, for who walks past.
-  d = select(soft(d, line(p, head + vec2f(0.05, -0.065), head + vec2f(0.082, -0.03)) - 0.02, 0.03), d, stands);
+  d = mix(soft(d, line(p, head + vec2f(0.05, -0.065), head + vec2f(0.082, -0.03)) - 0.02, 0.03), d, view.x);
   if (kind < 0.3) {
-    d = min(d, length(p - head - vec2f(-0.075, 0.095)) - 0.062);
+    d = min(d, length(p - head - vec2f(-0.075 * view.y, 0.095)) - 0.062);
   }
   if (kind > 0.82 && slot(id) > 2 && slot(id) < 11) {
     // A child on the shoulders, with a balloon now and then.
-    let c = p - vec2f(-0.05, 1.47);
+    let c = p - vec2f(-0.05 * view.y, 1.47);
     d = soft(d, line(c, vec2f(0.0, 0.06), vec2f(0.03, 0.27)) - 0.085, 0.05);
     d = soft(d, length((c - vec2f(0.05, 0.44)) * vec2f(1.05, 0.95)) - 0.088, 0.03);
     d = min(d, line(c, vec2f(0.05, 0.0), vec2f(0.17, -0.17)) - 0.036);
@@ -571,7 +572,7 @@ fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
   }
   let open = sheltered(id, kind);
   if (open > 0.0) {
-    d = min(d, line(p, vec2f(0.07, 1.1), vec2f(0.07, 1.1 + open)) - 0.012);
+    d = min(d, line(p, vec2f(0.07 * view.y, 1.1), vec2f(0.07 * view.y, 1.1 + open)) - 0.012);
   }
   return d;
 }
@@ -727,20 +728,22 @@ fn shade(uv: vec2f) -> vec4f {
     let half = min(WIDE - 0.55, aspect * 0.5 * home / FOCAL + 0.9);
     let pace = (0.55 + 0.5 * own(i, 34)) * tall;
     var way = select(-1.0, 1.0, own(i, 35) < 0.5);
-    var broad = 1.0;
+    var view = vec2f(select(0.0, 1.0, stands), 1.0);
     var x = (own(i, 36) * 1.7 - 0.85) * min(WIDE, half * 0.8);
     if (!stands) {
       // At the stalls, or outside the picture, they turn round and walk back.
       let trip = fract(own(i, 36) + own(i, 35) + t * pace / (4.0 * half));
       way = select(-1.0, 1.0, trip < 0.5);
       x = (1.0 - abs(trip * 4.0 - 2.0)) * half;
-      broad = mix(0.3, 1.0, smoothstep(0.0, 0.22, half - abs(x)));
+      // Their side goes over into their front, and there they change the way.
+      let turned = 1.0 - smoothstep(0.0, 0.3, half - abs(x));
+      view = vec2f(turned, 1.0 - turned);
     }
     // Nobody is walked into: who is near steps aside.
     if (gone > 0.01) {
       x = mix(x, select(-2.0, 2.0, own(i, 50) < 0.5), 1.0 - smoothstep(0.9, 2.1, z));
     }
-    var q = vec2f((p.x * scale + eye - x) * way / tall / broad, y);
+    var q = vec2f((p.x * scale + eye - x) * way / tall, y);
     if (abs(q.x) > 0.85) {
       continue;
     }
@@ -752,13 +755,13 @@ fn shade(uv: vec2f) -> vec4f {
     // Everyone has a step of their own length, and takes as many as the way needs, so that the feet stay where they stand.
     let stride = 0.58 + 0.2 * own(i, 39);
     let walk = t * pace / tall / stride * 3.14159 + own(i, 38) * TAU;
-    let d = someone(q, i, walk, stands);
+    let d = someone(q, i, walk, view);
     // A round fan of paper on a bamboo handle.
     let kind = own(i, 41);
     var fan = 0.0;
     var paper = vec3f(0.0);
     if (kind > 0.3 && kind < 0.55) {
-      let f = q - vec2f(0.29, 1.4 + 0.03 * sin(t * 6.0 + f32(i)));
+      let f = q - vec2f(0.29 * view.y, 1.4 + 0.03 * sin(t * 6.0 + f32(i)));
       let lean = vec2f(f.x + f.y * 0.25, f.y);
       let leaf = length(lean * vec2f(0.95, 1.05)) - 0.115;
       let grip = line(lean, vec2f(0.0, -0.1), vec2f(0.0, -0.22)) - 0.01;
@@ -775,7 +778,7 @@ fn shade(uv: vec2f) -> vec4f {
     var oiled = vec3f(0.0);
     let open = sheltered(i, kind);
     if (open > 0.02) {
-      var c = q - vec2f(0.07, 1.74 + abs(cos(walk)) * 0.028 * select(1.0, 0.0, stands));
+      var c = q - vec2f(0.07 * view.y, 1.74 + abs(cos(walk)) * 0.028 * (1.0 - view.x));
       // It opens from the shaft outwards.
       c = vec2f(c.x / open, c.y / mix(1.6, 1.0, open));
       let high = clamp(c.y / 0.34, 0.0, 1.0);
@@ -805,7 +808,7 @@ fn shade(uv: vec2f) -> vec4f {
     var rim = smoothstep(-0.028 - blur, 0.004, d) * (1.0 - 9.0 * max(blur - 0.012, 0.0));
     var faces = vec2f(0.0, 1.0);
     if (rim > 0.01) {
-      faces = clamp(vec2f((someone(q + vec2f(0.012, 0.0), i, walk, stands) - d) * way, someone(q + vec2f(0.0, 0.012), i, walk, stands) - d) / 0.012, vec2f(-1.0), vec2f(1.0));
+      faces = clamp(vec2f((someone(q + vec2f(0.012, 0.0), i, walk, view) - d) * way, someone(q + vec2f(0.0, 0.012), i, walk, view) - d) / 0.012, vec2f(-1.0), vec2f(1.0));
     }
     let toward = clamp(faces.x * sign(x + 0.001) * 0.9 + 0.12, 0.0, 1.0);
     let robe = mix(vec3f(0.1, 0.11, 0.22), mix(uniforms.cloth.rgb, vec3f(0.5, 0.14, 0.12), own(i, 40)), own(i, 39)) * 0.11;
