@@ -1,6 +1,6 @@
 // What the papers write about an artist: the title, the paper and the day, never the text itself.
 import { cleanup, computed, openUrl, signal, Text, untracked, View } from "nsh";
-import { request, sessionVersion } from "../../api/client";
+import { request, type Schema, sessionVersion } from "../../api/client";
 import { readPending } from "../../api/pending";
 import { Button, Tap } from "../../components/Controls";
 import { Section } from "../../components/Details";
@@ -9,19 +9,7 @@ import { t } from "../../i18n";
 import { shortDay } from "../../i18n/dates";
 import { ink, rounding, row, type } from "../../theme";
 
-type Story = {
-  title: string;
-  url: string;
-  published_at: string;
-  paper: string;
-  paper_url?: string | null;
-};
-// The generated types do not know this route yet.
-const ask = request as unknown as (
-  method: "GET",
-  route: string,
-  options: { path: { id: string } },
-) => Promise<{ state: string; stories: Story[] }>;
+type Story = Schema["NewsTitle"];
 
 const FEW = 4;
 const dayOf = (story: Story) => {
@@ -36,7 +24,7 @@ export function ArtistNews(p: { id: string }) {
   // The page is complete without it: a server without the route shows none.
   cleanup(untracked(() =>
     readPending(
-      () => ask("GET", "/v1/music/artists/{id}/news", { path: { id: p.id } }),
+      () => request("GET", "/v1/music/artists/{id}/news", { path: { id: p.id } }),
       (next) => {
         if (version === untracked(sessionVersion)) stories.set(next.stories);
       },

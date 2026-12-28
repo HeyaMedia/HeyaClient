@@ -5,20 +5,6 @@ import type { Artist, TextSource } from "../model";
 import { request, sessionVersion } from "./client";
 import { readPending } from "./pending";
 
-type Biography = {
-  state: string;
-  /** None when somebody wrote the page's text, or nobody has one in this language. */
-  text?: string | null;
-  language?: string | null;
-  source?: TextSource | null;
-};
-// The generated types do not know this route yet.
-const ask = request as unknown as (
-  method: "GET",
-  route: string,
-  options: { path: { id: string }; query: { language: string } },
-) => Promise<Biography>;
-
 /** "da" of "da-DK". Both names of Norwegian Bokmål count as one language. */
 const base = (tag: string) => {
   const first = tag.toLowerCase().split("-")[0];
@@ -41,7 +27,10 @@ export function useBiography(artist: () => Artist) {
     // The page keeps its own text when this fails.
     return readPending(
       () =>
-        ask("GET", "/v1/music/artists/{id}/biography", { path: { id }, query: { language: tag } }),
+        request("GET", "/v1/music/artists/{id}/biography", {
+          path: { id },
+          query: { language: tag },
+        }),
       (next) => {
         if (!next.text || version !== untracked(sessionVersion)) return;
         found.set({ key, text: next.text, source: next.source ?? undefined });

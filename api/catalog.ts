@@ -42,7 +42,7 @@ import type {
   Title,
 } from "../model";
 import * as library from "../library";
-import type { Domain, TextSource } from "../model";
+import type { Domain } from "../model";
 
 /** The class of a picture. Wide films have fewer lines than their name says, so the width counts too. */
 const quality = (width = 0, height = 0) =>
@@ -128,19 +128,13 @@ const posterOf = (r: ServerItem) => {
   return a?.poster ?? a?.cover ?? a?.portrait ?? undefined;
 };
 const backdropOf = (r: ServerItem) => r.artwork?.backdrop ?? r.artwork?.still ?? undefined;
-type Source = { name: string; url?: string | null };
 /** Each source once that wants to be named for a picture, and the one of the text. */
 function sourcesOf(r: ServerItem) {
-  const { artwork_sources, overview_source, overview_language } = r as {
-    artwork_sources?: Record<string, Source>;
-    overview_source?: TextSource | null;
-    overview_language?: string | null;
-  };
-  const all = Object.values(artwork_sources ?? {});
+  const all = Object.values(r.artwork_sources ?? {});
   return {
     sources: all.filter((s, i) => all.findIndex((other) => other.name === s.name) === i),
-    textSource: overview_source ?? undefined,
-    textLanguage: overview_language ?? undefined,
+    textSource: r.overview_source ?? undefined,
+    textLanguage: r.overview_language ?? undefined,
   };
 }
 function movieData(r: ServerItem) {
