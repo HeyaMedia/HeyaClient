@@ -1029,6 +1029,7 @@ export function serverState() {
       created_at: "2026-12-19 21:40:00.0+00",
       expires_at: "2027-01-18 21:40:00.0+00",
       valid_tickets: 0,
+      abilities: {},
     },
     {
       id: "b0000000-0000-4000-8000-000000000002",
@@ -1039,6 +1040,7 @@ export function serverState() {
       created_at: "2026-12-12 08:00:00.0+00",
       expires_at: "2027-01-11 08:00:00.0+00",
       valid_tickets: 1,
+      abilities: {},
     },
     {
       id: "b0000000-0000-4000-8000-000000000003",
@@ -1049,6 +1051,7 @@ export function serverState() {
       created_at: "2026-12-18 19:22:00.0+00",
       expires_at: "2027-01-17 19:22:00.0+00",
       valid_tickets: 2,
+      abilities: {},
     },
   ];
   const actions: Event["action"][] = [
@@ -1873,6 +1876,7 @@ function upkeep(
         current: false,
         api_token: false,
         valid_tickets: 0,
+        abilities: {},
       });
       const answer = { ...made, name: String(body.name), username, password: "sample".repeat(3) };
       return { status: 201, body: answer satisfies Schema["CreatedAppPassword"] };

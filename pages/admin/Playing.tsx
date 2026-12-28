@@ -34,7 +34,12 @@ function describePlan(p: Playback) {
   const { container, video_codec, height, audio_codec, channels, kbps } = media ?? p.plan;
   return [
     container === "mpegts" ? "HLS" : container.toUpperCase(),
-    video_codec ? video_codec.toUpperCase() + (height ? " " + height + "p" : "") : "",
+    video_codec
+      // "AV1 → H264": what the file has, when the server sends something else.
+      ? (p.plan.action === "transcode" && p.plan.video_codec !== video_codec
+        ? p.plan.video_codec.toUpperCase() + " → "
+        : "") + video_codec.toUpperCase() + (height ? " " + height + "p" : "")
+      : "",
     audio_codec
       ? audio_codec.toUpperCase() + (channels ? (" " + t("{n} ch", { n: channels })) : "")
       : "",

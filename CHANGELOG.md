@@ -10,6 +10,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 - The page of an artist shows their **concerts**: the coming ones, those in your country first, and the past ones with the songs that were played. Play a set, or save it as a playlist. It needs a newer server with keys for the concert services.
 - **Logos** of artists stand out in the light theme too, and on the phone the text above them is easier to read.
 - The artist's **backgrounds** also lie behind the full screen player on the phone. In the visualizer a button puts them behind Spectrum, Mirror, Oscilloscope and VU.
+- **Administration, Users, Signed-in devices:** press **Can play** at a device to say what it can and cannot play, such as AV1, HDR or more than 1080p. The server then converts films for it, whatever its app says. Use it when films stutter or stay black on a television. It needs server 0.1.38.
+- **Now playing** in the administration names the format of the file beside the one that is sent, such as "AV1 → H264 1080p", and why.
 
 ## 0.1.26 (2026-12-28)
 
@@ -17,7 +19,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - On artist pages a dark **logo** has a soft light behind it, and the cut-out figure never covers the text.
 - When the **disks of a library do not answer**, Heya says so when you play something, instead of loading for ever. Administrators get a notice, and **Diagnostics** names the folder, since when, and when it is well again. It needs server 0.1.37.
 - **Dashboard** and the page of a library in the administration open again when you come back to them in the same visit.
-- The **full screen player** opens again for radio stations and podcasts, which have no artist. It did not in 0.1.25.
+- The **full screen player** opens again for podcasts, which have no artist. It did not in 0.1.25.
 
 ## 0.1.25 (2026-12-28)
 

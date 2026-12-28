@@ -347,6 +347,9 @@ const reasons: Record<string, string> = {
   resolution: later("resolution"),
   hdr: later("HDR"),
   bit_depth: later("10-bit video"),
+  device_video_codec: later("what this device cannot play"),
+  device_hdr: later("a device without HDR"),
+  device_bit_depth: later("a device without 10-bit video"),
   hls_video_format: later("HLS video format"),
 };
 export const reason = (r: string) => said(reasons[r]) ?? r.replace(/_/g, " ");

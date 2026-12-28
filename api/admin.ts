@@ -164,6 +164,9 @@ export const clearWorkWindow = (kind: WorkKind["kind"]) =>
 export const sessions = () => request("GET", "/v1/admin/sessions");
 export const revokeSession = (id: string) =>
   request("DELETE", "/v1/admin/sessions/{id}", { path: { id } });
+/** What the device behind a sign-in can and cannot play. Null leaves it to its app. */
+export const setDeviceAbilities = (id: string, body: Schema["Abilities"]) =>
+  request("PUT", "/v1/admin/sessions/{id}/abilities", { path: { id }, body });
 
 export const hardware = () => request("GET", "/v1/admin/hardware");
 export const playback = () => request("GET", "/v1/admin/playback");

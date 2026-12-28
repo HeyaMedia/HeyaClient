@@ -25,6 +25,7 @@ import {
   Pending,
   Table,
 } from "./parts";
+import { DeviceAbilities } from "./DeviceAbilities";
 import { accessText, EditUser, limitsText, unlimited, usualRights } from "./EditUser";
 import { count, span, when } from "./format";
 
@@ -230,6 +231,7 @@ export function AccountsPanel() {
   const sessions = live(admin.sessions, () => 60_000);
   const libraries = live(admin.libraries);
   const tab = signal("accounts");
+  const device = signal<Awaited<ReturnType<typeof admin.sessions>>[number] | null>(null);
   const dialog = signal<{ kind: "create" | "password" | "edit"; user?: User } | null>(null);
   // The session list marks the one this app uses. The server refuses to
   // disable or demote that account, so its window says why.
@@ -416,7 +418,7 @@ export function AccountsPanel() {
                     rows={sessions.data()!}
                     keyOf={(s) => s.id}
                     empty={t("No device is signed in.")}
-                    actionsWidth={110}
+                    actionsWidth={230}
                     columns={[
                       {
                         label: t("Account"),
@@ -442,56 +444,87 @@ export function AccountsPanel() {
                       },
                     ]}
                     actions={(s) => (
-                      <Button
-                        small
-                        id={"revoke-" + s.id}
-                        label={s.api_token ? t("Revoke") : t("Sign out")}
-                        about={t("{username}, signed in {createdAt}", {
-                          username: s.username,
-                          createdAt: when(s.created_at),
-                        })}
-                        press={() =>
-                          confirm.ask({
-                            title: s.api_token ? t("Revoke API token") : t("Sign out this device?"),
-                            text: s.api_token
-                              ? t(
-                                "Revoke the token “{client}” of {username}? Whatever uses it loses access at once.",
-                                { client: s.client_name ?? "", username: s.username },
-                              )
-                              : s.current
-                              ? t(
-                                "This is the app you use now. You need your password to sign in again.",
-                              )
-                              : s.client_name
-                              ? t(
-                                "Sign out {username} on {client}? What it plays stops, and signing in again there needs the password.",
-                                { username: s.username, client: s.client_name },
-                              )
-                              : t(
-                                "Sign out this device of {username}? What it plays stops, and signing in again there needs the password.",
-                                { username: s.username },
-                              ),
-                            action: s.api_token ? t("Revoke token") : t("Sign out"),
-                            run: async () => {
-                              await admin.revokeSession(s.id);
-                              say.say(
-                                s.api_token
-                                  ? t("The token of {username} from {createdAt} is revoked.", {
-                                    username: s.username,
-                                    createdAt: when(s.created_at),
-                                  })
-                                  : t("Signed out {name}.", { name: s.client_name || s.username }),
-                              );
-                              refresh();
-                            },
+                      <>
+                        {s.abilities && s.client_name && !s.api_token && s.app !== "subsonic"
+                          ? (
+                            <Button
+                              small
+                              quiet
+                              id={"abilities-" + s.id}
+                              label={t("Can play")}
+                              about={s.client_name + ", " + s.username}
+                              press={() => device.set(s)}
+                            />
+                          )
+                          : null}
+                        <Button
+                          small
+                          id={"revoke-" + s.id}
+                          label={s.api_token ? t("Revoke") : t("Sign out")}
+                          about={t("{username}, signed in {createdAt}", {
+                            username: s.username,
+                            createdAt: when(s.created_at),
                           })}
-                      />
+                          press={() =>
+                            confirm.ask({
+                              title: s.api_token
+                                ? t("Revoke API token")
+                                : t("Sign out this device?"),
+                              text: s.api_token
+                                ? t(
+                                  "Revoke the token “{client}” of {username}? Whatever uses it loses access at once.",
+                                  { client: s.client_name ?? "", username: s.username },
+                                )
+                                : s.current
+                                ? t(
+                                  "This is the app you use now. You need your password to sign in again.",
+                                )
+                                : s.client_name
+                                ? t(
+                                  "Sign out {username} on {client}? What it plays stops, and signing in again there needs the password.",
+                                  { username: s.username, client: s.client_name },
+                                )
+                                : t(
+                                  "Sign out this device of {username}? What it plays stops, and signing in again there needs the password.",
+                                  { username: s.username },
+                                ),
+                              action: s.api_token ? t("Revoke token") : t("Sign out"),
+                              run: async () => {
+                                await admin.revokeSession(s.id);
+                                say.say(
+                                  s.api_token
+                                    ? t("The token of {username} from {createdAt} is revoked.", {
+                                      username: s.username,
+                                      createdAt: when(s.created_at),
+                                    })
+                                    : t("Signed out {name}.", {
+                                      name: s.client_name || s.username,
+                                    }),
+                                );
+                                refresh();
+                              },
+                            })}
+                        />
+                      </>
                     )}
                   />
                 )
                 : null}
             </Part>
           )}
+        {device()
+          ? (
+            <DeviceAbilities
+              device={device()!}
+              close={() => device.set(null)}
+              saved={(name) => {
+                device.set(null);
+                say.say(t("Saved what {name} can play.", { name }));
+                void sessions.refresh();
+              }}
+            />
+          )
+          : null}
         {dialog()?.kind === "create"
           ? (
             <CreateUser
