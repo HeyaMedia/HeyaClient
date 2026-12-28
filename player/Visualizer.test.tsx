@@ -316,6 +316,41 @@ test(
   60000,
 );
 
+for (
+  const [name, liked, expected] of [
+    ["with two favorites", ["mirror", "vu"], "vu"],
+    ["with one favorite only", ["mirror"], ""],
+  ] as const
+) {
+  test("another visualizer comes after three songs of a DJ mix, " + name, async () => {
+    const app = await openMusic({
+      ...desktop,
+      storage: {
+        "heya.device": JSON.stringify({ djMixing: true }),
+        "heya.visualizer.mode": "mirror",
+        "heya.visualizer.favorites": JSON.stringify(liked),
+        "heya.visualizer.changes": "1",
+      },
+    });
+    await openVisualizer(app);
+    await app.keyboard.press("v");
+    await app.waitFor("id:visualizer-mirror");
+    const chosen = (id: string) => app.accessibility("id:visualizer-" + id)?.selected === true;
+    for (const song of ["Harbor Bells", "Paper Boats", "Slow Tide"]) {
+      expect(chosen("mirror")).toBe(true);
+      await app.keyboard.press("mod+right");
+      await app.waitUntil(() => app.texts().includes(song));
+    }
+    await app.waitUntil(() => !chosen("mirror"));
+    if (expected) expect(chosen(expected)).toBe(true);
+    // The next one stays for three songs again.
+    const now = app.storage()["heya.visualizer.mode"];
+    await app.keyboard.press("mod+right");
+    await app.waitUntil(() => app.texts().includes("Copper Rain"));
+    expect(app.storage()["heya.visualizer.mode"]).toBe(now);
+  }, 60000);
+}
+
 test("shuffle deals random presets, previous retraces them, and it persists", async () => {
   const app = await openMusic(desktop);
   await openMilkdrop(app);
