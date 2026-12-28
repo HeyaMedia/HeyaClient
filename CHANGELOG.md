@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **The trailer on Home** says that it plays only while its picture is on screen. One that draws no picture stops, and says so in the log.
+
 ## 0.1.27 (2026-12-28)
 
 - **On the phone** the page of an artist reads well over a bright photo, the bar at the top ends long names with dots, and the names on **Mixes for you** stand out from the covers. **Your most played** says each thing once, and biographies lose leftover markup.

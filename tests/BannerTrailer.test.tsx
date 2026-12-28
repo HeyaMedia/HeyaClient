@@ -73,6 +73,8 @@ test("a trailer pauses under something else and goes on where it was", async () 
   await app.press("id:scroll");
   await says("from-0-still");
   expect(opacity()).toBe(0);
+  // The title's picture is there, so nothing says that the trailer plays.
+  expect(app.count("id:trailer-sound")).toBe(0);
   await wait(60_000);
   await app.press("id:scroll");
   await says("from-0-moves");

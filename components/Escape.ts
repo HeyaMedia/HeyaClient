@@ -7,7 +7,8 @@ import { cleanup, signal } from "nsh";
 type Entry = { close: () => void; when?: () => boolean };
 
 const stack: Entry[] = [];
-const count = signal(0);
+/** Counts each change. The length alone hides that one overlay replaced another. */
+const changes = signal(0);
 
 /**
  * Closes the calling overlay on Escape while it is mounted; the registration
@@ -17,11 +18,12 @@ const count = signal(0);
 export function onEscape(close: () => void, opts?: { when?: () => boolean }): void {
   const entry: Entry = { close, when: opts?.when };
   stack.push(entry);
-  count.set(stack.length);
+  changes.update((n) => n + 1);
   cleanup(() => {
     const at = stack.indexOf(entry);
-    if (at >= 0) stack.splice(at, 1);
-    count.set(stack.length);
+    if (at < 0) return;
+    stack.splice(at, 1);
+    changes.update((n) => n + 1);
   });
 }
 
@@ -37,7 +39,8 @@ export function closeTopmost(): boolean {
 }
 
 /** Whether an overlay is registered (reactive). */
-export const overlayOpen = () => count() > 0;
+export const overlayOpen = () => changes() > 0 && stack.length > 0;
 
 /** Whether an overlay is open now. One that is mounted and closed does not count (reactive). */
-export const overlayShown = () => count() > 0 && stack.some((entry) => !entry.when || entry.when());
+export const overlayShown = () =>
+  changes() > 0 && stack.some((entry) => !entry.when || entry.when());

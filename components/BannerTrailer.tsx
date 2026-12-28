@@ -79,7 +79,8 @@ export function BannerTrailer(
   /** The visit whose trailer is through, or did not play. */
   const over = signal(0);
   const clear = computed(() => !overlayShown() && !p.hidden && lifecycle() !== "background");
-  const visible = computed(() => !!run() && moving() === run()!.key);
+  /** Whether the trailer itself is on screen. Behind something else the title's picture is. */
+  const visible = computed(() => !!run() && moving() === run()!.key && clear());
 
   const drop = (it: Run) => {
     if (untracked(run) === it) run.set(null);
@@ -258,12 +259,20 @@ function NativeTrailer(p: Trailer) {
   });
   effect(() => Video.setMuted(id, silent()));
   effect(() => Video.setVolume(id, volume()));
+  // Time goes on also where no picture reaches the screen, so only drawn pictures count.
+  let drawn = 0;
+  const time = (seconds: number) => {
+    const now = Video.stats(id)?.renderedFrames ?? 0;
+    if (now <= drawn) return;
+    drawn = now;
+    p.at(seconds);
+  };
   return (
     <>
       <Surface session={id} style={fill} />
       <VideoEvents
         session={id}
-        onTime={(e) => p.at(e.seconds)}
+        onTime={(e) => time(e.seconds)}
         onEnd={() => p.over()}
         onError={(e) => p.failed(e.message)}
       />
