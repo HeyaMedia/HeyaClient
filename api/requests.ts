@@ -49,18 +49,15 @@ onWritten((of) => {
 /** Those of everybody, for an administrator. */
 export const readAllRequests = () => request("GET", "/v1/requests", { query: { all: true } });
 
-/** The request for this title, if the account made one. A search names a record, which the list
- * does not have. There the name and the day of release decide. */
-export const wishFor = (wanted: Wanted, like?: Pick<Outside, "title" | "released">) =>
+/** The request for this title, if the account made one. */
+export const wishFor = (wanted: Wanted) =>
   requests()?.requests.find((r) =>
     r.kind === wanted.kind && (
-      wanted.release_group
-        ? r.release_group === wanted.release_group
-        : wanted.item_id
+      wanted.item_id
         ? r.item_id === wanted.item_id && covers(r.seasons, wanted.seasons)
-        : wanted.tmdb_id
-        ? r.tmdb_id === wanted.tmdb_id
-        : !!like && r.title === like.title && r.released === like.released
+        : !!wanted.record && r.record === wanted.record ||
+          !!wanted.tmdb_id && r.tmdb_id === wanted.tmdb_id ||
+          !!wanted.release_group && r.release_group === wanted.release_group
     )
   );
 /** No seasons stands for the whole series. */
@@ -73,8 +70,7 @@ export async function ask(wanted: Wanted): Promise<Wish> {
   return wish;
 }
 export async function withdraw(id: number) {
-  // The description of the server leaves out the number of the request.
-  await request("DELETE", "/v1/requests/{id}", { path: { id } } as never);
+  await request("DELETE", "/v1/requests/{id}", { path: { id } });
   await readRequests();
 }
 

@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Request** albums too. Search for one, and choose **Search for titles to request** under the results. It needs server 0.1.33.
+
 ## 0.1.20 (2026-12-28)
 
 - **Who is on screen** renews itself as soon as the server finds more. With the right to edit, press the pencil beside a person and choose who it really is.

@@ -32,7 +32,7 @@ export function useRequests() {
 
 /** Shows nothing without HeyArr, and for an account that may not ask. */
 export function RequestButton(
-  p: { id: string; title: string; released?: string | null; wanted: Wanted },
+  p: { id: string; title: string; wanted: Wanted },
 ) {
   const busy = signal(false);
   async function press() {
@@ -52,7 +52,7 @@ export function RequestButton(
       busy.set(false);
     }
   }
-  const wish = () => wishFor(p.wanted, p);
+  const wish = () => wishFor(p.wanted);
   return (
     <>
       {!mayRequest() ? null : wish()?.item_id && wish()!.state === "in_library"

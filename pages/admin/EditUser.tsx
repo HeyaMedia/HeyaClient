@@ -635,7 +635,7 @@ export function EditUser(p: {
                       id="right-request"
                       name={t("May request titles")}
                       description={t(
-                        "Can ask for movies and series that are not in the library, once HeyArr is connected.",
+                        "Can ask for movies, series and albums that are not in the library, once HeyArr is connected.",
                       )}
                       on={rights().may_request!}
                       change={(may_request) => right({ may_request })}

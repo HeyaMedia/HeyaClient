@@ -30,7 +30,10 @@ async function person(state: Requests["state"], allowed: boolean, search = false
       searched.push(new URL(r.url).searchParams.get("q") ?? "");
       return {
         body: {
-          titles: [{ kind: "series", record: "r1", title: "Night Ferry", released: "2021" }],
+          titles: [
+            { kind: "series", record: "r1", title: "Night Ferry", released: "2021" },
+            { kind: "album", release_group: "g1", title: "Night Ferry", artist: "Mira Holt" },
+          ],
         },
       };
     }
@@ -40,13 +43,16 @@ async function person(state: Requests["state"], allowed: boolean, search = false
       asked.push(wanted);
       const wish = {
         ...outside,
-        ...(wanted.record && { title: "Night Ferry", released: "2021", tmdb_id: 43 }),
+        id: asked.length,
+        ...(wanted.record && { title: "Night Ferry", record: wanted.record, tmdb_id: undefined }),
+        ...(wanted.release_group &&
+          { title: "Night Ferry", release_group: wanted.release_group, tmdb_id: undefined }),
         kind: wanted.kind,
         seasons: [],
         state: "asked" as const,
         asked_at: "2026-12-28",
       };
-      answer.requests = [wish];
+      answer.requests = [...answer.requests, wish];
       return { body: wish };
     }
     if (path !== "/v1/people/" + mira) return undefined;
@@ -112,4 +118,8 @@ test("a search looks outside the library only after a press", async () => {
   await app.press("id:request-series-r1");
   await app.waitFor("id:request-state-series-r1");
   expect(asked).toEqual([{ kind: "series", record: "r1" }]);
+  // An album of the same name is a title of its own.
+  await app.press("id:request-album-g1");
+  await app.waitFor("id:request-state-album-g1");
+  expect(asked[1]).toEqual({ kind: "album", release_group: "g1" });
 });

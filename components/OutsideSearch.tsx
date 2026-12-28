@@ -23,9 +23,7 @@ export function OutsideSearch(p: { words: () => string }) {
     busy.set(true);
     error.set("");
     try {
-      // HeyArr cannot add an album yet.
-      const titles = (await searchOutside(words)).titles.filter((one) => one.kind !== "album");
-      found.set({ words, titles });
+      found.set({ words, titles: (await searchOutside(words)).titles });
     } catch (e) {
       error.set(describe(e));
     } finally {
@@ -89,7 +87,6 @@ export function OutsideSearch(p: { words: () => string }) {
                           <RequestButton
                             id={keyOf(one())}
                             title={one().title}
-                            released={one().released}
                             wanted={wantedOf(one())}
                           />
                         </View>
