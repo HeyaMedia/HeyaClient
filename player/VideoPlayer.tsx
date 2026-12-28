@@ -1482,6 +1482,8 @@ function VideoTitle(p: { item: Playable }) {
             select={(id) => setNativeRendition(native, id === "auto" ? null : Number(id))}
           />
         )
+        : handheld()
+        ? null
         : <Text style={type.eyebrow}>{capitals(t("Heya server"))}</Text>}
     </View>
   );
@@ -1572,7 +1574,11 @@ function VideoTitle(p: { item: Playable }) {
           : null}
         {(buffering?.() || native?.jumping() || remote.busy()) && !error?.()
           ? (
-            <View style={{ pointerEvents: "none" }} accessibilityLiveRegion="polite">
+            <View
+              // On a phone it stands below the big buttons.
+              style={{ pointerEvents: "none", marginTop: handheld() ? 140 : 0 }}
+              accessibilityLiveRegion="polite"
+            >
               <Text
                 style={[type.mono, { color: ink.text, backgroundColor: ink.darkGlass, padding: 8 }]}
               >
@@ -1752,7 +1758,9 @@ function VideoTitle(p: { item: Playable }) {
         ? (
           <>
             {taps.mark()}
-            <PhoneTransport chrome={chrome()} jump={(seconds) => go(position() + seconds)} />
+            {(native || web) && !error?.() && !reliability?.recovering()
+              ? <PhoneTransport chrome={chrome()} jump={(seconds) => go(position() + seconds)} />
+              : null}
           </>
         )
         : null}
