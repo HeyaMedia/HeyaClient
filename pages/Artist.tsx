@@ -58,6 +58,7 @@ import { PlayBar, type PlayCell } from "../components/PlayBar";
 import { FilterBar } from "../components/Layout";
 import { CollapsingPage } from "../components/Hero";
 import { Path, PathBar, type PathPart } from "../components/Path";
+import { MissingAlbums } from "../components/MissingAlbums";
 import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
 import { notify } from "../components/Toast";
 import { printedNumbers, TrackRow, Tracks } from "../components/Tracks";
@@ -553,6 +554,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
           {hasSingles()
             ? <ReleaseGrid id="singles" title={t("Singles and EPs")} items={singles()} />
             : null}
+          <MissingAlbums groups={() => matched.catalog()?.discography ?? []} />
           <MusicVideos id={artist().id} />
           <Band id={artist().id} />
           <Connections id={artist().id} name={artist().title} />

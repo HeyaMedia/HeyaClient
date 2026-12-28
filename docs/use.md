@@ -36,7 +36,7 @@ The Back button returns you to the same place in the list.
 
 **Request** shows when an administrator connected [HeyArr](https://github.com/HeyaMedia/HeyArr) and lets you request titles.
 
-- Press it on a person's page, among the missing films of a collection, or at a season that is missing as a whole.
+- Press it on the page of an actor or an artist, among the missing films of a collection, or at a season that is missing as a whole.
 - In the search, choose **Search for titles to request** below the results. Your words then go to heya.media.
 - See what became of your requests in **Settings**, **Requests**. You can withdraw one until it is approved.
 

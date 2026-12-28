@@ -212,7 +212,28 @@ async function client(
       if (pathname.endsWith("/music-credits")) return { body: [] };
       if (pathname === "/v1/music/artists/a1/catalog") {
         const top_tracks = ["t3", "t2"].map((id) => ({ track_id: id, title: id }));
-        return { body: { top_tracks, played: [], discography: [] } };
+        const release = (id: string, title: string, album_id: string | null) => ({
+          id,
+          title,
+          date: "2004-06-07",
+          album_id,
+        });
+        const discography = [
+          {
+            type: "Album",
+            total: 2,
+            owned: 1,
+            items: [
+              release("r1", "Here", "al1"),
+              release("r2", "Lost Tides", null),
+            ],
+          },
+          { type: "Single", total: 1, owned: 0, items: [release("r3", "One Song", null)] },
+        ];
+        return { body: { top_tracks, played: [], discography } };
+      }
+      if (pathname === "/v1/requests") {
+        return { body: { state: "ready", allowed: true, requests: [] } };
       }
       if (pathname === "/v1/items/t1/lyrics/sheet") {
         return {
@@ -906,6 +927,10 @@ test("songs start at their beginning, and an artist's popular songs come first",
   await app.press("id:tab-Music");
   await app.press("id:side-Artists");
   await app.press("id:artist-a1");
+  // What the library lacks can be requested. Singles stay out.
+  await app.waitFor("id:request-album-r2");
+  expect(app.shows("id:request-album-r1")).toBe(false);
+  expect(app.shows("id:request-album-r3")).toBe(false);
   await app.press("id:play-artist");
   await app.waitUntil(() => played().length === 1);
   expect(played()[0]).toMatchObject({ item: "t3", intent: "start" });
