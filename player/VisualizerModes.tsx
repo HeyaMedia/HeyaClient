@@ -15,11 +15,10 @@ import { currentWindow, isAvailable } from "nsh/desktop";
 import { t } from "../i18n";
 import type { AudioLevels } from "heya-native";
 import { Audio } from "./audio";
-import { artPalette } from "../api/palettes";
+import { playingColors } from "./playingArt";
 import { paused, playing } from "../store";
 import { ink, reduceMotion, type } from "../theme";
 import { isMusic, nativeActive } from "./engine";
-import { Colors } from "./scenes/colors";
 import type { Rgb } from "./scenes/music";
 
 const FRAME_MS = 1000 / 60;
@@ -162,16 +161,12 @@ function lightOf(color: Hsl): Rgb {
   return [r, g, b];
 }
 
-const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
-
-/** The cover's colorful ones, lifted and saturated to glow on the dark stage. Undefined
- * for a cover with no clear color, which keeps Heya's own. */
+/** Lift the same two hues for the dark stage. Choosing by hue distance here
+ * would swap colors in the middle of a fade as they cross the threshold. */
 function coverPalette(colors: string[]): VisualizerPalette | undefined {
-  const vivid = colors.map(toHsl).filter((c): c is Hsl => !!c && c[1] >= 0.22 && c[2] >= 0.1);
-  if (!vivid.length) return undefined;
-  const [first] = vivid;
-  const second = vivid.find(([h]) => hueGap(h, first[0]) >= 36) ??
-    [(first[0] + 36) % 360, first[1], first[2]];
+  const first = colors[0] && toHsl(colors[0]);
+  if (!first) return undefined;
+  const second = toHsl(colors[1]) ?? first;
   const lift = ([h, s]: Hsl, lightness: number): Hsl => [h, Math.max(s, 0.62), lightness];
   const low = lift(first, 0.58);
   const mid = lift(second, 0.66);
@@ -189,25 +184,10 @@ function coverPalette(colors: string[]): VisualizerPalette | undefined {
   };
 }
 
-/** The playing cover's main colors as the server reads them, most prominent first. */
-const coverColors = signal<string[]>([]);
-
-/** The visualizer's colors: the playing cover's, else Heya's own. */
-export const visualizerPalette = computed(() => coverPalette(coverColors()) ?? meterPalette);
-
-/** Follow the playing cover's colors while the visualizer shows. */
-export function followCoverColors() {
-  effect(() => {
-    const item = playing();
-    let current = true;
-    void artPalette(isMusic(item) ? item.image : undefined).then((colors) => {
-      if (current) coverColors.set(colors);
-    });
-    return () => {
-      current = false;
-    };
-  });
-}
+/** The same color frame as the transport, even when the visualizer opens midway. */
+export const visualizerPalette = computed(() =>
+  coverPalette(playingColors() ?? []) ?? meterPalette
+);
 
 /** 0 VU sits at -18 dBFS of RMS, the usual digital alignment. */
 const VU_REFERENCE = -18;
@@ -603,11 +583,10 @@ export function Starfield(p: {
   }));
   const drawTick = signal(0);
   // Another cover changes the colors by degrees. The stars stay where they are.
-  const wanted = () => {
+  const tints = computed(() => {
     const all = visualizerPalette().stars;
     return Array.from({ length: 10 }, (_, i) => rgbOf(all[i % all.length]));
-  };
-  const tints = new Colors(untracked(wanted));
+  });
   let speed = 0;
   let bassAverage = 0;
   let beat = 0;
@@ -616,7 +595,6 @@ export function Starfield(p: {
   const gpu = shadersAvailable();
 
   visualizerFrames((elapsed, reduced) => {
-    tints.step(elapsed, wanted());
     if (reduced || !musicPlaying()) {
       drawTick.update((n) => n + 1);
       return false;
@@ -647,8 +625,8 @@ export function Starfield(p: {
     const uniforms = () => {
       drawTick();
       return {
-        colors: tints.now.map((color) => [...color, 1]),
-        count: tints.now.length,
+        colors: tints().map((color) => [...color, 1]),
+        count: tints().length,
         travel,
         // Trails about four frames long once the stars move fast enough.
         streak: speed > 2 ? speed * 4 : 0,
@@ -674,7 +652,7 @@ export function Starfield(p: {
       draw={(cx, { width, height }) => {
         drawTick();
         if (!width || !height) return;
-        const colors = tints.now.map((color) =>
+        const colors = tints().map((color) =>
           `rgb(${color.map((c) => Math.round(c * 255)).join(",")})`
         );
         const color = (index: number, trail = false) =>

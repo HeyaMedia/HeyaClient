@@ -1,3 +1,4 @@
+import { PlayingArtwork, PlayingTone } from "./player/PlayingTone";
 import { cleanup, computed, effect, mount, platform, Text, untracked, View } from "nsh";
 import { currentWindow, isAvailable, Menu, Window } from "nsh/desktop";
 import { HistorySwipes } from "heya-native";
@@ -417,7 +418,11 @@ function Shell() {
         : expanded()
         ? <VideoPlayer />
         : visualizing()
-        ? <VisualizerView close={back} />
+        ? (
+          <PlayingTone>
+            <VisualizerView close={back} />
+          </PlayingTone>
+        )
         : (
           // Another language draws the pages again. What plays goes on: it lives below.
           <Each of={[shownLanguage()]} key={(language) => language}>
@@ -471,6 +476,7 @@ function Shell() {
         )
         : null}
       {platform.os === "macos" ? <HistorySwipes onBack={back} onForward={forward} /> : null}
+      <PlayingArtwork />
       <StationSound />
       {signedIn()
         ? (

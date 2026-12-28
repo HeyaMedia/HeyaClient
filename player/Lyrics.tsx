@@ -1,6 +1,7 @@
 // The lyrics of the song that plays, in the side panel and the full-screen player.
 // They follow the song until the listener scrolls. Only they scroll, never the page.
 import { cleanup, computed, effect, List, type ListRef, openUrl, signal, Text, View } from "nsh";
+import { playingTone } from "./playingArt";
 import { capitals, number, t, tx } from "../i18n";
 import { describe } from "../api/client";
 import { Button, Circle, Tap } from "../components/Controls";
@@ -152,7 +153,7 @@ export function Lyrics(
                         minWidth: 58,
                         textAlign: "center",
                         fontVariant: ["tabular-nums"],
-                        color: offset() ? ink.accent : ink.muted,
+                        color: offset() ? playingTone().accent : ink.muted,
                       }]}
                     >
                       {offset()

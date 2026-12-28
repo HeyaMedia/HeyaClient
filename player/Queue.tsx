@@ -12,6 +12,7 @@ import {
   untracked,
   View,
 } from "nsh";
+import { PlayingCover } from "./PlayingTone";
 import { toneScope } from "../components/ArtTone";
 import { capitals, plural, t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
@@ -222,7 +223,9 @@ function QueueLine(
       }]}
     >
       <View style={{ width: 40, height: 40, opacity: p.played ? 0.5 : 1 }}>
-        <ArtView src={p.item.image} radius={radius.art} stands />
+        {p.current
+          ? <PlayingCover src={p.item.image} radius={radius.art} stands />
+          : <ArtView src={p.item.image} radius={radius.art} stands />}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Text

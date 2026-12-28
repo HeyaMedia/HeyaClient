@@ -40,7 +40,8 @@ import {
   togglePause,
   volume,
 } from "../store";
-import { ArtView, Button, Circle, Tap } from "../components/Controls";
+import { PlayingCover } from "./PlayingTone";
+import { Button, Circle, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { notify } from "../components/Toast";
@@ -74,7 +75,6 @@ import { Blend } from "./scenes/Blend";
 import { QueuePanel } from "./Queue";
 import { pictureShadow, RiseIn, Swirl, VisualizerStrip } from "./VisualizerStrip";
 import {
-  followCoverColors,
   soundBands,
   Starfield,
   visualizerFrames,
@@ -477,12 +477,13 @@ export function WaveformSeek(p: {
           style={[fill, { pointerEvents: "none" }]}
           draw={(cx, size) => {
             const values = peaks();
+            const accent = tone().accent;
             const played = fraction() * size.width;
             if (!values.length) {
               const y = size.height / 2 - 2;
               cx.fillStyle = ink.track;
               cx.fillRect(0, y, size.width, 4);
-              cx.fillStyle = tone().accent;
+              cx.fillStyle = accent;
               cx.fillRect(0, y, played, 4);
               return;
             }
@@ -491,7 +492,7 @@ export function WaveformSeek(p: {
             for (let i = 0; i < bars; i++) {
               const v = values[Math.min(values.length - 1, Math.floor((i / bars) * values.length))];
               const h = Math.max(2, v * size.height * 0.92);
-              cx.fillStyle = i * w < played ? tone().accent : ink.track;
+              cx.fillStyle = i * w < played ? accent : ink.track;
               cx.fillRect(i * w + w * 0.18, (size.height - h) / 2, w * 0.64, h);
             }
           }}
@@ -689,7 +690,6 @@ async function readPickedPresets(
 export function VisualizerView(props: { close?: () => void } = {}) {
   const close = () => props.close ? props.close() : visualizerOpen.set(false);
   const p = () => playing();
-  followCoverColors();
   const win = isAvailable ? currentWindow() : null;
   const visible = computed(
     () =>
@@ -1915,7 +1915,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             }, fade(() => awake() || newSong())]}
           >
             <View style={{ width: 48, height: 48, flexShrink: 0 }}>
-              <ArtView src={p()?.image} radius={radius.art} fallbackIcon="music" />
+              <PlayingCover src={p()?.image} radius={radius.art} fallbackIcon="music" />
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Text style={[type.label, { numberOfLines: 1, textShadow: pictureShadow }]}>

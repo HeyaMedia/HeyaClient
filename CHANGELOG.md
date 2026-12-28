@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Album colors** and covers now fade together when the song changes. Heya prepares the next covers in the queue and follows the length of a DJ mix for up to four seconds. With reduced motion or power saving on, colors change at once.
+
 ## 0.1.28 (2026-12-29)
 
 - **The player bar** is calmer. Play stands in the middle at every width, and the buttons around it fold into the menu when there is less room. The song has the left side to itself: its title, artist and album open their pages, and its name in your letters stands small behind the title. Every button says what it does.

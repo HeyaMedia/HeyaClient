@@ -15,7 +15,7 @@ import {
 } from "nsh";
 import { useScenes } from "../components/ArtistArt";
 import { useBackdrop } from "../components/Backdrop";
-import { PlayingTone } from "./PlayingTone";
+import { coverSide, PlayingCover, PlayingTone } from "./PlayingTone";
 import { toneScope } from "../components/ArtTone";
 import { Slider } from "nsh/base";
 import { capitals, t } from "../i18n";
@@ -82,7 +82,7 @@ import {
   usualPanel,
   width,
 } from "../theme";
-import { ArtView, Button, Circle, Tap } from "../components/Controls";
+import { Button, Circle, Tap } from "../components/Controls";
 import { Facts } from "../components/Details";
 import { onEscape } from "../components/Escape";
 import { Page } from "../components/Layout";
@@ -297,7 +297,7 @@ function NowPlaying() {
           },
         ]}
       >
-        <ArtView
+        <PlayingCover
           src={p().image || undefined}
           radius={7}
           stands
@@ -1043,7 +1043,7 @@ function PlayingPage() {
   const p = () => now();
   // The artist's backgrounds lie behind the page. Without any it keeps the wash of the cover.
   const scene = useScenes(() => p().artist?.id, () => p().artist?.backdrop, () => !paused());
-  useBackdrop(() => scene() ?? p().image, {
+  useBackdrop(() => p().image ?? scene(), {
     art: scene,
     y: createAnimatedValue(0),
     end: () => windowSize().height,
@@ -1120,9 +1120,7 @@ function PlayingPage() {
             : (
               <View
                 style={{
-                  width: compact()
-                    ? 240
-                    : Math.max(96, Math.min(420, width() * 0.32, windowSize().height - 500)),
+                  width: coverSide(),
                   aspectRatio: 1,
                 }}
               >
@@ -1138,7 +1136,7 @@ function PlayingPage() {
                       <Icon name="music" size={76} color={tone().accent} />
                     </View>
                   )
-                  : <ArtView src={p().image} radius={radius.card} stands />}
+                  : <PlayingCover src={p().image} radius={radius.card} stands />}
               </View>
             )}
           <View style={{ gap: 6, alignItems: compact() ? "center" : "flex-start" }}>

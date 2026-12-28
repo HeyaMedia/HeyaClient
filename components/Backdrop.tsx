@@ -13,6 +13,7 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { CoverBlend, CoverWash } from "../player/PlayingTone";
 import type { Art } from "../model";
 import { useArt } from "../api/artwork";
 import { signedIn } from "../api/client";
@@ -75,23 +76,34 @@ export function Backdrop() {
     last = signedIn() ? now ?? last : undefined;
     return now ?? last;
   });
-  const src = useArt(chosen);
-  const quiet = () => ambient() && backdropShown() > 0 && !reduceTransparency() ? src() : undefined;
+  const cover = computed(() => !!playing()?.image && chosen() === playing()?.image);
+  const src = useArt(() => cover() ? undefined : chosen());
+  const quiet = computed(() =>
+    ambient() && backdropShown() > 0 && !reduceTransparency() && (cover() || !!src())
+  );
   return (
     <View testID="backdrop" style={[fill, { overflow: "hidden", pointerEvents: "none" }]}>
       {quiet()
         ? (
           <>
-            <Image
-              src={quiet()}
-              blurRadius={Math.round(backdropBlur() * 0.5)}
-              style={[fill, {
-                objectFit: "cover",
-                // The same crop as the sharp picture, so the two meet.
-                objectPosition: top()?.hero?.position ?? "50% 50%",
-                filter: ink.backdropTone,
-              }]}
-            />
+            {cover()
+              ? (
+                <CoverBlend>
+                  {(art) => <CoverWash art={art} position={top()?.hero?.position} />}
+                </CoverBlend>
+              )
+              : (
+                <Image
+                  src={src()}
+                  blurRadius={Math.round(backdropBlur() * 0.5)}
+                  style={[fill, {
+                    objectFit: "cover",
+                    // The same crop as the sharp picture, so the two meet.
+                    objectPosition: top()?.hero?.position ?? "50% 50%",
+                    filter: ink.backdropTone,
+                  }]}
+                />
+              )}
             <View style={[fill, { backgroundColor: ink.page, opacity: veil() }]} />
           </>
         )

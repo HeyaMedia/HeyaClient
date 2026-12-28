@@ -1,3 +1,4 @@
+import { beginMix } from "./playingArt";
 import { applySound } from "./soundSettings";
 import type { AudioTrack } from "heya-native";
 import { Audio, AudioEvents } from "./audio";
@@ -764,6 +765,9 @@ export function ServerAudio() {
       release();
       if (items[at]?.serverAudio) start(items, at, false, { unasked: true });
       return;
+    }
+    if (duration != null && djMixing()) {
+      beginMix(slot.selection.item, slot.selection.key, Audio.facts()?.last);
     }
     const previous = current;
     next = undefined;

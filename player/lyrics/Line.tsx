@@ -1,6 +1,7 @@
 // One line of lyrics. The line that is sung fills word by word, where the words have times.
 // The fill runs natively from one sample of the player's clock to the next.
 import { computed, createAnimatedValue, effect, signal, Text, type TextStyle, View } from "nsh";
+import { playingTone } from "../playingArt";
 import { t } from "../../i18n";
 import { Tap } from "../../components/Controls";
 import { audioRate, paused } from "../../store";
@@ -48,7 +49,7 @@ function Fill(p: { word: Word; style: TextStyle[]; rtl: boolean; sung: Sung }) {
           >
             <Text
               style={[...p.style, {
-                color: ink.text,
+                color: playingTone().accent,
                 transform: [{
                   translateX: progress.interpolate({
                     inputRange: [0, 1],
@@ -92,7 +93,15 @@ function Words(p: { words: Word[]; size: number; rtl: boolean; second: boolean; 
             <Each of={unit().words}>
               {(word) => (
                 <View style={{ flexShrink: 1 }}>
-                  <Text style={[...style(), { color: filling() ? ink.muted : ink.text }]}>
+                  <Text
+                    style={[...style(), {
+                      color: filling()
+                        ? ink.muted
+                        : p.sung.active()
+                        ? playingTone().accent
+                        : ink.text,
+                    }]}
+                  >
                     {word().text.trimEnd()}
                   </Text>
                   {filling()
@@ -147,7 +156,7 @@ export function LyricLine(
       style={[type.section, {
         fontSize: size,
         lineHeight: Math.round(size * 1.3),
-        color: ink.text,
+        color: p.sung.active() ? playingTone().accent : ink.text,
         textAlign: align(),
         writingDirection: rtl() ? "rtl" : "ltr",
       }]}

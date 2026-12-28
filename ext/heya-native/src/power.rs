@@ -11,6 +11,34 @@ impl Power {
     pub fn on_battery() -> bool {
         battery()
     }
+
+    /// The system asks apps to save power, even when plugged in.
+    pub fn saving() -> bool {
+        saving()
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn saving() -> bool {
+    use objc2::{class, msg_send, runtime::AnyObject, sel};
+    // SAFETY: processInfo is the shared NSProcessInfo. Both queries return BOOL.
+    // The selector is available starting with macOS 12.
+    unsafe {
+        let info: *mut AnyObject = msg_send![class!(NSProcessInfo), processInfo];
+        let available: bool = msg_send![info, respondsToSelector: sel!(isLowPowerModeEnabled)];
+        available && msg_send![info, isLowPowerModeEnabled]
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn saving() -> bool {
+    std::fs::read_to_string("/sys/firmware/acpi/platform_profile")
+        .is_ok_and(|name| name.trim() == "low-power")
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+fn saving() -> bool {
+    false
 }
 
 #[cfg(target_os = "macos")]
@@ -44,6 +72,16 @@ fn battery() -> bool {
 
 #[cfg(target_os = "windows")]
 fn battery() -> bool {
+    power_status().is_some_and(|(line, _)| line == 0)
+}
+
+#[cfg(target_os = "windows")]
+fn saving() -> bool {
+    power_status().is_some_and(|(_, saver)| saver == 1)
+}
+
+#[cfg(target_os = "windows")]
+fn power_status() -> Option<(u8, u8)> {
     #[repr(C)]
     #[derive(Default)]
     struct Status {
@@ -60,7 +98,7 @@ fn battery() -> bool {
     }
     let mut status = Status::default();
     // SAFETY: the structure has the layout of SYSTEM_POWER_STATUS.
-    unsafe { GetSystemPowerStatus(&mut status) != 0 && status.line == 0 }
+    (unsafe { GetSystemPowerStatus(&mut status) != 0 }).then_some((status.line, status.saver))
 }
 
 #[cfg(target_os = "linux")]

@@ -5,7 +5,6 @@ import {
   AnimatedValue,
   computed,
   effect,
-  Image,
   PanResponder,
   safeArea,
   signal,
@@ -14,7 +13,6 @@ import {
   View,
   windowSize,
 } from "nsh";
-import { useArt } from "../api/artwork";
 import { capitals, t } from "../i18n";
 import { type Playable, songArtist } from "../library";
 import { useScenes } from "../components/ArtistArt";
@@ -74,7 +72,7 @@ import {
   Timeline,
   useMusicBar,
 } from "./Player";
-import { PlayingTone } from "./PlayingTone";
+import { CoverBlend, CoverWash, phoneSide, PlayingCover, PlayingTone } from "./PlayingTone";
 import { QueuePanel } from "./Queue";
 import { Devices } from "./Remote";
 import { waitingAudio } from "./ServerAudio";
@@ -163,7 +161,7 @@ function Mini() {
             style={[row, { flex: 1, minWidth: 0, height: "100%", gap: 12, paddingLeft: 12 }]}
           >
             <View style={{ width: 44, height: 44 }}>
-              <ArtView
+              <PlayingCover
                 src={now().image || undefined}
                 radius={9}
                 stands
@@ -285,7 +283,6 @@ function Sheets() {
 /** The room takes its light from the cover: the picture itself, soft, and its three main colors. */
 function Colors() {
   const tone = toneScope();
-  const src = useArt(() => now().image);
   // The artist's backgrounds, where there are some, cover the soft picture of the cover.
   const scene = useScenes(
     () => now().artist?.id,
@@ -294,23 +291,7 @@ function Colors() {
   );
   return (
     <View testID="phone-colors" style={[fill, { pointerEvents: "none" }]}>
-      {src()
-        ? (
-          <Image
-            src={src()}
-            blurRadius={44}
-            style={{
-              position: "absolute",
-              top: "-12%",
-              bottom: "-12%",
-              left: "-25%",
-              right: "-25%",
-              objectFit: "cover",
-              filter: "brightness(0.62) saturate(1.5)",
-            }}
-          />
-        )
-        : null}
+      <CoverBlend>{(art) => <CoverWash art={art} phone />}</CoverBlend>
       <SoftArt art={scene()} dim={0.3} />
       <View
         style={[fill, {
@@ -338,12 +319,7 @@ function Full() {
   const room = () => tall() - safeArea().top - safeArea().bottom;
   /** The bars of a browser take a good part of a small phone. */
   const tight = () => room() < 740;
-  const side = () =>
-    Math.floor(
-      wide()
-        ? Math.min(windowSize().width * 0.4, room() - 84)
-        : Math.min(windowSize().width - 48, room() - (tight() ? 376 : 456) - (songs() ? 0 : 64)),
-    );
+  const side = () => phoneSide(songs());
   const next = () => queue()[queueIndex() + 1];
   const leave = (then: () => void) => () => {
     phonePlayer.hide();
@@ -674,7 +650,7 @@ function Covers(p: {
               transitionDuration: reduceMotion() ? 0 : 320,
             }]}
           >
-            <ArtView
+            <PlayingCover
               src={item()?.image || undefined}
               radius={radius.card}
               fallbackIcon={fallback(now())}

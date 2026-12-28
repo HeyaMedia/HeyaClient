@@ -1,4 +1,5 @@
 import { computed, type JSX, Scroll, Shader, signal, Text, View, windowSize } from "nsh";
+import { toneScope } from "../components/ArtTone";
 import { Circle, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
@@ -51,6 +52,7 @@ export function VisualizerStrip<Id extends string>(p: {
   changes: boolean;
   change: () => void;
 }) {
+  const tone = toneScope();
   const from = signal(0);
   const room = signal(windowSize().width);
   return (
@@ -108,7 +110,7 @@ export function VisualizerStrip<Id extends string>(p: {
                         overflow: "hidden",
                         backgroundColor: ink.stage,
                       },
-                      on() ? ring() : null,
+                      on() ? { ...ring(), outlineColor: tone().accent } : null,
                     ]}
                   >
                     {near() ? p.picture(m().id) : null}
@@ -116,7 +118,7 @@ export function VisualizerStrip<Id extends string>(p: {
                   <Text
                     style={[type.meta, center, {
                       textAlign: "center",
-                      color: on() ? ink.text : ink.secondary,
+                      color: on() ? tone().accent : ink.secondary,
                       textShadow: pictureShadow,
                     }]}
                   >

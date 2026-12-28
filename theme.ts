@@ -674,31 +674,47 @@ export function buttonTone(vivid: readonly string[] = []) {
     const apart = flow.every((one) => Math.abs((hueOf(one) - turn + 540) % 360 - 180) >= 28);
     if (flow.length < 3 && apart) flow.push(toned(other)[paper ? "paper" : "dark"].primary);
   }
+  return paintedTone(
+    accent,
+    paper || !colors ? ink.onPrimary : colors.dark.onPrimary,
+    flow,
+    paper,
+    !!own,
+  );
+}
+
+/** Paint gradients and shadows from the same colors as the controls, including during a fade. */
+export function paintedTone(
+  accent: string,
+  onPrimary: string,
+  flow: string[],
+  paper: boolean,
+  tinted = true,
+  fading = false,
+) {
+  const glow = flow[0];
   return {
+    fading,
     /** The main button, and the text of a quiet or chosen one. */
     accent,
-    onPrimary: paper || !colors ? ink.onPrimary : colors.dark.onPrimary,
-    selected: own ? own.primary + (paper ? "1f" : "22") : ink.selected,
+    onPrimary,
+    selected: tinted ? glow + (paper ? "1f" : "22") : ink.selected,
     /** Three colors that run into each other. The sign of the main button is readable on each. */
     flow,
     /** The same under the pointer. */
-    lit: (own ? own.primary : glow) + (paper ? "26" : "2b"),
+    lit: glow + (paper ? "26" : "2b"),
     /** The light that a raised button gets under the pointer. */
-    light: own ? own.primary + (paper ? "26" : "2b") : ink.hover,
+    light: tinted ? glow + (paper ? "26" : "2b") : ink.hover,
     /** The text of a button without a surface. */
-    quiet: own ? accent : ink.text,
+    quiet: tinted ? accent : ink.text,
     /** The light on a second button, with a breath of the color. */
-    sheen: own
-      ? `linear-gradient(to bottom, ${own.primary}${paper ? "2b" : "47"}, ${own.primary}${
-        paper ? "17" : "24"
-      })`
+    sheen: tinted
+      ? `linear-gradient(to bottom, ${glow}${paper ? "2b" : "47"}, ${glow}${paper ? "17" : "24"})`
       : ink.sheen,
     shadow: `inset 0 1px 0 #ffffff70, 0 1px 2px #00000059, 0 4px 14px ${glow}4d`,
     /** What a big cover casts on the page: light of its own color, below a small shadow. */
-    cast: own
-      ? `0 2px 6px ${paper ? "#1c1a3333" : "#00000073"}, 0 22px 60px ${own.primary}${
-        paper ? "59" : "66"
-      }`
+    cast: tinted
+      ? `0 2px 6px ${paper ? "#1c1a3333" : "#00000073"}, 0 22px 60px ${glow}${paper ? "59" : "66"}`
       : ink.coverRisen,
     risen: `inset 0 1px 0 #ffffff80, 0 2px 4px #00000059, 0 7px 22px ${glow}73`,
   };
@@ -708,7 +724,8 @@ export type ButtonTone = ReturnType<typeof buttonTone>;
 export const raised = (kind: Depth = "raised", tone: ButtonTone = buttonTone()): ViewStyle => ({
   backgroundImage: kind === "primary" ? ink.sheenPrimary : tone.sheen,
   boxShadow: kind === "primary" ? tone.shadow : ink.raisedShadow,
-  transitionProperty: "transform, box-shadow, background-color",
+  // Shared OKLCH samples already have easing. A second transition would trail the cover.
+  transitionProperty: tone.fading ? "transform" : "transform, box-shadow, background-color",
   transitionDuration: reduceMotion() ? 0 : 200,
 });
 /** For what has no surface of its own: its light fades in and out under the pointer. */
