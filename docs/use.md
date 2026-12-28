@@ -32,6 +32,14 @@ The settings under **This device** stay on the device.
 
 The Back button returns you to the same place in the list.
 
+### Request a title that is missing
+
+**Request** shows when an administrator connected [HeyArr](https://github.com/HeyaMedia/HeyArr) and lets you request titles.
+
+- Press it on a person's page, among the missing films of a collection, or at a season that is missing as a whole.
+- In the search, choose **Search for titles to request** below the results. Your words then go to heya.media.
+- See what became of your requests in **Settings**, **Requests**. You can withdraw one until it is approved.
+
 ## Watch
 
 ![The page of a documentary series about the planets, with a large picture of Saturn, the next episode and two seasons](images/series.webp)
@@ -122,6 +130,7 @@ Search the settings by name or by another word, such as "scrobble".
 | Home | The banner and the order of the rows |
 | Playback | Languages for each library, subtitles, skip buttons, crossfade and sound |
 | Reading | Page color, typeface and layout |
+| Requests | What you requested, and what became of it |
 | Import and export | Plex, ListenBrainz, Last.fm and playlist files |
 | Server | Password, signed-in devices, other servers and passwords for music apps |
 | This device | Quality, stored music, Discord and updates |
@@ -137,6 +146,7 @@ Administrators see **Administration** in the settings.
 | --- | --- |
 | Add a folder or a network share, or scan a library | **Libraries** |
 | Create an account, give access, set an age limit or a streaming limit | **Users** |
+| Let people request titles: connect HeyArr, then allow it for each account | **Requests** and **Users** |
 | Correct a wrong match, a title or a picture | **Metadata** |
 | Follow, pause or repeat background work | **Activity** |
 | See who plays what | **Dashboard** |
