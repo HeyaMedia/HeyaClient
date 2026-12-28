@@ -1,7 +1,7 @@
 import { dice, type Grid, type Heard, type Rgb, Show } from "./show";
 
-/** Meters from one gate to the next. Eleven strings of lanterns fit in, so that they stay in step. */
-export const STREET = 37.4;
+/** Meters from one gate to the next: fourteen stalls, so that posts and ropes stay in step. */
+export const STREET = 37.8;
 /** Seconds of the walk to the next street, and in which the weather comes or goes. */
 const WALK = 50;
 const WEATHER = 60;

@@ -22,8 +22,11 @@ const EYE = 1.42;
 const WIDE = 3.3;
 const TAU = 6.2831853;
 // Meters from gate to gate, as in evening.ts, and how far the first one is.
-const STREET = 37.4;
-const GATE = 27.0;
+const STREET = 37.8;
+const GATE = 26.6;
+// Meters from post to post, and to the first one that is seen.
+const STALL = 2.7;
+const POST = 5.0;
 const WARM = vec3f(1.0, 0.56, 0.22);
 
 // Two rounds of whole numbers: enough for the eye, and cheap for each point.
@@ -196,9 +199,9 @@ fn sky(p: vec2f, aspect: f32, px: f32) -> vec3f {
   for (var i = 0; i < 12; i++) {
     fire += shell(i, p, aspect, px);
   }
-  // Fire before the moon hides it, and a bright sky makes it pale.
+  // A bright sky makes the moon pale.
   let bright = max(uniforms.light.r, max(uniforms.light.g, uniforms.light.b));
-  col += moon * 1.3 * exp(-dot(fire, vec3f(3.0))) * (1.0 - 0.35 * bright);
+  col += moon * 1.3 * (1.0 - 0.35 * bright);
   let toward = exp(-abs(p.x - uniforms.light.w * aspect * 0.5) * 1.6);
   col += body * (uniforms.light.rgb * (0.1 + 0.32 * toward) + vec3f(0.012, 0.012, 0.02));
   return col + fire * (1.0 - body * 0.35);
@@ -361,10 +364,10 @@ fn stalls(p: vec2f, eye: f32, px: f32) -> Wall {
   }
   let t = uniforms.now.x;
   let bass = uniforms.sound.x;
-  let wide = 2.7;
-  let along = (z + walked() + side * 0.9) / wide;
+  let wide = STALL;
+  let along = (z + walked() - POST) / wide;
   // No stall stands beside a gate.
-  let middle = (floor(along) + 0.5) * wide - side * 0.9 - GATE;
+  let middle = (floor(along) + 0.5) * wide + POST - GATE;
   if (abs(middle - round(middle / STREET) * STREET) < 1.7) {
     return out;
   }
@@ -469,7 +472,7 @@ fn ground(p: vec2f, eye: f32, px: f32) -> vec3f {
   let gap = smoothstep(0.0, 0.05, min(min(tile.x, 1.0 - tile.x), min(tile.y, 1.0 - tile.y)));
   let stone = 0.55 + 0.35 * noise(q * 5.0) * detail + 0.1 * rand(i32(floor(q.x + 0.5 * row)), i32(row));
   let near = exp(-(WIDE - min(abs(x), WIDE)) * 0.95);
-  let pool = 0.6 + 0.4 * sin((z + walked()) / 2.7 * TAU);
+  let pool = 0.6 + 0.4 * sin((z + walked() - POST) / STALL * TAU);
   let wet = mix(0.16, 0.75, raining());
   var col = vec3f(0.15, 0.105, 0.09) * stone * mix(1.0, mix(0.55, 1.0, gap), detail);
   col *= WARM * (0.35 + 1.5 * near * (0.7 + 0.3 * pool)) * (0.85 + 0.25 * uniforms.sound.x) + vec3f(0.06, 0.07, 0.14) + lit_by() * 3.2;
@@ -623,29 +626,50 @@ fn shade(uv: vec2f) -> vec4f {
   // The end of the street lies in the haze of all its lights.
   col += vec3f(0.23, 0.1, 0.045) * exp(-length(p * vec2f(1.3, 4.0)) * 5.0) * (0.8 + 0.35 * uniforms.sound.x);
 
-  // Paper lanterns on strings across the street, from far to near.
-  let strings = walked() / 3.4;
-  for (var n_ = 5; n_ >= -1; n_--) {
-    let k = n_ + i32(floor(strings + 0.0001));
-    let z = 5.7 + f32(k) * 3.4 - walked();
-    if (z < 0.6 || z > front) {
+  // Paper lanterns on ropes across the street, from far to near. Each rope hangs between two
+  // posts of the stalls: one from the edges of the roofs, the next from bamboo poles behind them.
+  for (var n_ = 7; n_ >= -1; n_--) {
+    let k = n_ + i32(floor(walked() / STALL + 0.0001));
+    let z = POST + f32(k) * STALL - walked();
+    // No stall stands beside a gate, so nothing hangs there.
+    if (z < 0.6 || z > front || k - (k / 14) * 14 == 8) {
       continue;
     }
     // The farthest comes out of the dark, and the nearest goes up over the head.
-    let there = 1.0 - smoothstep(19.4, 22.4, z);
-    let lift = max(5.7 - z, 0.0) * 0.36;
+    let there = 1.0 - smoothstep(19.4, 23.0, z);
+    let lift = max(4.2 - z, 0.0) * 0.5;
+    let high = (k & 1) != 0;
+    let end = vec2f(select(WIDE - 0.02, WIDE + 0.1, high), select(2.74, 3.42, high) + lift);
     let q = vec2f(p.x * z / FOCAL + eye, p.y * z / FOCAL + EYE);
-    if (abs(q.x) > WIDE + 0.2 || q.y < 2.3 || q.y > 4.6 + lift) {
+    if (abs(q.x) > end.x + 0.5 || q.y < 1.6 || q.y > end.y + 0.4) {
       continue;
     }
     let grain = px * z / FOCAL;
-    let sag = 3.75 + lift + own(k, 80) * 0.35 - 0.55 * (1.0 - q.x * q.x / (WIDE * WIDE)) + 0.02 * sin(t * 0.8 + f32(k));
-    let rope = cover(abs(q.y - sag) - 0.008, grain) * 0.8 * there;
-    col = mix(col, vec3f(0.02, 0.012, 0.015), rope);
+    if (high) {
+      // Bamboo with its knots, lit by the lanterns beside it.
+      let pole = box(vec2f(abs(q.x) - end.x - 0.03, q.y - end.y + 0.22), vec2f(0.034, 0.44));
+      let joint = smoothstep(0.1, 0.04, abs(fract(q.y * 3.2) - 0.5));
+      let round_ = 0.55 + 0.45 * clamp((end.x + 0.04 - abs(q.x)) / 0.05, -1.0, 1.0);
+      let cane = vec3f(0.62, 0.42, 0.16) * (0.22 + 0.7 * round_) * (1.0 - 0.55 * joint) * (0.8 + 0.3 * uniforms.sound.x) + flash * 0.15;
+      col = mix(col, cane, cover(pole, grain) * step(2.72, q.y) * there);
+    }
+    // It hangs by its weight. The wind moves the middle, and the ends hold.
+    let slack = select(0.42, 0.56, high) + 0.06 * own(k, 80) + 0.02 * sin(t * 0.8 + f32(k));
+    let across = min(abs(q.x) / end.x, 1.0);
+    let rope = cover(max(abs(q.y - end.y + slack * (1.0 - across * across)) - 0.011, abs(q.x) - end.x), grain) * there;
+    col = mix(col, vec3f(0.1, 0.055, 0.03) + flash * 0.05, rope * 0.9);
+    // Wound around the post, with the knot in front and an end that hangs down.
+    let bound = vec2f(abs(q.x) - end.x, q.y - end.y);
+    let knot = min(box(bound, vec2f(0.05, 0.042)), line(bound, vec2f(-0.03, 0.0), vec2f(-0.05, -0.16)) - 0.012);
+    let wound = 0.6 + 0.4 * sin(bound.y * 190.0) * (1.0 - smoothstep(0.004, 0.015, grain));
+    col = mix(col, vec3f(0.72, 0.5, 0.25) * wound * 0.62, cover(knot, grain) * there);
     let every = 0.74;
     let n = floor(q.x / every + 0.5);
     let id = i32(n) + k * 37;
-    let hang = 3.75 + lift + own(k, 80) * 0.35 - 0.55 * (1.0 - n * n * every * every / (WIDE * WIDE));
+    if (abs(n) > 4.0) {
+      continue;
+    }
+    let hang = end.y - slack * (1.0 - n * n * every * every / (end.x * end.x));
     let sway = (0.07 + 0.1 * uniforms.sound.x) * sin(t * (0.9 + 0.4 * own(id, 81)) + own(id, 82) * TAU);
     var l = q - vec2f(n * every, hang);
     l = vec2f(l.x + l.y * sway, l.y + 0.235);

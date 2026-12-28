@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Matsuri:** the lanterns hang lower, on ropes that are tied to the posts between the stalls and to poles of bamboo.
+
 ## 0.1.21 (2026-12-28)
 
 - **Matsuri** is one evening that goes on from song to song. The colors go over to the next cover within seconds. After about a quarter of an hour, the way leads through the gate into the next street, or the weather changes. The colors of **Starfield** change softly too.
