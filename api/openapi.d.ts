@@ -10540,7 +10540,7 @@ export interface components {
             artist?: string | null;
             /**
              * Format: uuid
-             * @description Installation-private token for a provider hit. Select within 15 minutes.
+             * @description Candidate ID for a provider hit. Select within 15 minutes.
              */
             candidate?: string | null;
             date?: string | null;
