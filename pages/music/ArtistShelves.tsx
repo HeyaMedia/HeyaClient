@@ -6,6 +6,7 @@ import { sessionVersion } from "../../api/client";
 import { similar } from "../../api/music";
 import { ArtistActions, lift, motion } from "../../components/Cards";
 import { ArtView, Tap } from "../../components/Controls";
+import { spaceForFacts } from "../../components/ItemFacts";
 import { initials, Section } from "../../components/Details";
 import { FilterBar, isOpen, OpenButton, OpenRail, Rail } from "../../components/Layout";
 import type { Album, Artist } from "../../model";
@@ -30,7 +31,8 @@ export function ReleaseGrid(p: {
   title: string;
   items: { artist: Artist; album: Album }[];
 }) {
-  const room = () => mainWidth() - inset() * 2;
+  const reserved = spaceForFacts();
+  const room = () => mainWidth() - reserved() - inset() * 2;
   const across = computed(() => compact() ? 2 : columns(room(), 186));
   const open = computed(() => isOpen(p.id, true));
   return (

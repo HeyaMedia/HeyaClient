@@ -23,6 +23,7 @@ import { toneScope } from "../components/ArtTone";
 import { ArtView, Circle, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon, type SymbolName } from "../components/Icon";
+import { FactOverlay } from "../components/FactLinks";
 import { openArtistOf } from "../components/KnownFor";
 import { ListeningControls, stationAbout, stationSong } from "../components/ListeningControls";
 import { PhoneSheet } from "../components/PhoneSheet";
@@ -228,7 +229,9 @@ export function PhonePlayer() {
             ]}
           >
             <Colors />
-            <Full />
+            <FactOverlay close={phonePlayer.hide}>
+              <Full />
+            </FactOverlay>
           </View>
         )
         : null}
@@ -250,7 +253,14 @@ function Sheets() {
             close={close}
             tall
           >
-            <QueuePanel dialog />
+            <FactOverlay
+              close={() => {
+                close();
+                phonePlayer.hide();
+              }}
+            >
+              <QueuePanel dialog />
+            </FactOverlay>
           </PhoneSheet>
         )
         : sheet() === "lyrics"

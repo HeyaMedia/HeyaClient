@@ -603,6 +603,7 @@
   "Autopilot…": "Autopilot…",
   "Average": "Gemiddeld",
   "Average file": "Gem. bestandsgrootte",
+  "Awards": "Prijzen",
   "Away": "Afwezig",
   "Azure Tunnel": "Azuurblauwe tunnel",
   "BA @ country": "Bosnië en Herzegovina",
@@ -1295,6 +1296,7 @@
   "Country": "Land",
   "Cover": "Omslag",
   "Cover size: {size}%": "Hoesformaat: {size}%",
+  "Cover versions": "Covers",
   "Covers": "Hoezen",
   "Covers for playlists": "Covers voor afspeellijsten",
   "Cream of the Crop": "Cream of the Crop",
@@ -1591,6 +1593,7 @@
   "Ends {expiresAt}": "Verloopt op {expiresAt}",
   "Engine": "Engine",
   "Engineer": "Geluidstechnicus",
+  "Engineered at": "Geluidstechniek bij",
   "Engineers": "Geluidstechnici",
   "English": "Engels",
   "Ensemble": "Ensemble",
@@ -1797,6 +1800,7 @@
   "Filipino @ the accent of a voice": "Filipijns",
   "Fill in both the API key and the shared secret.": "Vul de API-sleutel en het gedeelde geheim in.",
   "Film": "Film",
+  "Filmed in": "Opnamelocaties",
   "Filter by relative path": "Filter op relatief pad",
   "Filter by {heading}": "Filteren op {heading}",
   "Filter the library": "Bibliotheek filteren",
@@ -2937,6 +2941,8 @@
   "Marked {title} as watched": "{title} gemarkeerd als bekeken",
   "Market": "Markt",
   "Marking…": "Markeren…",
+  "Mashup of": "Mashup van",
+  "Mastered at": "Gemasterd bij",
   "Match": "Voldoen aan",
   "Match kept": "Match behouden",
   "Match metadata": "Metadata koppelen",
@@ -3027,6 +3033,7 @@
   "Mix builder": "Mix maken",
   "Mix with someone": "Mix voor twee",
   "Mixed": "Gemengd",
+  "Mixed at": "Gemixt bij",
   "Mixed down to stereo": "Naar stereo gemixt",
   "Mixer": "Mixer",
   "Mixers": "Mixers",
@@ -3455,6 +3462,7 @@
   "Nobody of the cast": "Niemand uit de cast",
   "Nobody was recognized here.": "Hier is niemand herkend.",
   "Nobody with this name can be added.": "Je kunt niemand met deze naam toevoegen.",
+  "Nominated": "Genomineerd",
   "None": "Geen",
   "None @ no dropouts": "Geen",
   "None chosen": "Geen model gekozen",
@@ -3745,6 +3753,7 @@
   "Original Music Composer": "Componist filmmuziek",
   "Original language": "Oorspronkelijke taal",
   "Original metadata requested": "Oorspronkelijke metadata aangevraagd",
+  "Original recording": "Originele opname",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "‘Origineel’ stuurt het bestand ongewijzigd door. Een lagere bitrate verbruikt minder data. De server stuurt dan een AAC-kopie die nooit groter is dan het origineel.",
   "Original title": "Oorspronkelijke titel",
   "Originally by {name}": "Origineel van {name}",
@@ -3763,6 +3772,7 @@
   "Other models": "Andere modellen",
   "Other names": "Andere namen",
   "Other songs": "Andere nummers",
+  "Other versions of this song": "Andere versies van dit nummer",
   "Other work": "Overige taken",
   "Out now": "Nu uit",
   "Outline": "Omlijning",
@@ -3888,6 +3898,7 @@
   "Pin": "Vastmaken",
   "Place in the title": "Afspeelpositie",
   "Placed by hand": "Handmatig toegewezen",
+  "Places": "Locaties",
   "Plain text": "Platte tekst",
   "Planned": "Gepland",
   "Planned bitrate": "Geplande bitrate",
@@ -4086,6 +4097,7 @@
   "Processor": "Processor",
   "Processor and memory": "Processor en geheugen",
   "Processor only": "Alleen processor",
+  "Produced at": "Geproduceerd bij",
   "Producer": "Producent",
   "Producers": "Producenten",
   "Production": "Productie",
@@ -4223,6 +4235,8 @@
   "Reconnecting…": "Opnieuw verbinden…",
   "Record": "Catalogusitem",
   "Record label": "Platenlabel",
+  "Record labels": "Platenlabels",
+  "Recorded at": "Opgenomen bij",
   "Recovery": "Herstel",
   "Red": "Rood",
   "Rediscover": "Herontdek",
@@ -4247,8 +4261,10 @@
   "Releases to keep close": "Albums die je een hartje gaf",
   "Religion": "Religie",
   "Reload list": "Lijst vernieuwen",
+  "Remix of": "Remix van",
   "Remixer": "Remixer",
   "Remixers": "Remixers",
+  "Remixes": "Remixes",
   "Remote": "Extern",
   "Remove": "Verwijderen",
   "Remove app": "App verwijderen",
@@ -4511,7 +4527,9 @@
   "Same title, artist and length": "Zelfde titel, artiest en speelduur",
   "Sample rate": "Samplefrequentie",
   "Sampled": "Gemeten",
+  "Sampled by": "Gesampled in",
   "Sampled peak": "Gemeten piek",
+  "Samples": "Samples van",
   "Sans": "Schreefloos",
   "Sat @ short weekday": "za",
   "Saturday": "zaterdag",
@@ -4718,6 +4736,7 @@
   "Series finale": "Seriefinale",
   "Series of albums that belong together": "Albumreeksen die bij elkaar horen",
   "Series of albums that belong together.": "Albumreeksen die bij elkaar horen.",
+  "Series order": "Volgorde in de reeks",
   "Series status": "Seriestatus",
   "Series, season and episode match. Timing may differ.": "Serie, seizoen en aflevering komen overeen. De timing kan afwijken.",
   "Serif": "Met schreef",
@@ -4740,6 +4759,7 @@
   "Session changed": "Sessie gewijzigd",
   "Session revoked": "Sessie beëindigd",
   "Set Secure connections to “Required”.": "Kies ‘Vereist’ onder ‘Beveiligde verbindingen’.",
+  "Set in": "Speelt zich af in",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Stel dit in als films op dit apparaat haperen, zwart blijven of geen geluid hebben. De server zet dan om wat het niet kan afspelen. Het geldt vanaf de volgende start van een film, ook als het apparaat opnieuw inlogt.",
   "Set up": "Instellen",
   "Set up @ a badge: the account is entered": "Ingesteld",
@@ -5071,6 +5091,8 @@
   "Sounds like the {artist} you play": "Klinkt als {artist}, die je vaak draait",
   "Sounds like {artist}": "Klinkt als {artist}",
   "Sounds like “{song}” by {artist}": "Klinkt als ‘{song}’ van {artist}",
+  "Soundtrack for": "Soundtrack van",
+  "Soundtracks": "Soundtracks",
   "Source @ where the sound comes from": "Bron",
   "Source and buffer": "Bron en buffer",
   "Source audio": "Bronaudio",
@@ -6321,6 +6343,7 @@
   "Use {title}": "Gebruik {title}",
   "Used for": "Gebruikt voor",
   "Used for every episode. Changing a track in the player changes these.": "Deze voorkeuren gelden voor alle afleveringen. Kies een ander spoor in de speler om ze te wijzigen.",
+  "Used in mashups": "Gebruikt in mashups",
   "Used when a file has no subtitles of the preferred type.": "Wordt gebruikt als het bestand geen ondertiteling van het voorkeurstype bevat.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Geldt als een bestand meerdere ondertitelsporen in je taal bevat. Ondertiteling als afbeelding kan conversie vereisen.",
   "User name": "Gebruikersnaam",
@@ -6509,6 +6532,67 @@
   "Without a match": "Zonder match",
   "Without a picture": "Zonder afbeelding",
   "Without times": "Zonder tijdcodes",
+  "Won": "Gewonnen",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "{n} Annie Award gewonnen",
+    "other": "{n} Annie Awards gewonnen"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "{n} BAFTA gewonnen",
+    "other": "{n} BAFTA’s gewonnen"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "{n} César gewonnen",
+    "other": "{n} Césars gewonnen"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "{n} Emmy gewonnen",
+    "other": "{n} Emmy’s gewonnen"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "{n} Gouden Beer gewonnen",
+    "other": "{n} Gouden Beren gewonnen"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "{n} Golden Globe gewonnen",
+    "other": "{n} Golden Globes gewonnen"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "{n} Gouden Leeuw gewonnen",
+    "other": "{n} Gouden Leeuwen gewonnen"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "{n} Grammy gewonnen",
+    "other": "{n} Grammy’s gewonnen"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "{n} Hugo gewonnen",
+    "other": "{n} Hugo’s gewonnen"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "{n} Oscar gewonnen",
+    "other": "{n} Oscars gewonnen"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "{n} Gouden Palm gewonnen",
+    "other": "{n} Gouden Palmen gewonnen"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "{n} Peabody Award gewonnen",
+    "other": "{n} Peabody Awards gewonnen"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "{n} SAG Award gewonnen",
+    "other": "{n} SAG Awards gewonnen"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "{n} Saturn Award gewonnen",
+    "other": "{n} Saturn Awards gewonnen"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "{n} prijs gewonnen",
+    "other": "{n} prijzen gewonnen"
+  },
   "Word by word": "Woord voor woord",
   "Words of the radio host": "Tekst voor de radiohost",
   "Work": "Taken",
@@ -7179,6 +7263,7 @@
     "other": "{cores}, {n} threads"
   },
   "{cost} for a minute of speech.": "{cost} per minuut spraak.",
+  "{count} in your library": "{count} in je bibliotheek",
   "{database} · migration {migration}": "{database} · migratie {migration}",
   "{decade}s": "Jaren {decade}",
   "{decade}s mix": "Jaren {decade}-mix",
@@ -7823,6 +7908,10 @@
     "one": "{n} nieuwer in Heya en behouden",
     "other": "{n} nieuwer in Heya en behouden"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} nominatie",
+    "other": "{n} nominaties"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "{n} staat niet in je bibliotheken",
     "other": "{n} staan niet in je bibliotheken"
@@ -8305,6 +8394,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday} {day} {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday} {day} {month} {year}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} van {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "Afwijkend: {wrong} van {n} bestand. Bijvoorbeeld: {example}",

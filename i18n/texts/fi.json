@@ -603,6 +603,7 @@
   "Autopilot…": "Autopilotti…",
   "Average": "Keskiarvo",
   "Average file": "Tiedoston keskikoko",
+  "Awards": "Palkinnot",
   "Away": "Poissa",
   "Azure Tunnel": "Taivaansininen tunneli",
   "BA @ country": "Bosnia ja Hertsegovina",
@@ -1295,6 +1296,7 @@
   "Country": "Maa",
   "Cover": "Kansi",
   "Cover size: {size}%": "Kannen koko: {size} %",
+  "Cover versions": "Cover-versiot",
   "Covers": "Kannet",
   "Covers for playlists": "Soittolistojen kansikuvat",
   "Cream of the Crop": "Cream of the Crop",
@@ -1591,6 +1593,7 @@
   "Ends {expiresAt}": "Vanhenee {expiresAt}",
   "Engine": "Muunnosmoottori",
   "Engineer": "Äänittäjä",
+  "Engineered at": "Äänitekniikka",
   "Engineers": "Äänittäjät",
   "English": "Englanti",
   "Ensemble": "Yhtye",
@@ -1797,6 +1800,7 @@
   "Filipino @ the accent of a voice": "Filippiinit",
   "Fill in both the API key and the shared secret.": "Anna sekä API-avain että jaettu salaisuus.",
   "Film": "Elokuva",
+  "Filmed in": "Kuvauspaikat",
   "Filter by relative path": "Suodata suhteellisen polun mukaan",
   "Filter by {heading}": "Suodata: {heading}",
   "Filter the library": "Suodata kirjastoa",
@@ -2937,6 +2941,8 @@
   "Marked {title} as watched": "Merkitty katsotuksi: {title}",
   "Market": "Markkina-alue",
   "Marking…": "Merkitään…",
+  "Mashup of": "Mashup kappaleista",
+  "Mastered at": "Masterointipaikka",
   "Match": "Täsmää",
   "Match kept": "Vastaavuus säilytetty",
   "Match metadata": "Yhdistä metatiedot",
@@ -3027,6 +3033,7 @@
   "Mix builder": "Luo mix",
   "Mix with someone": "Yhteinen mix",
   "Mixed": "Vaihtelevia arvioita",
+  "Mixed at": "Miksauspaikka",
   "Mixed down to stereo": "Miksattu stereoksi",
   "Mixer": "Miksaaja",
   "Mixers": "Miksaajat",
@@ -3455,6 +3462,7 @@
   "Nobody of the cast": "Ei kukaan näyttelijöistä",
   "Nobody was recognized here.": "Tässä kohdassa ei tunnistettu ketään.",
   "Nobody with this name can be added.": "Tällä nimellä ei löydy ketään, jonka voi lisätä.",
+  "Nominated": "Ehdokkuus",
   "None": "Ei mitään",
   "None @ no dropouts": "Ei katkoja",
   "None chosen": "Ei valittu",
@@ -3745,6 +3753,7 @@
   "Original Music Composer": "Säveltäjä",
   "Original language": "Alkuperäinen kieli",
   "Original metadata requested": "Alkuperäisiä metatietoja pyydetty",
+  "Original recording": "Alkuperäinen äänite",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "”Alkuperäinen” lähettää tiedoston sellaisenaan. Pienempi bittinopeus kuluttaa vähemmän dataa. Palvelin lähettää AAC-kopion, joka on enintään alkuperäisen tiedoston kokoinen.",
   "Original title": "Alkuperäinen nimi",
   "Originally by {name}": "Alkuperäinen esittäjä: {name}",
@@ -3763,6 +3772,7 @@
   "Other models": "Muut mallit",
   "Other names": "Muut hakunimet",
   "Other songs": "Muut kappaleet",
+  "Other versions of this song": "Kappaleen muut versiot",
   "Other work": "Muut tehtävät",
   "Out now": "Julkaistu",
   "Outline": "Ääriviiva",
@@ -3888,6 +3898,7 @@
   "Pin": "Kiinnitä",
   "Place in the title": "Toistokohta",
   "Placed by hand": "Yhdistetty käsin",
+  "Places": "Paikat",
   "Plain text": "Pelkkä teksti",
   "Planned": "Suunnitteilla",
   "Planned bitrate": "Suunniteltu bittinopeus",
@@ -4086,6 +4097,7 @@
   "Processor": "Suoritin",
   "Processor and memory": "Suoritin ja muisti",
   "Processor only": "Vain suoritin",
+  "Produced at": "Tuotantopaikka",
   "Producer": "Tuottaja",
   "Producers": "Tuottajat",
   "Production": "Tuotanto",
@@ -4223,6 +4235,8 @@
   "Reconnecting…": "Yhdistetään uudelleen…",
   "Record": "Tietue",
   "Record label": "Levy-yhtiö",
+  "Record labels": "Levy-yhtiöt",
+  "Recorded at": "Äänityspaikka",
   "Recovery": "Palautuminen",
   "Red": "Punainen",
   "Rediscover": "Löydä uudelleen",
@@ -4247,8 +4261,10 @@
   "Releases to keep close": "Julkaisut, joista tykkäsit",
   "Religion": "Uskonto",
   "Reload list": "Lataa lista uudelleen",
+  "Remix of": "Remix kappaleesta",
   "Remixer": "Remiksaaja",
   "Remixers": "Remiksaajat",
+  "Remixes": "Remixit",
   "Remote": "Etäyhteys",
   "Remove": "Poista",
   "Remove app": "Poista sovellus",
@@ -4511,7 +4527,9 @@
   "Same title, artist and length": "Sama nimi, artisti ja kesto",
   "Sample rate": "Näytteenottotaajuus",
   "Sampled": "Mitattu",
+  "Sampled by": "Näytteenä kappaleissa",
   "Sampled peak": "Mitattu huippu",
+  "Samples": "Sisältää näytteitä kappaleista",
   "Sans": "Päätteetön",
   "Sat @ short weekday": "la",
   "Saturday": "lauantai",
@@ -4718,6 +4736,7 @@
   "Series finale": "Sarjan päätös",
   "Series of albums that belong together": "Yhteen kuuluvien albumien sarjoja",
   "Series of albums that belong together.": "Yhteen kuuluvien albumien sarjoja.",
+  "Series order": "Sarjan järjestys",
   "Series status": "Sarjan tila",
   "Series, season and episode match. Timing may differ.": "Sarja, kausi ja jakso täsmäävät. Ajoitus voi poiketa.",
   "Serif": "Päätteellinen",
@@ -4740,6 +4759,7 @@
   "Session changed": "Istunto vaihtui",
   "Session revoked": "Istunto päätetty",
   "Set Secure connections to “Required”.": "Valitse kohdassa Suojatut yhteydet ”Pakollinen”.",
+  "Set in": "Tapahtumapaikat",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Säädä tätä, jos elokuvat pätkivät, jäävät mustiksi tai ovat äänettömiä tällä laitteella. Palvelin muuntaa silloin sen, mitä laite ei osaa toistaa. Tämä pätee elokuvan seuraavasta käynnistyksestä alkaen, myös kun laite kirjautuu uudelleen.",
   "Set up": "Määritä",
   "Set up @ a badge: the account is entered": "Määritetty",
@@ -5071,6 +5091,8 @@
   "Sounds like the {artist} you play": "Samantyylistä musiikkia kuin artistilla {artist}",
   "Sounds like {artist}": "Kuulostaa samalta kuin {artist}",
   "Sounds like “{song}” by {artist}": "Muistuttaa kappaletta ”{song}” ({artist})",
+  "Soundtrack for": "Musiikki teokseen",
+  "Soundtracks": "Soundtrackit",
   "Source @ where the sound comes from": "Lähde",
   "Source and buffer": "Lähde ja puskuri",
   "Source audio": "Lähdeääni",
@@ -6321,6 +6343,7 @@
   "Use {title}": "Käytä: {title}",
   "Used for": "Käyttötarkoitus",
   "Used for every episode. Changing a track in the player changes these.": "Asetukset koskevat kaikkia jaksoja. Voit muuttaa niitä vaihtamalla raitaa soittimessa.",
+  "Used in mashups": "Käytetty mashupeissa",
   "Used when a file has no subtitles of the preferred type.": "Käytetään, kun tiedostossa ei ole ensisijaisen tyypin tekstitystä.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Käytetään, kun tiedostossa on useita tekstityksiä kielelläsi. Kuvatekstitys voi vaatia muunnoksen.",
   "User name": "Käyttäjänimi",
@@ -6509,6 +6532,67 @@
   "Without a match": "Ilman vastaavuutta",
   "Without a picture": "Ilman kuvaa",
   "Without times": "Ilman aikaleimoja",
+  "Won": "Voitto",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "Voitti {n} Annien",
+    "other": "Voitti {n} Annieta"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "Voitti {n} BAFTA-palkinnon",
+    "other": "Voitti {n} BAFTA-palkintoa"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "Voitti {n} Césarin",
+    "other": "Voitti {n} Césaria"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "Voitti {n} Emmyn",
+    "other": "Voitti {n} Emmyä"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "Voitti {n} Kultaisen karhun",
+    "other": "Voitti {n} Kultaista karhua"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "Voitti {n} Golden Globen",
+    "other": "Voitti {n} Golden Globea"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "Voitti {n} Kultaisen leijonan",
+    "other": "Voitti {n} Kultaista leijonaa"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "Voitti {n} Grammyn",
+    "other": "Voitti {n} Grammya"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "Voitti {n} Hugon",
+    "other": "Voitti {n} Hugoa"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "Voitti {n} Oscarin",
+    "other": "Voitti {n} Oscaria"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "Voitti {n} Kultaisen palmun",
+    "other": "Voitti {n} Kultaista palmua"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "Voitti {n} Peabody-palkinnon",
+    "other": "Voitti {n} Peabody-palkintoa"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "Voitti {n} SAG-palkinnon",
+    "other": "Voitti {n} SAG-palkintoa"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "Voitti {n} Saturn-palkinnon",
+    "other": "Voitti {n} Saturn-palkintoa"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "Voitti {n} palkinnon",
+    "other": "Voitti {n} palkintoa"
+  },
   "Word by word": "Sana kerrallaan",
   "Words of the radio host": "Radiojuontajan tekstit",
   "Work": "Tehtävät",
@@ -7179,6 +7263,7 @@
     "other": "{cores}, {n} säiettä"
   },
   "{cost} for a minute of speech.": "Puheminuutti maksaa {cost}.",
+  "{count} in your library": "{count} kirjastossasi",
   "{database} · migration {migration}": "{database} · migraatio {migration}",
   "{decade}s": "{decade}-luku",
   "{decade}s mix": "{decade}-luvun mix",
@@ -7823,6 +7908,10 @@
     "one": "{n} uudempi tieto säilytetty Heyassa",
     "other": "{n} uudempaa tietoa säilytetty Heyassa"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} ehdokkuus",
+    "other": "{n} ehdokkuutta"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "{n} puuttuu kirjastoistasi",
     "other": "{n} puuttuu kirjastoistasi"
@@ -8305,6 +8394,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday} {day}. {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday} {day}. {month} {year}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding}/{tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "Tiedostoista {wrong}/{n} ei täsmää. Esimerkki: {example}",

@@ -603,6 +603,7 @@
   "Autopilot…": "Αυτόματος πιλότος…",
   "Average": "Μέσος όρος",
   "Average file": "Μέσο μέγεθος αρχείου",
+  "Awards": "Βραβεία",
   "Away": "Απουσιάζει",
   "Azure Tunnel": "Γαλάζια σήραγγα",
   "BA @ country": "Βοσνία - Ερζεγοβίνη",
@@ -1295,6 +1296,7 @@
   "Country": "Χώρα",
   "Cover": "Εξώφυλλο",
   "Cover size: {size}%": "Μέγεθος εξωφύλλου: {size}%",
+  "Cover versions": "Διασκευές",
   "Covers": "Εξώφυλλα",
   "Covers for playlists": "Εξώφυλλα για λίστες αναπαραγωγής",
   "Cream of the Crop": "Η αφρόκρεμα",
@@ -1591,6 +1593,7 @@
   "Ends {expiresAt}": "Λήξη: {expiresAt}",
   "Engine": "Μηχανισμός",
   "Engineer": "Ηχολήπτης",
+  "Engineered at": "Ηχοληψία",
   "Engineers": "Ηχολήπτες",
   "English": "Αγγλικά",
   "Ensemble": "Σύνολο",
@@ -1797,6 +1800,7 @@
   "Filipino @ the accent of a voice": "Φιλιππινέζικη",
   "Fill in both the API key and the shared secret.": "Συμπλήρωσε το κλειδί API και το κοινό μυστικό.",
   "Film": "Ταινία",
+  "Filmed in": "Τοποθεσίες γυρισμάτων",
   "Filter by relative path": "Φίλτρο σχετικής διαδρομής",
   "Filter by {heading}": "Φίλτρο: {heading}",
   "Filter the library": "Φιλτράρισμα βιβλιοθήκης",
@@ -2937,6 +2941,8 @@
   "Marked {title} as watched": "Κατάσταση «Προβλήθηκε»: {title}",
   "Market": "Αγορά",
   "Marking…": "Σήμανση…",
+  "Mashup of": "Mashup από",
+  "Mastered at": "Mastering",
   "Match": "Ισχύουν",
   "Match kept": "Η αντιστοίχιση διατηρήθηκε",
   "Match metadata": "Αντιστοίχιση μεταδεδομένων",
@@ -3027,6 +3033,7 @@
   "Mix builder": "Δημιουργία μιξ",
   "Mix with someone": "Μιξ για δύο",
   "Mixed": "Ανάμεικτες",
+  "Mixed at": "Μίξη",
   "Mixed down to stereo": "Μίξη σε στερεοφωνικό ήχο",
   "Mixer": "Υπεύθυνος μίξης",
   "Mixers": "Υπεύθυνοι μίξης",
@@ -3455,6 +3462,7 @@
   "Nobody of the cast": "Κανείς από τους ηθοποιούς",
   "Nobody was recognized here.": "Δεν αναγνωρίστηκε κανείς εδώ.",
   "Nobody with this name can be added.": "Δεν υπάρχει άτομο με αυτό το όνομα που να μπορείς να προσθέσεις.",
+  "Nominated": "Υποψηφιότητα",
   "None": "Κανένα",
   "None @ no dropouts": "Καμία",
   "None chosen": "Χωρίς επιλογή",
@@ -3745,6 +3753,7 @@
   "Original Music Composer": "Συνθέτης πρωτότυπης μουσικής",
   "Original language": "Πρωτότυπη γλώσσα",
   "Original metadata requested": "Ζητήθηκαν τα αρχικά μεταδεδομένα",
+  "Original recording": "Αρχική ηχογράφηση",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "Με το «Πρωτότυπο» ο διακομιστής στέλνει το αρχείο όπως είναι. Με χαμηλότερο ρυθμό bit, στέλνει αντίγραφο AAC που χρησιμοποιεί λιγότερα δεδομένα και δεν ξεπερνά ποτέ το μέγεθος του αρχείου.",
   "Original title": "Πρωτότυπος τίτλος",
   "Originally by {name}": "Αρχικά από {name}",
@@ -3763,6 +3772,7 @@
   "Other models": "Άλλα μοντέλα",
   "Other names": "Άλλα ονόματα",
   "Other songs": "Άλλα τραγούδια",
+  "Other versions of this song": "Άλλες εκδοχές του τραγουδιού",
   "Other work": "Άλλες εργασίες",
   "Out now": "Κυκλοφόρησαν",
   "Outline": "Περίγραμμα",
@@ -3888,6 +3898,7 @@
   "Pin": "Καρφίτσωμα",
   "Place in the title": "Σημείο αναπαραγωγής",
   "Placed by hand": "Χειροκίνητη αντιστοίχιση",
+  "Places": "Τοποθεσίες",
   "Plain text": "Απλό κείμενο",
   "Planned": "Προγραμματισμένο",
   "Planned bitrate": "Προβλεπόμενος ρυθμός bit",
@@ -4086,6 +4097,7 @@
   "Processor": "Επεξεργαστής",
   "Processor and memory": "Επεξεργαστής και μνήμη",
   "Processor only": "Μόνο επεξεργαστής",
+  "Produced at": "Παραγωγή",
   "Producer": "Παραγωγός",
   "Producers": "Παραγωγοί",
   "Production": "Παραγωγή",
@@ -4223,6 +4235,8 @@
   "Reconnecting…": "Επανασύνδεση…",
   "Record": "Εγγραφή",
   "Record label": "Δισκογραφική",
+  "Record labels": "Δισκογραφικές εταιρείες",
+  "Recorded at": "Ηχογράφηση",
   "Recovery": "Αποκατάσταση",
   "Red": "Κόκκινο",
   "Rediscover": "Άκου ξανά",
@@ -4247,8 +4261,10 @@
   "Releases to keep close": "Τα άλμπουμ που έβαλες στα αγαπημένα σου",
   "Religion": "Θρησκεία",
   "Reload list": "Ανανέωση λίστας",
+  "Remix of": "Ρεμίξ του",
   "Remixer": "Δημιουργός ρεμίξ",
   "Remixers": "Δημιουργοί ρεμίξ",
+  "Remixes": "Ρεμίξ",
   "Remote": "Απομακρυσμένο",
   "Remove": "Αφαίρεση",
   "Remove app": "Αφαίρεση εφαρμογής",
@@ -4511,7 +4527,9 @@
   "Same title, artist and length": "Ίδιος τίτλος, καλλιτέχνης και διάρκεια",
   "Sample rate": "Ρυθμός δειγματοληψίας",
   "Sampled": "Μέτρηση",
+  "Sampled by": "Χρησιμοποιήθηκε ως δείγμα σε",
   "Sampled peak": "Μέγιστη μετρημένη φωτεινότητα",
+  "Samples": "Δείγματα από",
   "Sans": "Χωρίς πατούρες",
   "Sat @ short weekday": "Σάβ",
   "Saturday": "Σάββατο",
@@ -4718,6 +4736,7 @@
   "Series finale": "Φινάλε σειράς",
   "Series of albums that belong together": "Σειρές άλμπουμ που πάνε μαζί",
   "Series of albums that belong together.": "Σειρές άλμπουμ που πάνε μαζί.",
+  "Series order": "Σειρά προβολής",
   "Series status": "Κατάσταση σειράς",
   "Series, season and episode match. Timing may differ.": "Η σειρά, η σεζόν και το επεισόδιο ταιριάζουν. Ο συγχρονισμός ίσως διαφέρει.",
   "Serif": "Με πατούρες",
@@ -4740,6 +4759,7 @@
   "Session changed": "Η συνεδρία άλλαξε",
   "Session revoked": "Η συνεδρία ανακλήθηκε",
   "Set Secure connections to “Required”.": "Στις Ασφαλείς συνδέσεις, επίλεξε «Υποχρεωτικές».",
+  "Set in": "Τόπος δράσης",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Ρύθμισέ το όταν οι ταινίες κολλάνε, μένουν μαύρες ή δεν έχουν ήχο σε αυτή τη συσκευή. Ο διακομιστής μετατρέπει τότε ό,τι δεν μπορεί να παίξει. Ισχύει από την επόμενη έναρξη μιας ταινίας, ακόμη κι αν η συσκευή συνδεθεί ξανά.",
   "Set up": "Ρύθμιση",
   "Set up @ a badge: the account is entered": "Ρυθμίστηκε",
@@ -5071,6 +5091,8 @@
   "Sounds like the {artist} you play": "Παρόμοιος ήχος με καλλιτέχνη που ακούς: {artist}",
   "Sounds like {artist}": "Παρόμοιος ήχος: {artist}",
   "Sounds like “{song}” by {artist}": "Θυμίζει το «{song}» — {artist}",
+  "Soundtrack for": "Μουσική για",
+  "Soundtracks": "Σάουντρακ",
   "Source @ where the sound comes from": "Πηγή",
   "Source and buffer": "Πηγή και προσωρινή μνήμη",
   "Source audio": "Ήχος πηγής",
@@ -6321,6 +6343,7 @@
   "Use {title}": "Επιλογή: {title}",
   "Used for": "Χρήση",
   "Used for every episode. Changing a track in the player changes these.": "Ισχύουν για κάθε επεισόδιο. Αν αλλάξεις ήχο ή υπότιτλους στο πρόγραμμα αναπαραγωγής, αλλάζουν και αυτές οι επιλογές.",
+  "Used in mashups": "Χρησιμοποιήθηκε σε mashup",
   "Used when a file has no subtitles of the preferred type.": "Χρησιμοποιείται όταν το αρχείο δεν έχει υπότιτλους του προτιμώμενου τύπου.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Χρησιμοποιείται όταν το αρχείο έχει πολλούς υπότιτλους στη γλώσσα σου. Οι υπότιτλοι εικόνας μπορεί να χρειάζονται μετατροπή.",
   "User name": "Όνομα χρήστη",
@@ -6509,6 +6532,67 @@
   "Without a match": "Χωρίς αντιστοίχιση",
   "Without a picture": "Χωρίς εικόνα",
   "Without times": "Χωρίς σημεία παράλειψης",
+  "Won": "Βράβευση",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "Κέρδισε {n} Annie",
+    "other": "Κέρδισε {n} Annie"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "Κέρδισε {n} BAFTA",
+    "other": "Κέρδισε {n} BAFTA"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "Κέρδισε {n} Σεζάρ",
+    "other": "Κέρδισε {n} Σεζάρ"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "Κέρδισε {n} Έμι",
+    "other": "Κέρδισε {n} Έμι"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "Κέρδισε {n} Χρυσή Άρκτο",
+    "other": "Κέρδισε {n} Χρυσές Άρκτους"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "Κέρδισε {n} Χρυσή Σφαίρα",
+    "other": "Κέρδισε {n} Χρυσές Σφαίρες"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "Κέρδισε {n} Χρυσό Λέοντα",
+    "other": "Κέρδισε {n} Χρυσούς Λέοντες"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "Κέρδισε {n} Γκράμι",
+    "other": "Κέρδισε {n} Γκράμι"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "Κέρδισε {n} Hugo",
+    "other": "Κέρδισε {n} Hugo"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "Κέρδισε {n} Όσκαρ",
+    "other": "Κέρδισε {n} Όσκαρ"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "Κέρδισε {n} Χρυσό Φοίνικα",
+    "other": "Κέρδισε {n} Χρυσούς Φοίνικες"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "Κέρδισε {n} Peabody",
+    "other": "Κέρδισε {n} Peabody"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "Κέρδισε {n} βραβείο SAG",
+    "other": "Κέρδισε {n} βραβεία SAG"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "Κέρδισε {n} Saturn",
+    "other": "Κέρδισε {n} Saturn"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "Κέρδισε {n} βραβείο",
+    "other": "Κέρδισε {n} βραβεία"
+  },
   "Word by word": "Λέξη προς λέξη",
   "Words of the radio host": "Κείμενο εκφωνητή",
   "Work": "Εργασίες",
@@ -7179,6 +7263,7 @@
     "other": "{cores}, {n} νήματα"
   },
   "{cost} for a minute of speech.": "{cost} ανά λεπτό ομιλίας.",
+  "{count} in your library": "{count} στη βιβλιοθήκη σου",
   "{database} · migration {migration}": "{database} · αναβάθμιση βάσης {migration}",
   "{decade}s": "Δεκαετία του {decade}",
   "{decade}s mix": "Μιξ δεκαετίας του {decade}",
@@ -7823,6 +7908,10 @@
     "one": "Διατηρήθηκε {n} νεότερη εγγραφή του Heya",
     "other": "Διατηρήθηκαν {n} νεότερες εγγραφές του Heya"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} υποψηφιότητα",
+    "other": "{n} υποψηφιότητες"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "{n} εκτός των βιβλιοθηκών σου",
     "other": "{n} εκτός των βιβλιοθηκών σου"
@@ -8305,6 +8394,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday} {day} {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday} {day} {month} {year}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} από {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "Αποκλίσεις σε {wrong} από {n} αρχείο. Παράδειγμα: {example}",

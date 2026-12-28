@@ -777,7 +777,7 @@ export interface paths {
         };
         /**
          * Read what links an item to others
-         * @description The soundtracks of a film or a series, its prizes, the work behind it and its places, and the films of an album. Ask beside the page. A group without entries is left out. Send the request again after `retry_after` seconds while `state` is `pending`, a few times at most.
+         * @description Film and series facts include soundtracks, prizes, source works and places. Music facts include credits, labels, studios, song families and memberships. Ask beside the page. A group without entries is left out. Send the request again after `retry_after` seconds while `state` is `pending`, a few times at most.
          */
         get: operations["itemFacts"];
         put?: never;
@@ -9204,6 +9204,15 @@ export interface components {
             role: string;
             title: string;
         };
+        CreditFacts: {
+            /** @description Those in the library first. */
+            items: components["schemas"]["FactLink"][];
+            role: string;
+            /** @description Name each beside the group. */
+            sources: components["schemas"]["FactSource"][];
+            /** Format: uint */
+            total: number;
+        };
         /** @enum {string} */
         CreditRole: "director" | "actor" | "writer" | "producer";
         /** @enum {string} */
@@ -10199,6 +10208,8 @@ export interface components {
         Filter: {
             /** @description Only unfinished items with saved progress. */
             continuing?: boolean | null;
+            /** @description Music facts: `label:<id>`, `place:<id>`, `person:<id>:<role>` or `covers:owned`. */
+            fact?: string | null;
             /** @description Include all levels and compact playback sources for native catalog browsing. */
             flat?: boolean | null;
             kind?: string | null;
@@ -11212,14 +11223,27 @@ export interface components {
             awards?: components["schemas"]["FactAwards"] | null;
             /** @description The book, game, film or other work behind it. */
             based_on?: components["schemas"]["FactList"] | null;
+            covers?: components["schemas"]["FactList"] | null;
+            credits?: components["schemas"]["CreditFacts"][];
             filmed_in?: components["schemas"]["FactList"] | null;
+            labels?: components["schemas"]["FactList"] | null;
+            mashed_up_in?: components["schemas"]["FactList"] | null;
+            mashes_up?: components["schemas"]["FactList"] | null;
+            members?: components["schemas"]["FactList"] | null;
             /** @description Its place in each franchise. */
             orders?: components["schemas"]["FactOrders"] | null;
+            original?: components["schemas"]["FactList"] | null;
+            other_bands?: components["schemas"]["FactList"] | null;
+            places?: components["schemas"]["PlaceFacts"][];
+            remix_of?: components["schemas"]["FactList"] | null;
+            remixes?: components["schemas"]["FactList"] | null;
             /**
              * Format: uint32
              * @description Seconds to wait before that.
              */
             retry_after?: number | null;
+            sampled_by?: components["schemas"]["FactList"] | null;
+            samples?: components["schemas"]["FactList"] | null;
             /** @description The places and times that its story plays in. */
             set_in?: components["schemas"]["FactList"] | null;
             /** @description Films and series whose music this album has. */
@@ -11228,6 +11252,7 @@ export interface components {
             soundtracks?: components["schemas"]["FactList"] | null;
             /** @description `ready`, or `pending` when the same request should be sent again. */
             state: string;
+            versions?: components["schemas"]["FactList"] | null;
         };
         ItemFields: {
             fields: components["schemas"]["Field"][];
@@ -14120,6 +14145,11 @@ export interface components {
             url: string;
         };
         Place: "home" | "outside";
+        PlaceFacts: {
+            places: components["schemas"]["FactLink"][];
+            role: string;
+            sources: components["schemas"]["FactSource"][];
+        };
         Placed: {
             /** Format: uuid */
             file_id: string;
@@ -21475,6 +21505,8 @@ export interface operations {
             query?: {
                 /** @description Only unfinished items with saved progress. */
                 continuing?: boolean;
+                /** @description Music facts: `label:<id>`, `place:<id>`, `person:<id>:<role>` or `covers:owned`. */
+                fact?: string;
                 /** @description Include all levels and compact playback sources for native catalog browsing. */
                 flat?: boolean;
                 kind?: string;

@@ -15,6 +15,7 @@ import { activeAudio, type Analysis, analysis, audioQuality, similar } from "../
 import { Icon } from "../components/Icon";
 import { PanelHead, panelSurface } from "../components/Panel";
 import { PhoneSheet } from "../components/PhoneSheet";
+import { FactOverlay } from "../components/FactLinks";
 import { TrackFacts } from "../components/TrackDetails";
 import { TrackRow } from "../components/Tracks";
 import { engineFormat, nativeActive } from "./engine";
@@ -302,7 +303,11 @@ function TrackInfo(p: { close: () => void }) {
         contentStyle={{ paddingHorizontal: 18, paddingVertical: 16 }}
       >
         {part() === "track"
-          ? <TrackFacts item={now()} columns={columns()} />
+          ? (
+            <FactOverlay close={p.close}>
+              <TrackFacts item={now()} columns={columns()} />
+            </FactOverlay>
+          )
           : part() === "playback"
           ? <PlaybackFacts columns={columns()} />
           : (

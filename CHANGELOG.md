@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Movies, series and people** show awards and nominations. Open an award to see the titles or people it names. Movie and series pages also show soundtracks, original works, locations and series order.
+- **Music** pages link to performers, bands, credits, studios and record labels. Song details show other recordings, samples, covers and remixes. Play a song in your library or open its album. On a phone, tap a row to see its details.
+
 - **Movies and series** can show clear art or a banner when there is no backdrop or logo. On a phone, the buttons to move or remove a song in the **queue** are larger.
 
 - **The trailer on Home** says that it plays only while its picture is on screen. One that draws no picture stops, and says so in the log.

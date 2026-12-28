@@ -603,6 +603,7 @@
   "Autopilot…": "Autopilot…",
   "Average": "Genomsnitt",
   "Average file": "Genomsnittlig filstorlek",
+  "Awards": "Priser",
   "Away": "Borta",
   "Azure Tunnel": "Azurblå tunnel",
   "BA @ country": "Bosnien och Hercegovina",
@@ -1295,6 +1296,7 @@
   "Country": "Land",
   "Cover": "Omslag",
   "Cover size: {size}%": "Omslagsstorlek: {size} %",
+  "Cover versions": "Coverversioner",
   "Covers": "Omslag",
   "Covers for playlists": "Omslag till spellistor",
   "Cream of the Crop": "Cream of the Crop",
@@ -1591,6 +1593,7 @@
   "Ends {expiresAt}": "Går ut {expiresAt}",
   "Engine": "Konverteringsmotor",
   "Engineer": "Ljudtekniker",
+  "Engineered at": "Ljudteknik hos",
   "Engineers": "Ljudtekniker",
   "English": "Engelska",
   "Ensemble": "Ensemble",
@@ -1797,6 +1800,7 @@
   "Filipino @ the accent of a voice": "Filippinsk",
   "Fill in both the API key and the shared secret.": "Fyll i både API-nyckeln och den delade hemligheten.",
   "Film": "Film",
+  "Filmed in": "Inspelad i",
   "Filter by relative path": "Filtrera på relativ sökväg",
   "Filter by {heading}": "Filtrera: {heading}",
   "Filter the library": "Filtrera biblioteket",
@@ -2937,6 +2941,8 @@
   "Marked {title} as watched": "Markerat som sett: {title}",
   "Market": "Marknad",
   "Marking…": "Markerar…",
+  "Mashup of": "Mashup av",
+  "Mastered at": "Mastrad hos",
   "Match": "Matcha",
   "Match kept": "Matchningen behålls",
   "Match metadata": "Matcha metadata",
@@ -3027,6 +3033,7 @@
   "Mix builder": "Skapa mix",
   "Mix with someone": "Mixa med någon",
   "Mixed": "Blandat",
+  "Mixed at": "Mixad hos",
   "Mixed down to stereo": "Nedmixat till stereo",
   "Mixer": "Mixtekniker",
   "Mixers": "Mixtekniker",
@@ -3455,6 +3462,7 @@
   "Nobody of the cast": "Ingen i rollistan",
   "Nobody was recognized here.": "Ingen kändes igen här.",
   "Nobody with this name can be added.": "Ingen med det namnet kan läggas till.",
+  "Nominated": "Nominerad",
   "None": "Ingen",
   "None @ no dropouts": "Inga",
   "None chosen": "Ingen modell vald",
@@ -3745,6 +3753,7 @@
   "Original Music Composer": "Kompositör av originalmusik",
   "Original language": "Originalspråk",
   "Original metadata requested": "Ursprungliga metadata begärda",
+  "Original recording": "Originalinspelning",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "Med ”Original” skickas filen som den är. En lägre bithastighet drar mindre data eftersom servern skickar en AAC-kopia. Kopian är aldrig större än originalfilen.",
   "Original title": "Originaltitel",
   "Originally by {name}": "Ursprungligen av {name}",
@@ -3763,6 +3772,7 @@
   "Other models": "Andra modeller",
   "Other names": "Andra namn",
   "Other songs": "Andra låtar",
+  "Other versions of this song": "Andra versioner av låten",
   "Other work": "Övriga jobb",
   "Out now": "Ute nu",
   "Outline": "Kontur",
@@ -3888,6 +3898,7 @@
   "Pin": "Fäst",
   "Place in the title": "Position i titeln",
   "Placed by hand": "Manuellt kopplade",
+  "Places": "Platser",
   "Plain text": "Oformaterad text",
   "Planned": "Planerad",
   "Planned bitrate": "Planerad bithastighet",
@@ -4086,6 +4097,7 @@
   "Processor": "Processor",
   "Processor and memory": "Processor och minne",
   "Processor only": "Bara processor",
+  "Produced at": "Producerad hos",
   "Producer": "Producent",
   "Producers": "Producenter",
   "Production": "Produktion",
@@ -4223,6 +4235,8 @@
   "Reconnecting…": "Återansluter…",
   "Record": "Post",
   "Record label": "Skivbolag",
+  "Record labels": "Skivbolag",
+  "Recorded at": "Inspelad hos",
   "Recovery": "Återhämtning",
   "Red": "Röd",
   "Rediscover": "Återupptäck",
@@ -4247,8 +4261,10 @@
   "Releases to keep close": "Album du har gillat",
   "Religion": "Religion",
   "Reload list": "Läs in listan igen",
+  "Remix of": "Remix av",
   "Remixer": "Remixare",
   "Remixers": "Remixare",
+  "Remixes": "Remixar",
   "Remote": "Fjärrserver",
   "Remove": "Ta bort",
   "Remove app": "Ta bort app",
@@ -4511,7 +4527,9 @@
   "Same title, artist and length": "Samma titel, artist och längd",
   "Sample rate": "Samplingsfrekvens",
   "Sampled": "Mätt",
+  "Sampled by": "Samplad i",
   "Sampled peak": "Uppmätt toppvärde",
+  "Samples": "Samplar från",
   "Sans": "Sans serif",
   "Sat @ short weekday": "lör",
   "Saturday": "lördag",
@@ -4718,6 +4736,7 @@
   "Series finale": "Seriefinal",
   "Series of albums that belong together": "Albumserier som hör ihop",
   "Series of albums that belong together.": "Albumserier som hör ihop.",
+  "Series order": "Ordning i serien",
   "Series status": "Seriestatus",
   "Series, season and episode match. Timing may differ.": "Serie, säsong och avsnitt stämmer. Undertexterna kan ligga fel i tid.",
   "Serif": "Serif",
@@ -4740,6 +4759,7 @@
   "Session changed": "Sessionen ändrades",
   "Session revoked": "Session återkallad",
   "Set Secure connections to “Required”.": "Välj ”Krävs” under ”Säkra anslutningar”.",
+  "Set in": "Utspelar sig i",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Ställ in det här om filmer hackar, förblir svarta eller saknar ljud på enheten. Då konverterar servern det som den inte kan spela. Det gäller från nästa gång en film startar, även när enheten loggar in igen.",
   "Set up": "Ställ in",
   "Set up @ a badge: the account is entered": "Konto sparat",
@@ -5071,6 +5091,8 @@
   "Sounds like the {artist} you play": "Påminner om {artist} som du lyssnar på",
   "Sounds like {artist}": "Låter som {artist}",
   "Sounds like “{song}” by {artist}": "Låter som ”{song}” av {artist}",
+  "Soundtrack for": "Soundtrack till",
+  "Soundtracks": "Soundtrack",
   "Source @ where the sound comes from": "Källa",
   "Source and buffer": "Källa och buffert",
   "Source audio": "Källjud",
@@ -6321,6 +6343,7 @@
   "Use {title}": "Använd {title}",
   "Used for": "Används för",
   "Used for every episode. Changing a track in the player changes these.": "Gäller alla avsnitt. De här valen ändras när du byter spår i spelaren.",
+  "Used in mashups": "Används i mashuper",
   "Used when a file has no subtitles of the preferred type.": "Används när filen saknar undertexter av den typ du valt i första hand.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Används när filen har flera undertextspår på ditt språk. Bildbaserade undertexter kan kräva konvertering.",
   "User name": "Användarnamn",
@@ -6509,6 +6532,67 @@
   "Without a match": "Utan matchning",
   "Without a picture": "Utan bild",
   "Without times": "Utan tidsangivelser",
+  "Won": "Vunnit",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "Vann {n} Anniepris",
+    "other": "Vann {n} Anniepriser"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "Vann {n} BAFTA",
+    "other": "Vann {n} BAFTA-priser"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "Vann {n} César",
+    "other": "Vann {n} Césarpriser"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "Vann {n} Emmy",
+    "other": "Vann {n} Emmypriser"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "Vann {n} Guldbjörn",
+    "other": "Vann {n} Guldbjörnar"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "Vann {n} Golden Globe",
+    "other": "Vann {n} Golden Globes"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "Vann {n} Guldlejon",
+    "other": "Vann {n} Guldlejon"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "Vann {n} Grammy",
+    "other": "Vann {n} Grammys"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "Vann {n} Hugopris",
+    "other": "Vann {n} Hugopriser"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "Vann {n} Oscar",
+    "other": "Vann {n} Oscars"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "Vann {n} Guldpalm",
+    "other": "Vann {n} Guldpalmer"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "Vann {n} Peabodypris",
+    "other": "Vann {n} Peabodypriser"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "Vann {n} SAG-pris",
+    "other": "Vann {n} SAG-priser"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "Vann {n} Saturnpris",
+    "other": "Vann {n} Saturnpriser"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "Vann {n} pris",
+    "other": "Vann {n} pris"
+  },
   "Word by word": "Ord för ord",
   "Words of the radio host": "Radiovärdens manus",
   "Work": "Serverjobb",
@@ -7179,6 +7263,7 @@
     "other": "{cores}, {n} trådar"
   },
   "{cost} for a minute of speech.": "{cost} för en minuts tal.",
+  "{count} in your library": "{count} i ditt bibliotek",
   "{database} · migration {migration}": "{database} · migrering {migration}",
   "{decade}s": "{decade}-talet",
   "{decade}s mix": "Mix från {decade}-talet",
@@ -7823,6 +7908,10 @@
     "one": "Nyare uppgifter behålls: {n}",
     "other": "Nyare uppgifter behålls: {n}"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} nominering",
+    "other": "{n} nomineringar"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "{n} saknas i dina bibliotek",
     "other": "{n} saknas i dina bibliotek"
@@ -8305,6 +8394,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday} {day} {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday} {day} {month} {year}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} av {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "Filer som inte stämmer: {wrong} av {n}. Exempel: {example}",

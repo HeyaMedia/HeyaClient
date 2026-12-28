@@ -1,6 +1,8 @@
-import { computed, openUrl, Text, untracked, View } from "nsh";
+import { computed, fontScale, openUrl, Text, untracked, View } from "nsh";
 import { capitals, inside, later, plural, t } from "../i18n";
 import { fromServer } from "../i18n/server";
+import { useFacts } from "../api/facts";
+import { FactRows } from "../components/ItemFacts";
 import { creditsOf, person } from "../api/catalog";
 import { age, castIndex, cover, creditPerson, longDate } from "../library";
 import { useBrowseRecords } from "../api/browseList";
@@ -12,6 +14,7 @@ import {
   center,
   columns,
   compact,
+  factsWidth,
   fill,
   gap,
   ink,
@@ -63,6 +66,11 @@ function Credits(p: {
     ? castIndex(p.titles).get(p.id) ?? []
     : creditsOf(p.id).slice().sort((a, b) => b.title.year - a.title.year);
   const base = p.titles ? creditPerson(p.id, credits) : person(p.id);
+  const facts = useFacts(() => p.id, true);
+  // Keep the biography readable between the portrait and the awards.
+  const beside = computed(() =>
+    roomWidth() - 2 * inset() - factsWidth() >= 760 * Math.max(1, fontScale())
+  );
   const more = () => p.details?.answer();
   const photo = computed(() => base.photo ?? more()?.photo ?? undefined);
   /** Some sources ask to be named beside their photos. */
@@ -162,7 +170,14 @@ function Credits(p: {
             )
             : null}
         </View>
-        <View style={{ flex: 1, gap: 14, maxWidth: 720 }}>
+        <View
+          style={{
+            flex: compact() ? undefined : 1,
+            width: compact() ? "100%" : undefined,
+            gap: 14,
+            maxWidth: 720,
+          }}
+        >
           <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
             <Path parts={[sectionPart(page.tab)]} />
             <Text style={[type.mono, { fontSize: 10 }]}>
@@ -210,7 +225,15 @@ function Credits(p: {
               </View>
             )
             : null}
+          {!beside() ? <FactRows answer={facts()} /> : null}
         </View>
+        {beside() && facts()?.awards?.list.length
+          ? (
+            <View style={{ width: factsWidth() }}>
+              <FactRows answer={facts()} />
+            </View>
+          )
+          : null}
       </View>
       <Ledger cells={cells()} />
       <View style={{ paddingTop: 30, gap: 30 }}>

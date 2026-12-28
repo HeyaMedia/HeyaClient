@@ -1,3 +1,5 @@
+import { useFacts } from "../api/facts";
+import { BesideFacts } from "../components/ItemFacts";
 import { factLine } from "../components/factLine";
 import { playFrom, seedRadio } from "../components/PlayFrom";
 import { useArtTone } from "../components/ArtTone";
@@ -62,7 +64,12 @@ import { useBiography } from "../api/biography";
 import { LongText } from "../components/LongText";
 import { Path, PathBar, type PathPart } from "../components/Path";
 import { MissingAlbums } from "../components/MissingAlbums";
-import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
+import {
+  AlbumCredits,
+  creditsByRole,
+  trackNotes,
+  useMusicDetail,
+} from "../components/MusicCredits";
 import { notify } from "../components/Toast";
 import { printedNumbers, TrackRow, Tracks } from "../components/Tracks";
 import {
@@ -311,6 +318,14 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   // The page stays while new copies of the artist arrive.
   const artist = computed(() => p.artist);
   const matched = useCatalog(untracked(artist).id);
+  const facts = useFacts(() => artist().server?.id);
+  // Older servers only have the separate membership route.
+  const legacyBand = computed(() => {
+    const answer = facts();
+    if (!artist().server || answer === null) return true;
+    return answer?.state === "ready" && !answer.members?.items.length &&
+      !answer.other_bands?.items.length;
+  });
   const songCount = computed(() => artist().albums.reduce((n, album) => n + tracksIn(album), 0));
   const play = () => {
     const source = queueSourceForPage(artist().title);
@@ -592,16 +607,22 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
         </View>
         <Ledger cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          <TopSongs artist={artist()} from={matched} />
-          {hasAlbums() ? <ReleaseGrid id="releases" title={t("Albums")} items={albums()} /> : null}
-          {hasSingles()
-            ? <ReleaseGrid id="singles" title={t("Singles and EPs")} items={singles()} />
-            : null}
+          <BesideFacts answer={facts()}>
+            <View style={{ gap: 30 }}>
+              <TopSongs artist={artist()} from={matched} />
+              {hasAlbums()
+                ? <ReleaseGrid id="releases" title={t("Albums")} items={albums()} />
+                : null}
+              {hasSingles()
+                ? <ReleaseGrid id="singles" title={t("Singles and EPs")} items={singles()} />
+                : null}
+            </View>
+          </BesideFacts>
           <MissingAlbums groups={() => matched.catalog()?.discography ?? []} />
           <MusicVideos id={artist().id} />
           <ArtistConcerts id={artist().id} name={artist().title} />
           <ArtistNews id={artist().id} />
-          <Band id={artist().id} />
+          {legacyBand() ? <Band id={artist().id} /> : null}
           <Connections id={artist().id} name={artist().title} />
           <SimilarArtists artist={artist()} library={p.library ?? artists()} />
           {linked()
@@ -630,6 +651,7 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
     artist().albums.filter((a) => a.id !== album().id).map((a) => ({ artist: artist(), album: a }))
   );
   const music = useMusicDetail(untracked(album).id);
+  const facts = useFacts(() => album().server?.id);
   // The page shows the whole album until someone chooses an edition. An album
   // that is exactly its preferred edition counts as that one.
   const editions = () => music?.()?.editions ?? [];
@@ -662,7 +684,12 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
     const detail = music?.();
     return detail && trackNotes(detail, tracks().map(trackId), artist().title);
   });
-  const credited = computed(() => !!music?.());
+  // Printed credits also give the track ranges for the edition on screen.
+  const credited = computed(() => {
+    const detail = music();
+    return !!detail && creditsByRole(detail, tracks().map(trackId), artist().title).length > 0;
+  });
+  const showPrinted = signal(false);
   // Another edition has its own order, so its rows count from one.
   const printed = computed(() =>
     printedNumbers(
@@ -921,24 +948,38 @@ export function AlbumPage(p: { artist: Artist; album: Album }) {
         </View>
         <PlayBar cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          <Section mono title={t("Songs")} count={tracks().length}>
-            <View>
-              {
-                /* The header and Quality cell already give one quality; rows name
+          <BesideFacts answer={facts()}>
+            <Section mono title={t("Songs")} count={tracks().length}>
+              <View>
+                {
+                  /* The header and Quality cell already give one quality; rows name
                   theirs only where the files differ. */
-              }
-              <Tracks
-                items={tracks()}
-                quality={new Set(tracks().map(trackQuality)).size > 1}
-                album={album().id}
-                notes={notes()?.notes}
-                headings={headings()}
-                numbers={printed().numbers}
-              />
-            </View>
-          </Section>
+                }
+                <Tracks
+                  items={tracks()}
+                  quality={new Set(tracks().map(trackQuality)).size > 1}
+                  album={album().id}
+                  notes={notes()?.notes}
+                  headings={headings()}
+                  numbers={printed().numbers}
+                />
+              </View>
+            </Section>
+          </BesideFacts>
           {credited()
-            ? <AlbumCredits music={music!()!} tracks={tracks()} artist={artist().title} />
+            ? facts()?.credits?.some((group) => group.items.length) && !showPrinted()
+              ? (
+                <View style={{ paddingHorizontal: inset(), alignItems: "flex-start" }}>
+                  <Button
+                    quiet
+                    id="album-printed-credits"
+                    icon="right"
+                    label={t("Credits")}
+                    press={() => showPrinted.set(true)}
+                  />
+                </View>
+              )
+              : <AlbumCredits music={music()!} tracks={tracks()} artist={artist().title} />
             : null}
           <Connections id={album().id} album />
           {linked()

@@ -1,4 +1,6 @@
 import { computed, type JSX, openUrl, Scroll, Text, untracked, View } from "nsh";
+import { useFacts } from "../api/facts";
+import { FactRows } from "../components/ItemFacts";
 import { toneScope, useArtTone } from "../components/ArtTone";
 import { capitals, plural, t, tx } from "../i18n";
 import { fromServer, rowTitle } from "../i18n/server";
@@ -361,6 +363,7 @@ const hasFacets = (entry: ScreenTitle, f?: MediaFile) =>
 function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; customTone?: string }) {
   const entry = p.title;
   const f = p.file;
+  const facts = useFacts(() => entry.server?.id);
   const credits = creditRows(entry);
   const sources = [...new Set((entry.ratings ?? []).map((r) => r.source))];
   const airing = entry.kind !== "movie" && !!entry.airing;
@@ -368,6 +371,7 @@ function Facets(p: { title: ScreenTitle; file?: MediaFile; accent: string; custo
   return (
     <View style={{ gap: 26 }}>
       {entry.ratings?.length ? <RatingCards ratings={entry.ratings} accent={p.accent} /> : null}
+      <FactRows answer={facts()} />
       {credits.length
         ? (
           <View style={{ gap: 14 }}>

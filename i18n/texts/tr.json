@@ -603,6 +603,7 @@
   "Autopilot…": "Otopilot…",
   "Average": "Ortalama",
   "Average file": "Ortalama dosya boyutu",
+  "Awards": "Ödüller",
   "Away": "Uzakta",
   "Azure Tunnel": "Mavi Tünel",
   "BA @ country": "Bosna-Hersek",
@@ -1295,6 +1296,7 @@
   "Country": "Ülke",
   "Cover": "Kapak",
   "Cover size: {size}%": "Kapak boyutu: %{size}",
+  "Cover versions": "Yeniden yorumlar",
   "Covers": "Kapaklar",
   "Covers for playlists": "Çalma listesi kapakları",
   "Cream of the Crop": "Cream of the Crop",
@@ -1591,6 +1593,7 @@
   "Ends {expiresAt}": "Geçerlilik sonu: {expiresAt}",
   "Engine": "Motor",
   "Engineer": "Ses mühendisi",
+  "Engineered at": "Ses mühendisliği yeri",
   "Engineers": "Ses mühendisleri",
   "English": "İngilizce",
   "Ensemble": "Topluluk",
@@ -1797,6 +1800,7 @@
   "Filipino @ the accent of a voice": "Filipinler",
   "Fill in both the API key and the shared secret.": "API anahtarını ve paylaşılan gizli anahtarı gir.",
   "Film": "Film",
+  "Filmed in": "Çekim yerleri",
   "Filter by relative path": "Göreli dosya yoluna göre filtrele",
   "Filter by {heading}": "Filtrele: {heading}",
   "Filter the library": "Kitaplığı filtrele",
@@ -2937,6 +2941,8 @@
   "Marked {title} as watched": "İzlendi olarak işaretlendi: {title}",
   "Market": "Yayın bölgesi",
   "Marking…": "İşaretleniyor…",
+  "Mashup of": "Mashup kaynakları",
+  "Mastered at": "Mastering yeri",
   "Match": "Kurallara uyum",
   "Match kept": "Eşleşme korundu",
   "Match metadata": "Üst veriyi eşleştir",
@@ -3027,6 +3033,7 @@
   "Mix builder": "Miks oluştur",
   "Mix with someone": "Birlikte miks",
   "Mixed": "Olumlu ve olumsuz",
+  "Mixed at": "Miks yeri",
   "Mixed down to stereo": "Stereoya dönüştürüldü",
   "Mixer": "Miksaj mühendisi",
   "Mixers": "Miksaj mühendisleri",
@@ -3455,6 +3462,7 @@
   "Nobody of the cast": "Oyuncu kadrosundan kimse",
   "Nobody was recognized here.": "Burada kimse tanınamadı.",
   "Nobody with this name can be added.": "Bu adla ekleyebileceğin kimse yok.",
+  "Nominated": "Aday gösterildi",
   "None": "Yok",
   "None @ no dropouts": "Yok",
   "None chosen": "Seçim yapılmadı",
@@ -3745,6 +3753,7 @@
   "Original Music Composer": "Özgün müzik bestecisi",
   "Original language": "Orijinal dil",
   "Original metadata requested": "Orijinal üst veri istendi",
+  "Original recording": "Orijinal kayıt",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "“Orijinal” dosyayı olduğu gibi gönderir. Daha düşük bit hızı daha az veri kullanır. Sunucu, boyutu orijinal dosyayı aşmayan bir AAC kopyası gönderir.",
   "Original title": "Orijinal ad",
   "Originally by {name}": "Orijinali: {name}",
@@ -3763,6 +3772,7 @@
   "Other models": "Diğer modeller",
   "Other names": "Diğer adlar",
   "Other songs": "Diğer şarkılar",
+  "Other versions of this song": "Bu şarkının diğer sürümleri",
   "Other work": "Diğer görevler",
   "Out now": "Yayımlandı",
   "Outline": "Dış çizgi",
@@ -3888,6 +3898,7 @@
   "Pin": "Sabitle",
   "Place in the title": "Oynatma konumu",
   "Placed by hand": "Elle atandı",
+  "Places": "Yerler",
   "Plain text": "Düz metin",
   "Planned": "Planlandı",
   "Planned bitrate": "Planlanan bit hızı",
@@ -4086,6 +4097,7 @@
   "Processor": "İşlemci",
   "Processor and memory": "İşlemci ve bellek",
   "Processor only": "Yalnızca işlemci",
+  "Produced at": "Prodüksiyon yeri",
   "Producer": "Yapımcı",
   "Producers": "Yapımcılar",
   "Production": "Yapım",
@@ -4223,6 +4235,8 @@
   "Reconnecting…": "Yeniden bağlanılıyor…",
   "Record": "Kayıt",
   "Record label": "Plak şirketi",
+  "Record labels": "Plak şirketleri",
+  "Recorded at": "Kayıt yeri",
   "Recovery": "Kurtarma",
   "Red": "Kırmızı",
   "Rediscover": "Yeniden keşfet",
@@ -4247,8 +4261,10 @@
   "Releases to keep close": "Elinin altında olsun istediğin albümler",
   "Religion": "Din",
   "Reload list": "Listeyi yenile",
+  "Remix of": "Remiksin aslı",
   "Remixer": "Remiks sanatçısı",
   "Remixers": "Remiks sanatçıları",
+  "Remixes": "Remiksler",
   "Remote": "Uzak",
   "Remove": "Kaldır",
   "Remove app": "Uygulamayı kaldır",
@@ -4511,7 +4527,9 @@
   "Same title, artist and length": "Ad, sanatçı ve süre aynı",
   "Sample rate": "Örnekleme hızı",
   "Sampled": "Ölçüldü",
+  "Sampled by": "Bu şarkıdan örnek alanlar",
   "Sampled peak": "Ölçülen tepe değeri",
+  "Samples": "Örnek alınan şarkılar",
   "Sans": "Tırnaksız",
   "Sat @ short weekday": "Cmt",
   "Saturday": "Cumartesi",
@@ -4718,6 +4736,7 @@
   "Series finale": "Dizi finali",
   "Series of albums that belong together": "Birbirini tamamlayan albüm serileri",
   "Series of albums that belong together.": "Birbirini tamamlayan albüm serileri.",
+  "Series order": "Seri sırası",
   "Series status": "Dizinin durumu",
   "Series, season and episode match. Timing may differ.": "Dizi, sezon ve bölüm uyuşuyor. Zamanlama farklı olabilir.",
   "Serif": "Tırnaklı",
@@ -4740,6 +4759,7 @@
   "Session changed": "Oturum değişti",
   "Session revoked": "Oturum sonlandırıldı",
   "Set Secure connections to “Required”.": "“Güvenli bağlantılar” bölümünde “Zorunlu” seçeneğini seç.",
+  "Set in": "Hikâyenin geçtiği yer",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Bu cihazda filmler takılıyorsa, siyah kalıyorsa veya ses yoksa bunu ayarla. Sunucu o zaman cihazın oynatamadıklarını dönüştürür. Bir filmin sonraki başlatılışından itibaren, cihaz yeniden oturum açsa da geçerlidir.",
   "Set up": "Kur",
   "Set up @ a badge: the account is entered": "Kuruldu",
@@ -5071,6 +5091,8 @@
   "Sounds like the {artist} you play": "Dinlediğin bu sanatçıya benziyor: {artist}",
   "Sounds like {artist}": "Benzer sanatçı: {artist}",
   "Sounds like “{song}” by {artist}": "Şuna benziyor: {artist} – “{song}”",
+  "Soundtrack for": "Müziğin ait olduğu yapım",
+  "Soundtracks": "Film müzikleri",
   "Source @ where the sound comes from": "Kaynak",
   "Source and buffer": "Kaynak ve arabellek",
   "Source audio": "Kaynak ses",
@@ -6321,6 +6343,7 @@
   "Use {title}": "Kullan: {title}",
   "Used for": "Kullanım amacı",
   "Used for every episode. Changing a track in the player changes these.": "Bu ayarlar her bölümde kullanılır. Oynatıcıda farklı bir ses parçası veya altyazı seçersen burada da değişir.",
+  "Used in mashups": "Kullanıldığı mashup’lar",
   "Used when a file has no subtitles of the preferred type.": "Dosyada tercih edilen türde altyazı yoksa kullanılır.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Dosyada kendi dilinde birden fazla altyazı varsa kullanılır. Görsel altyazılar dönüştürme gerektirebilir.",
   "User name": "Kullanıcı adı",
@@ -6509,6 +6532,67 @@
   "Without a match": "Eşleşme yok",
   "Without a picture": "Görsel yok",
   "Without times": "Zaman kodu yok",
+  "Won": "Kazandı",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "{n} Annie kazandı",
+    "other": "{n} Annie kazandı"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "{n} BAFTA kazandı",
+    "other": "{n} BAFTA kazandı"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "{n} César kazandı",
+    "other": "{n} César kazandı"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "{n} Emmy kazandı",
+    "other": "{n} Emmy kazandı"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "{n} Altın Ayı kazandı",
+    "other": "{n} Altın Ayı kazandı"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "{n} Altın Küre kazandı",
+    "other": "{n} Altın Küre kazandı"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "{n} Altın Aslan kazandı",
+    "other": "{n} Altın Aslan kazandı"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "{n} Grammy kazandı",
+    "other": "{n} Grammy kazandı"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "{n} Hugo kazandı",
+    "other": "{n} Hugo kazandı"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "{n} Oscar kazandı",
+    "other": "{n} Oscar kazandı"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "{n} Altın Palmiye kazandı",
+    "other": "{n} Altın Palmiye kazandı"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "{n} Peabody kazandı",
+    "other": "{n} Peabody kazandı"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "{n} SAG Ödülü kazandı",
+    "other": "{n} SAG Ödülü kazandı"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "{n} Satürn Ödülü kazandı",
+    "other": "{n} Satürn Ödülü kazandı"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "{n} ödül kazandı",
+    "other": "{n} ödül kazandı"
+  },
   "Word by word": "Kelime kelime",
   "Words of the radio host": "Radyo sunucusunun metni",
   "Work": "Görevler",
@@ -7179,6 +7263,7 @@
     "other": "{cores}, {n} iş parçacığı"
   },
   "{cost} for a minute of speech.": "Konuşmanın dakikası {cost}.",
+  "{count} in your library": "Kitaplığında {count} öğe",
   "{database} · migration {migration}": "{database} · geçiş {migration}",
   "{decade}s": "{decade} dönemi",
   "{decade}s mix": "Dönem miksi: {decade}",
@@ -7823,6 +7908,10 @@
     "one": "Heya’da daha yeni olduğu için korunan {n} kayıt",
     "other": "Heya’da daha yeni olduğu için korunan {n} kayıt"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} adaylık",
+    "other": "{n} adaylık"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "{n} içerik kitaplıklarında yok",
     "other": "{n} içerik kitaplıklarında yok"
@@ -8305,6 +8394,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{day} {month} {weekday}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{day} {month} {year} {weekday}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding}/{tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "{n} dosyadan {wrong} tanesi uyuşmuyor. Örnek: {example}",

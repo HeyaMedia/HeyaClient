@@ -635,6 +635,7 @@
   "Autopilot…": "Autopilot…",
   "Average": "Średnia",
   "Average file": "Średni rozmiar pliku",
+  "Awards": "Nagrody",
   "Away": "Poza odtwarzaniem",
   "Azure Tunnel": "Lazurowy tunel",
   "BA @ country": "Bośnia i Hercegowina",
@@ -1335,6 +1336,7 @@
   "Country": "Kraj",
   "Cover": "Okładka",
   "Cover size: {size}%": "Rozmiar okładek: {size}%",
+  "Cover versions": "Covery",
   "Covers": "Okładki",
   "Covers for playlists": "Okładki playlist",
   "Cream of the Crop": "Cream of the Crop",
@@ -1639,6 +1641,7 @@
   "Ends {expiresAt}": "Wygasa: {expiresAt}",
   "Engine": "Mechanizm",
   "Engineer": "Realizator dźwięku",
+  "Engineered at": "Miejsce realizacji dźwięku",
   "Engineers": "Realizatorzy dźwięku",
   "English": "Angielski",
   "Ensemble": "Zespół",
@@ -1851,6 +1854,7 @@
   "Filipino @ the accent of a voice": "Filipiński",
   "Fill in both the API key and the shared secret.": "Wpisz klucz API i klucz tajny.",
   "Film": "Film",
+  "Filmed in": "Miejsca zdjęć",
   "Filter by relative path": "Filtruj według ścieżki względnej",
   "Filter by {heading}": "Filtruj: {heading}",
   "Filter the library": "Filtruj bibliotekę",
@@ -3031,6 +3035,8 @@
   "Marked {title} as watched": "Oznaczono jako obejrzane: {title}",
   "Market": "Rynek wydania",
   "Marking…": "Oznaczanie…",
+  "Mashup of": "Mashup utworów",
+  "Mastered at": "Miejsce masteringu",
   "Match": "Spełniaj",
   "Match kept": "Dopasowanie zachowane",
   "Match metadata": "Dopasowanie metadanych",
@@ -3121,6 +3127,7 @@
   "Mix builder": "Kreator miksu",
   "Mix with someone": "Miks z kimś",
   "Mixed": "Mieszane",
+  "Mixed at": "Miejsce miksu",
   "Mixed down to stereo": "Zmiksowano do stereo",
   "Mixer": "Realizator miksu",
   "Mixers": "Realizatorzy miksu",
@@ -3563,6 +3570,7 @@
   "Nobody of the cast": "Nikt z obsady",
   "Nobody was recognized here.": "Nie udało się tu nikogo rozpoznać.",
   "Nobody with this name can be added.": "Nie można dodać nikogo o tej nazwie.",
+  "Nominated": "Nominacja",
   "None": "Brak",
   "None @ no dropouts": "Brak",
   "None chosen": "Nie wybrano",
@@ -3857,6 +3865,7 @@
   "Original Music Composer": "Kompozytor muzyki oryginalnej",
   "Original language": "Język oryginału",
   "Original metadata requested": "Zlecono przywrócenie pierwotnych metadanych",
+  "Original recording": "Oryginalne nagranie",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "Opcja „Oryginał” przesyła plik bez konwersji. Niższa przepływność zużywa mniej danych dzięki kopii AAC, która nie jest większa od oryginału.",
   "Original title": "Tytuł oryginalny",
   "Originally by {name}": "W oryginale: {name}",
@@ -3875,6 +3884,7 @@
   "Other models": "Inne modele",
   "Other names": "Inne nazwy",
   "Other songs": "Inne utwory",
+  "Other versions of this song": "Inne wersje tego utworu",
   "Other work": "Inne zadania",
   "Out now": "Już dostępne",
   "Outline": "Obrys",
@@ -4000,6 +4010,7 @@
   "Pin": "Przypnij",
   "Place in the title": "Pozycja odtwarzania",
   "Placed by hand": "Przypisane ręcznie",
+  "Places": "Miejsca",
   "Plain text": "Zwykły tekst",
   "Planned": "Planowane",
   "Planned bitrate": "Planowana przepływność",
@@ -4204,6 +4215,7 @@
   "Processor": "Procesor",
   "Processor and memory": "Procesor i pamięć",
   "Processor only": "Tylko procesor",
+  "Produced at": "Miejsce produkcji",
   "Producer": "Producent",
   "Producers": "Producenci",
   "Production": "Produkcja",
@@ -4345,6 +4357,8 @@
   "Reconnecting…": "Ponowne łączenie…",
   "Record": "Wpis w katalogu",
   "Record label": "Wytwórnia",
+  "Record labels": "Wytwórnie płytowe",
+  "Recorded at": "Miejsce nagrania",
   "Recovery": "Przywracanie",
   "Red": "Czerwień",
   "Rediscover": "Odkryj na nowo",
@@ -4369,8 +4383,10 @@
   "Releases to keep close": "Wydania, które chcesz mieć pod ręką",
   "Religion": "Religia",
   "Reload list": "Odśwież listę",
+  "Remix of": "Remiks utworu",
   "Remixer": "Autor remiksu",
   "Remixers": "Autorzy remiksów",
+  "Remixes": "Remiksy",
   "Remote": "Zdalny",
   "Remove": "Usuń",
   "Remove app": "Usuń aplikację",
@@ -4647,7 +4663,9 @@
   "Same title, artist and length": "Ten sam tytuł, wykonawca i czas trwania",
   "Sample rate": "Częstotliwość próbkowania",
   "Sampled": "Czas pomiaru",
+  "Sampled by": "Utwory z tym samplem",
   "Sampled peak": "Szczytowa jasność",
+  "Samples": "Sample z utworów",
   "Sans": "Bezszeryfowy",
   "Sat @ short weekday": "sob.",
   "Saturday": "sobota",
@@ -4864,6 +4882,7 @@
   "Series finale": "Finał serialu",
   "Series of albums that belong together": "Serie albumów, które tworzą całość",
   "Series of albums that belong together.": "Serie albumów, które tworzą całość.",
+  "Series order": "Kolejność w serii",
   "Series status": "Stan serialu",
   "Series, season and episode match. Timing may differ.": "Serial, sezon i odcinek się zgadzają, ale napisy mogą wymagać synchronizacji.",
   "Serif": "Szeryfowy",
@@ -4886,6 +4905,7 @@
   "Session changed": "Sesja się zmieniła",
   "Session revoked": "Zakończono sesję",
   "Set Secure connections to “Required”.": "W sekcji „Bezpieczne połączenia” wybierz „Wymagane”.",
+  "Set in": "Miejsce akcji",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Ustaw to, gdy filmy na tym urządzeniu się zacinają, są czarne lub nie mają dźwięku. Serwer przekonwertuje wtedy to, czego urządzenie nie odtworzy. Działa od następnego uruchomienia filmu, także po ponownym zalogowaniu urządzenia.",
   "Set up": "Skonfiguruj",
   "Set up @ a badge: the account is entered": "Skonfigurowano",
@@ -5233,6 +5253,8 @@
   "Sounds like the {artist} you play": "Utwory o podobnym brzmieniu. Punkt wyjścia: {artist}",
   "Sounds like {artist}": "Brzmi jak {artist}",
   "Sounds like “{song}” by {artist}": "Brzmi jak „{song}” (wykonawca: {artist})",
+  "Soundtrack for": "Ścieżka dźwiękowa do",
+  "Soundtracks": "Ścieżki dźwiękowe",
   "Source @ where the sound comes from": "Źródło",
   "Source and buffer": "Źródło i bufor",
   "Source audio": "Źródłowe audio",
@@ -6521,6 +6543,7 @@
   "Use {title}": "Użyj: {title}",
   "Used for": "Zastosowanie",
   "Used for every episode. Changing a track in the player changes these.": "Te ustawienia dotyczą wszystkich odcinków. Zmiana ścieżki w odtwarzaczu je aktualizuje.",
+  "Used in mashups": "Użyto w mashupach",
   "Used when a file has no subtitles of the preferred type.": "Używany, jeśli plik nie ma napisów preferowanego typu.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Określa, które napisy wybrać, jeśli plik ma kilka ścieżek w twoim języku. Napisy obrazkowe mogą wymagać konwersji.",
   "User name": "Nazwa użytkownika",
@@ -6709,6 +6732,97 @@
   "Without a match": "Bez dopasowania",
   "Without a picture": "Bez grafiki",
   "Without times": "Bez znaczników",
+  "Won": "Wygrana",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "{n} Annie",
+    "few": "{n} Annie",
+    "many": "{n} Annie",
+    "other": "{n} Annie"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "{n} BAFTA",
+    "few": "{n} BAFTA",
+    "many": "{n} BAFTA",
+    "other": "{n} BAFTA"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "{n} Cezar",
+    "few": "{n} Cezary",
+    "many": "{n} Cezarów",
+    "other": "{n} Cezara"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "{n} Emmy",
+    "few": "{n} Emmy",
+    "many": "{n} Emmy",
+    "other": "{n} Emmy"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "{n} Złoty Niedźwiedź",
+    "few": "{n} Złote Niedźwiedzie",
+    "many": "{n} Złotych Niedźwiedzi",
+    "other": "{n} Złotego Niedźwiedzia"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "{n} Złoty Glob",
+    "few": "{n} Złote Globy",
+    "many": "{n} Złotych Globów",
+    "other": "{n} Złotego Globu"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "{n} Złoty Lew",
+    "few": "{n} Złote Lwy",
+    "many": "{n} Złotych Lwów",
+    "other": "{n} Złotego Lwa"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "{n} Grammy",
+    "few": "{n} Grammy",
+    "many": "{n} Grammy",
+    "other": "{n} Grammy"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "{n} Hugo",
+    "few": "{n} Hugo",
+    "many": "{n} Hugo",
+    "other": "{n} Hugo"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "{n} Oscar",
+    "few": "{n} Oscary",
+    "many": "{n} Oscarów",
+    "other": "{n} Oscara"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "{n} Złota Palma",
+    "few": "{n} Złote Palmy",
+    "many": "{n} Złotych Palm",
+    "other": "{n} Złotej Palmy"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "{n} Peabody",
+    "few": "{n} Peabody",
+    "many": "{n} Peabody",
+    "other": "{n} Peabody"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "{n} nagroda SAG",
+    "few": "{n} nagrody SAG",
+    "many": "{n} nagród SAG",
+    "other": "{n} nagrody SAG"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "{n} Saturn",
+    "few": "{n} Saturny",
+    "many": "{n} Saturnów",
+    "other": "{n} Saturna"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "{n} nagroda",
+    "few": "{n} nagrody",
+    "many": "{n} nagród",
+    "other": "{n} nagrody"
+  },
   "Word by word": "Słowo po słowie",
   "Words of the radio host": "Tekst dla prezentera radiowego",
   "Work": "Praca serwera",
@@ -7437,6 +7551,7 @@
     "other": "{cores}, wątki: {n}"
   },
   "{cost} for a minute of speech.": "{cost} za minutę mowy.",
+  "{count} in your library": "{count} w bibliotece",
   "{database} · migration {migration}": "{database} · migracja {migration}",
   "{decade}s": "Lata {decade}.",
   "{decade}s mix": "Miks z lat {decade}.",
@@ -8331,6 +8446,12 @@
     "many": "Zachowane nowsze dane w Heya: {n}",
     "other": "Zachowane nowsze dane w Heya: {n}"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} nominacja",
+    "few": "{n} nominacje",
+    "many": "{n} nominacji",
+    "other": "{n} nominacji"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "Brak w twoich bibliotekach: {n}",
     "few": "Brak w twoich bibliotekach: {n}",
@@ -9009,6 +9130,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday}, {day} {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday}, {day} {month} {year}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} z {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "Niezgodne pliki: {wrong} z {n}. Przykład: {example}",

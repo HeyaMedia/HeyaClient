@@ -18,7 +18,11 @@ export function readPending<T extends { state: string }>(
       const answer = await read();
       if (ended) return;
       const again = answer.state === "pending" && tries < pauses.length;
-      if (again) timer = setTimeout(() => void ask(tries + 1), pauses[tries]);
+      if (again) {
+        const seconds = "retry_after" in answer ? answer.retry_after : undefined;
+        const delay = typeof seconds === "number" && seconds > 0 ? seconds * 1000 : pauses[tries];
+        timer = setTimeout(() => void ask(tries + 1), delay);
+      }
       seen(answer, again);
     } catch {
       if (!ended) failed?.();

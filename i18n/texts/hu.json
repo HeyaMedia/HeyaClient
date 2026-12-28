@@ -603,6 +603,7 @@
   "Autopilot…": "Robotpilóta…",
   "Average": "Átlag",
   "Average file": "Átlagos fájlméret",
+  "Awards": "Díjak",
   "Away": "Távol",
   "Azure Tunnel": "Azúralagút",
   "BA @ country": "Bosznia-Hercegovina",
@@ -1295,6 +1296,7 @@
   "Country": "Ország",
   "Cover": "Borító",
   "Cover size: {size}%": "Borítóméret: {size}%",
+  "Cover versions": "Feldolgozások",
   "Covers": "Borítók",
   "Covers for playlists": "Borítók lejátszási listákhoz",
   "Cream of the Crop": "A legjobbak",
@@ -1591,6 +1593,7 @@
   "Ends {expiresAt}": "Lejárat: {expiresAt}",
   "Engine": "Technológia",
   "Engineer": "Hangmérnök",
+  "Engineered at": "Hangmérnöki munka helye",
   "Engineers": "Hangmérnökök",
   "English": "Angol",
   "Ensemble": "Együttes",
@@ -1797,6 +1800,7 @@
   "Filipino @ the accent of a voice": "Fülöp-szigeteki",
   "Fill in both the API key and the shared secret.": "Add meg az API-kulcsot és a megosztott titkot is.",
   "Film": "Film",
+  "Filmed in": "Forgatási helyszínek",
   "Filter by relative path": "Szűrés relatív elérési út alapján",
   "Filter by {heading}": "Szűrés: {heading}",
   "Filter the library": "Könyvtár szűrése",
@@ -2937,6 +2941,8 @@
   "Marked {title} as watched": "Megnézve: {title}",
   "Market": "Kiadás helye",
   "Marking…": "Jelölés…",
+  "Mashup of": "A mashup dalai",
+  "Mastered at": "Maszterelés helye",
   "Match": "Egyezés",
   "Match kept": "Egyezés megtartva",
   "Match metadata": "Metaadatok párosítása",
@@ -3027,6 +3033,7 @@
   "Mix builder": "Mixkészítő",
   "Mix with someone": "Közös mix",
   "Mixed": "Vegyes",
+  "Mixed at": "Keverés helye",
   "Mixed down to stereo": "Sztereóra keverve",
   "Mixer": "Keverőmérnök",
   "Mixers": "Keverőmérnökök",
@@ -3455,6 +3462,7 @@
   "Nobody of the cast": "Senki a szereplők közül",
   "Nobody was recognized here.": "Itt senkit sem sikerült felismerni.",
   "Nobody with this name can be added.": "Ezzel a névvel senkit sem lehet hozzáadni.",
+  "Nominated": "Jelölt",
   "None": "Nincs",
   "None @ no dropouts": "Nincs",
   "None chosen": "Nincs kiválasztva",
@@ -3745,6 +3753,7 @@
   "Original Music Composer": "Filmzene szerzője",
   "Original language": "Eredeti nyelv",
   "Original metadata requested": "Eredeti metaadatok lekérése kérve",
+  "Original recording": "Eredeti felvétel",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "Az „Eredeti” beállítás változatlanul továbbítja a fájlt. Kisebb bitrátával kevesebb adat fogy: a szerver AAC-másolatot küld, amely legfeljebb akkora, mint az eredeti.",
   "Original title": "Eredeti cím",
   "Originally by {name}": "Eredeti előadó: {name}",
@@ -3763,6 +3772,7 @@
   "Other models": "További modellek",
   "Other names": "Más nevek",
   "Other songs": "Más dalok",
+  "Other versions of this song": "A dal más változatai",
   "Other work": "Egyéb feladatok",
   "Out now": "Megjelent",
   "Outline": "Körvonal",
@@ -3888,6 +3898,7 @@
   "Pin": "Rögzítés",
   "Place in the title": "Lejátszási pozíció",
   "Placed by hand": "Kézzel hozzárendelve",
+  "Places": "Helyek",
   "Plain text": "Egyszerű szöveg",
   "Planned": "Tervben",
   "Planned bitrate": "Tervezett bitráta",
@@ -4086,6 +4097,7 @@
   "Processor": "Processzor",
   "Processor and memory": "Processzor és memória",
   "Processor only": "Csak processzor",
+  "Produced at": "Gyártás helye",
   "Producer": "Producer",
   "Producers": "Producerek",
   "Production": "Gyártás",
@@ -4223,6 +4235,8 @@
   "Reconnecting…": "Újracsatlakozás…",
   "Record": "Bejegyzés",
   "Record label": "Kiadó",
+  "Record labels": "Lemezkiadók",
+  "Recorded at": "Felvétel helye",
   "Recovery": "Helyreállítás",
   "Red": "Piros",
   "Rediscover": "Fedezd fel újra",
@@ -4247,8 +4261,10 @@
   "Releases to keep close": "Kiadványok, amikhez jó visszatérni",
   "Religion": "Vallás",
   "Reload list": "Lista újratöltése",
+  "Remix of": "Ennek a remixe",
   "Remixer": "Remix készítője",
   "Remixers": "Remixek készítői",
+  "Remixes": "Remixek",
   "Remote": "Távoli",
   "Remove": "Eltávolítás",
   "Remove app": "Alkalmazás eltávolítása",
@@ -4511,7 +4527,9 @@
   "Same title, artist and length": "A cím, az előadó és az időtartam egyezik",
   "Sample rate": "Mintavételi frekvencia",
   "Sampled": "Mintavétel ideje",
+  "Sampled by": "Hangmintaként szerepel",
   "Sampled peak": "Mért csúcs",
+  "Samples": "Felhasznált hangminták",
   "Sans": "Talpatlan",
   "Sat @ short weekday": "Szo",
   "Saturday": "szombat",
@@ -4718,6 +4736,7 @@
   "Series finale": "Sorozatzáró",
   "Series of albums that belong together": "Összetartozó albumok sorozatai",
   "Series of albums that belong together.": "Összetartozó albumok sorozatai.",
+  "Series order": "Sorrend a sorozatban",
   "Series status": "Sorozat állapota",
   "Series, season and episode match. Timing may differ.": "A sorozat, az évad és az epizód egyezik. A felirat időzítése eltérhet.",
   "Serif": "Talpas",
@@ -4740,6 +4759,7 @@
   "Session changed": "A munkamenet megváltozott",
   "Session revoked": "Munkamenet visszavonva",
   "Set Secure connections to “Required”.": "A „Biztonságos kapcsolatok” alatt válaszd a „Kötelező” lehetőséget.",
+  "Set in": "A történet helyszíne",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Állítsd be ezt, ha a filmek akadoznak, feketék maradnak vagy nincs hangjuk ezen az eszközön. A szerver ilyenkor átalakítja, amit az eszköz nem tud lejátszani. A film következő indításától érvényes, akkor is, ha az eszköz újra bejelentkezik.",
   "Set up": "Beállítás",
   "Set up @ a badge: the account is entered": "Beállítva",
@@ -5071,6 +5091,8 @@
   "Sounds like the {artist} you play": "Hasonló hangzás: {artist}",
   "Sounds like {artist}": "Erre az előadóra emlékeztet: {artist}",
   "Sounds like “{song}” by {artist}": "Erre a dalra hasonlít: „{song}” ({artist})",
+  "Soundtrack for": "Eredeti filmzene ehhez",
+  "Soundtracks": "Filmzenék",
   "Source @ where the sound comes from": "Forrás",
   "Source and buffer": "Forrás és puffer",
   "Source audio": "Forráshang",
@@ -6321,6 +6343,7 @@
   "Use {title}": "Kiválasztás: {title}",
   "Used for": "Feladat",
   "Used for every episode. Changing a track in the player changes these.": "Minden epizódra érvényes. Ha másik sávot választasz a lejátszóban, itt is frissül a beállítás.",
+  "Used in mashups": "Mashupokban szerepel",
   "Used when a file has no subtitles of the preferred type.": "Ezt használja, ha a fájlban nincs az elsődleges típusú felirat.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Akkor számít, ha a fájlban több felirat is van a nyelveden. A képalapú felirat átalakítást igényelhet.",
   "User name": "Felhasználónév",
@@ -6509,6 +6532,67 @@
   "Without a match": "Nincs egyezés",
   "Without a picture": "Nincs kép",
   "Without times": "Időzítés nélkül",
+  "Won": "Díjazott",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "{n} Annie-díj",
+    "other": "{n} Annie-díj"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "{n} BAFTA-díj",
+    "other": "{n} BAFTA-díj"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "{n} César-díj",
+    "other": "{n} César-díj"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "{n} Emmy-díj",
+    "other": "{n} Emmy-díj"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "{n} Arany Medve",
+    "other": "{n} Arany Medve"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "{n} Golden Globe-díj",
+    "other": "{n} Golden Globe-díj"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "{n} Arany Oroszlán",
+    "other": "{n} Arany Oroszlán"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "{n} Grammy-díj",
+    "other": "{n} Grammy-díj"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "{n} Hugo-díj",
+    "other": "{n} Hugo-díj"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "{n} Oscar-díj",
+    "other": "{n} Oscar-díj"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "{n} Arany Pálma",
+    "other": "{n} Arany Pálma"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "{n} Peabody-díj",
+    "other": "{n} Peabody-díj"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "{n} SAG-díj",
+    "other": "{n} SAG-díj"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "{n} Saturn-díj",
+    "other": "{n} Saturn-díj"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "{n} elnyert díj",
+    "other": "{n} elnyert díj"
+  },
   "Word by word": "Szavanként",
   "Words of the radio host": "A rádiós műsorvezető szövege",
   "Work": "Feladatok",
@@ -7179,6 +7263,7 @@
     "other": "{cores}, {n} szál"
   },
   "{cost} for a minute of speech.": "Egy perc beszéd ára {cost}.",
+  "{count} in your library": "{count} a könyvtáradban",
   "{database} · migration {migration}": "{database} · migráció: {migration}",
   "{decade}s": "Évtized: {decade}",
   "{decade}s mix": "Évtizedmix: {decade}",
@@ -7823,6 +7908,10 @@
     "one": "{n} újabb volt a Heyában, így megmaradt",
     "other": "{n} újabb volt a Heyában, így megmaradt"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} jelölés",
+    "other": "{n} jelölés"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "{n} nincs a könyvtáraidban",
     "other": "{n} nincs a könyvtáraidban"
@@ -8305,6 +8394,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{month} {day}., {weekday}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{year}. {month} {day}., {weekday}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding}/{tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "{wrong}/{n} fájl adatai eltérnek. Például: {example}",

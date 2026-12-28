@@ -635,6 +635,7 @@
   "Autopilot…": "Автопилот…",
   "Average": "Среднее",
   "Average file": "Средний размер файла",
+  "Awards": "Награды",
   "Away": "Нет на месте",
   "Azure Tunnel": "Лазурный туннель",
   "BA @ country": "Босния и Герцеговина",
@@ -1335,6 +1336,7 @@
   "Country": "Страна",
   "Cover": "Обложка",
   "Cover size: {size}%": "Размер обложки: {size}%",
+  "Cover versions": "Кавер-версии",
   "Covers": "Обложки",
   "Covers for playlists": "Обложки для плейлистов",
   "Cream of the Crop": "Cream of the Crop",
@@ -1639,6 +1641,7 @@
   "Ends {expiresAt}": "Истекает: {expiresAt}",
   "Engine": "Движок",
   "Engineer": "Звукорежиссёр",
+  "Engineered at": "Место работы звукорежиссёра",
   "Engineers": "Звукорежиссёры",
   "English": "Английский",
   "Ensemble": "Ансамбль",
@@ -1851,6 +1854,7 @@
   "Filipino @ the accent of a voice": "Филиппинский",
   "Fill in both the API key and the shared secret.": "Введи ключ API и общий секрет.",
   "Film": "Фильм",
+  "Filmed in": "Места съёмок",
   "Filter by relative path": "Фильтр по относительному пути",
   "Filter by {heading}": "Фильтр: {heading}",
   "Filter the library": "Фильтровать библиотеку",
@@ -3031,6 +3035,8 @@
   "Marked {title} as watched": "Отмечено как просмотренное: {title}",
   "Market": "Регион выпуска",
   "Marking…": "Отмечаем…",
+  "Mashup of": "Песни в мэшапе",
+  "Mastered at": "Место мастеринга",
   "Match": "Учитывать",
   "Match kept": "Совпадение сохранено",
   "Match metadata": "Сопоставление метаданных",
@@ -3121,6 +3127,7 @@
   "Mix builder": "Создать микс",
   "Mix with someone": "Микс на двоих",
   "Mixed": "Смешанные",
+  "Mixed at": "Место сведения",
   "Mixed down to stereo": "Сведено в стерео",
   "Mixer": "Звукорежиссёр сведения",
   "Mixers": "Звукорежиссёры сведения",
@@ -3563,6 +3570,7 @@
   "Nobody of the cast": "Никто из актёров",
   "Nobody was recognized here.": "Здесь никого не удалось распознать.",
   "Nobody with this name can be added.": "С таким именем некого добавить.",
+  "Nominated": "Номинация",
   "None": "Нет",
   "None @ no dropouts": "Нет",
   "None chosen": "Не выбрано",
@@ -3857,6 +3865,7 @@
   "Original Music Composer": "Композитор",
   "Original language": "Язык оригинала",
   "Original metadata requested": "Запрошены исходные метаданные",
+  "Original recording": "Оригинальная запись",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "В режиме «Оригинал» файл передаётся без изменений. При меньшем битрейте сервер отправляет копию в AAC размером не больше оригинала. Это экономит трафик.",
   "Original title": "Оригинальное название",
   "Originally by {name}": "В оригинале: {name}",
@@ -3875,6 +3884,7 @@
   "Other models": "Другие модели",
   "Other names": "Другие названия",
   "Other songs": "Другие песни",
+  "Other versions of this song": "Другие версии этой песни",
   "Other work": "Другие задачи",
   "Out now": "Уже вышли",
   "Outline": "Обводка",
@@ -4000,6 +4010,7 @@
   "Pin": "Закрепить",
   "Place in the title": "Позиция воспроизведения",
   "Placed by hand": "Привязано вручную",
+  "Places": "Места",
   "Plain text": "Обычный текст",
   "Planned": "Запланирован",
   "Planned bitrate": "Расчётный битрейт",
@@ -4204,6 +4215,7 @@
   "Processor": "Процессор",
   "Processor and memory": "Процессор и память",
   "Processor only": "Только процессор",
+  "Produced at": "Место производства",
   "Producer": "Продюсер",
   "Producers": "Продюсеры",
   "Production": "Производство",
@@ -4345,6 +4357,8 @@
   "Reconnecting…": "Восстанавливаем связь…",
   "Record": "Запись",
   "Record label": "Лейбл",
+  "Record labels": "Лейблы",
+  "Recorded at": "Место записи",
   "Recovery": "Восстановление",
   "Red": "Красный",
   "Rediscover": "Вспомнить любимое",
@@ -4369,8 +4383,10 @@
   "Releases to keep close": "Альбомы с сердечком",
   "Religion": "Религия",
   "Reload list": "Обновить список",
+  "Remix of": "Ремикс песни",
   "Remixer": "Автор ремикса",
   "Remixers": "Авторы ремиксов",
+  "Remixes": "Ремиксы",
   "Remote": "Вне сети",
   "Remove": "Удалить",
   "Remove app": "Удалить приложение",
@@ -4647,7 +4663,9 @@
   "Same title, artist and length": "Совпадают название, исполнитель и длительность",
   "Sample rate": "Частота дискретизации",
   "Sampled": "Время замера",
+  "Sampled by": "Использована как семпл",
   "Sampled peak": "Измеренный пик",
+  "Samples": "Семплы из песен",
   "Sans": "Без засечек",
   "Sat @ short weekday": "сб",
   "Saturday": "суббота",
@@ -4864,6 +4882,7 @@
   "Series finale": "Финал сериала",
   "Series of albums that belong together": "Серии альбомов, которые составляют одно целое",
   "Series of albums that belong together.": "Серии альбомов, которые составляют одно целое.",
+  "Series order": "Порядок в серии",
   "Series status": "Статус сериала",
   "Series, season and episode match. Timing may differ.": "Сериал, сезон и серия совпадают. Метки времени могут отличаться.",
   "Serif": "С засечками",
@@ -4886,6 +4905,7 @@
   "Session changed": "Сессия изменилась",
   "Session revoked": "Сессия завершена",
   "Set Secure connections to “Required”.": "В разделе «Безопасные подключения» выбери «Обязательно».",
+  "Set in": "Место действия",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Настрой это, если фильмы на этом устройстве тормозят, остаются чёрными или идут без звука. Тогда сервер преобразует то, что устройство не может воспроизвести. Действует со следующего запуска фильма, даже если устройство войдёт заново.",
   "Set up": "Настроить",
   "Set up @ a badge: the account is entered": "Настроено",
@@ -5233,6 +5253,8 @@
   "Sounds like the {artist} you play": "Похоже на исполнителя, которого ты слушаешь: {artist}",
   "Sounds like {artist}": "Похоже на музыку исполнителя {artist}",
   "Sounds like “{song}” by {artist}": "Похоже на «{song}» — {artist}",
+  "Soundtrack for": "Саундтрек к произведению",
+  "Soundtracks": "Саундтреки",
   "Source @ where the sound comes from": "Источник",
   "Source and buffer": "Источник и буфер",
   "Source audio": "Исходное аудио",
@@ -6521,6 +6543,7 @@
   "Use {title}": "Выбрать «{title}»",
   "Used for": "Назначение",
   "Used for every episode. Changing a track in the player changes these.": "Настройки действуют на все серии. При выборе дорожки в плеере они обновляются.",
+  "Used in mashups": "Использована в мэшапах",
   "Used when a file has no subtitles of the preferred type.": "Используется, если в файле нет субтитров предпочтительного типа.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Используется, если в файле есть несколько видов субтитров на твоём языке. Субтитры в виде изображений могут потребовать конвертации.",
   "User name": "Имя пользователя",
@@ -6709,6 +6732,97 @@
   "Without a match": "Без совпадения",
   "Without a picture": "Без изображения",
   "Without times": "Без меток",
+  "Won": "Победа",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "{n} «Энни»",
+    "few": "{n} «Энни»",
+    "many": "{n} «Энни»",
+    "other": "{n} «Энни»"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "{n} BAFTA",
+    "few": "{n} BAFTA",
+    "many": "{n} BAFTA",
+    "other": "{n} BAFTA"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "{n} «Сезар»",
+    "few": "{n} «Сезара»",
+    "many": "{n} «Сезаров»",
+    "other": "{n} «Сезара»"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "{n} «Эмми»",
+    "few": "{n} «Эмми»",
+    "many": "{n} «Эмми»",
+    "other": "{n} «Эмми»"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "{n} «Золотой медведь»",
+    "few": "{n} «Золотых медведя»",
+    "many": "{n} «Золотых медведей»",
+    "other": "{n} «Золотого медведя»"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "{n} «Золотой глобус»",
+    "few": "{n} «Золотых глобуса»",
+    "many": "{n} «Золотых глобусов»",
+    "other": "{n} «Золотого глобуса»"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "{n} «Золотой лев»",
+    "few": "{n} «Золотых льва»",
+    "many": "{n} «Золотых львов»",
+    "other": "{n} «Золотого льва»"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "{n} «Грэмми»",
+    "few": "{n} «Грэмми»",
+    "many": "{n} «Грэмми»",
+    "other": "{n} «Грэмми»"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "{n} «Хьюго»",
+    "few": "{n} «Хьюго»",
+    "many": "{n} «Хьюго»",
+    "other": "{n} «Хьюго»"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "{n} «Оскар»",
+    "few": "{n} «Оскара»",
+    "many": "{n} «Оскаров»",
+    "other": "{n} «Оскара»"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "{n} «Золотая пальмовая ветвь»",
+    "few": "{n} «Золотые пальмовые ветви»",
+    "many": "{n} «Золотых пальмовых ветвей»",
+    "other": "{n} «Золотой пальмовой ветви»"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "{n} премия Пибоди",
+    "few": "{n} премии Пибоди",
+    "many": "{n} премий Пибоди",
+    "other": "{n} премии Пибоди"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "{n} премия SAG",
+    "few": "{n} премии SAG",
+    "many": "{n} премий SAG",
+    "other": "{n} премии SAG"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "{n} «Сатурн»",
+    "few": "{n} «Сатурна»",
+    "many": "{n} «Сатурнов»",
+    "other": "{n} «Сатурна»"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "{n} награда",
+    "few": "{n} награды",
+    "many": "{n} наград",
+    "other": "{n} награды"
+  },
   "Word by word": "По словам",
   "Words of the radio host": "Реплики радиоведущего",
   "Work": "Задачи",
@@ -7437,6 +7551,7 @@
     "other": "{cores}, {n} потока"
   },
   "{cost} for a minute of speech.": "{cost} за минуту речи.",
+  "{count} in your library": "{count} в библиотеке",
   "{database} · migration {migration}": "{database} · миграция {migration}",
   "{decade}s": "{decade}-е",
   "{decade}s mix": "Микс: {decade}-е",
@@ -8331,6 +8446,12 @@
     "many": "В Heya сохранены более новые данные: {n}",
     "other": "В Heya сохранены более новые данные: {n}"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} номинация",
+    "few": "{n} номинации",
+    "many": "{n} номинаций",
+    "other": "{n} номинации"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "Нет в твоих библиотеках: {n}",
     "few": "Нет в твоих библиотеках: {n}",
@@ -9009,6 +9130,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday}, {day} {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday}, {day} {month} {year} г.",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} из {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "Файлов с расхождениями: {wrong} из {n}. Например: {example}",

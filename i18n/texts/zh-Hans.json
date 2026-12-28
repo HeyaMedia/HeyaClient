@@ -587,6 +587,7 @@
   "Autopilot…": "自动选曲…",
   "Average": "平均",
   "Average file": "平均文件大小",
+  "Awards": "奖项",
   "Away": "离开中",
   "Azure Tunnel": "蔚蓝隧道",
   "BA @ country": "波斯尼亚和黑塞哥维那",
@@ -1275,6 +1276,7 @@
   "Country": "国家或地区",
   "Cover": "封面",
   "Cover size: {size}%": "封面大小：{size}%",
+  "Cover versions": "翻唱版本",
   "Covers": "封面",
   "Covers for playlists": "播放列表封面",
   "Cream of the Crop": "精选",
@@ -1567,6 +1569,7 @@
   "Ends {expiresAt}": "{expiresAt} 到期",
   "Engine": "引擎",
   "Engineer": "音频工程师",
+  "Engineered at": "音频工程地点",
   "Engineers": "音频工程师",
   "English": "英语",
   "Ensemble": "合奏团",
@@ -1770,6 +1773,7 @@
   "Filipino @ the accent of a voice": "菲律宾口音",
   "Fill in both the API key and the shared secret.": "请填写 API 密钥和共享密钥。",
   "Film": "电影",
+  "Filmed in": "拍摄地",
   "Filter by relative path": "按相对路径筛选",
   "Filter by {heading}": "筛选条件：{heading}",
   "Filter the library": "筛选媒体库",
@@ -2890,6 +2894,8 @@
   "Marked {title} as watched": "已将《{title}》标为已观看",
   "Market": "发行地区",
   "Marking…": "正在标记…",
+  "Mashup of": "混搭原曲",
+  "Mastered at": "母带制作地点",
   "Match": "匹配",
   "Match kept": "已保留匹配",
   "Match metadata": "匹配元数据",
@@ -2980,6 +2986,7 @@
   "Mix builder": "创建混合歌单",
   "Mix with someone": "双人混合歌单",
   "Mixed": "褒贬不一",
+  "Mixed at": "混音地点",
   "Mixed down to stereo": "下混为立体声",
   "Mixer": "混音师",
   "Mixers": "混音师",
@@ -3401,6 +3408,7 @@
   "Nobody of the cast": "不是演员表中的人",
   "Nobody was recognized here.": "这个画面里没识别出演员。",
   "Nobody with this name can be added.": "找不到符合这个名字且可以添加的账号。",
+  "Nominated": "提名",
   "None": "无",
   "None @ no dropouts": "无",
   "None chosen": "未选择",
@@ -3689,6 +3697,7 @@
   "Original Music Composer": "原创配乐",
   "Original language": "原始语言",
   "Original metadata requested": "已请求原始元数据",
+  "Original recording": "原版录音",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "选择“原始”时，服务器会发送原文件。较低的码率更省流量，服务器会改发 AAC 版本，且文件不会比原文件大。",
   "Original title": "原标题",
   "Originally by {name}": "原唱：{name}",
@@ -3707,6 +3716,7 @@
   "Other models": "其他模型",
   "Other names": "其他别名",
   "Other songs": "其他歌曲",
+  "Other versions of this song": "这首歌的其他版本",
   "Other work": "其他任务",
   "Out now": "已发行",
   "Outline": "描边",
@@ -3832,6 +3842,7 @@
   "Pin": "固定",
   "Place in the title": "播放进度",
   "Placed by hand": "手动归类",
+  "Places": "地点",
   "Plain text": "纯文本",
   "Planned": "已列入计划",
   "Planned bitrate": "计划码率",
@@ -4027,6 +4038,7 @@
   "Processor": "处理器",
   "Processor and memory": "处理器与内存",
   "Processor only": "仅处理器",
+  "Produced at": "制作地点",
   "Producer": "制作人",
   "Producers": "制作人",
   "Production": "制片",
@@ -4162,6 +4174,8 @@
   "Reconnecting…": "正在重新连接…",
   "Record": "目录记录",
   "Record label": "唱片公司",
+  "Record labels": "唱片公司",
+  "Recorded at": "录音地点",
   "Recovery": "恢复",
   "Red": "红色",
   "Rediscover": "重温旧爱",
@@ -4186,8 +4200,10 @@
   "Releases to keep close": "你加过爱心的专辑",
   "Religion": "宗教",
   "Reload list": "重新加载列表",
+  "Remix of": "混音原曲",
   "Remixer": "重混制作",
   "Remixers": "重混制作",
+  "Remixes": "混音版本",
   "Remote": "远程",
   "Remove": "移除",
   "Remove app": "移除应用",
@@ -4443,7 +4459,9 @@
   "Same title, artist and length": "标题、艺人和时长均相同",
   "Sample rate": "采样率",
   "Sampled": "采样时间",
+  "Sampled by": "采样了这首歌的作品",
   "Sampled peak": "采样峰值",
+  "Samples": "采样来源",
   "Sans": "无衬线",
   "Sat @ short weekday": "周六",
   "Saturday": "星期六",
@@ -4645,6 +4663,7 @@
   "Series finale": "全剧大结局",
   "Series of albums that belong together": "同属一个系列的专辑",
   "Series of albums that belong together.": "同属一个系列的专辑。",
+  "Series order": "系列顺序",
   "Series status": "剧集状态",
   "Series, season and episode match. Timing may differ.": "剧集及季号、集号均吻合，字幕时间可能有偏差。",
   "Serif": "衬线",
@@ -4667,6 +4686,7 @@
   "Session changed": "会话已变更",
   "Session revoked": "已撤销会话",
   "Set Secure connections to “Required”.": "将“安全连接”设为“强制使用”。",
+  "Set in": "故事背景",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "如果电影在此设备上卡顿、黑屏或没有声音，请设置此项。服务器会转换设备无法播放的内容。从下次开始播放电影时生效，设备重新登录后仍然有效。",
   "Set up": "设置",
   "Set up @ a badge: the account is entered": "已设置",
@@ -4990,6 +5010,8 @@
   "Sounds like the {artist} you play": "和你常听的 {artist} 风格相近",
   "Sounds like {artist}": "听起来像这位艺人的作品：{artist}",
   "Sounds like “{song}” by {artist}": "听起来像 {artist} 的《{song}》",
+  "Soundtrack for": "原声带所属作品",
+  "Soundtracks": "原声带",
   "Source @ where the sound comes from": "来源",
   "Source and buffer": "来源和缓冲",
   "Source audio": "源音频",
@@ -6221,6 +6243,7 @@
   "Use {title}": "使用《{title}》",
   "Used for": "用途",
   "Used for every episode. Changing a track in the player changes these.": "此设置适用于每一集。在播放器里切换音轨或字幕时，这里也会更新。",
+  "Used in mashups": "使用这首歌的混搭作品",
   "Used when a file has no subtitles of the preferred type.": "文件没有首选类型的字幕时使用。",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "当文件有多条符合语言设置的字幕时，将优先选择此类型。图像字幕可能需要转码。",
   "User name": "用户名",
@@ -6409,6 +6432,52 @@
   "Without a match": "未匹配",
   "Without a picture": "没有图片",
   "Without times": "无时间标记",
+  "Won": "获奖",
+  "Won {n} Annie | Won {n} Annies": {
+    "other": "获 {n} 项安妮奖"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "other": "获 {n} 项英国电影学院奖"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "other": "获 {n} 项凯撒奖"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "other": "获 {n} 项艾美奖"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "other": "获 {n} 项金熊奖"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "other": "获 {n} 项金球奖"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "other": "获 {n} 项金狮奖"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "other": "获 {n} 项格莱美奖"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "other": "获 {n} 项雨果奖"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "other": "获 {n} 项奥斯卡奖"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "other": "获 {n} 项金棕榈奖"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "other": "获 {n} 项皮博迪奖"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "other": "获 {n} 项美国演员工会奖"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "other": "获 {n} 项土星奖"
+  },
+  "Won {n} award | Won {n} awards": {
+    "other": "获 {n} 项大奖"
+  },
   "Word by word": "逐词",
   "Words of the radio host": "电台主持稿",
   "Work": "任务",
@@ -7050,6 +7119,7 @@
     "other": "{cores}，{n} 个线程"
   },
   "{cost} for a minute of speech.": "每分钟语音费用为 {cost}。",
+  "{count} in your library": "媒体库中有 {count} 项",
   "{database} · migration {migration}": "{database} · 迁移版本 {migration}",
   "{decade}s": "{decade} 年代",
   "{decade}s mix": "{decade} 年代混合歌单",
@@ -7569,6 +7639,9 @@
   "{n} newer in Heya and kept | {n} newer in Heya and kept": {
     "other": "Heya 中较新的 {n} 项已保留"
   },
+  "{n} nomination | {n} nominations": {
+    "other": "{n} 项提名"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "other": "{n} 项不在你的媒体库中"
   },
@@ -7953,6 +8026,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{month}{day}日（{weekday}）",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{year}年{month}{day}日（{weekday}）",
   "{what}: {size}": "{what}：{size}",
+  "{wins}, {nominations}": "{wins}，{nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} / {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "other": "{n} 个文件中有 {wrong} 个不吻合。例如：{example}"

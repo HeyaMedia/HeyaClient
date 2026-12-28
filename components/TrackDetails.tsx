@@ -7,6 +7,9 @@ import { toneScope } from "./ArtTone";
 import { SongFiles } from "./SongFiles";
 import { ArtView, Tip } from "./Controls";
 import { FactColumns, Facts } from "./Details";
+import { useFacts } from "../api/facts";
+import { FactRows } from "./ItemFacts";
+import { FactOverlay } from "./FactLinks";
 import { roleOrder, roles } from "./MusicCredits";
 import { Modal } from "./Modal";
 
@@ -18,6 +21,9 @@ export function TrackFacts(p: { item: Playable; columns?: number }) {
   const tone = toneScope();
   const result = signal<{ id: string; detail?: Detail }>();
   const track = () => p.item.serverAudio;
+  const facts = useFacts(() => track()?.kind === "track" ? track()?.id : undefined);
+  const credited = (role: string) =>
+    facts()?.credits?.some((group) => group.role === role && group.items.length);
   effect(() => {
     const id = track()?.id;
     if (!id) return;
@@ -44,7 +50,7 @@ export function TrackFacts(p: { item: Playable; columns?: number }) {
   /** The roles that the recording's own tags below do not name. */
   const others = () =>
     roleOrder
-      .filter((role) => !["composer", "lyricist", "performer"].includes(role))
+      .filter((role) => !credited(role) && !["composer", "lyricist", "performer"].includes(role))
       .map((role): [string, string] => {
         const names = [
           ...new Set(music()?.credits.filter((c) => c.role === role).map((c) => c.name)),
@@ -89,13 +95,16 @@ export function TrackFacts(p: { item: Playable; columns?: number }) {
       [t("Released"), date ? longDate(date) : String(title?.year ?? p.item.album?.year ?? "")],
       [t("Original"), original && original !== date ? longDate(original) : ""],
       [t("Genre"), title?.genres?.join(", ") || tags?.genres.join(", ") || ""],
-      [t("Performers"), performers && performers !== artist() ? performers : ""],
-      [t("Composers"), tags?.composers.join(", ") ?? ""],
-      [t("Lyrics by"), tags?.lyricists.join(", ") ?? ""],
+      [
+        t("Performers"),
+        !credited("performer") && performers && performers !== artist() ? performers : "",
+      ],
+      [t("Composers"), credited("composer") ? "" : tags?.composers.join(", ") ?? ""],
+      [t("Lyrics by"), credited("lyricist") ? "" : tags?.lyricists.join(", ") ?? ""],
       ...others(),
       [t("Tempo"), tags?.bpm ? tags.bpm + " BPM" : ""],
       [t("Key"), tags?.musical_key ?? ""],
-      [t("Label"), tags?.labels.join(", ") ?? ""],
+      [t("Label"), facts()?.labels?.items.length ? "" : tags?.labels.join(", ") ?? ""],
       [t("Market"), tags?.country === "XW" ? t("Worldwide") : tags?.country ?? ""],
       [t("Catalog no."), tags?.catalog_number ?? ""],
       [t("Barcode"), tags?.barcode ?? ""],
@@ -149,6 +158,7 @@ export function TrackFacts(p: { item: Playable; columns?: number }) {
           {files()}
         </View>
         <View style={{ flex: p.columns! > 1 ? 1 : undefined, minWidth: 0, gap: 14 }}>
+          <FactRows answer={facts()} />
           <FactColumns rows={rows()} columns={Math.max(1, p.columns! - 1)} />
           {waiting()}
         </View>
@@ -170,6 +180,7 @@ export function TrackFacts(p: { item: Playable; columns?: number }) {
       </View>
       <View style={{ height: 1, backgroundColor: ink.rule }} />
       {files()}
+      <FactRows answer={facts()} />
       <Facts rows={rows()} />
       {waiting()}
     </View>
@@ -188,7 +199,9 @@ export function TrackDetails(p: { item: Playable; close: () => void }) {
       tall
     >
       <Scroll style={{ flex: 1 }} contentStyle={{ padding: 22 }}>
-        <TrackFacts item={p.item} />
+        <FactOverlay close={p.close}>
+          <TrackFacts item={p.item} />
+        </FactOverlay>
       </Scroll>
     </Modal>
   );

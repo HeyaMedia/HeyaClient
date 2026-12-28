@@ -635,6 +635,7 @@
   "Autopilot…": "Автопілот…",
   "Average": "Середнє",
   "Average file": "Середній розмір файлу",
+  "Awards": "Нагороди",
   "Away": "Відійшов",
   "Azure Tunnel": "Лазурний тунель",
   "BA @ country": "Боснія і Герцеговина",
@@ -1335,6 +1336,7 @@
   "Country": "Країна",
   "Cover": "Обкладинка",
   "Cover size: {size}%": "Розмір обкладинок: {size}%",
+  "Cover versions": "Кавер-версії",
   "Covers": "Обкладинки",
   "Covers for playlists": "Обкладинки плейлістів",
   "Cream of the Crop": "Добірка найкращого",
@@ -1639,6 +1641,7 @@
   "Ends {expiresAt}": "Дійсний до {expiresAt}",
   "Engine": "Рушій",
   "Engineer": "Звукорежисер",
+  "Engineered at": "Місце роботи звукорежисера",
   "Engineers": "Звукорежисери",
   "English": "Англійська",
   "Ensemble": "Ансамбль",
@@ -1851,6 +1854,7 @@
   "Filipino @ the accent of a voice": "Філіппінський",
   "Fill in both the API key and the shared secret.": "Введи ключ API й секретний ключ.",
   "Film": "Фільм",
+  "Filmed in": "Місця зйомок",
   "Filter by relative path": "Фільтр за відносним шляхом",
   "Filter by {heading}": "Фільтр: {heading}",
   "Filter the library": "Фільтрувати бібліотеку",
@@ -3031,6 +3035,8 @@
   "Marked {title} as watched": "Позначено як переглянуте: {title}",
   "Market": "Ринок",
   "Marking…": "Позначаємо…",
+  "Mashup of": "Пісні в мешапі",
+  "Mastered at": "Місце мастерингу",
   "Match": "Збіг",
   "Match kept": "Збіг збережено",
   "Match metadata": "Зіставити метадані",
@@ -3121,6 +3127,7 @@
   "Mix builder": "Створити мікс",
   "Mix with someone": "Мікс із кимось",
   "Mixed": "Змішані",
+  "Mixed at": "Місце зведення",
   "Mixed down to stereo": "Зведено до стерео",
   "Mixer": "Інженер зведення",
   "Mixers": "Інженери зведення",
@@ -3563,6 +3570,7 @@
   "Nobody of the cast": "Ніхто з акторів",
   "Nobody was recognized here.": "Тут нікого не вдалося розпізнати.",
   "Nobody with this name can be added.": "Нікого з таким іменем не можна додати.",
+  "Nominated": "Номінація",
   "None": "Немає",
   "None @ no dropouts": "Немає",
   "None chosen": "Не вибрано",
@@ -3857,6 +3865,7 @@
   "Original Music Composer": "Композитор",
   "Original language": "Мова оригіналу",
   "Original metadata requested": "Надіслано запит на відновлення метаданих із каталогу",
+  "Original recording": "Оригінальний запис",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "«Оригінал» надсилає файл без змін. Нижчий бітрейт заощаджує трафік: сервер надсилає копію AAC, розмір якої не перевищує розмір оригіналу.",
   "Original title": "Оригінальна назва",
   "Originally by {name}": "В оригіналі: {name}",
@@ -3875,6 +3884,7 @@
   "Other models": "Інші моделі",
   "Other names": "Інші назви",
   "Other songs": "Інші пісні",
+  "Other versions of this song": "Інші версії цієї пісні",
   "Other work": "Інші завдання",
   "Out now": "Уже вийшли",
   "Outline": "Контур",
@@ -4000,6 +4010,7 @@
   "Pin": "Закріпити",
   "Place in the title": "Позиція відтворення",
   "Placed by hand": "Прив’язано вручну",
+  "Places": "Місця",
   "Plain text": "Звичайний текст",
   "Planned": "Заплановано",
   "Planned bitrate": "Запланований бітрейт",
@@ -4204,6 +4215,7 @@
   "Processor": "Процесор",
   "Processor and memory": "Процесор і пам’ять",
   "Processor only": "Лише процесор",
+  "Produced at": "Місце виробництва",
   "Producer": "Продюсер",
   "Producers": "Продюсери",
   "Production": "Виробництво",
@@ -4345,6 +4357,8 @@
   "Reconnecting…": "Під’єднуємося знову…",
   "Record": "Запис",
   "Record label": "Лейбл",
+  "Record labels": "Лейбли",
+  "Recorded at": "Місце запису",
   "Recovery": "Відновлення",
   "Red": "Червоний",
   "Rediscover": "Послухай знову",
@@ -4369,8 +4383,10 @@
   "Releases to keep close": "Альбоми, до яких хочеться повертатися",
   "Religion": "Релігія",
   "Reload list": "Оновити список",
+  "Remix of": "Ремікс пісні",
   "Remixer": "Автор реміксу",
   "Remixers": "Автори реміксів",
+  "Remixes": "Ремікси",
   "Remote": "Віддалений",
   "Remove": "Прибрати",
   "Remove app": "Прибрати застосунок",
@@ -4647,7 +4663,9 @@
   "Same title, artist and length": "Збігаються назва, виконавець і тривалість",
   "Sample rate": "Частота дискретизації",
   "Sampled": "Виміряно",
+  "Sampled by": "Використано як семпл",
   "Sampled peak": "Виміряний пік",
+  "Samples": "Семпли з пісень",
   "Sans": "Без зарубок",
   "Sat @ short weekday": "сб",
   "Saturday": "Субота",
@@ -4864,6 +4882,7 @@
   "Series finale": "Фінал серіалу",
   "Series of albums that belong together": "Серії альбомів, які утворюють одне ціле",
   "Series of albums that belong together.": "Серії альбомів, які утворюють одне ціле.",
+  "Series order": "Порядок у серії",
   "Series status": "Стан серіалу",
   "Series, season and episode match. Timing may differ.": "Серіал, сезон і епізод збігаються. Часові позначки можуть відрізнятися.",
   "Serif": "Із зарубками",
@@ -4886,6 +4905,7 @@
   "Session changed": "Сеанс змінився",
   "Session revoked": "Сеанс завершено",
   "Set Secure connections to “Required”.": "У розділі «Захищені з’єднання» вибери «Обов’язково».",
+  "Set in": "Місце дії",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Налаштуй це, якщо фільми на цьому пристрої гальмують, лишаються чорними або йдуть без звуку. Тоді сервер перетворить те, що пристрій не може відтворити. Діє з наступного запуску фільму, навіть якщо пристрій увійде знову.",
   "Set up": "Налаштувати",
   "Set up @ a badge: the account is entered": "Налаштовано",
@@ -5233,6 +5253,8 @@
   "Sounds like the {artist} you play": "Схоже на те, що ти слухаєш: {artist}",
   "Sounds like {artist}": "Звучить як {artist}",
   "Sounds like “{song}” by {artist}": "Звучить як «{song}» (виконавець: {artist})",
+  "Soundtrack for": "Саундтрек до твору",
+  "Soundtracks": "Саундтреки",
   "Source @ where the sound comes from": "Джерело",
   "Source and buffer": "Джерело й буфер",
   "Source audio": "Початкове аудіо",
@@ -6521,6 +6543,7 @@
   "Use {title}": "Вибрати: {title}",
   "Used for": "Призначення",
   "Used for every episode. Changing a track in the player changes these.": "Цей вибір діє для всіх епізодів. Перемикання доріжки в програвачі також змінює його.",
+  "Used in mashups": "Використано в мешапах",
   "Used when a file has no subtitles of the preferred type.": "Діє, якщо у файлі немає субтитрів бажаного типу.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Діє, коли у файлі є кілька доріжок субтитрів твоєю мовою. Субтитри у вигляді зображень можуть потребувати перетворення.",
   "User name": "Ім’я користувача",
@@ -6709,6 +6732,97 @@
   "Without a match": "Без збігу",
   "Without a picture": "Без зображення",
   "Without times": "Без позначок часу",
+  "Won": "Перемога",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "{n} «Енні»",
+    "few": "{n} «Енні»",
+    "many": "{n} «Енні»",
+    "other": "{n} «Енні»"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "{n} BAFTA",
+    "few": "{n} BAFTA",
+    "many": "{n} BAFTA",
+    "other": "{n} BAFTA"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "{n} «Сезар»",
+    "few": "{n} «Сезари»",
+    "many": "{n} «Сезарів»",
+    "other": "{n} «Сезара»"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "{n} «Еммі»",
+    "few": "{n} «Еммі»",
+    "many": "{n} «Еммі»",
+    "other": "{n} «Еммі»"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "{n} «Золотий ведмідь»",
+    "few": "{n} «Золоті ведмеді»",
+    "many": "{n} «Золотих ведмедів»",
+    "other": "{n} «Золотого ведмедя»"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "{n} «Золотий глобус»",
+    "few": "{n} «Золоті глобуси»",
+    "many": "{n} «Золотих глобусів»",
+    "other": "{n} «Золотого глобуса»"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "{n} «Золотий лев»",
+    "few": "{n} «Золоті леви»",
+    "many": "{n} «Золотих левів»",
+    "other": "{n} «Золотого лева»"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "{n} «Ґреммі»",
+    "few": "{n} «Ґреммі»",
+    "many": "{n} «Ґреммі»",
+    "other": "{n} «Ґреммі»"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "{n} «Г’юго»",
+    "few": "{n} «Г’юго»",
+    "many": "{n} «Г’юго»",
+    "other": "{n} «Г’юго»"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "{n} «Оскар»",
+    "few": "{n} «Оскари»",
+    "many": "{n} «Оскарів»",
+    "other": "{n} «Оскара»"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "{n} «Золота пальмова гілка»",
+    "few": "{n} «Золоті пальмові гілки»",
+    "many": "{n} «Золотих пальмових гілок»",
+    "other": "{n} «Золотої пальмової гілки»"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "{n} премія Пібоді",
+    "few": "{n} премії Пібоді",
+    "many": "{n} премій Пібоді",
+    "other": "{n} премії Пібоді"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "{n} премія SAG",
+    "few": "{n} премії SAG",
+    "many": "{n} премій SAG",
+    "other": "{n} премії SAG"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "{n} «Сатурн»",
+    "few": "{n} «Сатурни»",
+    "many": "{n} «Сатурнів»",
+    "other": "{n} «Сатурна»"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "{n} нагорода",
+    "few": "{n} нагороди",
+    "many": "{n} нагород",
+    "other": "{n} нагороди"
+  },
   "Word by word": "Слово за словом",
   "Words of the radio host": "Текст для радіоведучого",
   "Work": "Завдання",
@@ -7437,6 +7551,7 @@
     "other": "{cores}, потоків: {n}"
   },
   "{cost} for a minute of speech.": "{cost} за хвилину мовлення.",
+  "{count} in your library": "{count} у бібліотеці",
   "{database} · migration {migration}": "{database} · міграція {migration}",
   "{decade}s": "{decade}-ті",
   "{decade}s mix": "Мікс {decade}-х",
@@ -8331,6 +8446,12 @@
     "many": "Новіших записів Heya збережено: {n}",
     "other": "Новіших записів Heya збережено: {n}"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} номінація",
+    "few": "{n} номінації",
+    "many": "{n} номінацій",
+    "other": "{n} номінації"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "Поза бібліотеками: {n}",
     "few": "Поза бібліотеками: {n}",
@@ -9009,6 +9130,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday}, {day} {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday}, {day} {month} {year} р.",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} із {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "Розбіжностей у файлах: {wrong} із {n}. Наприклад: {example}",

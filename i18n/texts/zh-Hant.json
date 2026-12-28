@@ -587,6 +587,7 @@
   "Autopilot…": "自動選歌…",
   "Average": "平均",
   "Average file": "平均檔案大小",
+  "Awards": "獎項",
   "Away": "離開中",
   "Azure Tunnel": "蔚藍隧道",
   "BA @ country": "波士尼亞與赫塞哥維納",
@@ -1275,6 +1276,7 @@
   "Country": "國家",
   "Cover": "封面",
   "Cover size: {size}%": "封面大小：{size}%",
+  "Cover versions": "翻唱版本",
   "Covers": "封面",
   "Covers for playlists": "播放清單封面",
   "Cream of the Crop": "精選",
@@ -1567,6 +1569,7 @@
   "Ends {expiresAt}": "到期：{expiresAt}",
   "Engine": "引擎",
   "Engineer": "錄音工程師",
+  "Engineered at": "音訊工程地點",
   "Engineers": "錄音工程師",
   "English": "英文",
   "Ensemble": "合奏團",
@@ -1770,6 +1773,7 @@
   "Filipino @ the accent of a voice": "菲律賓口音",
   "Fill in both the API key and the shared secret.": "填寫 API 金鑰和共用密鑰。",
   "Film": "電影",
+  "Filmed in": "拍攝地點",
   "Filter by relative path": "依相對路徑篩選",
   "Filter by {heading}": "篩選條件：{heading}",
   "Filter the library": "篩選媒體庫",
@@ -2890,6 +2894,8 @@
   "Marked {title} as watched": "已將「{title}」標為已看過",
   "Market": "發行地區",
   "Marking…": "正在標記…",
+  "Mashup of": "混搭原曲",
+  "Mastered at": "母帶製作地點",
   "Match": "符合",
   "Match kept": "已保留比對結果",
   "Match metadata": "比對中繼資料",
@@ -2980,6 +2986,7 @@
   "Mix builder": "建立精選歌單",
   "Mix with someone": "雙人精選歌單",
   "Mixed": "評價不一",
+  "Mixed at": "混音地點",
   "Mixed down to stereo": "混合成雙聲道",
   "Mixer": "混音師",
   "Mixers": "混音師",
@@ -3401,6 +3408,7 @@
   "Nobody of the cast": "不是演員表中的人",
   "Nobody was recognized here.": "這個畫面裡沒有辨識出演員。",
   "Nobody with this name can be added.": "找不到符合這個名稱且可以新增的帳號。",
+  "Nominated": "提名",
   "None": "無",
   "None @ no dropouts": "無",
   "None chosen": "尚未選擇",
@@ -3689,6 +3697,7 @@
   "Original Music Composer": "原創配樂",
   "Original language": "原始語言",
   "Original metadata requested": "已要求取得原始中繼資料",
+  "Original recording": "原版錄音",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "「原始」會直接傳送原始檔案。選較低的位元率可減少用量，伺服器會傳送 AAC 版本，大小不會超過原始檔案。",
   "Original title": "原始標題",
   "Originally by {name}": "原唱：{name}",
@@ -3707,6 +3716,7 @@
   "Other models": "其他模型",
   "Other names": "別名",
   "Other songs": "其他歌曲",
+  "Other versions of this song": "這首歌的其他版本",
   "Other work": "其他背景工作",
   "Out now": "已發行",
   "Outline": "描邊",
@@ -3832,6 +3842,7 @@
   "Pin": "釘選",
   "Place in the title": "播放進度",
   "Placed by hand": "手動歸類",
+  "Places": "地點",
   "Plain text": "純文字",
   "Planned": "籌備中",
   "Planned bitrate": "預定位元率",
@@ -4027,6 +4038,7 @@
   "Processor": "處理器",
   "Processor and memory": "處理器與記憶體",
   "Processor only": "僅用處理器",
+  "Produced at": "製作地點",
   "Producer": "製作人",
   "Producers": "製作人",
   "Production": "製作",
@@ -4162,6 +4174,8 @@
   "Reconnecting…": "重新連線中…",
   "Record": "資料記載",
   "Record label": "唱片公司",
+  "Record labels": "唱片公司",
+  "Recorded at": "錄音地點",
   "Recovery": "播放復原",
   "Red": "紅色",
   "Rediscover": "重溫舊愛",
@@ -4186,8 +4200,10 @@
   "Releases to keep close": "你加上愛心的專輯",
   "Religion": "宗教",
   "Reload list": "重新載入清單",
+  "Remix of": "混音原曲",
   "Remixer": "混音改編",
   "Remixers": "混音改編",
+  "Remixes": "混音版本",
   "Remote": "遠端",
   "Remove": "移除",
   "Remove app": "移除應用程式",
@@ -4443,7 +4459,9 @@
   "Same title, artist and length": "標題、藝人和長度相同",
   "Sample rate": "取樣率",
   "Sampled": "取樣時間",
+  "Sampled by": "取樣這首歌的作品",
   "Sampled peak": "取樣峰值",
+  "Samples": "取樣來源",
   "Sans": "無襯線體",
   "Sat @ short weekday": "週六",
   "Saturday": "星期六",
@@ -4645,6 +4663,7 @@
   "Series finale": "全劇完結",
   "Series of albums that belong together": "同屬一個系列的專輯",
   "Series of albums that belong together.": "同屬一個系列的專輯。",
+  "Series order": "系列順序",
   "Series status": "影集狀態",
   "Series, season and episode match. Timing may differ.": "影集、季和集都相符，字幕與影片可能不同步。",
   "Serif": "襯線體",
@@ -4667,6 +4686,7 @@
   "Session changed": "登入狀態已變更",
   "Session revoked": "已撤銷登入狀態",
   "Set Secure connections to “Required”.": "將「安全連線」設為「強制」。",
+  "Set in": "故事背景",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "如果電影在此裝置上卡頓、黑畫面或沒有聲音，請設定此項。伺服器會轉換裝置無法播放的內容。從下次開始播放電影時生效，裝置重新登入後仍然有效。",
   "Set up": "設定",
   "Set up @ a badge: the account is entered": "已設定",
@@ -4990,6 +5010,8 @@
   "Sounds like the {artist} you play": "風格接近你常聽的 {artist}",
   "Sounds like {artist}": "聽起來像這位藝人的作品：{artist}",
   "Sounds like “{song}” by {artist}": "聽起來像 {artist} 的〈{song}〉",
+  "Soundtrack for": "原聲帶所屬作品",
+  "Soundtracks": "原聲帶",
   "Source @ where the sound comes from": "來源",
   "Source and buffer": "來源與緩衝",
   "Source audio": "來源音訊",
@@ -6221,6 +6243,7 @@
   "Use {title}": "使用「{title}」",
   "Used for": "用途",
   "Used for every episode. Changing a track in the player changes these.": "此設定適用於每一集。在播放器切換音軌或字幕時，這裡的設定也會更新。",
+  "Used in mashups": "使用這首歌的混搭作品",
   "Used when a file has no subtitles of the preferred type.": "檔案沒有偏好的字幕類型時使用。",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "同一語言有多種字幕時會依此選擇。圖片字幕可能需要轉檔才能顯示。",
   "User name": "使用者名稱",
@@ -6409,6 +6432,52 @@
   "Without a match": "未比對",
   "Without a picture": "沒有圖片",
   "Without times": "缺少時間標記",
+  "Won": "得獎",
+  "Won {n} Annie | Won {n} Annies": {
+    "other": "獲得 {n} 項安妮獎"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "other": "獲得 {n} 項英國影藝學院獎"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "other": "獲得 {n} 項凱薩獎"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "other": "獲得 {n} 項艾美獎"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "other": "獲得 {n} 項金熊獎"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "other": "獲得 {n} 項金球獎"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "other": "獲得 {n} 項金獅獎"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "other": "獲得 {n} 項葛萊美獎"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "other": "獲得 {n} 項雨果獎"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "other": "獲得 {n} 項奧斯卡獎"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "other": "獲得 {n} 項金棕櫚獎"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "other": "獲得 {n} 項皮博迪獎"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "other": "獲得 {n} 項美國演員工會獎"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "other": "獲得 {n} 項土星獎"
+  },
+  "Won {n} award | Won {n} awards": {
+    "other": "獲得 {n} 項大獎"
+  },
   "Word by word": "逐字",
   "Words of the radio host": "電台主持稿",
   "Work": "背景工作",
@@ -7050,6 +7119,7 @@
     "other": "{cores}，{n} 個執行緒"
   },
   "{cost} for a minute of speech.": "每分鐘語音費用為 {cost}。",
+  "{count} in your library": "媒體庫中有 {count} 個項目",
   "{database} · migration {migration}": "{database} · 遷移版本 {migration}",
   "{decade}s": "{decade} 年代",
   "{decade}s mix": "{decade} 年代精選",
@@ -7569,6 +7639,9 @@
   "{n} newer in Heya and kept | {n} newer in Heya and kept": {
     "other": "保留 Heya 內較新的 {n} 筆資料"
   },
+  "{n} nomination | {n} nominations": {
+    "other": "{n} 項提名"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "other": "{n} 個項目不在你的媒體庫中"
   },
@@ -7953,6 +8026,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{month} {day} 日（{weekday}）",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{year} 年 {month} {day} 日（{weekday}）",
   "{what}: {size}": "{what}：{size}",
+  "{wins}, {nominations}": "{wins}，{nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding}／{tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "other": "共 {n} 個檔案，{wrong} 個檔案資料不符。例如：{example}"

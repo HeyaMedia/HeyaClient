@@ -635,6 +635,7 @@
   "Autopilot…": "Autopilot…",
   "Average": "Průměr",
   "Average file": "Průměrná velikost souboru",
+  "Awards": "Ocenění",
   "Away": "Pryč",
   "Azure Tunnel": "Azurový tunel",
   "BA @ country": "Bosna a Hercegovina",
@@ -1335,6 +1336,7 @@
   "Country": "Země",
   "Cover": "Obálka",
   "Cover size: {size}%": "Velikost obalu: {size} %",
+  "Cover versions": "Coververze",
   "Covers": "Obaly",
   "Covers for playlists": "Obaly playlistů",
   "Cream of the Crop": "Cream of the Crop",
@@ -1639,6 +1641,7 @@
   "Ends {expiresAt}": "Vyprší {expiresAt}",
   "Engine": "Modul",
   "Engineer": "Zvukař",
+  "Engineered at": "Zvuková režie",
   "Engineers": "Zvukaři",
   "English": "Angličtina",
   "Ensemble": "Soubor",
@@ -1851,6 +1854,7 @@
   "Filipino @ the accent of a voice": "Filipínský",
   "Fill in both the API key and the shared secret.": "Vyplň klíč API i sdílený tajný klíč.",
   "Film": "Film",
+  "Filmed in": "Místa natáčení",
   "Filter by relative path": "Filtrovat podle relativní cesty",
   "Filter by {heading}": "Filtrovat: {heading}",
   "Filter the library": "Filtrovat knihovnu",
@@ -3031,6 +3035,8 @@
   "Marked {title} as watched": "Označeno jako zhlédnuté: {title}",
   "Market": "Trh vydání",
   "Marking…": "Označuje se…",
+  "Mashup of": "Skladby v mashupu",
+  "Mastered at": "Místo masteringu",
   "Match": "Splnit",
   "Match kept": "Přiřazení zachováno",
   "Match metadata": "Přiřadit metadata",
@@ -3121,6 +3127,7 @@
   "Mix builder": "Tvorba mixu",
   "Mix with someone": "Mix s někým",
   "Mixed": "Smíšené",
+  "Mixed at": "Místo mixu",
   "Mixed down to stereo": "Smícháno do sterea",
   "Mixer": "Autor zvukového mixu",
   "Mixers": "Autoři zvukového mixu",
@@ -3563,6 +3570,7 @@
   "Nobody of the cast": "Nikdo z obsazení",
   "Nobody was recognized here.": "Nikoho se tu nepodařilo rozpoznat.",
   "Nobody with this name can be added.": "Nikoho s tímhle jménem nejde přidat.",
+  "Nominated": "Nominace",
   "None": "Žádné",
   "None @ no dropouts": "Žádné",
   "None chosen": "Nevybráno",
@@ -3857,6 +3865,7 @@
   "Original Music Composer": "Autor původní hudby",
   "Original language": "Původní jazyk",
   "Original metadata requested": "Vyžádána původní metadata",
+  "Original recording": "Původní nahrávka",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "Volba „Původní“ přehrává původní soubor. Nižší datový tok šetří data. Server pošle kopii ve formátu AAC, která nebude větší než původní soubor.",
   "Original title": "Původní název",
   "Originally by {name}": "Původně od {name}",
@@ -3875,6 +3884,7 @@
   "Other models": "Další modely",
   "Other names": "Další názvy",
   "Other songs": "Jiné skladby",
+  "Other versions of this song": "Další verze této skladby",
   "Other work": "Další úlohy",
   "Out now": "Už vyšlo",
   "Outline": "Obrys",
@@ -4000,6 +4010,7 @@
   "Pin": "Připnout",
   "Place in the title": "Pozice v titulu",
   "Placed by hand": "Přiřazeno ručně",
+  "Places": "Místa",
   "Plain text": "Prostý text",
   "Planned": "V plánu",
   "Planned bitrate": "Plánovaný datový tok",
@@ -4204,6 +4215,7 @@
   "Processor": "Procesor",
   "Processor and memory": "Procesor a paměť",
   "Processor only": "Jen procesor",
+  "Produced at": "Místo produkce",
   "Producer": "Producent",
   "Producers": "Producenti",
   "Production": "Produkce",
@@ -4345,6 +4357,8 @@
   "Reconnecting…": "Znovu se připojuje…",
   "Record": "Záznam",
   "Record label": "Vydavatelství",
+  "Record labels": "Vydavatelství",
+  "Recorded at": "Místo nahrávání",
   "Recovery": "Obnovení",
   "Red": "Červená",
   "Rediscover": "Znovuobjevené",
@@ -4369,8 +4383,10 @@
   "Releases to keep close": "Vydání, která chceš mít po ruce",
   "Religion": "Náboženství",
   "Reload list": "Načíst seznam znovu",
+  "Remix of": "Remix skladby",
   "Remixer": "Autor remixu",
   "Remixers": "Autoři remixů",
+  "Remixes": "Remixy",
   "Remote": "Vzdálený",
   "Remove": "Odebrat",
   "Remove app": "Odebrat aplikaci",
@@ -4647,7 +4663,9 @@
   "Same title, artist and length": "Stejný název, interpret a délka",
   "Sample rate": "Vzorkovací frekvence",
   "Sampled": "Změřeno",
+  "Sampled by": "Samply v dalších skladbách",
   "Sampled peak": "Naměřená špička",
+  "Samples": "Použité samply",
   "Sans": "Bezpatkové",
   "Sat @ short weekday": "so",
   "Saturday": "Sobota",
@@ -4864,6 +4882,7 @@
   "Series finale": "Finále seriálu",
   "Series of albums that belong together": "Série alb, která patří k sobě",
   "Series of albums that belong together.": "Série alb, která patří k sobě.",
+  "Series order": "Pořadí v sérii",
   "Series status": "Stav seriálu",
   "Series, season and episode match. Timing may differ.": "Seriál, řada a epizoda souhlasí. Časování se může lišit.",
   "Serif": "Patkové",
@@ -4886,6 +4905,7 @@
   "Session changed": "Relace se změnila",
   "Session revoked": "Relace ukončena",
   "Set Secure connections to “Required”.": "V části „Zabezpečená připojení“ vyber „Vyžadováno“.",
+  "Set in": "Dějiště",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Nastav to, když se filmy na tomto zařízení sekají, zůstávají černé nebo nemají zvuk. Server pak převede, co zařízení neumí přehrát. Platí od příštího spuštění filmu, i když se zařízení znovu přihlásí.",
   "Set up": "Nastavit",
   "Set up @ a badge: the account is entered": "Nastaveno",
@@ -5233,6 +5253,8 @@
   "Sounds like the {artist} you play": "Podobné jako hudba, kterou posloucháš: {artist}",
   "Sounds like {artist}": "Zní podobně jako {artist}",
   "Sounds like “{song}” by {artist}": "Zní jako „{song}“ (interpret: {artist})",
+  "Soundtrack for": "Hudba k dílu",
+  "Soundtracks": "Soundtracky",
   "Source @ where the sound comes from": "Zdroj",
   "Source and buffer": "Zdroj a vyrovnávací paměť",
   "Source audio": "Zdrojový zvuk",
@@ -6521,6 +6543,7 @@
   "Use {title}": "Použít: {title}",
   "Used for": "Použití",
   "Used for every episode. Changing a track in the player changes these.": "Platí pro všechny epizody. Když v přehrávači změníš stopu, projeví se to i tady.",
+  "Used in mashups": "Použito v mashupech",
   "Used when a file has no subtitles of the preferred type.": "Použije se, pokud soubor nemá titulky upřednostňovaného typu.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Použije se, pokud má soubor v tvém jazyce víc stop titulků. Obrázkové titulky můžou vyžadovat převod.",
   "User name": "Uživatelské jméno",
@@ -6709,6 +6732,97 @@
   "Without a match": "Bez shody",
   "Without a picture": "Bez obrázku",
   "Without times": "Bez časů",
+  "Won": "Výhra",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "{n} Annie",
+    "few": "{n} Annie",
+    "many": "{n} Annie",
+    "other": "{n} Annie"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "{n} BAFTA",
+    "few": "{n} BAFTA",
+    "many": "{n} BAFTA",
+    "other": "{n} BAFTA"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "{n} César",
+    "few": "{n} Césary",
+    "many": "{n} Césara",
+    "other": "{n} Césarů"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "{n} Emmy",
+    "few": "{n} Emmy",
+    "many": "{n} Emmy",
+    "other": "{n} Emmy"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "{n} Zlatý medvěd",
+    "few": "{n} Zlatí medvědi",
+    "many": "{n} Zlatého medvěda",
+    "other": "{n} Zlatých medvědů"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "{n} Zlatý glóbus",
+    "few": "{n} Zlaté glóby",
+    "many": "{n} Zlatého glóbu",
+    "other": "{n} Zlatých glóbů"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "{n} Zlatý lev",
+    "few": "{n} Zlatí lvi",
+    "many": "{n} Zlatého lva",
+    "other": "{n} Zlatých lvů"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "{n} Grammy",
+    "few": "{n} Grammy",
+    "many": "{n} Grammy",
+    "other": "{n} Grammy"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "{n} Hugo",
+    "few": "{n} Hugo",
+    "many": "{n} Hugo",
+    "other": "{n} Hugo"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "{n} Oscar",
+    "few": "{n} Oscary",
+    "many": "{n} Oscara",
+    "other": "{n} Oscarů"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "{n} Zlatá palma",
+    "few": "{n} Zlaté palmy",
+    "many": "{n} Zlaté palmy",
+    "other": "{n} Zlatých palem"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "{n} Peabody",
+    "few": "{n} Peabody",
+    "many": "{n} Peabody",
+    "other": "{n} Peabody"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "{n} SAG Award",
+    "few": "{n} SAG Awards",
+    "many": "{n} SAG Awards",
+    "other": "{n} SAG Awards"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "{n} Saturn",
+    "few": "{n} Saturn",
+    "many": "{n} Saturn",
+    "other": "{n} Saturn"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "{n} ocenění",
+    "few": "{n} ocenění",
+    "many": "{n} ocenění",
+    "other": "{n} ocenění"
+  },
   "Word by word": "Slovo po slově",
   "Words of the radio host": "Text pro moderátora rádia",
   "Work": "Úlohy",
@@ -7437,6 +7551,7 @@
     "other": "{cores}, {n} vláken"
   },
   "{cost} for a minute of speech.": "{cost} za minutu řeči.",
+  "{count} in your library": "{count} v knihovně",
   "{database} · migration {migration}": "{database} · migrace {migration}",
   "{decade}s": "{decade}. léta",
   "{decade}s mix": "Mix z {decade}. let",
@@ -8331,6 +8446,12 @@
     "many": "Ponecháno kvůli novějším údajům v aplikaci Heya: {n}",
     "other": "Ponecháno kvůli novějším údajům v aplikaci Heya: {n}"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} nominace",
+    "few": "{n} nominace",
+    "many": "{n} nominace",
+    "other": "{n} nominací"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "Mimo tvé knihovny: {n}",
     "few": "Mimo tvé knihovny: {n}",
@@ -9009,6 +9130,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday} {day}. {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday} {day}. {month} {year}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} z {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "Nesouhlasí {wrong} z {n} souboru. Například {example}",

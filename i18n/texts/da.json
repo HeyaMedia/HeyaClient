@@ -603,6 +603,7 @@
   "Autopilot…": "Autopilot…",
   "Average": "Gennemsnit",
   "Average file": "Gns. filstørrelse",
+  "Awards": "Priser",
   "Away": "Ikke til stede",
   "Azure Tunnel": "Azurblå tunnel",
   "BA @ country": "Bosnien-Hercegovina",
@@ -1295,6 +1296,7 @@
   "Country": "Land",
   "Cover": "Omslag",
   "Cover size: {size}%": "Omslagsstørrelse: {size} %",
+  "Cover versions": "Coverversioner",
   "Covers": "Omslag",
   "Covers for playlists": "Omslag til playlister",
   "Cream of the Crop": "Cream of the Crop",
@@ -1591,6 +1593,7 @@
   "Ends {expiresAt}": "Udløber {expiresAt}",
   "Engine": "Konverteringsteknik",
   "Engineer": "Lydtekniker",
+  "Engineered at": "Lydteknik hos",
   "Engineers": "Lydteknikere",
   "English": "Engelsk",
   "Ensemble": "Ensemble",
@@ -1797,6 +1800,7 @@
   "Filipino @ the accent of a voice": "Filippinsk",
   "Fill in both the API key and the shared secret.": "Udfyld både API-nøglen og den delte hemmelighed.",
   "Film": "Film",
+  "Filmed in": "Filmet i",
   "Filter by relative path": "Filtrer efter relativ sti",
   "Filter by {heading}": "Filtrer efter {heading}",
   "Filter the library": "Filtrer biblioteket",
@@ -2937,6 +2941,8 @@
   "Marked {title} as watched": "Markerede {title} som set",
   "Market": "Marked",
   "Marking…": "Markerer…",
+  "Mashup of": "Mashup af",
+  "Mastered at": "Mastereret hos",
   "Match": "Match",
   "Match kept": "Match beholdt",
   "Match metadata": "Find metadatamatch",
@@ -3027,6 +3033,7 @@
   "Mix builder": "Byg et mix",
   "Mix with someone": "Mix med en anden",
   "Mixed": "Blandet",
+  "Mixed at": "Mixet hos",
   "Mixed down to stereo": "Mikset til stereo",
   "Mixer": "Mixtekniker",
   "Mixers": "Mixteknikere",
@@ -3455,6 +3462,7 @@
   "Nobody of the cast": "Ingen fra rollelisten",
   "Nobody was recognized here.": "Ingen blev genkendt her.",
   "Nobody with this name can be added.": "Ingen med det navn kan tilføjes.",
+  "Nominated": "Nomineret",
   "None": "Ingen",
   "None @ no dropouts": "Ingen",
   "None chosen": "Ingen valgt",
@@ -3745,6 +3753,7 @@
   "Original Music Composer": "Komponist",
   "Original language": "Originalsprog",
   "Original metadata requested": "Anmodede om oprindelige metadata",
+  "Original recording": "Originalindspilning",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "»Original« sender filen, som den er. En lavere bitrate sparer data. Serveren sender en AAC-kopi, som aldrig er større end originalfilen.",
   "Original title": "Originaltitel",
   "Originally by {name}": "Oprindeligt af {name}",
@@ -3763,6 +3772,7 @@
   "Other models": "Andre modeller",
   "Other names": "Andre navne",
   "Other songs": "Andre sange",
+  "Other versions of this song": "Andre versioner af sangen",
   "Other work": "Andre opgaver",
   "Out now": "Ude nu",
   "Outline": "Kontur",
@@ -3888,6 +3898,7 @@
   "Pin": "Fastgør",
   "Place in the title": "Hvor langt afspilningen er nået",
   "Placed by hand": "Tilknyttet manuelt",
+  "Places": "Steder",
   "Plain text": "Ren tekst",
   "Planned": "Planlagt",
   "Planned bitrate": "Planlagt bitrate",
@@ -4086,6 +4097,7 @@
   "Processor": "Processor",
   "Processor and memory": "Processor og hukommelse",
   "Processor only": "Kun processor",
+  "Produced at": "Produceret hos",
   "Producer": "Producer",
   "Producers": "Producere",
   "Production": "Produktion",
@@ -4223,6 +4235,8 @@
   "Reconnecting…": "Opretter forbindelse igen…",
   "Record": "Katalogpost",
   "Record label": "Pladeselskab",
+  "Record labels": "Pladeselskaber",
+  "Recorded at": "Indspillet hos",
   "Recovery": "Gendannelse",
   "Red": "Rød",
   "Rediscover": "Genopdag",
@@ -4247,8 +4261,10 @@
   "Releases to keep close": "Album, du har gemt med hjertet",
   "Religion": "Religion",
   "Reload list": "Genindlæs liste",
+  "Remix of": "Remix af",
   "Remixer": "Remixer",
   "Remixers": "Remixere",
+  "Remixes": "Remix",
   "Remote": "Uden for netværket",
   "Remove": "Fjern",
   "Remove app": "Fjern app",
@@ -4511,7 +4527,9 @@
   "Same title, artist and length": "Samme titel, kunstner og varighed",
   "Sample rate": "Samplingsfrekvens",
   "Sampled": "Målt",
+  "Sampled by": "Samplet i",
   "Sampled peak": "Målt maksimum",
+  "Samples": "Bruger samples fra",
   "Sans": "Uden seriffer",
   "Sat @ short weekday": "lør.",
   "Saturday": "lørdag",
@@ -4718,6 +4736,7 @@
   "Series finale": "Seriefinale",
   "Series of albums that belong together": "Albumserier, der hører sammen",
   "Series of albums that belong together.": "Albumserier, der hører sammen.",
+  "Series order": "Rækkefølge i serien",
   "Series status": "Seriestatus",
   "Series, season and episode match. Timing may differ.": "Serie, sæson og afsnit matcher. Underteksterne kan ligge forskudt.",
   "Serif": "Serif",
@@ -4740,6 +4759,7 @@
   "Session changed": "Sessionen er ændret",
   "Session revoked": "Session tilbagekaldt",
   "Set Secure connections to “Required”.": "Sæt »Sikre forbindelser« til »Påkrævet«.",
+  "Set in": "Foregår i",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Brug det her, hvis film hakker, er sorte eller mangler lyd på denne enhed. Så konverterer serveren det, enheden ikke kan afspille. Det gælder, næste gang en film starter, også når enheden logger ind igen.",
   "Set up": "Sæt op",
   "Set up @ a badge: the account is entered": "Konfigureret",
@@ -5071,6 +5091,8 @@
   "Sounds like the {artist} you play": "Ligesom den musik, du lytter til med {artist}",
   "Sounds like {artist}": "Lyder som {artist}",
   "Sounds like “{song}” by {artist}": "Lyder som »{song}« af {artist}",
+  "Soundtrack for": "Soundtrack til",
+  "Soundtracks": "Soundtracks",
   "Source @ where the sound comes from": "Kilde",
   "Source and buffer": "Kilde og buffer",
   "Source audio": "Kildens lyd",
@@ -6321,6 +6343,7 @@
   "Use {title}": "Brug {title}",
   "Used for": "Bruges til",
   "Used for every episode. Changing a track in the player changes these.": "Gælder alle afsnit. Hvis du skifter spor i afspilleren, gemmes det nye valg her.",
+  "Used in mashups": "Brugt i mashups",
   "Used when a file has no subtitles of the preferred type.": "Bruges, når filen ikke har undertekster af den foretrukne type.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Bruges, når filen har flere undertekstspor på dit sprog. Billedbaserede undertekster kan kræve konvertering.",
   "User name": "Brugernavn",
@@ -6509,6 +6532,67 @@
   "Without a match": "Uden match",
   "Without a picture": "Uden billede",
   "Without times": "Uden tidskoder",
+  "Won": "Vundet",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "Vandt {n} Annie",
+    "other": "Vandt {n} Annie-priser"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "Vandt {n} BAFTA",
+    "other": "Vandt {n} BAFTA-priser"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "Vandt {n} César",
+    "other": "Vandt {n} César-priser"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "Vandt {n} Emmy",
+    "other": "Vandt {n} Emmyer"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "Vandt {n} Guldbjørn",
+    "other": "Vandt {n} Guldbjørne"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "Vandt {n} Golden Globe",
+    "other": "Vandt {n} Golden Globes"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "Vandt {n} Guldløve",
+    "other": "Vandt {n} Guldløver"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "Vandt {n} Grammy",
+    "other": "Vandt {n} Grammyer"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "Vandt {n} Hugo-pris",
+    "other": "Vandt {n} Hugo-priser"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "Vandt {n} Oscar",
+    "other": "Vandt {n} Oscars"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "Vandt {n} Guldpalme",
+    "other": "Vandt {n} Guldpalmer"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "Vandt {n} Peabody-pris",
+    "other": "Vandt {n} Peabody-priser"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "Vandt {n} SAG Award",
+    "other": "Vandt {n} SAG Awards"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "Vandt {n} Saturn-pris",
+    "other": "Vandt {n} Saturn-priser"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "Vandt {n} pris",
+    "other": "Vandt {n} priser"
+  },
   "Word by word": "Ord for ord",
   "Words of the radio host": "Radioværtens manuskript",
   "Work": "Opgaver",
@@ -7179,6 +7263,7 @@
     "other": "{cores}, {n} tråde"
   },
   "{cost} for a minute of speech.": "{cost} for et minuts tale.",
+  "{count} in your library": "{count} i dit bibliotek",
   "{database} · migration {migration}": "{database} · migrering {migration}",
   "{decade}s": "{decade}’erne",
   "{decade}s mix": "Mix fra {decade}’erne",
@@ -7823,6 +7908,10 @@
     "one": "{n} nyere registrering bevaret i Heya",
     "other": "{n} nyere registreringer bevaret i Heya"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} nominering",
+    "other": "{n} nomineringer"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "{n} findes ikke i dine biblioteker",
     "other": "{n} findes ikke i dine biblioteker"
@@ -8305,6 +8394,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday} {day}. {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday} {day}. {month} {year}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} af {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "{wrong} af {n} fil afviger. Fx: {example}",

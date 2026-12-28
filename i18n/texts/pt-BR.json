@@ -603,6 +603,7 @@
   "Autopilot…": "Piloto automático…",
   "Average": "Média",
   "Average file": "Tamanho médio",
+  "Awards": "Prêmios",
   "Away": "Ausente",
   "Azure Tunnel": "Túnel azul",
   "BA @ country": "Bósnia e Herzegovina",
@@ -1295,6 +1296,7 @@
   "Country": "País",
   "Cover": "Capa",
   "Cover size: {size}%": "Tamanho das capas: {size}%",
+  "Cover versions": "Covers",
   "Covers": "Capas",
   "Covers for playlists": "Capas para playlists",
   "Cream of the Crop": "Cream of the Crop",
@@ -1591,6 +1593,7 @@
   "Ends {expiresAt}": "Expira em {expiresAt}",
   "Engine": "Tecnologia",
   "Engineer": "Engenharia de som",
+  "Engineered at": "Local de engenharia de som",
   "Engineers": "Engenharia de som",
   "English": "Inglês",
   "Ensemble": "Grupo musical",
@@ -1797,6 +1800,7 @@
   "Filipino @ the accent of a voice": "Filipino",
   "Fill in both the API key and the shared secret.": "Preencha a chave de API e o segredo compartilhado.",
   "Film": "Filme",
+  "Filmed in": "Locais de filmagem",
   "Filter by relative path": "Filtrar por caminho relativo",
   "Filter by {heading}": "Filtrar: {heading}",
   "Filter the library": "Filtrar a biblioteca",
@@ -2937,6 +2941,8 @@
   "Marked {title} as watched": "Marcado como assistido: {title}",
   "Market": "Mercado",
   "Marking…": "Marcando…",
+  "Mashup of": "Mashup de",
+  "Mastered at": "Local de masterização",
   "Match": "Seguir",
   "Match kept": "Correspondência mantida",
   "Match metadata": "Buscar correspondência de metadados",
@@ -3027,6 +3033,7 @@
   "Mix builder": "Criar mix",
   "Mix with someone": "Mix com alguém",
   "Mixed": "Mista",
+  "Mixed at": "Local de mixagem",
   "Mixed down to stereo": "Convertido para estéreo",
   "Mixer": "Mixagem",
   "Mixers": "Mixagem",
@@ -3455,6 +3462,7 @@
   "Nobody of the cast": "Ninguém do elenco",
   "Nobody was recognized here.": "Ninguém foi reconhecido aqui.",
   "Nobody with this name can be added.": "Não dá para adicionar ninguém com esse nome.",
+  "Nominated": "Indicação",
   "None": "Nenhum",
   "None @ no dropouts": "Nenhum",
   "None chosen": "Nenhum selecionado",
@@ -3745,6 +3753,7 @@
   "Original Music Composer": "Composição da trilha original",
   "Original language": "Idioma original",
   "Original metadata requested": "Metadados originais solicitados",
+  "Original recording": "Gravação original",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "“Original” envia o arquivo como está. Uma taxa de bits menor gasta menos dados porque o servidor envia uma cópia em AAC que nunca é maior que o arquivo original.",
   "Original title": "Título original",
   "Originally by {name}": "Original de {name}",
@@ -3763,6 +3772,7 @@
   "Other models": "Outros modelos",
   "Other names": "Outros nomes",
   "Other songs": "Outras músicas",
+  "Other versions of this song": "Outras versões desta música",
   "Other work": "Outras tarefas",
   "Out now": "Já disponíveis",
   "Outline": "Contorno",
@@ -3888,6 +3898,7 @@
   "Pin": "Fixar",
   "Place in the title": "Posição da reprodução",
   "Placed by hand": "Vinculados manualmente",
+  "Places": "Locais",
   "Plain text": "Texto simples",
   "Planned": "Planejada",
   "Planned bitrate": "Taxa de bits prevista",
@@ -4086,6 +4097,7 @@
   "Processor": "Processador",
   "Processor and memory": "Processador e memória",
   "Processor only": "Só o processador",
+  "Produced at": "Local de produção",
   "Producer": "Produção",
   "Producers": "Produção",
   "Production": "Produção",
@@ -4223,6 +4235,8 @@
   "Reconnecting…": "Reconectando…",
   "Record": "Registro",
   "Record label": "Gravadora",
+  "Record labels": "Gravadoras",
+  "Recorded at": "Local de gravação",
   "Recovery": "Recuperação",
   "Red": "Vermelho",
   "Rediscover": "Redescobrir",
@@ -4247,8 +4261,10 @@
   "Releases to keep close": "Lançamentos que você curtiu",
   "Religion": "Religião",
   "Reload list": "Atualizar lista",
+  "Remix of": "Remix de",
   "Remixer": "Remix",
   "Remixers": "Remixes",
+  "Remixes": "Remixes",
   "Remote": "Remoto",
   "Remove": "Remover",
   "Remove app": "Remover app",
@@ -4511,7 +4527,9 @@
   "Same title, artist and length": "Mesmo título, artista e duração",
   "Sample rate": "Taxa de amostragem",
   "Sampled": "Amostra",
+  "Sampled by": "Usada como sample em",
   "Sampled peak": "Pico medido",
+  "Samples": "Usa samples de",
   "Sans": "Sem serifa",
   "Sat @ short weekday": "sáb.",
   "Saturday": "sábado",
@@ -4718,6 +4736,7 @@
   "Series finale": "Final da série",
   "Series of albums that belong together": "Séries de álbuns que andam juntos",
   "Series of albums that belong together.": "Séries de álbuns que andam juntos.",
+  "Series order": "Ordem da série",
   "Series status": "Status da série",
   "Series, season and episode match. Timing may differ.": "Série, temporada e episódio batem. A sincronia pode ser diferente.",
   "Serif": "Com serifa",
@@ -4740,6 +4759,7 @@
   "Session changed": "A sessão mudou",
   "Session revoked": "Sessão revogada",
   "Set Secure connections to “Required”.": "Em Conexões seguras, escolha “Obrigatórias”.",
+  "Set in": "Ambientação",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "Ajuste isto quando os filmes travarem, ficarem pretos ou sem som neste dispositivo. O servidor então converte o que ele não consegue reproduzir. Vale a partir do próximo início de um filme, mesmo quando o dispositivo entrar de novo.",
   "Set up": "Configurar",
   "Set up @ a badge: the account is entered": "Configurada",
@@ -5071,6 +5091,8 @@
   "Sounds like the {artist} you play": "Tem o estilo de {artist}, que você costuma ouvir",
   "Sounds like {artist}": "Lembra {artist}",
   "Sounds like “{song}” by {artist}": "Lembra “{song}”, de {artist}",
+  "Soundtrack for": "Trilha sonora de",
+  "Soundtracks": "Trilhas sonoras",
   "Source @ where the sound comes from": "Origem",
   "Source and buffer": "Origem e buffer",
   "Source audio": "Áudio de origem",
@@ -6321,6 +6343,7 @@
   "Use {title}": "Usar: {title}",
   "Used for": "Usado para",
   "Used for every episode. Changing a track in the player changes these.": "Vale para todos os episódios. Trocar uma faixa no player atualiza estas opções.",
+  "Used in mashups": "Usada em mashups",
   "Used when a file has no subtitles of the preferred type.": "Usado quando o arquivo não tem legendas do tipo preferido.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "Usado quando o arquivo tem várias legendas no seu idioma. Legendas em imagem podem precisar de conversão.",
   "User name": "Usuário",
@@ -6509,6 +6532,67 @@
   "Without a match": "Sem correspondência",
   "Without a picture": "Sem imagem",
   "Without times": "Sem marcações de tempo",
+  "Won": "Prêmio recebido",
+  "Won {n} Annie | Won {n} Annies": {
+    "one": "Ganhou {n} Annie",
+    "other": "Ganhou {n} Annies"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "one": "Ganhou {n} BAFTA",
+    "other": "Ganhou {n} BAFTAs"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "one": "Ganhou {n} César",
+    "other": "Ganhou {n} Césars"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "one": "Ganhou {n} Emmy",
+    "other": "Ganhou {n} Emmys"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "one": "Ganhou {n} Urso de Ouro",
+    "other": "Ganhou {n} Ursos de Ouro"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "one": "Ganhou {n} Globo de Ouro",
+    "other": "Ganhou {n} Globos de Ouro"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "one": "Ganhou {n} Leão de Ouro",
+    "other": "Ganhou {n} Leões de Ouro"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "one": "Ganhou {n} Grammy",
+    "other": "Ganhou {n} Grammys"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "one": "Ganhou {n} Hugo",
+    "other": "Ganhou {n} Hugos"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "one": "Ganhou {n} Oscar",
+    "other": "Ganhou {n} Oscars"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "one": "Ganhou {n} Palma de Ouro",
+    "other": "Ganhou {n} Palmas de Ouro"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "one": "Ganhou {n} Peabody",
+    "other": "Ganhou {n} Peabodys"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "one": "Ganhou {n} prêmio SAG",
+    "other": "Ganhou {n} prêmios SAG"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "one": "Ganhou {n} prêmio Saturn",
+    "other": "Ganhou {n} prêmios Saturn"
+  },
+  "Won {n} award | Won {n} awards": {
+    "one": "Ganhou {n} prêmio",
+    "other": "Ganhou {n} prêmios"
+  },
   "Word by word": "Palavra por palavra",
   "Words of the radio host": "Roteiro do locutor",
   "Work": "Tarefas",
@@ -7179,6 +7263,7 @@
     "other": "{cores}, {n} threads"
   },
   "{cost} for a minute of speech.": "{cost} por minuto de fala.",
+  "{count} in your library": "{count} na sua biblioteca",
   "{database} · migration {migration}": "{database} · migração {migration}",
   "{decade}s": "Anos {decade}",
   "{decade}s mix": "Mix dos anos {decade}",
@@ -7823,6 +7908,10 @@
     "one": "{n} mais recente no Heya, mantido",
     "other": "{n} mais recentes no Heya, mantidos"
   },
+  "{n} nomination | {n} nominations": {
+    "one": "{n} indicação",
+    "other": "{n} indicações"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "one": "{n} fora das suas bibliotecas",
     "other": "{n} fora das suas bibliotecas"
@@ -8305,6 +8394,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{weekday}, {day} de {month}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{weekday}, {day} de {month} de {year}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding} de {tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "one": "Arquivos com divergência: {wrong} de {n}. Exemplo: {example}",

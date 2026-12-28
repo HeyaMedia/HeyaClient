@@ -587,6 +587,7 @@
   "Autopilot…": "자동 선곡…",
   "Average": "평균",
   "Average file": "평균 파일 크기",
+  "Awards": "수상 내역",
   "Away": "자리 비움",
   "Azure Tunnel": "하늘빛 터널",
   "BA @ country": "보스니아 헤르체고비나",
@@ -1275,6 +1276,7 @@
   "Country": "국가",
   "Cover": "표지",
   "Cover size: {size}%": "표지 크기: {size}%",
+  "Cover versions": "커버곡",
   "Covers": "표지",
   "Covers for playlists": "플레이리스트 커버",
   "Cream of the Crop": "엄선 프리셋",
@@ -1567,6 +1569,7 @@
   "Ends {expiresAt}": "만료: {expiresAt}",
   "Engine": "엔진",
   "Engineer": "엔지니어",
+  "Engineered at": "음향 작업 장소",
   "Engineers": "엔지니어",
   "English": "영어",
   "Ensemble": "앙상블",
@@ -1770,6 +1773,7 @@
   "Filipino @ the accent of a voice": "필리핀 억양",
   "Fill in both the API key and the shared secret.": "API 키와 공유 비밀 키를 모두 입력해 주세요.",
   "Film": "영화",
+  "Filmed in": "촬영지",
   "Filter by relative path": "상대 경로로 필터링",
   "Filter by {heading}": "필터: {heading}",
   "Filter the library": "라이브러리 필터링",
@@ -2890,6 +2894,8 @@
   "Marked {title} as watched": "시청 완료로 표시: {title}",
   "Market": "발매 지역",
   "Marking…": "표시하는 중…",
+  "Mashup of": "매시업 원곡",
+  "Mastered at": "마스터링 장소",
   "Match": "충족 조건",
   "Match kept": "매칭 유지",
   "Match metadata": "메타데이터 매칭",
@@ -2980,6 +2986,7 @@
   "Mix builder": "믹스 만들기",
   "Mix with someone": "함께 믹스 만들기",
   "Mixed": "엇갈림",
+  "Mixed at": "믹싱 장소",
   "Mixed down to stereo": "스테레오로 다운믹스",
   "Mixer": "믹싱",
   "Mixers": "믹싱",
@@ -3401,6 +3408,7 @@
   "Nobody of the cast": "출연진이 아님",
   "Nobody was recognized here.": "이 화면에서 인식된 배우가 없어요.",
   "Nobody with this name can be added.": "이 이름으로 추가할 수 있는 사람이 없어요.",
+  "Nominated": "후보",
   "None": "없음",
   "None @ no dropouts": "없음",
   "None chosen": "선택 없음",
@@ -3689,6 +3697,7 @@
   "Original Music Composer": "오리지널 음악 작곡",
   "Original language": "원어",
   "Original metadata requested": "원본 메타데이터 요청",
+  "Original recording": "원곡 녹음",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "‘원본’은 파일을 그대로 보내요. 더 낮은 비트레이트를 고르면 데이터를 아낄 수 있어요. 서버는 원본보다 크지 않은 AAC 파일을 보내요.",
   "Original title": "원제",
   "Originally by {name}": "원곡: {name}",
@@ -3707,6 +3716,7 @@
   "Other models": "다른 모델",
   "Other names": "다른 이름",
   "Other songs": "다른 곡",
+  "Other versions of this song": "이 곡의 다른 버전",
   "Other work": "기타 작업",
   "Out now": "최근 발매",
   "Outline": "테두리",
@@ -3832,6 +3842,7 @@
   "Pin": "고정",
   "Place in the title": "재생 위치",
   "Placed by hand": "수동으로 연결함",
+  "Places": "장소",
   "Plain text": "일반 텍스트",
   "Planned": "기획 중",
   "Planned bitrate": "예정 비트레이트",
@@ -4027,6 +4038,7 @@
   "Processor": "CPU",
   "Processor and memory": "CPU 및 메모리",
   "Processor only": "CPU만 사용",
+  "Produced at": "제작 장소",
   "Producer": "프로듀서",
   "Producers": "프로듀서",
   "Production": "제작",
@@ -4162,6 +4174,8 @@
   "Reconnecting…": "다시 연결 중…",
   "Record": "메타데이터",
   "Record label": "레이블",
+  "Record labels": "음반사",
+  "Recorded at": "녹음 장소",
   "Recovery": "복구",
   "Red": "빨강",
   "Rediscover": "다시 듣기",
@@ -4186,8 +4200,10 @@
   "Releases to keep close": "즐겨찾는 앨범 모아 보기",
   "Religion": "종교",
   "Reload list": "목록 다시 불러오기",
+  "Remix of": "리믹스 원곡",
   "Remixer": "리믹스",
   "Remixers": "리믹스",
+  "Remixes": "리믹스",
   "Remote": "원격",
   "Remove": "삭제",
   "Remove app": "앱 삭제",
@@ -4443,7 +4459,9 @@
   "Same title, artist and length": "제목, 아티스트, 재생 시간 일치",
   "Sample rate": "샘플 레이트",
   "Sampled": "측정 시각",
+  "Sampled by": "이 곡을 샘플링한 곡",
   "Sampled peak": "측정한 피크",
+  "Samples": "샘플링 원곡",
   "Sans": "고딕체",
   "Sat @ short weekday": "토",
   "Saturday": "토요일",
@@ -4645,6 +4663,7 @@
   "Series finale": "시리즈 마지막 회",
   "Series of albums that belong together": "하나로 이어지는 앨범 시리즈",
   "Series of albums that belong together.": "하나로 이어지는 앨범 시리즈예요.",
+  "Series order": "시리즈 순서",
   "Series status": "시리즈 상태",
   "Series, season and episode match. Timing may differ.": "시리즈, 시즌, 에피소드가 일치해요. 자막 싱크가 다를 수 있어요.",
   "Serif": "명조체",
@@ -4667,6 +4686,7 @@
   "Session changed": "세션 변경됨",
   "Session revoked": "세션 해지",
   "Set Secure connections to “Required”.": "‘보안 연결’을 ‘필수’로 설정해 주세요.",
+  "Set in": "배경",
   "Set this when films stutter, stay black or have no sound on this device. The server then converts what it cannot play. It holds from the next start of a film, also after the device signs in again.": "이 기기에서 영화가 끊기거나, 화면이 검거나, 소리가 나지 않을 때 설정하세요. 기기가 재생할 수 없는 것은 서버가 변환해요. 다음에 영화를 시작할 때부터 적용되고, 기기가 다시 로그인해도 유지돼요.",
   "Set up": "설정",
   "Set up @ a badge: the account is entered": "설정됨",
@@ -4990,6 +5010,8 @@
   "Sounds like the {artist} you play": "자주 듣는 아티스트와 비슷한 음악: {artist}",
   "Sounds like {artist}": "이 아티스트의 음악과 비슷해요: {artist}",
   "Sounds like “{song}” by {artist}": "이 곡과 비슷해요: {artist} – ‘{song}’",
+  "Soundtrack for": "사운드트랙 원작",
+  "Soundtracks": "사운드트랙",
   "Source @ where the sound comes from": "재생 소스",
   "Source and buffer": "재생 소스와 버퍼",
   "Source audio": "원본 오디오",
@@ -6221,6 +6243,7 @@
   "Use {title}": "사용: {title}",
   "Used for": "용도",
   "Used for every episode. Changing a track in the player changes these.": "모든 에피소드에 적용돼요. 플레이어에서 트랙을 바꾸면 이 설정도 바뀌어요.",
+  "Used in mashups": "이 곡이 쓰인 매시업",
   "Used when a file has no subtitles of the preferred type.": "우선 자막 유형이 없는 파일에 사용해요.",
   "Used when a file has several subtitles in your language. Image subtitles can need a conversion.": "파일에 해당 언어의 자막이 여러 개 있으면 이 유형을 먼저 사용해요. 이미지 자막에는 변환이 필요할 수 있어요.",
   "User name": "사용자 이름",
@@ -6409,6 +6432,52 @@
   "Without a match": "매칭 없음",
   "Without a picture": "이미지 없음",
   "Without times": "시간 정보 없음",
+  "Won": "수상",
+  "Won {n} Annie | Won {n} Annies": {
+    "other": "애니상 {n}회 수상"
+  },
+  "Won {n} BAFTA | Won {n} BAFTAs": {
+    "other": "영국 아카데미상 {n}회 수상"
+  },
+  "Won {n} César | Won {n} Césars": {
+    "other": "세자르상 {n}회 수상"
+  },
+  "Won {n} Emmy | Won {n} Emmys": {
+    "other": "에미상 {n}회 수상"
+  },
+  "Won {n} Golden Bear | Won {n} Golden Bears": {
+    "other": "황금곰상 {n}회 수상"
+  },
+  "Won {n} Golden Globe | Won {n} Golden Globes": {
+    "other": "골든 글로브상 {n}회 수상"
+  },
+  "Won {n} Golden Lion | Won {n} Golden Lions": {
+    "other": "황금사자상 {n}회 수상"
+  },
+  "Won {n} Grammy | Won {n} Grammys": {
+    "other": "그래미상 {n}회 수상"
+  },
+  "Won {n} Hugo | Won {n} Hugos": {
+    "other": "휴고상 {n}회 수상"
+  },
+  "Won {n} Oscar | Won {n} Oscars": {
+    "other": "아카데미상 {n}회 수상"
+  },
+  "Won {n} Palme d’Or | Won {n} Palmes d’Or": {
+    "other": "황금종려상 {n}회 수상"
+  },
+  "Won {n} Peabody | Won {n} Peabodys": {
+    "other": "피버디상 {n}회 수상"
+  },
+  "Won {n} SAG Award | Won {n} SAG Awards": {
+    "other": "미국 배우 조합상 {n}회 수상"
+  },
+  "Won {n} Saturn Award | Won {n} Saturn Awards": {
+    "other": "새턴상 {n}회 수상"
+  },
+  "Won {n} award | Won {n} awards": {
+    "other": "수상 {n}회"
+  },
   "Word by word": "단어별",
   "Words of the radio host": "라디오 호스트 멘트",
   "Work": "작업",
@@ -7050,6 +7119,7 @@
     "other": "{cores}, 스레드 {n}개"
   },
   "{cost} for a minute of speech.": "음성 1분당 {cost}.",
+  "{count} in your library": "라이브러리에 {count}개",
   "{database} · migration {migration}": "{database} · 마이그레이션 {migration}",
   "{decade}s": "{decade}년대",
   "{decade}s mix": "{decade}년대 믹스",
@@ -7569,6 +7639,9 @@
   "{n} newer in Heya and kept | {n} newer in Heya and kept": {
     "other": "Heya 기록이 더 최근이라 유지한 항목 {n}개"
   },
+  "{n} nomination | {n} nominations": {
+    "other": "후보 {n}회"
+  },
   "{n} not in your libraries | {n} not in your libraries": {
     "other": "라이브러리에 없는 항목 {n}개"
   },
@@ -7953,6 +8026,7 @@
   "{weekday}, {month} {day} @ Tuesday, December 22": "{month} {day}일 {weekday}",
   "{weekday}, {month} {day}, {year} @ Tuesday, December 22, 2026": "{year}년 {month} {day}일 {weekday}",
   "{what}: {size}": "{what}: {size}",
+  "{wins}, {nominations}": "{wins}, {nominations}",
   "{withTextEmbedding} of {tracks}": "{withTextEmbedding}/{tracks}",
   "{wrong} of {n} file disagrees. For example: {example} | {wrong} of {n} files disagree. For example: {example}": {
     "other": "파일 {n}개 중 {wrong}개가 일치하지 않아요. 예: {example}"
