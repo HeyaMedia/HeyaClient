@@ -1,7 +1,7 @@
 // The editor window alone, over the stand-in server of fixtures/editor.ts.
 import { mount, signal, Text, View } from "nsh";
 import { restore } from "../../api/client";
-import { episodeId, film, show } from "../../fixtures/editor";
+import { episodeId, film, show, singer } from "../../fixtures/editor";
 import { Tap } from "../../components/Controls";
 import { EditorWindow } from "../../pages/admin/editor/Window";
 import { fill, ink, type } from "../../theme";
@@ -13,6 +13,7 @@ const items = [
   { id: show, title: "Frieren: Beyond Journey's End" },
   { id: episodeId(1, 2), title: "It Didn't Have to Be Magic..." },
   { id: film, title: "Blade Runner 2049" },
+  { id: singer, title: "Mira Vale" },
 ];
 mount(() => (
   <View style={[fill, { backgroundColor: ink.page, padding: 20, gap: 10 }]}>

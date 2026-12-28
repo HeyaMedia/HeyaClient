@@ -56,6 +56,12 @@ export const chooseArtwork = (id: string, slot: string, picture: string) =>
     path: { id, slot },
     body: { picture },
   });
+/** The backdrops that take turns, in this order. "upload" stands for one's own picture. */
+export const chooseBackdrops = (id: string, pictures: string[]) =>
+  request("PUT", "/v1/admin/metadata/{id}/artwork/{slot}", {
+    path: { id, slot: "backdrop" },
+    body: { pictures } as unknown as Schema["PictureChoice"],
+  });
 export const automaticArtwork = (id: string, slot: string) =>
   request("DELETE", "/v1/admin/metadata/{id}/artwork/{slot}", { path: { id, slot } });
 export const uploadArtwork = (id: string, slot: string, file: Blob) =>

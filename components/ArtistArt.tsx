@@ -19,7 +19,19 @@ import { failure, request } from "../api/client";
 import { findMusic } from "../api/music";
 import type { Art, Artist } from "../model";
 import { queueSourceForPage } from "../store";
-import { compact, handheld, headline, ink, low, reduceMotion, row, type, width } from "../theme";
+import {
+  compact,
+  fill,
+  handheld,
+  headline,
+  ink,
+  light,
+  low,
+  reduceMotion,
+  row,
+  type,
+  width,
+} from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { playFrom } from "./PlayFrom";
 
@@ -70,6 +82,9 @@ export function useScenes(
 /** One picture at another size is the same picture. */
 const bare = (art?: Art) => typeof art === "string" ? art.replace(/w=\d+/, "") : art;
 
+/** Where the text of the header ends on a wide page: margin, photo, gap and lines. */
+const TEXT = 770;
+
 /** The logo of an artist, or the name where there is none. Readers always hear the name. */
 export function ArtistName(p: { artist: Artist }) {
   const name = () => (
@@ -78,6 +93,7 @@ export function ArtistName(p: { artist: Artist }) {
     </Text>
   );
   const logo = computed(() => !!p.artist.logo);
+  const shape = useArt(() => p.artist.logo);
   return (
     <View role="header" accessible accessibilityLabel={p.artist.title} testID="artist-name">
       {logo()
@@ -87,9 +103,21 @@ export function ArtistName(p: { artist: Artist }) {
             style={{
               width: Math.min(width() * 0.7, 400),
               height: low() ? 60 : compact() ? 84 : 112,
-              filter: ink.logoContrast,
             }}
           >
+            {/* Its own shape as a soft light, or a soft shade on a light page. */}
+            {/* A logo of the color of the background would be lost without it. */}
+            <Image
+              src={shape()}
+              accessibilityLabel=""
+              style={[fill, {
+                objectFit: "contain",
+                objectPosition: "left center",
+                tintColor: light() ? "#000000" : "#FFFFFF",
+                opacity: 0.6,
+                filter: "blur(5px)",
+              }]}
+            />
             <ArtView
               transparent
               src={p.artist.logo}
@@ -117,24 +145,34 @@ export function ArtistFigure(p: { art?: Art; y: AnimatedValue }) {
   const deep = untracked(() =>
     p.y.interpolate({ inputRange: [0, 600], outputRange: [0, 90], extrapolate: "clamp" })
   );
-  // A narrow window needs the room for the text, so the figure stands above it and small.
+  // On a narrow window the figure stands above the text, and its lower end behind the logo.
   const small = () => compact();
+  // Beside the text it takes what the text leaves, and goes away when that is too little.
+  const page = signal(0);
+  const side = () => Math.max(24, page() * 0.04);
+  const room = () => Math.min(560, page() - TEXT - side());
+  const fits = computed(() => small() || room() >= 180);
   return (
-    <>
-      {src()
+    <View
+      onLayout={(e) => page.set(e.bounds.size.width)}
+      style={[fill, { pointerEvents: "none" }]}
+    >
+      {src() && fits()
         ? (
           <View
             testID="artist-figure"
             style={{
               position: "absolute",
-              right: small() ? 0 : Math.max(24, width() * 0.04),
+              right: small() ? 0 : side(),
               top: small() ? 8 : 24,
               bottom: small() ? undefined : 0,
-              height: small() ? 210 : undefined,
-              width: small() ? width() * 0.56 : Math.min(560, width() * 0.38),
+              height: small() ? 285 : undefined,
+              width: small() ? width() * 0.76 : room(),
               overflow: "hidden",
               pointerEvents: "none",
-              maskImage: "linear-gradient(to bottom, #000000 0%, #000000 82%, #00000000 100%)",
+              maskImage: small()
+                ? "linear-gradient(to bottom, #000000 0%, #000000 60%, #00000000 100%)"
+                : "linear-gradient(to bottom, #000000 0%, #000000 82%, #00000000 100%)",
             }}
           >
             <View
@@ -158,7 +196,7 @@ export function ArtistFigure(p: { art?: Art; y: AnimatedValue }) {
           </View>
         )
         : null}
-    </>
+    </View>
   );
 }
 

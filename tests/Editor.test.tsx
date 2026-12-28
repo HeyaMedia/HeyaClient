@@ -6,6 +6,7 @@ import {
   film,
   firstSeason,
   show,
+  singer,
 } from "../fixtures/editor";
 import { network, origin, serverState, signedInStorage } from "../fixtures/server";
 import { choose } from "./support/menu";
@@ -81,6 +82,36 @@ test("artwork is one kind at a time, and more shows on request", async () => {
   await app.waitFor("id:automatic-backdrop");
   await app.press("id:artwork-more");
   await app.waitFor("id:picture-backdrop-8");
+});
+
+test("ticked backdrops of an artist take turns in their order", async () => {
+  const app = await start(singer);
+  const sent = () => {
+    const last = app.requests().findLast((r) => r.method === "PUT" || r.method === "DELETE");
+    return last && [last.method, last.url.split("/artwork/")[1], JSON.parse(last.body || "{}")];
+  };
+  const saved = async (want: unknown[]) => {
+    await app.waitUntil(() => JSON.stringify(sent()) === JSON.stringify(want));
+    await app.waitUntil(() => !app.accessibility("id:upload-backdrop")?.disabled);
+  };
+  await app.press("id:edit-tab-artwork");
+  await app.press("id:artwork-slot-backdrop");
+  await app.press("id:turn-picture-backdrop-2");
+  await saved(["PUT", "backdrop", { pictures: ["backdrop-2"] }]);
+  await app.press("id:turn-picture-backdrop-1");
+  await saved(["PUT", "backdrop", { pictures: ["backdrop-2", "backdrop-1"] }]);
+  // A press on a picture puts it first and keeps the others.
+  await app.press("id:picture-backdrop-1");
+  await saved(["PUT", "backdrop", { pictures: ["backdrop-1", "backdrop-2"] }]);
+  await app.press("id:turn-picture-backdrop-2");
+  await saved(["PUT", "backdrop", { pictures: ["backdrop-1"] }]);
+  await app.press("id:turn-picture-backdrop-1");
+  await saved(["DELETE", "backdrop", {}]);
+  // The other new kinds are there too, also one that is still empty.
+  await app.press("id:artwork-slot-cutout");
+  await app.waitFor("id:picture-cutout-1");
+  await app.press("id:artwork-slot-wide");
+  await app.waitFor("text:There is no picture of this kind yet. You can upload one.");
 });
 
 test("a narrow window shows the item first and the tree on request", async () => {

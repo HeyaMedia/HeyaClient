@@ -148,6 +148,9 @@
       "Content-Type",
       "POST"
     ],
+    "components/ArtistArt.tsx": [
+      "left center"
+    ],
     "components/Backdrop.tsx": [
       "linear-gradient(to bottom, #000000 0%, "
     ],
@@ -354,6 +357,9 @@
     ],
     "pages/admin/Tokens.tsx": [
       "Claude Code"
+    ],
+    "pages/admin/providers.ts": [
+      "TheAudioDB"
     ],
     "pages/music/Collection.tsx": [
       "Album",

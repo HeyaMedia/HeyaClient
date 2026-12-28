@@ -5,7 +5,7 @@ import { origin } from "./server";
 
 export const shows = "11111111-0000-7000-8000-000000000001";
 const id = (n: number) => "22222222-0000-7000-8000-" + String(n).padStart(12, "0");
-export const show = id(1), firstSeason = id(100), film = id(2);
+export const show = id(1), firstSeason = id(100), film = id(2), singer = id(3);
 export const episodeId = (season: number, episode: number) => id(season * 100 + episode);
 
 type Row = TreeRow & { parent?: string };
@@ -38,6 +38,7 @@ const names = [
 const rows = (): Row[] => [
   row(show, "series", "Frieren: Beyond Journey's End", {}, { year: 2023, has_children: true }),
   row(film, "movie", "Blade Runner 2049", {}, { year: 2017 }),
+  row(singer, "artist", "Mira Vale"),
   ...names.flatMap((episodes, s) => {
     const season = id((s + 1) * 100);
     return [
@@ -138,6 +139,7 @@ export function editorServer(picture = (slot: string, _n: number) => "/v1/sample
   const all = rows();
   const kept = new Map<string, ItemFields>();
   const art = new Map<string, number>();
+  const turns = new Map<string, string[]>();
   const plain = ({ parent: _, ...r }: Row) => r;
   const step = ({ id, kind, name, number }: Row) => ({ id, kind, name, number });
   const held = (r: Row) => kept.get(r.id) ?? kept.set(r.id, fields(r)).get(r.id)!;
@@ -224,21 +226,40 @@ export function editorServer(picture = (slot: string, _n: number) => "/v1/sample
       };
     }
     if (path[2] === "artwork") {
-      const slots = item.kind === "episode" ? ["still"] : ["poster", "backdrop", "logo"];
+      const slots = item.kind === "episode" ? ["still"] : ["poster", "backdrop", "logo"].concat(
+        item.kind === "artist" ? ["cutout", "clearart", "banner", "wide"] : [],
+      );
       if (method !== "GET") {
+        const several = JSON.parse(text || "{}").pictures as string[] | undefined;
+        if (several) turns.set(item.id, several);
+        else if (path[3] === "backdrop") turns.delete(item.id);
+        if (method === "DELETE") {
+          art.delete(item.id + path[3]);
+          return { status: 204 };
+        }
         art.set(
           item.id + path[3],
-          Number(JSON.parse(text ?? "{}").picture?.split("-")[1]) || 0,
+          Number((several?.[0] ?? JSON.parse(text || "{}").picture)?.split("-")[1]) || 0,
         );
         return { status: 204 };
       }
       const limit = Number(q.get("limit") ?? 8), language = q.get("language");
-      const total: Record<string, number> = { poster: 34, backdrop: 51, logo: 9, still: 4 };
+      const total: Record<string, number> = {
+        poster: 34,
+        backdrop: 51,
+        logo: 9,
+        still: 4,
+        cutout: 2,
+        clearart: 1,
+        banner: 3,
+        wide: 0,
+      };
       const chosen = (slot: string) => art.get(item.id + slot) ?? 0;
       return {
         body: {
           slots: slots.map((slot) => ({
             slot,
+            chosen: slot === "backdrop" ? turns.get(item.id) : undefined,
             state: art.has(item.id + slot) ? "chosen" : "automatic",
             url: picture(slot, chosen(slot)),
             total: language ? 3 : total[slot],
@@ -253,7 +274,7 @@ export function editorServer(picture = (slot: string, _n: number) => "/v1/sample
             Array.from({ length: Math.min(limit, language ? 3 : total[slot]) }, (_, n) => ({
               id: slot + "-" + n,
               slot,
-              source: n % 4 === 3 ? "Fanart" : "TMDB",
+              source: item.kind === "artist" ? "audiodb" : n % 4 === 3 ? "fanart" : "tmdb",
               language: slot === "backdrop" ? null : ["en", "ja", "en"][n % 3],
               preview: picture(slot, n),
               votes: n % 4 === 3 ? null : 40 - n * 2,
