@@ -1822,13 +1822,14 @@ test("people add a music app, see its password once and remove it", async () => 
 });
 
 test("an administrator says what a device can play", async () => {
-  const { app, state } = await admin("Users");
+  const { app, state } = await admin("Accounts");
   await press(app, "users-tab-devices");
   const device = state.sessions[0];
   await press(app, "abilities-" + device.id);
   await app.waitFor("id:ability-av1-no");
   await press(app, "ability-av1-no");
   await press(app, "ability-height-1080");
+  if (process.env.SHOT) await app.screenshot(process.env.SHOT);
   await press(app, "save-abilities");
   await app.waitFor("text:Saved what Heya Desktop can play.");
   expect(device.abilities.av1).toBe(false);
