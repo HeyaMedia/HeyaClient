@@ -29,6 +29,10 @@ const app = async (answer: object) =>
     network: {
       ["GET " + origin + "/v1/items/film/on-screen*"]: answer,
       ["GET " + origin + "/v1/items/film"]: { body: film },
+      ["GET " + origin + "/v1/sessions/current"]: {
+        body: { admin: false, permissions: { may_edit_metadata: true } },
+      },
+      ["PUT " + origin + "/v1/items/film/on-screen/name"]: { status: 204 },
     },
   });
 const names = (texts: string[]) =>
@@ -63,4 +67,27 @@ test("a server that has not looked shows the cast", async () => {
   await view.waitFor("text:Billed Person");
   expect(view.texts().includes("Cast")).toBe(true);
   expect(view.shows("id:on-screen-nobody")).toBe(false);
+});
+
+test("an editor says who somebody really is", async () => {
+  const view = await app({
+    body: {
+      file_id: "f1",
+      state: "ready",
+      people: [person("p1", "Ripley", [[0, 10_000, 800]], [[0, 20_000]])],
+    },
+  });
+  await view.press("id:at-5");
+  await view.press("id:on-screen-wrong-p1");
+  await view.press("id:on-screen-is-p9");
+  await view.waitUntil(() => view.requests().some((r) => r.method === "PUT"));
+  const sent = view.requests().find((r) => r.method === "PUT")!;
+  expect(sent.url.endsWith("/v1/items/film/on-screen/name")).toBe(true);
+  expect(JSON.parse(String(sent.body))).toEqual({
+    file_id: "f1",
+    person_id: "p1",
+    at_ms: 5000,
+    is: "p9",
+  });
+  await view.waitFor("id:on-screen-wrong-p1");
 });

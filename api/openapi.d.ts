@@ -6528,6 +6528,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{id}/on-screen/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say who somebody on screen really is
+         * @description Needs the right to edit. It goes for that face in the whole film or show, and stays when a file is replaced. The answer `409` with `not_ready` says that the file is still being looked at.
+         */
+        put: operations["nameOnScreen"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/playback/{id}/subtitles.ass": {
         parameters: {
             query?: never;
@@ -13337,6 +13357,22 @@ export interface components {
              *     in its highest resolution.
              */
             file_id?: string | null;
+        };
+        OnScreenName: {
+            /** Format: int64 */
+            at_ms: number;
+            /** Format: uuid */
+            file_id: string;
+            /**
+             * Format: uuid
+             * @description Who it is: somebody of the cast. Null for nobody of the cast.
+             */
+            is?: string | null;
+            /**
+             * Format: uuid
+             * @description The person that the list names, and a time at which it does.
+             */
+            person_id: string;
         };
         OnScreenPerson: {
             character?: string | null;
@@ -47914,6 +47950,79 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    nameOnScreen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnScreenName"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

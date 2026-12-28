@@ -10,9 +10,14 @@ export type OnScreen = Schema["OnScreen"];
 export const onScreen = (id: string, file_id: string) =>
   request("GET", "/v1/items/{id}/on-screen", { path: { id }, query: { file_id } });
 
-/** The billed cast of a title, for a server that has not looked through the picture. */
-export const castOf = async (title: string) =>
-  ((await serverDetail(title)).item.details?.cast ?? []).slice(0, 12);
+/** Says who the person named at `at_ms` really is, or null for nobody of the cast. */
+export const nameOnScreen = (
+  id: string,
+  body: { file_id: string; person_id: string; at_ms: number; is: string | null },
+) => request("PUT", "/v1/items/{id}/on-screen/name", { path: { id }, body });
+
+/** The billed cast of a title. */
+export const castOf = async (title: string) => (await serverDetail(title)).item.details?.cast ?? [];
 
 /** Those in the picture at `ms`, from left to right, then the others of the same scene. */
 export function peopleAt(people: OnScreenPerson[], ms: number) {

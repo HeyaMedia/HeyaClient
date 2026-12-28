@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Who is on screen** renews itself as soon as the server finds more. With the right to edit, press the pencil beside a person and choose who it really is.
 - **Request** what your library lacks. The button is on a person's page, among the missing films of a collection, at a season that is missing as a whole, and under a search. It then says what became of it: requested, approved, downloading, in your library or declined. **Settings › Requests** has the whole list. An administrator connects HeyArr there, and chooses under **Users** who may request. It needs server 0.1.32.
 - **Administration** warns when the last good backup of the server is older than two days. **Storage** shows its date and what to do. It needs server 0.1.32.
 

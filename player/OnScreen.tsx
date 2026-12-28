@@ -2,8 +2,10 @@
 import { cleanup, computed, Scroll, signal, Text, untracked, View, type ViewStyle } from "nsh";
 import { capitals, t } from "../i18n";
 import { fromServer } from "../i18n/server";
+import { eventStreamLive, onWritten } from "../api/events";
 import { type Live, live } from "../api/live";
-import { castOf, type OnScreen, onScreen, peopleAt } from "../api/onScreen";
+import { castOf, nameOnScreen, type OnScreen, onScreen, peopleAt } from "../api/onScreen";
+import { mayEdit } from "../api/rights";
 import { ArtView, Circle, Tap } from "../components/Controls";
 import { initials } from "../components/Details";
 import { PhoneSheet } from "../components/PhoneSheet";
@@ -42,11 +44,15 @@ export function OnScreenPanel(p: {
 }) {
   const id = p.item.episode?.server?.id ?? p.item.video?.server?.id;
   const title = p.item.video?.server?.id;
-  // Older servers have no such answer, and then the billed cast shows.
+  // Without an answer the billed cast shows.
   const found: Live<OnScreen | undefined> = live(
     () => id ? onScreen(id, p.file).catch(() => undefined) : Promise.resolve(undefined),
-    () => found.data()?.state === "working" ? 30_000 : 0,
+    () => found.data()?.state === "working" && !eventStreamLive() ? 30_000 : 0,
   );
+  // The server says when it found more.
+  cleanup(onWritten((of) => {
+    if (of.includes(`/v1/items/${id}/on-screen`)) void found.refresh();
+  }));
   const known = computed(() => {
     const answer = found.data();
     return !!answer && (answer.state === "ready" || !!answer.people.length);
@@ -61,20 +67,61 @@ export function OnScreenPanel(p: {
     role: one.character ?? undefined,
     photo: one.photo ?? undefined,
   });
-  const cast = (): Face[] =>
-    (billed.data() ?? []).map((one) => ({
+  const billing = (cast: Awaited<ReturnType<typeof castOf>>): Face[] =>
+    cast.map((one) => ({
       id: one.person,
       name: one.name,
       role: one.character ?? fromServer(one.job),
       photo: typeof one.photo === "string" ? one.photo : undefined,
     }));
+  const cast = () => billing((billed.data() ?? []).slice(0, 12));
+  /** The person whose name is wrong, and when they were in the picture. */
+  const wrong = signal<{ face: Face; at: number } | null>(null);
+  const failed = signal(false);
+  const correct = async (is: string | null) => {
+    const one = wrong();
+    if (!id || !one) return;
+    failed.set(false);
+    try {
+      const body = { file_id: p.file, person_id: one.face.id, at_ms: one.at, is };
+      await nameOnScreen(id, body);
+      wrong.set(null);
+      await found.refresh();
+    } catch {
+      failed.set(true);
+    }
+  };
+  // Guests are billed with their episode only.
+  const guests = live(() =>
+    id && id !== title && wrong() ? castOf(id).catch(() => []) : Promise.resolve([])
+  );
+  const choices = computed(() => {
+    const known = new Map<string, Face>();
+    for (
+      const one of [
+        ...billing(guests.data() ?? []),
+        ...billing(billed.data() ?? []),
+        ...(found.data()?.people ?? []).map(face),
+      ]
+    ) if (one.id !== wrong()?.face.id && !known.has(one.id)) known.set(one.id, one);
+    return [...known.values()];
+  });
+  const editable = () => mayEdit() && found.data()?.state === "ready";
   const empty = computed(() => known() && !at().now.length && !at().near.length);
   const people = () => (
     <>
       {known()
         ? (
           <>
-            <Faces faces={at().now.map(face)} />
+            <Faces
+              faces={at().now.map(face)}
+              wrong={editable()
+                ? (one) => {
+                  failed.set(false);
+                  wrong.set({ face: one, at: Math.round(position() * 1000) });
+                }
+                : undefined}
+            />
             {empty()
               ? (
                 <Text testID="on-screen-nobody" style={[type.meta, { paddingBottom: 8 }]}>
@@ -94,6 +141,37 @@ export function OnScreenPanel(p: {
         )
         : null}
       {!known() && !found.loading() || empty() ? <Faces faces={cast()} dim={empty()} /> : null}
+    </>
+  );
+  const choose = () => (
+    <>
+      <View style={[row, { justifyContent: "space-between", gap: 8 }]}>
+        <Text style={[type.label, { flex: 1 }]}>
+          {t("Who is it, if not {name}?", { name: wrong()?.face.name ?? "" })}
+        </Text>
+        <Circle
+          id="on-screen-back"
+          label={t("Back")}
+          icon="back"
+          press={() => wrong.set(null)}
+        />
+      </View>
+      {failed()
+        ? (
+          <Text testID="on-screen-failed" style={type.meta}>
+            {t("Could not save the name. Try again.")}
+          </Text>
+        )
+        : null}
+      <Tap
+        id="on-screen-nobody-of-the-cast"
+        label={t("Nobody of the cast")}
+        press={() => void correct(null)}
+        style={[row, { padding: 10, ...rounding.button }]}
+      >
+        <Text style={type.label}>{t("Nobody of the cast")}</Text>
+      </Tap>
+      <Faces faces={choices()} choose={(one) => void correct(one.id)} />
     </>
   );
   const working = () => (
@@ -119,7 +197,7 @@ export function OnScreenPanel(p: {
         scroll
       >
         <View testID="on-screen" style={{ gap: 4, paddingHorizontal: 14 }}>
-          {people()}
+          {wrong() ? choose() : people()}
           {working()}
         </View>
       </PhoneSheet>
@@ -161,7 +239,7 @@ export function OnScreenPanel(p: {
           />
         </View>
         <Scroll style={{ flexShrink: 1 }} contentStyle={{ gap: 4 }}>
-          {people()}
+          {wrong() ? choose() : people()}
         </Scroll>
         {working()}
       </View>
@@ -169,36 +247,65 @@ export function OnScreenPanel(p: {
   );
 }
 
-function Faces(p: { faces: Face[]; dim?: boolean }) {
+function Faces(p: {
+  faces: Face[];
+  dim?: boolean;
+  /** Offers to say that the name is wrong. */
+  wrong?: (face: Face) => void;
+  /** Without it, a press opens the page of the person. */
+  choose?: (face: Face) => void;
+}) {
   return (
     <Each of={p.faces} key={(one) => one.id + (one.role ?? "")}>
       {(one) => (
-        <Tap
-          id={"on-screen-" + one().id}
-          label={t("Close the video and open {name}", { name: one().name })}
-          press={() => {
-            const { id } = one();
-            stop();
-            openPerson(id);
-          }}
-          style={[row, { gap: 10, padding: 5, ...rounding.button, opacity: p.dim ? 0.75 : 1 }]}
-        >
-          <View style={[center, { width: 44, height: 44, borderRadius: 22, overflow: "hidden" }]}>
-            {one().photo
-              ? <ArtView src={one().photo} position="50% 20%" />
-              : (
-                <View style={[fill, center, { backgroundColor: ink.raised }]}>
-                  <Text style={[type.label, { color: ink.muted }]}>{initials(one().name)}</Text>
-                </View>
-              )}
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={[type.label, { numberOfLines: 1 }]}>{one().name}</Text>
-            {one().role
-              ? <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{one().role}</Text>
-              : null}
-          </View>
-        </Tap>
+        <View style={[row, { gap: 4 }]}>
+          <Tap
+            id={(p.choose ? "on-screen-is-" : "on-screen-") + one().id}
+            label={p.choose
+              ? one().name
+              : t("Close the video and open {name}", { name: one().name })}
+            press={() => {
+              if (p.choose) return p.choose(one());
+              const { id } = one();
+              stop();
+              openPerson(id);
+            }}
+            style={[row, {
+              flex: 1,
+              minWidth: 0,
+              gap: 10,
+              padding: 5,
+              ...rounding.button,
+              opacity: p.dim ? 0.75 : 1,
+            }]}
+          >
+            <View style={[center, { width: 44, height: 44, borderRadius: 22, overflow: "hidden" }]}>
+              {one().photo
+                ? <ArtView src={one().photo} position="50% 20%" />
+                : (
+                  <View style={[fill, center, { backgroundColor: ink.raised }]}>
+                    <Text style={[type.label, { color: ink.muted }]}>{initials(one().name)}</Text>
+                  </View>
+                )}
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text style={[type.label, { numberOfLines: 1 }]}>{one().name}</Text>
+              {one().role
+                ? <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{one().role}</Text>
+                : null}
+            </View>
+          </Tap>
+          {p.wrong
+            ? (
+              <Circle
+                id={"on-screen-wrong-" + one().id}
+                label={t("This is not {name}", { name: one().name })}
+                icon="edit"
+                press={() => p.wrong!(one())}
+              />
+            )
+            : null}
+        </View>
       )}
     </Each>
   );

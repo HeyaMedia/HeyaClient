@@ -1,6 +1,7 @@
 // The player's list of who is in the picture. The buttons are the moments of a test.
 import { mount, signal, Text, View } from "nsh";
 import { restore } from "../../api/client";
+import { KeepRights } from "../../api/rights";
 import type { Playable } from "../../library";
 import { OnScreenPanel } from "../../player/OnScreen";
 import { position } from "../../store";
@@ -13,6 +14,7 @@ function OnScreenApp() {
   void restore().finally(() => ready.set(true));
   return (
     <View style={{ flex: 1, backgroundColor: "#345", justifyContent: "flex-end" }}>
+      <KeepRights />
       {ready()
         ? (
           <OnScreenPanel
