@@ -123,8 +123,6 @@ const songViews = (): string[] => [later("Popular"), later("Your most played")];
 /** Popular songs in the chart's order, and what this listener plays most. */
 function TopSongs(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
   const { chart, played } = p.from;
-  const plays = (id?: string) =>
-    p.from.catalog()?.played.find((entry) => entry.track_id === id)?.plays ?? 0;
   const picked = signal("");
   const views = computed(() => songViews().filter((_, i) => (i ? played() : chart()).length > 0));
   const view = () => views().includes(picked()) ? picked() : views()[0];
@@ -167,13 +165,8 @@ function TopSongs(p: { artist: Artist; from: ReturnType<typeof useCatalog> }) {
                       showArt
                       columns
                       quality
-                      note={view() === songViews()[1]
-                        ? plural(
-                          [plays(entry().serverAudio?.id), count(plays(entry().serverAudio?.id))],
-                          "{n} play",
-                          "{n} plays",
-                        )
-                        : undefined}
+                      // On the artist's own page the album says more than the name again.
+                      description={entry().album?.title}
                       press={() => play(entry(), i())}
                     />
                   )}
@@ -395,6 +388,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   const moods = computed(() => artist().moods ?? []);
   const hasMoods = computed(() => moods().length > 0);
   const framed = computed(() => !!artist().portrait && !compact());
+  const onPhoto = computed(() => compact() && !!artist().backdrop);
   const described = computed(() => !!(since() || artist().genres.length));
   const biography = useBiography(artist);
   const summary = biography.text;
@@ -479,7 +473,15 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
               gap: 13,
               paddingBottom: low() ? 12 : 22,
               // On a narrow window the figure stands above the text.
-              paddingTop: low() ? 14 : compact() && artist().figure ? 176 : 60,
+              paddingTop: low()
+                ? 14
+                : !compact()
+                ? 60
+                : artist().figure
+                ? 176
+                : artist().backdrop
+                ? 116
+                : 60,
             }}
           >
             {/* The portrait sits beside the name, as Hibiki shows it. */}
@@ -500,9 +502,26 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                 )
                 : null}
               <View style={{ flex: 1, minWidth: 0, gap: low() ? 6 : 13 }}>
-                <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-                  <Path parts={parts().slice(0, 1)} />
-                  <Text style={[type.mono, { fontSize: 10 }]}>
+                <View
+                  style={[
+                    row,
+                    { gap: 6, flexWrap: "wrap" },
+                    // Its own ground on a phone, where the photo behind it can be as bright.
+                    onPhoto()
+                      ? {
+                        alignSelf: "flex-start",
+                        paddingLeft: 12,
+                        paddingRight: 14,
+                        borderRadius: radius.round,
+                        backgroundColor: ink.artPill,
+                      }
+                      : {},
+                  ]}
+                >
+                  <Path parts={parts().slice(0, 1)} accent={onPhoto() ? ink.onArt : undefined} />
+                  <Text
+                    style={[type.mono, { fontSize: 10, color: onPhoto() ? ink.onArt : ink.muted }]}
+                  >
                     {capitals(
                       [t("Artist"), artist().category, artist().area].filter(Boolean).join("  ·  "),
                     )}

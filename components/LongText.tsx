@@ -19,7 +19,8 @@ export function LongText(p: {
       <Text
         style={[p.style ?? type.body, { numberOfLines: long() && !open() ? p.lines : undefined }]}
       >
-        {p.text}
+        {/* A paragraph would leave the dots on a line of their own. */}
+        {long() && !open() ? p.text.replace(/\s*\n\s*/g, " ") : p.text}
       </Text>
       {long()
         ? (

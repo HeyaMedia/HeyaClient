@@ -128,6 +128,7 @@ function Part(p: { part: PathPart; prefix: string; accent?: string }) {
           style={[type.title, {
             fontSize: 14,
             flexShrink: 1,
+            minWidth: 0,
             paddingHorizontal: 7,
             numberOfLines: 1,
           }]}
@@ -170,7 +171,7 @@ export function Path(p: { parts: PathPart[]; accent?: string; prefix?: string })
     >
       <Each of={p.parts} key={(part) => part.id}>
         {(part, i) => (
-          <View style={[row, { flexShrink: i() ? 1 : 0, minWidth: 0 }]}>
+          <View style={[row, { flexShrink: i() || p.parts.length === 1 ? 1 : 0, minWidth: 0 }]}>
             {i() ? <Icon name="right" size={12} color={ink.muted} /> : null}
             <Part part={part()} prefix={p.prefix ?? ""} accent={p.accent ?? tone().accent} />
           </View>

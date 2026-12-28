@@ -144,7 +144,8 @@ function MixFace(p: { mix: MixEntry; look: MixLook; over?: boolean }) {
       </View>
       <View
         style={[fill, {
-          backgroundImage: `linear-gradient(to bottom, ${ink.stage}00 45%, ${ink.stage}66 100%)`,
+          backgroundImage:
+            `linear-gradient(to bottom, ${ink.stage}00 25%, ${ink.stage}99 62%, ${ink.stage}d9 100%)`,
         }]}
       />
       <View

@@ -311,7 +311,7 @@ export function TrailerSound() {
           <Circle
             id="trailer-start"
             label={t("Play the trailer now")}
-            icon="play"
+            icon="movie"
             filled
             press={() => untracked(banner)?.start()}
           />

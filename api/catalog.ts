@@ -107,8 +107,7 @@ function common(r: ServerItem) {
     server: r,
     year: year(r),
     genres: r.genres ?? [],
-    // Biographies saved before the service removed it end with a link in HTML.
-    summary: (r.overview ?? "").split("<a href=")[0].trim(),
+    summary: plainText(r.overview ?? ""),
   };
 }
 // The item's flags describe its best file.
@@ -128,6 +127,13 @@ const posterOf = (r: ServerItem) => {
   return a?.poster ?? a?.cover ?? a?.portrait ?? undefined;
 };
 const backdropOf = (r: ServerItem) => r.artwork?.backdrop ?? r.artwork?.still ?? undefined;
+/** A text without what is left of its markup: a last link in HTML, and MusicBrainz' own signs,
+ * as in `'''[http://address|Name]'''`. */
+export const plainText = (text: string) =>
+  text.split("<a href=")[0]
+    .replace(/\[(?:https?:\/\/|artist:|label:|release:)[^\s|\]]*\|([^\]|]+)\]/g, "$1")
+    .replace(/'{2,5}(?=\S)([^\n]*?\S)'{2,5}/g, "$1")
+    .trim();
 /** Each source once that wants to be named for a picture, and the one of the text. */
 function sourcesOf(r: ServerItem) {
   const all = Object.values(r.artwork_sources ?? {});
