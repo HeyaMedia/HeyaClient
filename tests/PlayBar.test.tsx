@@ -19,6 +19,18 @@ test("a movie from a list says None for its subtitles only once the server did",
   await app.waitFor("text:None");
 });
 
+test("Play stands in the middle of the bar at every width", async () => {
+  const app = await open("./support/BarApp.tsx", { width: 1900, height: 260 });
+  for (const width of [1900, 1500, 1300, 1000, 800, 700, 620]) {
+    await app.setViewport(width, 260);
+    const play = app.layout("id:play-pause")!;
+    expect(Math.abs(play.x + play.width / 2 - width / 2)).toBeLessThan(1);
+    // The words end before the buttons in the middle begin.
+    const title = app.layout("id:bar-title")!;
+    expect(title.x + title.width).toBeLessThan(play.x);
+  }
+});
+
 test("an English name follows the title in the bar, and title, artist and album open their pages", async () => {
   const app = await open("./support/BarApp.tsx", { width: 1500, height: 260 });
   await app.waitFor("text:City of Light");

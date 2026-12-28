@@ -182,7 +182,7 @@ const rightControls = [
   ["mute", 46],
   ["expand", 46],
   ["lyrics", 46],
-  ["slider", 80],
+  ["slider", 90],
   ["equalizer", 46],
   ["visualizer", 46],
   ["sleep", 46],
@@ -191,8 +191,8 @@ const rightControls = [
 
 type BarControl = (typeof songControls)[number][0] | (typeof rightControls)[number][0];
 
-// More, the queue, the devices and Stop.
-const rightLeast = 184;
+// More, the queue and Stop.
+const rightLeast = 138;
 
 /** Below this width of the middle, shuffle, repeat and the autopilot are in the More menu. */
 export const tightMiddle = 350;
@@ -200,7 +200,7 @@ export const tightMiddle = 350;
 export const barLayout = computed(() => {
   if (compact()) return { middle: 0, shown: ["love", "expand", "lyrics"] as BarControl[] };
   const inner = width() - 76;
-  const middle = Math.min(680, Math.max(262, Math.round(width() * 0.38)));
+  const middle = Math.min(630, Math.max(262, Math.round(width() * 0.44)));
   const side = (inner - middle) / 2;
   const shown: BarControl[] = [];
   const fit = (room: number, controls: readonly (readonly [BarControl, number])[]) => {
@@ -212,7 +212,7 @@ export const barLayout = computed(() => {
   };
   const text = Math.max(1, fontScale());
   // Half of Play, Previous, and where there is room shuffle and the autopilot.
-  const transport = middle < tightMiddle * text ? 77 : 177;
+  const transport = middle < tightMiddle * text ? 77 : 171;
   fit(middle / 2 - transport, songControls);
   fit(side - rightLeast * text, rightControls);
   return { middle, shown };
@@ -271,11 +271,14 @@ export function Volume() {
       />
       {showsSlider()
         ? (
-          <VolumeSlider
-            value={volume()}
-            width={78}
-            change={(value) => volume.set(value)}
-          />
+          // At full volume the thumb must not touch the button beside it.
+          <View style={{ marginRight: showsPercent() ? 0 : 10 }}>
+            <VolumeSlider
+              value={volume()}
+              width={78}
+              change={(value) => volume.set(value)}
+            />
+          </View>
         )
         : null}
       {showsPercent()

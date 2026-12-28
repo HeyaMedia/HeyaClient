@@ -33,7 +33,7 @@ import {
   type,
 } from "../theme";
 import { toneScope } from "./ArtTone";
-import { cornersOf, Glow, menuRing } from "./Controls";
+import { cornersOf, Glow, iconTip, menuRing } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { PhoneMenuButton } from "./PhoneMenu";
 
@@ -280,6 +280,8 @@ export interface MenuButtonProps {
   align?: MenuProps["align"];
   style?: StyleProp<ViewStyle>;
   hoverStyle?: StyleProp<ViewStyle>;
+  /** An icon alone: its label shows as a tooltip, and it lights up under the pointer. */
+  tip?: boolean;
   /** It is raised: light fades in over it, and its own color stays. */
   lit?: boolean;
   /** How the button sits among its neighbors, such as `flexGrow`, and its focus ring's corners. */
@@ -297,6 +299,7 @@ export function MenuButton(p: MenuButtonProps) {
   const query = signal("");
   const open = signal(false);
   const focus = menuRing();
+  const tip = iconTip(() => p.accessibilityLabel);
   const over = signal(false);
   const tone = toneScope();
   // A text field takes the arrow keys and typing from the menu, so it is there only once
@@ -334,6 +337,7 @@ export function MenuButton(p: MenuButtonProps) {
   return (
     <Menu
       accessibilityLabel={p.accessibilityLabel}
+      tooltip={p.tip && !open() ? tip.tooltip() : undefined}
       placement={p.placement}
       align={p.align ?? "start"}
       offset={4}
@@ -342,8 +346,14 @@ export function MenuButton(p: MenuButtonProps) {
       popupStyle={menuSurface()}
       open={open()}
       style={[{ ...rounding.button }, p.boxStyle]}
-      onFocusIn={focus.focus}
-      onFocusOut={focus.blur}
+      onFocusIn={() => {
+        focus.focus();
+        tip.focus();
+      }}
+      onFocusOut={() => {
+        focus.blur();
+        tip.blur();
+      }}
       onOpenChange={(e) => {
         at = undefined;
         if (e.open) {
@@ -363,7 +373,9 @@ export function MenuButton(p: MenuButtonProps) {
           style={[eases(), p.style, focus.style()]}
           onMouseEnter={() => over.set(true)}
           onMouseLeave={() => over.set(false)}
-          hoverStyle={p.lit ? risen("raised", tone()) : p.hoverStyle}
+          hoverStyle={p.lit
+            ? risen("raised", tone())
+            : p.hoverStyle ?? (p.tip ? { backgroundColor: ink.hover } : undefined)}
         >
           {p.lit ? <Glow on={over()} color={tone().light} shape={cornersOf(p.style)} /> : null}
           {p.children}

@@ -788,10 +788,10 @@ function Panel(p: { close: () => void; place?: () => number }) {
 
 /** The button in the top bar, and in the film's controls with `place`. */
 export function PartyButton(p: { place?: () => number; opened?: (open: boolean) => void }) {
-  // Without parties, a film can still go to a television. Music has its own button for that.
+  // Without parties, music and films can still go to another device.
   const shown = computed(() =>
-    hasParties() || !!castShown() ||
-    (!!p.place && (canLook() || otherPlayers().some((player) => player.video)))
+    hasParties() || !!castShown() || canLook() ||
+    otherPlayers().some((player) => !p.place || player.video)
   );
   return <>{shown() ? <Trigger place={p.place} opened={p.opened} /> : null}</>;
 }

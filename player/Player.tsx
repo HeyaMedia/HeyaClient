@@ -104,7 +104,6 @@ import { ListeningControls, stationAbout, stationSong } from "../components/List
 import { playsAlone, waitingAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
 import { QueuePanel } from "./Queue";
-import { Devices } from "./Remote";
 import { VisualizerButton, WaveformSeek } from "./Visualizer";
 import {
   AudioInfo,
@@ -413,8 +412,6 @@ function NowPlaying() {
           )}
         </View>
       </View>
-
-      {p().album && compact() ? <Love item={p()} /> : null}
     </View>
   );
 }
@@ -533,6 +530,7 @@ export function SleepTimer() {
         ? t("Sleep timer, {label}", { label: label() })
         : t("Sleep timer")}
       testID="sleep-timer"
+      tip
       items={sleepItems()}
       placement="top"
       boxStyle={{ borderRadius: radius.round }}
@@ -580,6 +578,7 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
         ? t("More, speed {audioRate}", { audioRate: speedLabel(audioRate()) })
         : t("More")}
       testID="more"
+      tip
       opened={() => {
         if (now().serverAudio?.kind === "track") void loadShareLinks(trackId(now()));
       }}
@@ -1022,7 +1021,6 @@ export function IdleBar(p: { shuffle: () => void }) {
         )}
       {compact() ? null : (
         <View style={[row, barSide, { justifyContent: "flex-end", gap: 2 }]}>
-          <Devices />
           <Volume />
         </View>
       )}
@@ -1440,30 +1438,29 @@ function Bar() {
       {choosingMode() ? <AutopilotWindow close={() => choosingMode.set(false)} /> : null}
       <View style={[row, { gap: compact() ? 6 : 18 }]}>
         <NowPlaying />
+        {/* Both sides have the same room, so Play is in the middle of the bar at every width. */}
+        {compact() ? <Play /> : (
+          <View style={{ flexShrink: 0, width: barLayout().middle }}>
+            {transport}
+            {!live() ? <Scrubber /> : null}
+            <ListeningControls />
+          </View>
+        )}
         {compact()
           ? (
-            <View style={[row, { gap: 2 }]}>
-              <Play />
+            <View style={[row, barSide]}>
               {!live() ? <Skip by={1} /> : null}
+              <View style={{ flexGrow: 1 }} />
+              {now().album ? <Love item={now()} /> : null}
+              <Circle
+                id="stop"
+                label={t("Stop")}
+                icon="close"
+                size={18}
+                color={ink.secondary}
+                press={stop}
+              />
             </View>
-          )
-          : (
-            <View style={{ flexShrink: 0, width: barLayout().middle }}>
-              {transport}
-              {!live() ? <Scrubber /> : null}
-              <ListeningControls />
-            </View>
-          )}
-        {compact()
-          ? (
-            <Circle
-              id="stop"
-              label={t("Stop")}
-              icon="close"
-              size={18}
-              color={ink.secondary}
-              press={stop}
-            />
           )
           : null}
         {compact() ? null : (
@@ -1483,7 +1480,6 @@ function Bar() {
               )
               : null}
             {panelButtons()}
-            <Devices />
             {volumeButton() ? <Volume /> : null}
             {expandButton()
               ? (
@@ -1519,7 +1515,6 @@ function Bar() {
                   {more()}
                   <Equalizer />
                   {panelButtons()}
-                  <Devices />
                   <Toggle
                     id="open-now-playing"
                     label={nowOpen() ? t("Close now playing") : t("Open now playing")}

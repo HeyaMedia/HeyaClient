@@ -76,11 +76,12 @@ export function AddToPlaylist(p: { ids: string[] }) {
     <MenuButton
       accessibilityLabel={t("Add to playlist")}
       testID="add-to-playlist"
+      tip
       items={playlistChoices(p.ids)}
       several
       boxStyle={{ borderRadius: radius.round }}
       onSelect={(e) => void addSongs(e.id === "new" ? undefined : e.id, p.ids)}
-      style={[center, { width: 40, height: 40, borderRadius: radius.round }]}
+      style={[center, { width: 44, height: 44, borderRadius: radius.round }]}
     >
       <Icon name="plus" size={18} color={ink.secondary} />
     </MenuButton>

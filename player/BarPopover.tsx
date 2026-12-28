@@ -2,7 +2,7 @@
 import { type JSX, type Signal, untracked, View } from "nsh";
 import { toneScope } from "../components/ArtTone";
 import { Popover } from "nsh/base";
-import { menuRing, Tap } from "../components/Controls";
+import { iconTip, menuRing, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
 import { panelSurface } from "../components/Panel";
 import { PhoneSheet } from "../components/PhoneSheet";
@@ -20,6 +20,7 @@ export function BarPopover(p: {
 }) {
   const tone = toneScope();
   const focus = menuRing();
+  const tip = iconTip(() => p.label);
   if (untracked(handheld)) {
     return (
       <>
@@ -44,9 +45,16 @@ export function BarPopover(p: {
   return (
     <Popover
       accessibilityLabel={p.label}
-      hoverStyle={{ backgroundColor: ink.raised }}
-      onFocusIn={focus.focus}
-      onFocusOut={focus.blur}
+      tooltip={p.open() ? undefined : tip.tooltip()}
+      hoverStyle={{ backgroundColor: ink.hover }}
+      onFocusIn={() => {
+        focus.focus();
+        tip.focus();
+      }}
+      onFocusOut={() => {
+        focus.blur();
+        tip.blur();
+      }}
       style={[eases(), { borderRadius: radius.round }]}
       open={p.open()}
       onOpenChange={(event) => p.open.set(event.open)}
