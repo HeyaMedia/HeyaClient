@@ -2,53 +2,89 @@
 // says nothing about this server or about who shared it.
 import { untracked } from "nsh";
 import { Submenu } from "nsh/base";
-import { loadShareLink, shareLink } from "../api/share";
+import { loadShareLinks, type Shared, shareLinks } from "../api/share";
 import { t, tx } from "../i18n";
-import { Action } from "./Cards";
 import { type MenuChoice, MenuRow } from "./Menu";
-import { copyText, notify } from "./Toast";
+import { copyText } from "./Toast";
 
 const title = () => tx("give a song to somebody", "Share");
 const refused = () => t("Can't share this song: not enough information");
 
-export async function copyShareLink(id: string) {
-  const url = await loadShareLink(id);
-  if (url) {
-    await copyText(url, tx("a link", "Copied"), t("The clipboard refused the link."));
-  } else notify(url === null ? refused() : t("The link could not be read."), { tone: "poor" });
-}
+const names: Record<string, () => string> = {
+  track: () => t("Copy link to song"),
+  album: () => t("Copy link to album"),
+  artist: () => t("Copy link to artist"),
+  movie: () => t("Copy link to movie"),
+  series: () => t("Copy link to series"),
+  season: () => t("Copy link to season"),
+  episode: () => t("Copy link to episode"),
+};
+
+const copy = (link?: Shared) =>
+  link?.url
+    ? copyText(link.url, tx("a link", "Copied"), t("The clipboard refused the link."))
+    : undefined;
+
+/** A line for each thing that the title belongs to, with its name. */
+const lines = (links: Shared[]): MenuChoice[] =>
+  links.map((link, at) => ({
+    id: "share-" + at,
+    label: names[link.kind]?.() ?? t("Copy link"),
+    note: link.url ? link.title : t("not enough information"),
+    disabled: !link.url,
+  }));
 
 /**
  * The entry in the menu of a title, once the server has answered. A song without a page says why,
- * anything else (`quiet`) has no entry then.
+ * anything else (`quiet`) has no entry then. A title that stands alone is copied at once.
  */
 export function ShareActions(p: { id: string; quiet?: boolean }) {
   // Only an open menu draws its rows, so this asks once for a menu and not for each song.
-  void loadShareLink(untracked(() => p.id));
+  void loadShareLinks(untracked(() => p.id));
+  const links = () => shareLinks(p.id) ?? [];
   return (
     <>
-      {shareLink(p.id) === undefined
+      {!links().length
         ? null
-        : shareLink(p.id) === null
+        : !links().some((link) => link.url)
         ? p.quiet ? null : <MenuRow id="action-share" icon="share" label={refused()} disabled />
+        : links().length === 1
+        ? (
+          <MenuRow
+            id="action-share"
+            icon="share"
+            label={title()}
+            run={() => void copy(links()[0])}
+          />
+        )
         : (
           <Submenu
             trigger={<MenuRow id="action-share" icon="share" label={title()} items={[]} />}
           >
-            <Action icon="link" label={t("Copy link")} run={() => void copyShareLink(p.id)} />
+            <Each of={lines(links())} key={(line) => line.id}>
+              {(line, at) => (
+                <MenuRow
+                  {...line()}
+                  icon="link"
+                  run={() => void copy(links()[at()])}
+                />
+              )}
+            </Each>
           </Submenu>
         )}
     </>
   );
 }
 
-/** The same entry for a menu made of a list. */
+/** The same entry for a menu made of a list. `share` hears the chosen row. */
 export function shareChoices(id: string): MenuChoice[] {
-  const link = shareLink(id);
-  if (link === undefined) return [];
+  const links = shareLinks(id);
+  if (!links?.length) return [];
   return [
-    link === null
-      ? { id: "share", label: refused(), disabled: true }
-      : { id: "share", label: title(), items: [{ id: "share-link", label: t("Copy link") }] },
+    links.some((link) => link.url)
+      ? { id: "share", label: title(), items: lines(links) }
+      : { id: "share", label: refused(), disabled: true },
   ];
 }
+export const share = (id: string, choice: string) =>
+  void copy(shareLinks(id)?.[Number(choice.slice("share-".length))]);

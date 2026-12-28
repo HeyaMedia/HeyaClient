@@ -647,7 +647,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read the public address of a song, an album or an artist at heya.media */
+        /** Read the public address of music, a film or a part of a series at heya.media */
         get: operations["shareLink"];
         put?: never;
         post?: never;
@@ -2474,6 +2474,23 @@ export interface paths {
         head?: never;
         /** Edit a library name and settings */
         patch: operations["adminConfigureLibrary"];
+        trace?: never;
+    };
+    "/v1/admin/disks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List library folders whose disks do not answer, or did not in the last day */
+        get: operations["adminSilentDisks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/admin/libraries/{id}/paths": {
@@ -7791,6 +7808,8 @@ export interface components {
         Backdrops: {
             /** @description Preview paths, the preferred picture first. At most 24. */
             pictures: string[];
+            /** @description Who to name beside each picture, in the same order. Null: nobody. */
+            sources: (components["schemas"]["PictureSource"] | null)[];
         };
         Backup: {
             /**
@@ -10760,6 +10779,10 @@ export interface components {
             artwork: {
                 [key: string]: string;
             };
+            /** @description Who to name, with a link, beside a picture of `artwork`, by its role. */
+            artwork_sources: {
+                [key: string]: components["schemas"]["PictureSource"];
+            };
             atmos: boolean;
             /** Format: int64 */
             children: number;
@@ -10805,6 +10828,13 @@ export interface components {
             number?: number | null;
             original_title?: string | null;
             overview?: string | null;
+            /**
+             * @description The language of an artist's biography, such as `da`. Only on the page
+             *     of the artist, and absent when no source says it.
+             */
+            overview_language?: string | null;
+            /** @description Who to name, with a link, beside this text. */
+            overview_source?: components["schemas"]["PictureSource"] | null;
             /** Format: int64 */
             pages?: number | null;
             /** Format: uuid */
@@ -13724,6 +13754,11 @@ export interface components {
              */
             w?: number | null;
         };
+        /** @description Who gave a picture. Its terms ask for the name and a link. */
+        PictureSource: {
+            name: string;
+            url: string;
+        };
         Place: "home" | "outside";
         Placed: {
             /** Format: uuid */
@@ -16013,7 +16048,7 @@ export interface components {
             undo: string;
         };
         /** @enum {string} */
-        Role: "poster" | "backdrop" | "logo" | "still" | "cover" | "portrait";
+        Role: "poster" | "backdrop" | "logo" | "still" | "cover" | "portrait" | "cutout" | "clearart" | "banner";
         Room: {
             /**
              * Format: uuid
@@ -17123,7 +17158,18 @@ export interface components {
         /** @enum {string} */
         Severity: "debug" | "info" | "warn" | "error";
         ShareLink: {
+            /**
+             * @description The item itself, then what it belongs to: a song its album and each of
+             *     its artists, an album its artists, an episode its season and series.
+             */
+            links: components["schemas"]["Shared"][];
             /** @description Null when the item has no match at heya.media, so there is nothing to show. */
+            url?: string | null;
+        };
+        Shared: {
+            kind: string;
+            title: string;
+            /** @description Null when heya.media does not know it. */
             url?: string | null;
         };
         SharedPath: {
@@ -17246,6 +17292,22 @@ export interface components {
         SignedOut: {
             /** Format: int64 */
             revoked: number;
+        };
+        /** @description A library folder whose disks give no answer. Work on it waits by itself. */
+        SilentFolder: {
+            library: string;
+            /** Format: uuid */
+            library_id: string;
+            path: string;
+            /** Format: uuid */
+            path_id: string;
+            /** Format: date-time */
+            since: string;
+            /**
+             * Format: date-time
+             * @description When it answered again. Null while it does not.
+             */
+            until?: string | null;
         };
         SimilarItem: {
             approximate: boolean;
@@ -18796,6 +18858,10 @@ export interface components {
             artwork: {
                 [key: string]: string;
             };
+            /** @description Who to name, with a link, beside a picture of `artwork`, by its role. */
+            artwork_sources: {
+                [key: string]: components["schemas"]["PictureSource"];
+            };
             atmos: boolean;
             /** Format: int64 */
             changed: number;
@@ -18843,6 +18909,13 @@ export interface components {
             number?: number | null;
             original_title?: string | null;
             overview?: string | null;
+            /**
+             * @description The language of an artist's biography, such as `da`. Only on the page
+             *     of the artist, and absent when no source says it.
+             */
+            overview_language?: string | null;
+            /** @description Who to name, with a link, beside this text. */
+            overview_source?: components["schemas"]["PictureSource"] | null;
             /** Format: int64 */
             pages?: number | null;
             /** Format: uuid */
@@ -29589,6 +29662,61 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSilentDisks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SilentFolder"][];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include service_unavailable. */

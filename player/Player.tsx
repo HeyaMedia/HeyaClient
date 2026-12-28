@@ -127,8 +127,8 @@ import {
   Volume,
 } from "./controls";
 import { AddToPlaylist, Love, playlistChoices, Reaction } from "../components/SongTools";
-import { copyShareLink, shareChoices } from "../components/Share";
-import { loadShareLink } from "../api/share";
+import { share, shareChoices } from "../components/Share";
+import { loadShareLinks } from "../api/share";
 
 // Counts the position where no engine reports one, while the bar is mounted.
 function clock() {
@@ -511,7 +511,7 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
         : t("More")}
       testID="more"
       opened={() => {
-        if (now().serverAudio?.kind === "track") void loadShareLink(trackId(now()));
+        if (now().serverAudio?.kind === "track") void loadShareLinks(trackId(now()));
       }}
       several
       placement="top"
@@ -596,7 +596,7 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
       onSelect={(e) => {
         if (e.id === "up") react(id(), 1);
         else if (e.id === "radio") seedRadio(trackId(now()));
-        else if (e.id === "share-link") void copyShareLink(trackId(now()));
+        else if (e.id.startsWith("share-")) share(trackId(now()), e.id);
         else if (e.id === "down") react(id(), -1);
         else if (e.id === "love") love(now());
         else if (e.id === "lyrics") p.toggleLyrics();

@@ -6,7 +6,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - **Artist pages** show more where there is more: the artist's logo in place of the name, a cut-out figure in front of the background, and backgrounds that change softly, also behind the full screen player. **Moods** play songs from your library that sound like them, and **Read more** opens the whole biography. The page names where its pictures and text come from.
-- **Share** is in the menus of movies, series, seasons, episodes, albums and artists too. The page behind the link shows the poster or a still, the trailer and where to watch. It needs the next server.
+- **Share** is in the menus of movies, series, seasons, episodes, albums and artists too. It copies the link to the title or to what it belongs to: for a song also its album and each artist, for an episode its season and series. The page behind the link shows the poster or a still, the trailer and where to watch. It needs the next server.
 - **Trailers on Home:** a title in the banner whose trailer lies beside its files plays it after a few seconds, without sound. The trailer fades out when it ends, when you scroll and when you open anything. It waits while the computer runs on battery. This is on from the start now; **Play trailers** in the settings turns it off.
 
 ## 0.1.24 (2026-12-28)
