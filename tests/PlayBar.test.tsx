@@ -18,3 +18,18 @@ test("a movie from a list says None for its subtitles only once the server did",
   await app.press("id:arrive");
   await app.waitFor("text:None");
 });
+
+test("an English name follows the title in the bar, and title, artist and album open their pages", async () => {
+  const app = await open("./support/BarApp.tsx", { width: 1500, height: 260 });
+  await app.waitFor("text:City of Light");
+  const at = (id: string) => app.layout("id:" + id)!;
+  expect(at("bar-known-as").x).toBeGreaterThan(at("bar-title").x);
+  expect(at("bar-known-as").y).toBeLessThan(at("bar-artist").y);
+  expect(at("bar-album").y).toBe(at("bar-artist").y);
+  for (const [link, page] of [["title", "album"], ["artist", "detail"], ["album", "album"]]) {
+    await app.press("id:bar-" + link);
+    await app.waitFor("text:Page " + page);
+    await app.press("id:back");
+    await app.waitFor("text:Page section");
+  }
+});
