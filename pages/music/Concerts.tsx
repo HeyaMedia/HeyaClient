@@ -93,7 +93,7 @@ function Outside(p: { of: Concert; source: string }) {
       id={"concert-link-" + concertKey(p.of)}
       icon="right"
       label={t("Open {name}", { name: p.source || headOf(p.of) })}
-      press={() => void openUrl(p.of.url)}
+      press={() => void openUrl(p.of.url!)}
     />
   );
 }
@@ -316,7 +316,7 @@ export function ArtistConcerts(p: { id: string; name: string }) {
                               <Lines of={one()} />
                             </View>
                           )}
-                        <Outside of={one()} source={nameOf(one())} />
+                        {one().url ? <Outside of={one()} source={nameOf(one())} /> : null}
                       </View>
                       {isOpen() ? <SetList of={one()} artist={p.name} /> : null}
                     </View>
@@ -341,7 +341,13 @@ export function ArtistConcerts(p: { id: string; name: string }) {
               <View style={[row, { gap: 8, flexWrap: "wrap", paddingTop: 6 }]}>
                 <Text style={type.meta}>{t("Concerts from")}</Text>
                 <Each of={answer()?.sources ?? []} key={(source) => source.id}>
-                  {(source) => <LinkChip name={source().name} url={source().url} />}
+                  {(source) => (
+                    <>
+                      {source().url
+                        ? <LinkChip name={source().name} url={source().url!} />
+                        : <Text style={type.meta}>{source().name}</Text>}
+                    </>
+                  )}
                 </Each>
               </View>
             </View>

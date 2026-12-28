@@ -3,7 +3,7 @@
 import { request } from "./client";
 
 /** A service that the answer comes from. Its terms ask for its name and a link. */
-export type ConcertSource = { id: string; name: string; url: string };
+export type ConcertSource = { id: string; name: string; url?: string | null };
 export type ConcertSong = {
   title: string;
   /** The library's own song. */
@@ -30,7 +30,7 @@ export type Concert = {
   city?: string | null;
   /** A code such as "DK". */
   country?: string | null;
-  url: string;
+  url?: string | null;
   songs: ConcertSong[];
 };
 export type Concerts = {
