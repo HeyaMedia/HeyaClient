@@ -5278,6 +5278,9 @@
   "The chapter has no body.": "이 챕터에 본문이 없어요.",
   "The choice was not saved. {describe}": "선택한 값을 저장하지 못했어요. {describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "선택한 모델에는 ‘{voice}’ 목소리가 없어요. 대신 ‘{other}’ 목소리로 말해요.",
+  "The clipboard refused the report.": "보고서를 클립보드에 복사하지 못했어요.",
+  "The clipboard refused the text. Select it and copy it by hand.": "클립보드에 복사할 수 없어요. 텍스트를 선택해서 직접 복사해 주세요.",
+  "The clipboard refused the token. Select it and copy it by hand.": "토큰을 클립보드에 복사하지 못했어요. 토큰을 선택해 직접 복사해 주세요.",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "other": "가장 가까운 후보는 ‘{title}’이에요. {n}곡 중 {fitting}곡이 일치해요."
   },

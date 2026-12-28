@@ -5364,6 +5364,9 @@
   "The chapter has no body.": "Το κεφάλαιο δεν έχει περιεχόμενο.",
   "The choice was not saved. {describe}": "Η επιλογή δεν αποθηκεύτηκε. {describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "Το επιλεγμένο μοντέλο δεν έχει τη φωνή {voice}. Στη θέση της ακούγεται η φωνή {other}.",
+  "The clipboard refused the report.": "Η αναφορά δεν αντιγράφηκε στο πρόχειρο.",
+  "The clipboard refused the text. Select it and copy it by hand.": "Δεν έγινε αντιγραφή. Επίλεξε το κείμενο και αντέγραψέ το.",
+  "The clipboard refused the token. Select it and copy it by hand.": "Δεν έγινε αντιγραφή. Επίλεξε το διακριτικό και αντέγραψέ το.",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "one": "Πιο κοντινή αντιστοίχιση: «{title}». Ταιριάζουν {fitting}/{n} κομμάτια.",
     "other": "Πιο κοντινή αντιστοίχιση: «{title}». Ταιριάζουν {fitting} από {n} τραγούδια."

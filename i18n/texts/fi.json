@@ -5364,6 +5364,9 @@
   "The chapter has no body.": "Luvussa ei ole sisältöä.",
   "The choice was not saved. {describe}": "Valintaa ei tallennettu. {describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "Valitusta mallista puuttuu ääni: {voice}. Tilalla puhuu {other}.",
+  "The clipboard refused the report.": "Raporttia ei voitu kopioida leikepöydälle.",
+  "The clipboard refused the text. Select it and copy it by hand.": "Tekstiä ei voitu kopioida leikepöydälle. Valitse teksti ja kopioi se itse.",
+  "The clipboard refused the token. Select it and copy it by hand.": "Tunnistetta ei voitu kopioida leikepöydälle. Valitse se ja kopioi itse.",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "one": "Lähin osuma on ”{title}”. Kappaleista täsmää {fitting}/{n}.",
     "other": "Lähin osuma on ”{title}”. Kappaleista täsmää {fitting}/{n}."

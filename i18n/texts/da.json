@@ -5364,6 +5364,9 @@
   "The chapter has no body.": "Kapitlet har intet indhold.",
   "The choice was not saved. {describe}": "Valget blev ikke gemt. {describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "Den valgte model har ikke stemmen {voice}. {other} taler i stedet.",
+  "The clipboard refused the report.": "Rapporten kunne ikke kopieres til udklipsholderen.",
+  "The clipboard refused the text. Select it and copy it by hand.": "Teksten kunne ikke kopieres til udklipsholderen. Markér og kopiér den selv.",
+  "The clipboard refused the token. Select it and copy it by hand.": "Tokenet kunne ikke kopieres til udklipsholderen. Markér det, og kopiér det selv.",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "one": "Nærmeste match er »{title}«. {fitting} af {n} sang passer.",
     "other": "Nærmeste match er »{title}«. {fitting} af {n} sange passer."
