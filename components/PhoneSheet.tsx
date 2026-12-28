@@ -48,6 +48,9 @@ export function PhoneSheet(p: {
         height: p.tall ? most() : undefined,
         maxHeight: most(),
         ...sheetPane(),
+        // A phone on its side is wide, and rows across all of it are hard to read.
+        width: Math.min(640, windowSize().width),
+        marginLeft: Math.max(0, (windowSize().width - 640) / 2),
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,
         borderCurve: curve(),

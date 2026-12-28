@@ -79,7 +79,7 @@ export function phoneTaps(p: {
         : null}
     </>
   );
-  return { tap, mark };
+  return { tap, mark, jumping: () => jumped() !== 0 };
 }
 
 /** The three buttons in the middle. They come and go with the other controls. */
@@ -96,7 +96,10 @@ export function PhoneTransport(p: { chrome: ViewStyle; jump: (seconds: number) =
         backgroundColor: ink.artPill,
       }]}
     >
-      <Icon name={by < 0 ? "skipBack" : "skipForward"} size={26} color={ink.onArt} />
+      <Icon name={by < 0 ? "skipBack" : "skipForward"} size={34} color={ink.onArt} />
+      <Text style={[type.label, { position: "absolute", fontSize: 10, color: ink.onArt }]}>
+        {STEP}
+      </Text>
     </Tap>
   );
   return (

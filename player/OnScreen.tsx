@@ -1,14 +1,26 @@
 // "Who is on screen?": the people in the picture right now, beside the playing movie or episode.
-import { computed, Scroll, signal, Text, View, type ViewStyle } from "nsh";
+import { cleanup, computed, Scroll, signal, Text, untracked, View, type ViewStyle } from "nsh";
 import { capitals, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { type Live, live } from "../api/live";
 import { castOf, type OnScreen, onScreen, peopleAt } from "../api/onScreen";
 import { ArtView, Circle, Tap } from "../components/Controls";
 import { initials } from "../components/Details";
+import { PhoneSheet } from "../components/PhoneSheet";
 import type { Playable } from "../library";
 import { openPerson, position, stop } from "../store";
-import { barHeight, center, compact, fill, ink, inset, rounding, row, type } from "../theme";
+import {
+  barHeight,
+  center,
+  compact,
+  fill,
+  handheld,
+  ink,
+  inset,
+  rounding,
+  row,
+  type,
+} from "../theme";
 
 /** Stays on from one title to the next until somebody closes it. */
 export const castShown = signal(false);
@@ -57,6 +69,62 @@ export function OnScreenPanel(p: {
       photo: typeof one.photo === "string" ? one.photo : undefined,
     }));
   const empty = computed(() => known() && !at().now.length && !at().near.length);
+  const people = () => (
+    <>
+      {known()
+        ? (
+          <>
+            <Faces faces={at().now.map(face)} />
+            {empty()
+              ? (
+                <Text testID="on-screen-nobody" style={[type.meta, { paddingBottom: 8 }]}>
+                  {t("Nobody was recognized here.")}
+                </Text>
+              )
+              : null}
+            {at().near.length
+              ? (
+                <Text style={[type.eyebrow, { paddingTop: at().now.length ? 10 : 0 }]}>
+                  {capitals(t("Also in this scene"))}
+                </Text>
+              )
+              : null}
+            <Faces faces={at().near.map(face)} dim />
+          </>
+        )
+        : null}
+      {!known() && !found.loading() || empty() ? <Faces faces={cast()} dim={empty()} /> : null}
+    </>
+  );
+  const working = () => (
+    <>
+      {found.data()?.state === "working"
+        ? (
+          <Text style={[type.meta, { fontSize: 11.5 }]}>
+            {t("The server is still looking through this video.")}
+          </Text>
+        )
+        : null}
+    </>
+  );
+  if (untracked(handheld)) {
+    // A sheet would open again by itself with the next title.
+    cleanup(() => castShown.set(false));
+    return (
+      <PhoneSheet
+        label={t("Who is on screen?")}
+        title={known() ? t("On screen now") : t("Cast")}
+        closeId="on-screen-close"
+        close={() => castShown.set(false)}
+        scroll
+      >
+        <View testID="on-screen" style={{ gap: 4, paddingHorizontal: 14 }}>
+          {people()}
+          {working()}
+        </View>
+      </PhoneSheet>
+    );
+  }
   return (
     <View
       testID="on-screen"
@@ -93,37 +161,9 @@ export function OnScreenPanel(p: {
           />
         </View>
         <Scroll style={{ flexShrink: 1 }} contentStyle={{ gap: 4 }}>
-          {known()
-            ? (
-              <>
-                <Faces faces={at().now.map(face)} />
-                {empty()
-                  ? (
-                    <Text testID="on-screen-nobody" style={[type.meta, { paddingBottom: 8 }]}>
-                      {t("Nobody was recognized here.")}
-                    </Text>
-                  )
-                  : null}
-                {at().near.length
-                  ? (
-                    <Text style={[type.eyebrow, { paddingTop: at().now.length ? 10 : 0 }]}>
-                      {capitals(t("Also in this scene"))}
-                    </Text>
-                  )
-                  : null}
-                <Faces faces={at().near.map(face)} dim />
-              </>
-            )
-            : null}
-          {!known() && !found.loading() || empty() ? <Faces faces={cast()} dim={empty()} /> : null}
+          {people()}
         </Scroll>
-        {found.data()?.state === "working"
-          ? (
-            <Text style={[type.meta, { fontSize: 11.5 }]}>
-              {t("The server is still looking through this video.")}
-            </Text>
-          )
-          : null}
+        {working()}
       </View>
     </View>
   );

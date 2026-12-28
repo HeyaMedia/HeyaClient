@@ -1758,7 +1758,7 @@ function VideoTitle(p: { item: Playable }) {
         ? (
           <>
             {taps.mark()}
-            {(native || web) && !error?.() && !reliability?.recovering()
+            {(native || web) && !error?.() && !reliability?.recovering() && !taps.jumping()
               ? <PhoneTransport chrome={chrome()} jump={(seconds) => go(position() + seconds)} />
               : null}
           </>
