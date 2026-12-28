@@ -1,7 +1,18 @@
-import { effect, Shader, signal, type StyleProp, untracked, type ViewStyle, windowSize } from "nsh";
+import {
+  computed,
+  effect,
+  type JSX,
+  Shader,
+  signal,
+  type StyleProp,
+  untracked,
+  View,
+  type ViewStyle,
+  windowSize,
+} from "nsh";
 import { activeAudio } from "../../api/music";
 import { length, paused, playing, position } from "../../store";
-import { reduceMotion } from "../../theme";
+import { fill, reduceMotion } from "../../theme";
 import { isMusic, nativeActive } from "../engine";
 import { soundBands, visualizerFrames, visualizerPalette } from "../VisualizerModes";
 import { type Grid, type Heard, type Rgb, seedOf } from "./music";
@@ -49,6 +60,16 @@ export type SceneProps = {
   small?: boolean;
 };
 
+/** What layers over a scene get. */
+export type Layered<Place extends Living = Living> = {
+  it: Place;
+  /** Changes with each frame. */
+  tick: () => number;
+  /** Of the box. Nothing is shown before it is known. */
+  size: () => { width: number; height: number };
+  small: boolean;
+};
+
 const mean = (values: number[], from: number, to: number) => {
   let sum = 0;
   for (let i = from; i < to; i++) sum += values[i] ?? 0;
@@ -91,17 +112,19 @@ function tonight(name: string, begin: (start: Start) => Living) {
 }
 
 /** Draws a scene and brings it the music. It gives up points of the picture before it gets slow. */
-export function Scene(
+export function Scene<Place extends Living>(
   p: SceneProps & {
     name: string;
     label: string;
     source: string;
-    begin: (start: Start) => Living;
+    begin: (start: Start) => Place;
+    /** What lies over the picture, in the same box. */
+    layers?: (scene: Layered<Place>) => JSX.Element;
   },
 ) {
   const tick = signal(0);
   const colors = () => visualizerPalette().fires;
-  const it = untracked(() => p.small ? p.begin(start()) : tonight(p.name, p.begin));
+  const it = untracked(() => p.small ? p.begin(start()) : tonight(p.name, p.begin) as Place);
   let song = untracked(() => playing()?.id);
   let grid = false;
   let at = untracked(position);
@@ -171,7 +194,10 @@ export function Scene(
     tick();
     return it.uniforms();
   };
-  return (
+  const layers = p.layers;
+  const size = signal({ width: 0, height: 0 });
+  const measured = computed(() => size().height > 0);
+  const picture = (style: StyleProp<ViewStyle>) => (
     <Shader
       source={p.source}
       paused
@@ -179,7 +205,17 @@ export function Scene(
       accessibilityLabel={p.label}
       renderScale={renderScale()}
       uniforms={uniforms()}
-      style={[{ pointerEvents: "none" }, p.style]}
+      style={[{ pointerEvents: "none" }, style]}
     />
+  );
+  if (!layers) return picture(p.style);
+  return (
+    <View
+      onLayout={(e) => size.set(e.bounds.size)}
+      style={[{ pointerEvents: "none", overflow: "hidden" }, p.style]}
+    >
+      {picture(fill)}
+      {measured() ? layers({ it, tick, size, small: !!p.small }) : null}
+    </View>
   );
 }
