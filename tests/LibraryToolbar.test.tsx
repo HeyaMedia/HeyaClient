@@ -3,7 +3,8 @@ import type { LibraryLook, LibraryQuery } from "../api/libraryQuery";
 import { expect, open, test } from "nsh/test";
 
 const wide = { width: 1160, height: 900, platform: "macos", reducedMotion: true } as const;
-const narrow = { ...wide, width: 390, height: 800, platform: "ios" } as const;
+const narrow = { ...wide, width: 390, height: 800 } as const;
+const phone = { ...narrow, platform: "ios" } as const;
 const screen = "../fixtures/toolbar.tsx";
 function stored<T>(app: App, key: string): T {
   return JSON.parse(app.storage()["toolbar." + key]) as T;
@@ -146,6 +147,20 @@ test("the narrow toolbar uses two rows and two poster sizes", async () => {
   expect(look(app)).toEqual({ mode: "posters", size: 1 });
   await app.press("id:library-size-smaller");
   expect(look(app)).toEqual({ mode: "posters", size: 0 });
+});
+
+test("a phone has one row of tools, which open sheets", async () => {
+  const app = await open(screen, phone);
+  const y = (id: string) => app.layout("id:" + id)!.y;
+  expect(y("library-sort")).toBe(y("library-filter"));
+  expect(y("library-play")).toBe(y("library-filter"));
+  await app.press("id:library-filter");
+  await app.press("id:choice-HDR");
+  expect(query(app).quick).toBe("hdr");
+  await app.waitUntil(() => !app.shows("id:choice-HDR"));
+  await app.press("id:library-more");
+  await app.press("id:choice-Larger posters");
+  expect(look(app)).toEqual({ mode: "posters", size: 1 });
 });
 
 test("library actions call the supplied commands", async () => {

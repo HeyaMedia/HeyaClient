@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Package the browser client, ready to stand on a home screen as an app.
+# Usage: scripts/web-package FOLDER. The site is then in FOLDER/Heya.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+./scripts/nsh package --target web --icon "$PWD/assets/app-icon.svg" --out "$1"
+python3 - "$1/Heya" <<'PY'
+import json, pathlib, sys
+
+site = pathlib.Path(sys.argv[1])
+page = "#0d0e13"  # ink.page of the dark theme, which stands until the app has started
+
+at = site / "manifest.webmanifest"
+manifest = json.loads(at.read_text())
+manifest["background_color"] = manifest["theme_color"] = page
+# The icon has its own ground up to the edge, so a system may cut it to its own shape.
+manifest["icons"] += [{**icon, "purpose": "maskable"} for icon in manifest["icons"]]
+at.write_text(json.dumps(manifest, indent=2) + "\n")
+
+at = site / "index.html"
+html = at.read_text()
+head = '<meta name="apple-mobile-web-app-capable" content="yes">\n' \
+    '<meta name="mobile-web-app-capable" content="yes">\n' \
+    '<meta name="apple-mobile-web-app-title" content="Heya">\n</head>'
+assert html.count("</head>") == 1
+html = html.replace("</head>", head).replace('content="#ffffff" media', f'content="{page}" media') \
+    .replace('content="#000000" media', f'content="{page}" media')
+at.write_text(html)
+# The packed copies hold the page as it was before.
+for packed in (".gz", ".br"):
+    (site / ("index.html" + packed)).unlink(missing_ok=True)
+    (site / ("manifest.webmanifest" + packed)).unlink(missing_ok=True)
+PY

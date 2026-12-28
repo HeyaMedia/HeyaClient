@@ -28,6 +28,7 @@ import minus from "../assets/icons/minus.svg";
 import plus from "../assets/icons/plus.svg";
 import edit from "../assets/icons/edit.svg";
 import info from "../assets/icons/info.svg";
+import down from "../assets/icons/down.svg";
 import left from "../assets/icons/left.svg";
 import right from "../assets/icons/right.svg";
 import back from "../assets/icons/back.svg";
@@ -70,6 +71,7 @@ import activity from "../assets/icons/activity.svg";
 import { center, ink, tint, type TintName, tintWash } from "../theme";
 
 const icons = {
+  down,
   shuffle,
   user,
   book,

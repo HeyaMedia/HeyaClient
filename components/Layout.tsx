@@ -20,6 +20,7 @@ import { current, type Entry, horizontal } from "../store";
 import {
   compact,
   gap,
+  handheld,
   ink,
   inset,
   radius,
@@ -274,7 +275,8 @@ export function Rail<T>(p: {
   /** The items are on their way: empty tiles hold their place until the first one is here. */
   waiting?: boolean;
 }) {
-  const open = computed(() => isOpen(p.id));
+  // A phone swipes its rows.
+  const open = computed(() => !handheld() && isOpen(p.id));
   const mono = p.mono ?? true;
   const page = untracked(current);
   const guard = scrollGuard();
@@ -325,6 +327,8 @@ export function Rail<T>(p: {
           paddingRight: p.flush ? 0 : Math.max(8, inset() - 10),
           minHeight: 45,
           gap: 4,
+          // On a phone the controls go below a title that needs the row.
+          flexWrap: handheld() ? "wrap" : undefined,
         }]}
       >
         {p.more
@@ -333,7 +337,13 @@ export function Rail<T>(p: {
               id={p.id + "-heading"}
               label={p.title}
               press={() => p.more?.()}
-              style={[row, { gap: 5, flexShrink: 1, borderRadius: 5, minHeight: 42 }]}
+              style={[row, {
+                gap: 5,
+                flexShrink: handheld() ? 0 : 1,
+                maxWidth: "100%",
+                borderRadius: 5,
+                minHeight: 42,
+              }]}
               hover={{ opacity: 0.8 }}
             >
               <Heading title={p.title} mono={mono} note={p.note} />
@@ -342,16 +352,19 @@ export function Rail<T>(p: {
             </Tap>
           )
           : (
-            <View testID={p.id + "-heading"} style={{ flexShrink: 1 }}>
+            <View
+              testID={p.id + "-heading"}
+              style={{ flexShrink: handheld() ? 0 : 1, maxWidth: "100%" }}
+            >
               <Heading title={p.title} mono={mono} note={p.note} />
             </View>
           )}
         <View style={{ flex: 1 }} />
         {p.extra ?? null}
-        {max() > 1 && !open()
+        {max() > 1 && !open() && !handheld()
           ? <StripArrows id={p.id} title={p.title} x={x()} max={max()} move={move} />
           : null}
-        {max() > 1 || open() ? <OpenButton id={p.id} title={p.title} /> : null}
+        {(max() > 1 || open()) && !handheld() ? <OpenButton id={p.id} title={p.title} /> : null}
       </View>
       {mono
         ? (

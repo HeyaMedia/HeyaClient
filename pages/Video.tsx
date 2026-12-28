@@ -42,6 +42,7 @@ import {
   curve,
   factsWidth,
   fill,
+  handheld,
   ink,
   inset,
   radius,
@@ -927,15 +928,17 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
               />
             )
             : null}
-          <Circle
-            id="bar-watched"
-            label={isWatched(title) ? t("Mark as unwatched") : t("Mark as watched")}
-            icon="check"
-            selected={isWatched(title)}
-            filled
-            press={() => toggleWatched(title)}
-          />
-          <ListButton small titleId={title.id} titleName={title.title} />
+          {handheld() ? null : (
+            <Circle
+              id="bar-watched"
+              label={isWatched(title) ? t("Mark as unwatched") : t("Mark as watched")}
+              icon="check"
+              selected={isWatched(title)}
+              filled
+              press={() => toggleWatched(title)}
+            />
+          )}
+          {handheld() ? null : <ListButton small titleId={title.id} titleName={title.title} />}
           {menu()}
         </>
       }

@@ -5,6 +5,13 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Heya on a **phone** has its own layout. A menu with every place in Heya slides in from the left, and the search is one tap away. The play bar at the bottom pulls up to the whole screen: the cover sets its colors, a swipe changes the song, and the wave seeks. Queue, lyrics and song information come as sheets.
+- On a phone, menus, dialogs and filters are sheets from below. The main button of a title, album or artist takes the whole row. Hold a cover to see what you can do with it.
+- The video player on a phone has big buttons in the middle. Tap twice at a side to jump 10 seconds.
+- A book takes the whole screen of a phone, and a swipe turns the page. Swipe over the picture of a title for its other pictures.
+- In **Administration**, a phone shows tables as cards.
+- Add the browser client to the home screen of a phone, and it opens like an app, with an icon of its own.
+
 ## 0.1.16 (2026-12-27)
 
 - **DJ mixing** works on a **Chromecast** too. The server mixes there, and it follows when you turn it on or off here. It needs server 0.1.27.

@@ -519,6 +519,19 @@
       "page:Loved songs",
       "page:My list"
     ],
+    "shell/Phone.tsx": [
+      "Create playlist",
+      "Heya",
+      "Home",
+      "Loved albums",
+      "Loved artists",
+      "Loved songs",
+      "Music",
+      "My sound",
+      "Profile",
+      "Search",
+      "Settings"
+    ],
     "shell/menus.ts": [
       "About",
       "Keyboard",

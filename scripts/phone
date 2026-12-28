@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+// Serves the browser client of this checkout together with a running Heya server, on one address.
+//
+//   scripts/phone                 builds, serves, and builds again after each change
+//
+//   HEYA_SERVER   the server, http://127.0.0.1:3070 by default
+//   PHONE_PORT    everything works here, 3091 on all interfaces
+//   CHECK_PORT    refuses each request that writes, 3092 on this computer only
+//   PHONE_OUT     where the builds go
+//
+// The last build that worked stays in use while a new one fails.
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawn, execFileSync } = require("node:child_process");
+
+const root = path.dirname(__dirname);
+const server = new URL(process.env.HEYA_SERVER || "http://127.0.0.1:3070");
+const out = path.resolve(process.env.PHONE_OUT || path.join(root, ".nsh/phone"));
+const agent = new http.Agent({ keepAlive: true, maxSockets: 64 });
+const types = {
+  html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", wasm: "application/wasm",
+  json: "application/json", webmanifest: "application/manifest+json", svg: "image/svg+xml",
+  png: "image/png", ttf: "font/ttf", woff2: "font/woff2",
+};
+// These POST requests only read. Signing in and out makes and ends a session of its own.
+const reads = /^\/v1\/(browse\/resolve|music\/query|sessions)$/;
+let site;
+
+function file(req, res) {
+  if (!site || !/^(GET|HEAD)$/.test(req.method)) return false;
+  const name = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  const at = path.join(site, name === "/" ? "index.html" : name);
+  if (!at.startsWith(site + path.sep) || !fs.existsSync(at) || !fs.statSync(at).isFile()) return false;
+  const packed = /gzip/.test(req.headers["accept-encoding"] || "") && fs.existsSync(at + ".gz");
+  const headers = {
+    "content-type": types[path.extname(at).slice(1)] || "application/octet-stream",
+    "cache-control": /\.[0-9a-f]{10}[./]/.test(name) ? "public, max-age=31536000, immutable" : "no-cache",
+    vary: "accept-encoding",
+  };
+  if (packed) headers["content-encoding"] = "gzip";
+  res.writeHead(200, headers);
+  if (req.method === "HEAD") res.end();
+  else fs.createReadStream(packed ? at + ".gz" : at).pipe(res);
+  return true;
+}
+
+function upstream(req, extra = {}) {
+  const headers = { ...req.headers, host: server.host, ...extra };
+  if (headers.origin) headers.origin = server.origin;
+  return { host: server.hostname, port: server.port || 80, method: req.method, path: req.url, headers };
+}
+
+function pass(req, res, body) {
+  const options = upstream(req, body ? { "content-length": Buffer.byteLength(body) } : {});
+  const ask = http.request({ ...options, agent }, (answer) => {
+    res.writeHead(answer.statusCode, answer.headers);
+    answer.pipe(res);
+  });
+  ask.on("error", () => {
+    if (!res.headersSent) res.writeHead(502);
+    res.end();
+  });
+  res.on("close", () => ask.destroy());
+  if (body) ask.end(body);
+  else req.pipe(ask);
+}
+
+function serve(port, host, careful) {
+  const web = http.createServer((req, res) => {
+    if (file(req, res)) return;
+    const where = new URL(req.url, "http://x").pathname;
+    if (where === "/" || where === "/index.html") {
+      res.writeHead(503, { "content-type": "text/plain" });
+      return res.end("The first build is still running.");
+    }
+    if (!careful) return pass(req, res);
+    const read = /^(GET|HEAD|OPTIONS)$/.test(req.method);
+    const leave = req.method === "DELETE" && where === "/v1/sessions/current";
+    if (!read && !leave && !(req.method === "POST" && reads.test(where))) {
+      console.log("refused", req.method, where);
+      res.writeHead(503, { "content-type": "application/json" });
+      return res.end('{"error":"read only"}');
+    }
+    if (where !== "/v1/sessions" || req.method !== "POST") return pass(req, res);
+    let text = "";
+    req.on("data", (part) => text += part);
+    req.on("end", () => pass(req, res, JSON.stringify({ ...JSON.parse(text), client_name: "Agent test mobile" })));
+  });
+  // The client also reports plays over this connection, so the careful port has none.
+  web.on("upgrade", (req, socket, head) => {
+    if (careful) return socket.destroy();
+    const ask = http.request(upstream(req));
+    const end = () => { socket.destroy(); ask.destroy(); };
+    ask.on("upgrade", (answer, far, first) => {
+      const lines = [`HTTP/1.1 101 Switching Protocols`];
+      for (let i = 0; i < answer.rawHeaders.length; i += 2) {
+        lines.push(answer.rawHeaders[i] + ": " + answer.rawHeaders[i + 1]);
+      }
+      socket.write(lines.join("\r\n") + "\r\n\r\n");
+      if (first.length) socket.write(first);
+      if (head.length) far.write(head);
+      far.pipe(socket).pipe(far);
+      far.on("error", end);
+      far.on("close", end);
+      socket.on("close", () => far.destroy());
+    });
+    ask.on("response", end);
+    ask.on("error", end);
+    socket.on("error", end);
+    ask.end();
+  });
+  web.listen(port, host, () => console.log(`http://${host}:${port}${careful ? " (reads only)" : ""}`));
+}
+
+/** What the newest saved file is, and how many there are. */
+function state() {
+  const list = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: root, encoding: "utf8" });
+  let newest = 0, count = 0;
+  for (const name of list.split("\n")) {
+    if (!name || /^(docs|tests|fixtures|packaging|scripts)\/|\.(md|test\.tsx?)$/.test(name)) continue;
+    const at = fs.statSync(path.join(root, name), { throwIfNoEntry: false });
+    if (at) { count++; newest = Math.max(newest, at.mtimeMs); }
+  }
+  return { newest, key: count + ":" + newest };
+}
+
+function build() {
+  const to = path.join(out, String(Date.now()));
+  const started = Date.now();
+  return new Promise((done) => {
+    const run = spawn("nice", ["scripts/web-package", to], { cwd: root });
+    let said = "";
+    run.stdout.on("data", (d) => said += d);
+    run.stderr.on("data", (d) => said += d);
+    run.on("close", (code) => {
+      const ready = path.join(to, "Heya");
+      if (code === 0 && fs.existsSync(path.join(ready, "index.html"))) {
+        const old = site;
+        site = ready;
+        console.log(new Date().toTimeString().slice(0, 8), "built in", Math.round((Date.now() - started) / 1000), "s");
+        // A page that loads now may still ask for the files of the build before this one.
+        if (old) setTimeout(() => fs.rmSync(path.dirname(old), { recursive: true, force: true }), 60_000);
+      } else {
+        console.log(new Date().toTimeString().slice(0, 8), "FAILED, the build before it stays\n" + said.slice(-3000));
+        fs.rmSync(to, { recursive: true, force: true });
+      }
+      done();
+    });
+  });
+}
+
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const kept = fs.readdirSync(out).filter((n) => fs.existsSync(path.join(out, n, "Heya/index.html"))).sort();
+  if (kept.length) site = path.join(out, kept.pop(), "Heya");
+  for (const n of kept) fs.rmSync(path.join(out, n), { recursive: true, force: true });
+  serve(+(process.env.PHONE_PORT || 3091), "0.0.0.0", false);
+  serve(+(process.env.CHECK_PORT || 3092), "127.0.0.1", true);
+  let last = "";
+  for (;;) {
+    const now = state();
+    if (now.key !== last && Date.now() - now.newest > 2500) {
+      last = now.key;
+      await build();
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+})();

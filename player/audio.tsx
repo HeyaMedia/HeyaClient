@@ -19,10 +19,17 @@ const gestures = ["pointerup", "touchend", "click", "keydown"];
 
 function browserEngine(): BrowserAudio | undefined {
   const window = pageWindow<
-    { AudioContext: MakeContext; webkitAudioContext: MakeContext; navigator: { vendor?: string } }
+    {
+      AudioContext: MakeContext;
+      webkitAudioContext: MakeContext;
+      navigator: { vendor?: string; audioSession?: { type: string } };
+    }
   >();
   const Context = window?.AudioContext ?? window?.webkitAudioContext;
   if (!window?.document || typeof Context !== "function") return;
+  // An iPhone then plays on with the screen locked, and with its silent switch on.
+  const session = window.navigator?.audioSession;
+  if (session) session.type = "playback";
   return new BrowserAudio({
     context: () => new Context({ latencyHint: "playback" }),
     media: () => window.document!.createElement("audio") as Media,

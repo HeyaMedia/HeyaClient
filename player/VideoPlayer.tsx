@@ -53,14 +53,17 @@ import {
   compact,
   eases,
   fill,
+  handheld,
   ink,
   inset,
+  low,
   popupGlass,
   radius,
   reduceMotion,
   ring,
   rounding,
   row,
+  sideInsets,
   slab,
   tv,
   type,
@@ -102,6 +105,9 @@ import {
 } from "../api/play";
 import { mayFetchSubtitles } from "../api/rights";
 import { Play, Skip, speedLabel, VolumeSlider } from "./controls";
+import { phoneTaps, PhoneTransport } from "./PhoneVideo";
+import { PhoneChoices } from "../components/PhoneMenu";
+import { PhoneSheet } from "../components/PhoneSheet";
 
 function Option(p: {
   id: string;
@@ -485,6 +491,37 @@ function VideoMenu(p: {
   placement: "top" | "bottom";
 }) {
   const focus = menuRing();
+  if (untracked(handheld)) {
+    return (
+      <>
+        <Tap
+          id={p.id}
+          label={p.label}
+          press={() => p.toggle(!p.open)}
+          style={[center, { minWidth: 44, height: 44, paddingHorizontal: 6 }]}
+        >
+          <Text style={[type.mono, { fontSize: 12, color: p.badge ? ink.accent : ink.text }]}>
+            {p.value}
+          </Text>
+        </Tap>
+        {p.open
+          ? (
+            <PhoneChoices
+              title={p.label}
+              items={p.items.map((item) => ({
+                id: item.id,
+                label: item.label,
+                note: item.detail,
+                checked: item.checked,
+              }))}
+              choose={p.select}
+              close={() => p.toggle(false)}
+            />
+          )
+          : null}
+      </>
+    );
+  }
   const label = (
     <Text
       style={[type.mono, {
@@ -590,6 +627,13 @@ function TrackPanel(p: {
   close: () => void;
   children?: JSX.Element;
 }) {
+  if (untracked(handheld)) {
+    return (
+      <PhoneSheet label={p.title} title={p.title} close={p.close} scroll>
+        <View style={{ paddingHorizontal: 16, gap: 12 }}>{p.children}</View>
+      </PhoneSheet>
+    );
+  }
   return (
     <Overlay
       anchor={p.anchor}
@@ -1299,9 +1343,18 @@ function VideoTitle(p: { item: Playable }) {
   };
   // A click on the picture closes an open menu, and pauses or plays otherwise.
   // The second click of a double click takes the first one's pause back.
+  const taps = phoneTaps({
+    width,
+    shown: () => !hiddenAtPress,
+    hide: () => {
+      if (!untracked(held)) idle.set(true);
+    },
+    jump: (seconds) => go(position() + seconds),
+  });
   const pressPicture = (event?: PressEvent) => {
     stage?.focus();
     if (untracked(menu)) return closeMenu();
+    if (event?.clickCount && untracked(handheld)) return taps.tap(event.position.x);
     // The controls take clicks a moment after they appear. A quick click on one
     // lands here: it never pauses, and on Back it goes back.
     if (
@@ -1430,6 +1483,8 @@ function VideoTitle(p: { item: Playable }) {
             select={(id) => setNativeRendition(native, id === "auto" ? null : Number(id))}
           />
         )
+        : handheld()
+        ? null
         : <Text style={type.eyebrow}>{capitals(t("Heya server"))}</Text>}
     </View>
   );
@@ -1482,7 +1537,9 @@ function VideoTitle(p: { item: Playable }) {
             </TitleBar>
           )
           : (
-            <View style={[row, { height: barHeight, backgroundColor: ink.darkGlass }]}>
+            <View
+              style={[row, { height: barHeight, backgroundColor: ink.darkGlass }, sideInsets()]}
+            >
               {heading}
             </View>
           )}
@@ -1520,7 +1577,11 @@ function VideoTitle(p: { item: Playable }) {
           : null}
         {(buffering?.() || native?.jumping() || remote.busy()) && !error?.()
           ? (
-            <View style={{ pointerEvents: "none" }} accessibilityLiveRegion="polite">
+            <View
+              // On a phone it stands below the big buttons.
+              style={{ pointerEvents: "none", marginTop: handheld() ? 140 : 0 }}
+              accessibilityLiveRegion="polite"
+            >
               <Text
                 style={[type.mono, { color: ink.text, backgroundColor: ink.darkGlass, padding: 8 }]}
               >
@@ -1696,8 +1757,21 @@ function VideoTitle(p: { item: Playable }) {
         )
         : null}
 
+      {handheld()
+        ? (
+          <>
+            {taps.mark()}
+            {(native || web) && !error?.() && !reliability?.recovering() && !taps.jumping()
+              ? <PhoneTransport chrome={chrome()} jump={(seconds) => go(position() + seconds)} />
+              : null}
+          </>
+        )
+        : null}
       <View
-        style={[chrome(), { paddingHorizontal: inset(), paddingBottom: 18 }]}
+        style={[chrome(), {
+          ...sideInsets(inset()),
+          paddingBottom: handheld() ? low() ? 2 : 8 : 18,
+        }]}
         // Clicks on the timeline and between the buttons must not reach the
         // picture, where a click pauses.
         focusable={false}
@@ -1735,7 +1809,7 @@ function VideoTitle(p: { item: Playable }) {
                 />
               )
               : null}
-            <Play />
+            {handheld() ? null : <Play />}
             {remote.source().up_next.action === "next_episode"
               ? (
                 <Circle
@@ -1749,8 +1823,12 @@ function VideoTitle(p: { item: Playable }) {
                 />
               )
               : null}
-            <Button label="−10 s" small press={() => go(position() - 10)} />
-            <Button label="+10 s" small press={() => go(position() + 10)} />
+            {handheld() ? null : (
+              <>
+                <Button label="−10 s" small press={() => go(position() - 10)} />
+                <Button label="+10 s" small press={() => go(position() + 10)} />
+              </>
+            )}
             {queue().length > 1 ? <Skip by={1} /> : null}
           </View>
           <View style={[row, { gap: compact() ? 2 : 10, marginLeft: "auto" }]}>

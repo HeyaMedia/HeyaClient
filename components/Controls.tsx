@@ -20,6 +20,7 @@ import {
   type Depth,
   eases,
   fill,
+  handheld,
   ink,
   pressed,
   radius,
@@ -235,6 +236,8 @@ export function Button(
     primary?: boolean;
     quiet?: boolean;
     small?: boolean;
+    /** On a phone it takes the whole row: the one thing that people come to a page for. */
+    wide?: boolean;
     /** A short mono note after the label, such as "16 TRACKS". */
     detail?: string;
     /** What the button acts on, for screen readers, when several rows have the same one. */
@@ -259,7 +262,8 @@ export function Button(
         {
           paddingHorizontal: p.small ? 14 : 21,
           gap: 9,
-          minHeight: p.small ? 39 : 46,
+          minHeight: handheld() ? p.wide ? 50 : 44 : p.small ? 39 : 46,
+          ...(p.wide && handheld() && { width: "100%" }),
           ...rounding.button,
           backgroundColor: p.primary
             ? tone().accent
@@ -476,3 +480,8 @@ export function Empty(p: { title: string; text: string; action: string; press: (
     </View>
   );
 }
+
+/** A button beside the main one. On a phone it is an icon, so that all of them share a row. */
+export const Second = (p: Parameters<typeof Button>[0]) => (
+  <>{handheld() ? <Circle {...p} icon={p.icon!} size={19} filled /> : <Button {...p} />}</>
+);

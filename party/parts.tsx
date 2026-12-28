@@ -6,7 +6,19 @@ import { ArtView, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { notify } from "../components/Toast";
 import { describe } from "../api/client";
-import { center, curve, ink, light, pane, radius, row, tint, type TintName, type } from "../theme";
+import {
+  center,
+  curve,
+  fieldText,
+  ink,
+  light,
+  pane,
+  radius,
+  row,
+  tint,
+  type TintName,
+  type,
+} from "../theme";
 import {
   partySource,
   type Person,
@@ -199,7 +211,7 @@ export function Write(p: {
           style={{
             flex: 1,
             height: 38,
-            fontSize: 14,
+            fontSize: fieldText(14),
             color: ink.text,
             caretColor: ink.accent,
             placeholderColor: ink.muted,

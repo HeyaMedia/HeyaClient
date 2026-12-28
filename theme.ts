@@ -494,6 +494,16 @@ export function pane(kind: Pane, popup = false): ViewStyle {
     backdropFilter: popup && platform.os === "macos" ? "none" : filter,
   };
 }
+/**
+ * The surface of a sheet on a phone. It stands on a darkened page, which would turn clear glass
+ * gray in the light theme and let the labels of the tabs show through.
+ */
+export function sheetPane(): ViewStyle {
+  const glass = pane("dialog");
+  const tone = String(glass.backgroundColor);
+  if (tone.length <= 7) return glass;
+  return { ...glass, backgroundColor: tone.slice(0, 7) + (light() ? "f7" : "e0") };
+}
 /** The system's blur for a popup's own window. */
 export const popupGlass = (): MacOSProps | undefined =>
   seesThrough() && platform.os === "macos"
@@ -747,6 +757,21 @@ export const compact = computed(() => width() < scaled(710));
 export const low = computed(() => windowSize().height < scaled(560));
 /** A phone-width window: the main sections move to a tab bar at the bottom. */
 export const phone = computed(() => width() < scaled(600));
+/**
+ * The one rule for the phone layout: a phone, upright or on its side, or a browser as narrow as one. A narrow window of
+ * the desktop apps keeps their own bars, which hold the window's buttons.
+ */
+export const handheld = computed(() =>
+  ["web", "ios", "android"].includes(platform.os) &&
+  (phone() || (platform.idiom === "phone" && low()))
+);
+/** The size of the text in a field. An iPhone zooms into a page whose fields have less than 16. */
+export const fieldText = (size: number) => handheld() ? 16 : size;
+/** How wide a cover stands in the middle of its page on a phone, upright or on its side. */
+export const phoneCover = () =>
+  Math.round(Math.min(280, windowSize().width * 0.62, windowSize().height * 0.5));
+/** The slim bar above the pages on a phone. */
+export const phoneBarHeight = 52;
 /** Between a phone and a desktop window. The sidebar is narrower here. */
 export const tablet = computed(() => !phone() && width() < scaled(1100));
 /** The ten-foot layout that someone chose. A TV device always uses it. */
@@ -780,7 +805,7 @@ export const limitWidth = {
   },
 };
 export const sideWidth = () => {
-  if (compact() || sidebarHidden()) return 0;
+  if (compact() || handheld() || sidebarHidden()) return 0;
   if (tv()) return 290;
   const chosen = widths().side;
   return chosen ? limitWidth.side(chosen) : width() > 1100 ? 224 : 185;
@@ -834,3 +859,12 @@ export function columns(size: number, ideal: number) {
 export function tileWidth(size: number, count: number) {
   return Math.floor((size - (count - 1) * gap()) / count);
 }
+
+/** Room at the sides, clear of the notch and round corners of a phone that lies on its side. */
+export const sideInsets = (room = 0): ViewStyle =>
+  handheld()
+    ? {
+      paddingLeft: `calc(env(safe-area-inset-left) + ${room}px)`,
+      paddingRight: `calc(env(safe-area-inset-right) + ${room}px)`,
+    }
+    : { paddingHorizontal: room };

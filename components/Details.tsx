@@ -9,6 +9,7 @@ import {
   compact,
   curve,
   fill,
+  handheld,
   ink,
   inset,
   radius,
@@ -170,7 +171,7 @@ export function Fold<T>(p: {
               <Heading mono title={p.title} count={p.items.length} />
               <View style={{ flex: 1 }} />
               {toggle}
-              {max() > 1
+              {max() > 1 && !handheld()
                 ? (
                   <StripArrows
                     id={"fold-" + p.kind}

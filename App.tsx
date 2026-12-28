@@ -18,6 +18,8 @@ import { onPageEnd } from "./components/Layout";
 import { useBrowseRecords } from "./api/browseList";
 import { followPages, pageArea } from "./shell/focus";
 import { Bar, TabBar } from "./shell/Bar";
+import { MenuEdge, PhoneBar, PhoneMenu } from "./shell/Phone";
+import { MiniPlayer, PhonePlayer, phonePlayer } from "./player/Phone";
 import { CommandPalette } from "./shell/CommandPalette";
 import { navigationInputs } from "./shell/inputs";
 import { appMenu } from "./shell/menus";
@@ -88,7 +90,18 @@ import {
   resetPreferencesForLibrary,
   type Route,
 } from "./store";
-import { barHeight, center, ink, inset, phone, stageWhile, standsBeside, type } from "./theme";
+import {
+  barHeight,
+  center,
+  handheld,
+  ink,
+  inset,
+  phone,
+  sideInsets,
+  stageWhile,
+  standsBeside,
+  type,
+} from "./theme";
 
 function Content(props: { route: Route }) {
   const r = props.route;
@@ -284,7 +297,7 @@ const barOpen = computed(() =>
 );
 standsBeside(() => barOpen() ? sidePanelWidth() : 0);
 const remoteOpen = computed(() => signedIn() && !!remotePlayer());
-stageWhile(() => expanded() || visualizerOpen() || nowOpen());
+stageWhile(() => expanded() || visualizerOpen() || nowOpen() || (handheld() && phonePlayer.open()));
 function Shell() {
   const inputs = navigationInputs();
   useMusicPanel();
@@ -299,8 +312,10 @@ function Shell() {
       Menu.setApplicationMenu(appMenu(win, fullScreen()));
     });
   }
+  // A book takes the whole phone. The reader has bars of its own.
+  const absorbed = computed(() => handheld() && current().route.page === "reader" && !nowOpen());
   // A phone-width window keeps the main sections in a tab bar at the bottom.
-  const tabBar = () => phone() && placeKnown() && !expanded() && signedIn();
+  const tabBar = () => phone() && !handheld() && placeKnown() && !expanded() && signedIn();
   // The visualizer takes the whole window, like a playing video: no bars, one set of controls.
   const visualizing = computed(() =>
     audioActive() && current().views?.["now-playing"] === "visualizer"
@@ -342,13 +357,56 @@ function Shell() {
     }
     if (connected) queueMicrotask(() => void catalog.refresh());
   });
+  const pages = () => (
+    <View
+      style={[
+        { flex: 1, minHeight: 0, flexDirection: "row" },
+      ]}
+    >
+      <View
+        ref={area.ref}
+        focusable={area.focusable()}
+        onBlur={area.onBlur}
+        style={{ flex: 1, minWidth: 0 }}
+      >
+        <Each
+          of={[current()]}
+          key={(p) =>
+            p.route.page === "reader" && !p.views?.["now-playing"]
+              ? "reader:" + p.route.book.id
+              : p.key}
+        >
+          {(p) =>
+            nowOpen()
+              ? (
+                audioActive() ? <NowPlayingView /> : (
+                  <View style={[center, { flex: 1, gap: 12 }]}>
+                    <Text style={type.body}>{t("Nothing is playing.")}</Text>
+                    <Button
+                      id="close-now-playing"
+                      label={t("Close now playing")}
+                      press={closeNowPlaying}
+                    />
+                  </View>
+                )
+              )
+              : <Content route={p().route} />}
+        </Each>
+        <StartNotice />
+        <Toasts />
+      </View>
+      {barOpen() && !handheld() ? <PlayerSidePanel /> : null}
+    </View>
+  );
   return (
     <View
       style={{
         flex: 1,
         backgroundColor: ink.page,
         paddingTop: "env(safe-area-inset-top)",
-        paddingBottom: tabBar() ? 0 : "env(safe-area-inset-bottom)",
+        paddingBottom: tabBar() || (handheld() && !expanded() && !visualizing())
+          ? 0
+          : "env(safe-area-inset-bottom)",
       }}
       {...inputs}
     >
@@ -362,58 +420,54 @@ function Shell() {
           // Another language draws the pages again. What plays goes on: it lives below.
           <Each of={[shownLanguage()]} key={(language) => language}>
             {() => (
-              <View style={{ flex: 1, minHeight: 0 }}>
+              <View
+                style={[
+                  { flex: 1, minHeight: 0 },
+                  // The small player reaches the edges of the phone, so it keeps clear by itself.
+                  handheld() && !barOpen() &&
+                  { ...sideInsets(), paddingBottom: "env(safe-area-inset-bottom)" },
+                ]}
+              >
                 <Backdrop />
-                <Bar />
-                <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
-                  <View
-                    ref={area.ref}
-                    focusable={area.focusable()}
-                    onBlur={area.onBlur}
-                    style={{ flex: 1, minWidth: 0 }}
-                  >
-                    <Each
-                      of={[current()]}
-                      key={(p) =>
-                        p.route.page === "reader" && !p.views?.["now-playing"]
-                          ? "reader:" + p.route.book.id
-                          : p.key}
+                {handheld()
+                  ? (
+                    <View
+                      style={[
+                        { flex: 1, minHeight: 0, overflow: "hidden" },
+                        barOpen() && sideInsets(),
+                      ]}
                     >
-                      {(p) =>
-                        nowOpen()
-                          ? (
-                            audioActive()
-                              ? <NowPlayingView />
-                              : (
-                                <View style={[center, { flex: 1, gap: 12 }]}>
-                                  <Text style={type.body}>{t("Nothing is playing.")}</Text>
-                                  <Button
-                                    id="close-now-playing"
-                                    label={t("Close now playing")}
-                                    press={closeNowPlaying}
-                                  />
-                                </View>
-                              )
-                          )
-                          : <Content route={p().route} />}
-                    </Each>
-                    <StartNotice />
-                    <Toasts />
-                  </View>
-                  {barOpen() ? <PlayerSidePanel /> : null}
-                </View>
+                      {absorbed() ? null : <PhoneBar />}
+                      {pages()}
+                    </View>
+                  )
+                  : (
+                    <>
+                      <Bar />
+                      {pages()}
+                    </>
+                  )}
                 {barOpen()
-                  ? <AudioBar />
+                  ? handheld() ? <MiniPlayer /> : <AudioBar />
                   : remoteOpen()
                   ? <RemoteBar />
                   : activeSection() === "Music" && signedIn()
                   ? <IdleBar shuffle={shuffleLibrary} />
                   : null}
                 {tabBar() ? <TabBar /> : null}
+                {handheld() && signedIn() && !absorbed() ? <MenuEdge /> : null}
               </View>
             )}
           </Each>
         )}
+      {handheld() && signedIn() && !expanded()
+        ? (
+          <>
+            {barOpen() ? <PhonePlayer /> : null}
+            <PhoneMenu />
+          </>
+        )
+        : null}
       {platform.os === "macos" ? <HistorySwipes onBack={back} onForward={forward} /> : null}
       <StationSound />
       {signedIn()

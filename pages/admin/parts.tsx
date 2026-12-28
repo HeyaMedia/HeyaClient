@@ -7,6 +7,8 @@ import {
   center,
   curve,
   eases,
+  fieldText,
+  handheld,
   ink,
   inset,
   mainWidth,
@@ -253,7 +255,7 @@ export function Field(p: {
           style={{
             height: tall ? tall - 4 : 40,
             paddingVertical: tall ? 8 : undefined,
-            fontSize: 15,
+            fontSize: fieldText(15),
             color: ink.text,
             caretColor: ink.accent,
             placeholderColor: ink.muted,
@@ -553,13 +555,34 @@ function Line<T>(p: {
         ? (
           <View
             testID={p.id + "-" + p.keyOf(p.item())}
-            style={{ paddingVertical: 12, gap: 8, borderBottomWidth: 1, borderColor: ink.rule }}
+            style={handheld()
+              ? {
+                marginBottom: 10,
+                padding: 15,
+                gap: 13,
+                ...rounding.card,
+                backgroundColor: ink.surface,
+                ...slab(),
+              }
+              : { paddingVertical: 12, gap: 8, borderBottomWidth: 1, borderColor: ink.rule }}
           >
             <Cell column={p.columns[0]} item={p.item()} first />
-            <View style={[row, { flexWrap: "wrap", columnGap: 16, rowGap: 6 }]}>
+            <View
+              style={[row, {
+                flexWrap: "wrap",
+                columnGap: 16,
+                rowGap: handheld() ? 12 : 6,
+                alignItems: handheld() ? "flex-start" : "center",
+              }]}
+            >
               <Each of={p.columns.slice(1)}>
                 {(c) => (
-                  <View style={[row, { gap: 7, maxWidth: "100%" }]}>
+                  <View
+                    // A card has two columns, each with its label above the value.
+                    style={handheld()
+                      ? { width: "46%", flexGrow: 1, gap: 4, alignItems: "flex-start" }
+                      : [row, { gap: 7, maxWidth: "100%" }]}
+                  >
                     <Text style={[type.mono, { fontSize: 10 }]}>{capitals(c().label)}</Text>
                     <Cell column={c()} item={p.item()} first={false} />
                   </View>
@@ -615,7 +638,7 @@ function Line<T>(p: {
 }
 /**
  * A dense table: a heading row of mono labels and one line per item. In a
- * narrow window each item stacks its cells under its first one. `long`
+ * narrow window each item stacks its cells under its first one, and on a phone it is a card. `long`
  * tables render only the rows near the viewport.
  */
 export function Table<T>(p: {
@@ -681,7 +704,7 @@ export function Table<T>(p: {
             each={p.rows}
             viewport="parent"
             keyExtractor={(t) => p.keyOf(t)}
-            estimatedItemSize={narrow() ? 96 : 53}
+            estimatedItemSize={handheld() ? 170 : narrow() ? 96 : 53}
           >
             {(item) => line(item)}
           </List>

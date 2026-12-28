@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 source scripts/release/common.sh
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-./scripts/nsh package --target web --out "$work/package"
+./scripts/web-package "$work/package"
 check_locks
 [[ -f $work/package/Heya/index.html ]] || { echo 'Expected a web site with index.html.' >&2; exit 1; }
 add_licenses "$work/package/Heya"

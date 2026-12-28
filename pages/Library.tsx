@@ -57,6 +57,7 @@ import {
   columns,
   compact,
   gap,
+  handheld,
   ink,
   inset,
   low,
@@ -663,7 +664,11 @@ function SearchPage() {
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
       <View
-        style={{ paddingHorizontal: inset(), paddingTop: starting() && !low() ? 44 : 22, gap: 16 }}
+        style={{
+          paddingHorizontal: inset(),
+          paddingTop: handheld() ? 6 : starting() && !low() ? 44 : 22,
+          gap: handheld() ? 10 : 16,
+        }}
       >
         <View
           ref={(v) => {
@@ -671,7 +676,7 @@ function SearchPage() {
           }}
           style={{ position: "absolute", left: inset(), bottom: 0, width: 40, height: 1 }}
         />
-        {starting()
+        {starting() && !handheld()
           ? (
             <Text
               role="header"
@@ -716,7 +721,8 @@ function SearchPage() {
             }}
             testID="query"
             accessibilityLabel={t("Search library")}
-            autoFocus={!page.focus || page.focus === "query"}
+            // The keyboard of a phone would cover what there is to browse.
+            autoFocus={!handheld() && (!page.focus || page.focus === "query")}
             value={query()}
             onChange={(e) => edit(e.value)}
             placeholder={t("Movies, shows, songs, books, people…")}
@@ -770,7 +776,11 @@ function SearchPage() {
             testID={"search-count"}
             accessible={!!searchCount()}
             accessibilityLabel={searchCount()}
-            style={[type.mono, compact() ? { flexGrow: 1, minWidth: 200 } : {}]}
+            style={[
+              type.mono,
+              compact() ? { flexGrow: 1, minWidth: 200 } : {},
+              handheld() && { flex: 1, minWidth: 0, numberOfLines: 1 },
+            ]}
           >
             {searchCount() && capitals(searchCount() + "  ·  “" + term() + "”")}
           </Text>

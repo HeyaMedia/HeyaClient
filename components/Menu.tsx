@@ -13,12 +13,14 @@ import {
   View,
   type ViewRef,
   type ViewStyle,
+  windowSize,
 } from "nsh";
 import { Input, Menu, MenuItem, type MenuProps, MenuSeparator, Submenu } from "nsh/base";
 import { t } from "../i18n";
 import {
   curve,
   eases,
+  handheld,
   ink,
   pane,
   popupGlass,
@@ -26,12 +28,14 @@ import {
   risen,
   rounding,
   row,
+  sheetPane,
   sunken,
   type,
 } from "../theme";
 import { toneScope } from "./ArtTone";
 import { cornersOf, Glow, menuRing } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
+import { PhoneMenuButton } from "./PhoneMenu";
 
 export interface MenuChoice {
   /** What `onSelect` hears. */
@@ -64,6 +68,19 @@ export const menuSurface = (): ViewStyle => ({
   minWidth: 200,
   maxWidth: 420,
   maxHeight: 460,
+  // A phone shows it as a sheet at the bottom of the window.
+  ...(handheld() && {
+    ...sheetPane(),
+    maxWidth: undefined,
+    maxHeight: Math.round(windowSize().height * 0.8),
+    paddingTop: 12,
+    paddingBottom: "env(safe-area-inset-bottom)",
+    borderBottomWidth: 0,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  }),
 });
 
 const searchBox: ViewStyle = {
@@ -106,10 +123,18 @@ export function MenuLine(p: Omit<MenuChoice, "id">) {
           </Text>
         )
         : null}
-      {p.icon ? <Icon name={p.icon} size={15} color={p.danger ? ink.poor : ink.secondary} /> : null}
+      {p.icon
+        ? (
+          <Icon
+            name={p.icon}
+            size={handheld() ? 19 : 15}
+            color={p.danger ? ink.poor : ink.secondary}
+          />
+        )
+        : null}
       <Text
         style={[type.label, {
-          fontSize: 13,
+          fontSize: handheld() ? 16 : 13,
           flexGrow: 1,
           flexShrink: 1,
           numberOfLines: 1,
@@ -134,10 +159,10 @@ export function MenuLine(p: Omit<MenuChoice, "id">) {
 export const lineStyle = (
   p: { checked?: boolean; disabled?: boolean; single?: boolean },
 ): StyleProp<ViewStyle> => [row, {
-  gap: 10,
-  minHeight: 36,
+  gap: handheld() ? 14 : 10,
+  minHeight: handheld() ? 48 : 36,
   paddingVertical: 7,
-  paddingHorizontal: 12,
+  paddingHorizontal: handheld() ? 14 : 12,
   ...rounding.button,
   opacity: p.disabled ? 0.45 : 1,
   backgroundColor: p.checked && p.single ? ink.selected : ink.clear,
@@ -268,6 +293,7 @@ export interface MenuButtonProps {
  * chosen row, and has a search field when it is long.
  */
 export function MenuButton(p: MenuButtonProps) {
+  if (untracked(handheld)) return <PhoneMenuButton {...p} />;
   const query = signal("");
   const open = signal(false);
   const focus = menuRing();

@@ -1,11 +1,11 @@
 // The backdrops of a movie or series, one at a time over the whole window.
-import { computed, keymap, Scroll, signal, untracked, View } from "nsh";
+import { computed, effect, keymap, Scroll, type ScrollRef, signal, untracked, View } from "nsh";
 import { Dialog } from "nsh/base";
 import { t } from "../i18n";
 import { sized } from "../api/artwork";
 import { request } from "../api/client";
 import { current } from "../store";
-import { center, ink, reduceMotion, rounding, row, width } from "../theme";
+import { center, handheld, ink, reduceMotion, rounding, row, width } from "../theme";
 import { ArtView, Circle, Tap } from "./Controls";
 import { onEscape } from "./Escape";
 import { scrollGuard } from "./Layout";
@@ -66,11 +66,15 @@ function Gallery(p: { title: string; pictures: string[]; close: () => void }) {
         backgroundColor: ink.clear,
       }}
     >
-      <View style={{ flex: 1, minHeight: 0, marginTop: 64, marginHorizontal: 76 }}>
-        {/* The size that the thumbnail has, until the large one arrives. */}
-        <ArtView transparent fit="contain" src={sized(picture(), 320)} />
-        <ArtView transparent fit="contain" src={sized(picture(), 1920)} />
-      </View>
+      {untracked(handheld)
+        ? <Pages pictures={p.pictures} at={at} show={show} />
+        : (
+          <View style={{ flex: 1, minHeight: 0, marginTop: 64, marginHorizontal: 76 }}>
+            {/* The size that the thumbnail has, until the large one arrives. */}
+            <ArtView transparent fit="contain" src={sized(picture(), 320)} />
+            <ArtView transparent fit="contain" src={sized(picture(), 1920)} />
+          </View>
+        )}
       <View style={{ height: 104, justifyContent: "center" }}>
         <Scroll
           {...scrollGuard()}
@@ -109,27 +113,29 @@ function Gallery(p: { title: string; pictures: string[]; close: () => void }) {
           </Each>
         </Scroll>
       </View>
-      {([["left", t("Previous picture"), -1], ["right", t("Next picture"), 1]] as const).map((
-        [side, label, by],
-      ) => (
-        <View
-          style={[center, {
-            position: "absolute",
-            top: 64,
-            bottom: 104,
-            [side]: 16,
-            pointerEvents: "box-none",
-          }]}
-        >
-          <Circle
-            filled
-            id={"backdrop-" + side}
-            icon={side}
-            label={label}
-            press={() => step(by)}
-          />
-        </View>
-      ))}
+      {untracked(handheld)
+        ? null
+        : ([["left", t("Previous picture"), -1], ["right", t("Next picture"), 1]] as const).map((
+          [side, label, by],
+        ) => (
+          <View
+            style={[center, {
+              position: "absolute",
+              top: 64,
+              bottom: 104,
+              [side]: 16,
+              pointerEvents: "box-none",
+            }]}
+          >
+            <Circle
+              filled
+              id={"backdrop-" + side}
+              icon={side}
+              label={label}
+              press={() => step(by)}
+            />
+          </View>
+        ))}
       <View style={{ position: "absolute", top: 14, right: 16 }}>
         <Circle
           filled
@@ -140,5 +146,45 @@ function Gallery(p: { title: string; pictures: string[]; close: () => void }) {
         />
       </View>
     </Dialog>
+  );
+}
+
+/** On a phone a swipe turns the pictures, and each has the whole width. */
+function Pages(p: { pictures: string[]; at: () => number; show: (i: number) => void }) {
+  let list: ScrollRef | undefined;
+  // The picture that the finger brought, so that showing it does not scroll again.
+  let brought = untracked(p.at);
+  effect(() => {
+    const at = p.at();
+    if (at === brought) return;
+    brought = at;
+    list?.scrollTo({ x: at * untracked(width), animated: !untracked(reduceMotion) });
+  });
+  return (
+    <Scroll
+      ref={(node) => (list = node)}
+      testID="backdrop-pages"
+      horizontal
+      scrollbar={false}
+      snapToInterval={width()}
+      style={{ flex: 1, minHeight: 0, marginTop: 64 }}
+      onScroll={(e) => {
+        const at = Math.round(e.offset.x / untracked(width));
+        if (Math.abs(e.offset.x - at * untracked(width)) > 2 || at === untracked(p.at)) return;
+        brought = at;
+        p.show(at);
+      }}
+    >
+      <Each of={p.pictures}>
+        {(src, i) => (
+          <View style={{ width: width(), height: "100%" }}>
+            <ArtView transparent fit="contain" src={sized(src(), 320)} />
+            {Math.abs(i() - p.at()) <= 1
+              ? <ArtView transparent fit="contain" src={sized(src(), 1920)} />
+              : null}
+          </View>
+        )}
+      </Each>
+    </Scroll>
   );
 }

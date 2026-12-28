@@ -50,10 +50,12 @@ import {
 import {
   compact,
   factsWidth,
+  handheld,
   headline,
   ink,
   inset,
   mainWidth,
+  phoneCover,
   radius,
   row,
   type,
@@ -200,19 +202,27 @@ function ShowLayout(p: {
             paddingTop: compact() ? 22 : 34,
             paddingBottom: 26,
             alignItems: "flex-start",
+            ...(handheld() && { flexDirection: "column", alignItems: "center" }),
           },
         ]}
       >
-        <View style={{ width: compact() ? 118 : 224, aspectRatio: 1 }}>
+        <View style={{ width: handheld() ? phoneCover() : compact() ? 118 : 224, aspectRatio: 1 }}>
           <ArtView
             src={p.info().cover || undefined}
             radius={radius.card}
             fallbackIcon="podcast"
           />
         </View>
-        <View style={{ gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}>
+        <View
+          style={handheld()
+            ? { gap: 10, width: "100%", alignItems: "center" }
+            : { gap: 12, flex: 1, minWidth: 0, alignItems: "flex-start" }}
+        >
           <Path parts={showPath(p.info().title).slice(0, 1)} />
-          <Text role="header" style={headline(p.info().title)}>
+          <Text
+            role="header"
+            style={[headline(p.info().title), { textAlign: handheld() ? "center" : undefined }]}
+          >
             {p.info().title}
           </Text>
           <Text style={[type.title, within, { color: ink.accent }]}>{p.info().publisher}</Text>
@@ -225,10 +235,17 @@ function ShowLayout(p: {
             : null}
           {p.next() ? <Text style={[type.meta, { numberOfLines: 1 }]}>{p.next()}</Text> : null}
           {p.badge ?? null}
-          <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+          <View
+            style={[row, {
+              gap: 10,
+              flexWrap: "wrap",
+              justifyContent: handheld() ? "center" : undefined,
+            }]}
+          >
             <Button
               id="show-play"
               primary
+              wide
               disabled={!p.canPlay()}
               small={compact()}
               icon={p.action().icon}

@@ -5,7 +5,7 @@ import { plural, t } from "../i18n";
 
 import { ensureLists, namedLists, toggleListItem } from "../api/lists";
 import { saved } from "../store";
-import { center, compact, ink, raised, rounding, row, type } from "../theme";
+import { center, compact, handheld, ink, radius, raised, rounding, row, type } from "../theme";
 import { NewListDialog, toggleList } from "./Cards";
 import { MenuButton, type MenuChoice } from "./Menu";
 import { Icon } from "./Icon";
@@ -64,6 +64,13 @@ export function ListButton(p: {
           minHeight: p.small ? 39 : 46,
           paddingHorizontal: p.small ? 11 : 18,
           ...rounding.button,
+          // On a phone it stands in a row of round buttons.
+          ...(handheld() && {
+            width: 44,
+            minHeight: 44,
+            paddingHorizontal: 0,
+            borderRadius: radius.round,
+          }),
           backgroundColor: listed() ? tone().selected : ink.glass,
           ...raised("raised", tone()),
         }]}

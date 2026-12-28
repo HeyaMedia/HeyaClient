@@ -6,6 +6,7 @@ import {
   Image,
   type JSX,
   openUrl,
+  PanResponder,
   signal,
   Text,
   untracked,
@@ -37,8 +38,10 @@ import {
   barHeight,
   compact,
   fill,
+  handheld,
   ink,
   inset,
+  light,
   low,
   pane,
   radius,
@@ -274,7 +277,14 @@ function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
         )
         : (
           <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-            <Path parts={titlePath(p.item)} accent={tone().accent} />
+            <View
+              // On a phone the path stands on the picture, and dark words need a light ground.
+              style={handheld() && light()
+                ? { paddingHorizontal: 12, borderRadius: radius.round, backgroundColor: ink.glass }
+                : undefined}
+            >
+              <Path parts={titlePath(p.item)} accent={tone().accent} />
+            </View>
             {rest() ? <Text style={[type.mono, { fontSize: 10 }]}>{capitals(rest())}</Text> : null}
           </View>
         )}
@@ -366,8 +376,22 @@ export function Hero(p: {
   const poster = () => !item().backdrop && !!item().poster;
   const heroH = () => heroHeight(featured);
   const full = () => !featured || fullBanner();
+  // A swipe to the side brings the next title of the banner.
+  const swipe = p.select && untracked(handheld)
+    ? PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) =>
+        Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderRelease: (_, g) => {
+        if (Math.abs(g.dx) < 40 && Math.abs(g.vx) < 400) return;
+        const count = p.count || 1;
+        p.select!(((p.index ?? 0) + (g.dx < 0 ? 1 : -1) + count) % count);
+      },
+      onPanResponderTerminationRequest: () => false,
+    }).panHandlers
+    : {};
   return (
     <View
+      {...swipe}
       style={{
         minHeight: heroH(),
         justifyContent: "flex-end",
@@ -551,10 +575,17 @@ export function Hero(p: {
               )
               : null}
           </View>
-          <View style={[row, { gap: 10, marginTop: 4, flexWrap: "wrap" }]}>
+          <View
+            style={[
+              row,
+              { gap: 10, marginTop: 4, flexWrap: "wrap" },
+              handheld() && { alignSelf: "stretch" },
+            ]}
+          >
             {action()
               ? (
                 <Button
+                  wide
                   id="hero-play"
                   label={action()!.label}
                   detail={action()!.detail}
@@ -566,6 +597,7 @@ export function Hero(p: {
               : !p.playback
               ? (
                 <Button
+                  wide
                   id="hero-play"
                   disabled={!playable()}
                   label={!playable()
@@ -586,7 +618,17 @@ export function Hero(p: {
                 />
               )
               : null}
-            {featured
+            {featured && handheld()
+              ? (
+                <Circle
+                  id="hero-info"
+                  label={t("More info")}
+                  icon="info"
+                  filled
+                  press={() => openTitle(item())}
+                />
+              )
+              : featured
               ? (
                 <Button
                   id="hero-info"
@@ -635,7 +677,17 @@ export function Hero(p: {
                 )
               : null}
             <ListButton titleId={item().id} titleName={item().title} />
-            {!featured && item().clips?.length
+            {!featured && item().clips?.length && handheld()
+              ? (
+                <Circle
+                  id="trailer"
+                  label={t("Trailer")}
+                  icon="movie"
+                  filled
+                  press={() => void openUrl(watchUrl(item().clips![0]))}
+                />
+              )
+              : !featured && item().clips?.length
               ? (
                 <Button
                   id="trailer"

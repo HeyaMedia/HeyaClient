@@ -29,6 +29,7 @@ import {
   compact,
   fill,
   gap,
+  handheld,
   ink,
   inset,
   low,
@@ -341,8 +342,14 @@ export function EpisodeRows(p: {
               ]
                 .filter(Boolean)
                 // A narrow row breaks between the facts, not inside "49 min".
-                .map((fact) => compact() ? fact.replaceAll(" ", "\u00a0") : fact)
-                .join("  ·  ")}
+                // On a phone a date may break too: its row is narrower than some dates.
+                .map((fact, at) =>
+                  compact() && !(handheld() && !at && ep().aired)
+                    ? fact.replaceAll(" ", "\u00a0")
+                    : fact
+                )
+                // A line of a phone never begins with the dot.
+                .join(handheld() ? "\u00a0\u00a0· " : "  ·  ")}
             </Text>
             {!compact() && ep().summary
               ? (
@@ -1005,6 +1012,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             ? (
               <Button
                 id="hero-play"
+                wide
                 primary
                 icon="play"
                 label={action()?.label ?? ""}
@@ -1015,6 +1023,7 @@ export function EpisodePage(p: { series: Series; episode: Episode }) {
             ? (
               <Button
                 id="hero-play"
+                wide
                 primary
                 icon="play"
                 label={started(item())

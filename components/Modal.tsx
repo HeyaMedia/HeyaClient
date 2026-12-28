@@ -1,9 +1,10 @@
-import { context, type JSX, signal, Text, View, type ViewRef } from "nsh";
+import { context, type JSX, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { Dialog } from "nsh/base";
 import { capitals, inside, t } from "../i18n";
-import { center, ink, pane, reduceMotion, rounding, row, type, width } from "../theme";
+import { center, handheld, ink, pane, reduceMotion, rounding, row, type, width } from "../theme";
 import { Circle, Tap } from "./Controls";
 import { onEscape } from "./Escape";
+import { PhoneSheet } from "./PhoneSheet";
 
 /** What the controls inside a modal tell it (`modalScope()` while they render). */
 export interface ModalScope {
@@ -62,6 +63,50 @@ export function Modal(p: {
     else if (p.form && (p.unsaved ? p.unsaved() : changed)) ask();
     else p.close();
   });
+  const asks = () => (
+    <View
+      testID="discard-changes"
+      accessibilityLiveRegion="polite"
+      style={[row, {
+        gap: 10,
+        paddingLeft: 20,
+        paddingRight: 10,
+        paddingVertical: 10,
+        backgroundColor: ink.fairWash,
+        borderBottomWidth: 1,
+        borderColor: ink.rule,
+      }]}
+    >
+      <Text style={[type.label, { flex: 1 }]}>{t("Discard changes?")}</Text>
+      <Choice
+        id="discard-keep"
+        label={t("Keep editing")}
+        press={resume}
+        node={(n) => (keep = n)}
+      />
+      <Choice id="discard-confirm" label={t("Discard")} press={p.close} />
+    </View>
+  );
+  if (untracked(handheld)) {
+    return (
+      <PhoneSheet
+        label={p.label}
+        title={p.title}
+        eyebrow={p.eyebrow}
+        closeId={p.closeId}
+        close={() => p.unsaved?.() ? ask() : p.close()}
+        actions={p.actions}
+        tall={fills()}
+        firm={p.form}
+        notice={asking() ? asks() : null}
+        scroll={!fills()}
+      >
+        <View style={fills() ? { flex: 1, minHeight: 0 } : { padding: 20, paddingTop: 6 }}>
+          <modalScope.Provider value={scope}>{p.children}</modalScope.Provider>
+        </View>
+      </PhoneSheet>
+    );
+  }
   return (
     <Dialog
       open
@@ -111,32 +156,7 @@ export function Modal(p: {
           press={() => p.unsaved?.() ? ask() : p.close()}
         />
       </View>
-      {asking()
-        ? (
-          <View
-            testID="discard-changes"
-            accessibilityLiveRegion="polite"
-            style={[row, {
-              gap: 10,
-              paddingLeft: 20,
-              paddingRight: 10,
-              paddingVertical: 10,
-              backgroundColor: ink.fairWash,
-              borderBottomWidth: 1,
-              borderColor: ink.rule,
-            }]}
-          >
-            <Text style={[type.label, { flex: 1 }]}>{t("Discard changes?")}</Text>
-            <Choice
-              id="discard-keep"
-              label={t("Keep editing")}
-              press={resume}
-              node={(n) => (keep = n)}
-            />
-            <Choice id="discard-confirm" label={t("Discard")} press={p.close} />
-          </View>
-        )
-        : null}
+      {asking() ? asks() : null}
       <View style={{ padding: fills() ? 0 : 20, flex: fills() ? 1 : undefined, minHeight: 0 }}>
         <modalScope.Provider value={scope}>{p.children}</modalScope.Provider>
       </View>

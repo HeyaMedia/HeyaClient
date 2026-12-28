@@ -1,8 +1,19 @@
-import { type JSX, keymap, Text, untracked, View } from "nsh";
+import { type JSX, keymap, PanResponder, Text, untracked, View } from "nsh";
 import { capitals, inside, plain, said, t, tx } from "../../i18n";
 import { closeReader, current, selectView } from "../../store";
 import type { Book } from "../../model";
-import { center, compact, curve, fill, ink, radius, rounding, row, type } from "../../theme";
+import {
+  center,
+  compact,
+  curve,
+  fill,
+  handheld,
+  ink,
+  radius,
+  rounding,
+  row,
+  type,
+} from "../../theme";
 import { Circle, Tap } from "../Controls";
 
 export function readerPanel() {
@@ -112,7 +123,12 @@ export function Frame(p: {
         </Each>
       </View>
       <View style={{ flex: 1, minHeight: 0, flexDirection: "row" }}>
-        <View style={{ flex: 1, minWidth: 0, backgroundColor: p.stage }}>{p.children}</View>
+        <View
+          {...(untracked(handheld) ? swipes(p) : {})}
+          style={{ flex: 1, minWidth: 0, backgroundColor: p.stage }}
+        >
+          {p.children}
+        </View>
         {p.tab
           ? (
             <View
@@ -354,6 +370,24 @@ export function Glyph(
     </Tap>
   );
 }
+
+/** On a phone a swipe turns the page: to the left for the page on the right. */
+const swipes = (p: {
+  previous: () => void;
+  next: () => void;
+  canPrevious: boolean;
+  canNext: boolean;
+}) =>
+  PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) =>
+      Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderRelease: (_, g) => {
+      if (Math.abs(g.dx) < 40) return;
+      if (g.dx < 0) {
+        if (p.canNext) p.next();
+      } else if (p.canPrevious) p.previous();
+    },
+  }).panHandlers;
 
 /**
  * Turns pages from a pointer: a press on the left or right edge of the pages.

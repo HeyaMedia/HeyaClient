@@ -20,6 +20,7 @@ import {
   center,
   compact,
   curve,
+  handheld,
   ink,
   radius,
   reduceMotion,
@@ -38,6 +39,7 @@ import { LiquidArt, type LiquidMark } from "./PlaylistArt";
 import { Icon, KindIcon, type SymbolName } from "./Icon";
 import { FilterBar, Page } from "./Layout";
 import { enterPage, pageArea } from "../shell/focus";
+import { offerLinks } from "./sideLinks";
 
 export interface SideLink {
   /** Stays the same in every language, for test IDs and as the key when there is none. */
@@ -122,7 +124,7 @@ const titleOf = (group: SideGroup) => group.label ?? group.heading ?? "";
 const labelOf = (link: SideLink) => link.label ?? link.name;
 
 /** The mark at the left of the chosen link. */
-function ChosenBar(p: { left?: number }) {
+export function ChosenBar(p: { left?: number }) {
   return (
     <View
       style={{
@@ -141,7 +143,7 @@ function ChosenBar(p: { left?: number }) {
 }
 
 /** An icon on a tile, which takes no more room in its row than the icon alone. */
-function TileIcon(p: { name: SymbolName; chosen?: boolean; disabled?: boolean }) {
+export function TileIcon(p: { name: SymbolName; chosen?: boolean; disabled?: boolean }) {
   return (
     <View
       style={[center, {
@@ -172,7 +174,7 @@ function fits(name: string, value: number, indented: boolean) {
 }
 
 /** How many there are. Nothing to count stays quiet. */
-function Count(p: { value: number }) {
+export function Count(p: { value: number }) {
   return (
     <View
       style={{
@@ -281,6 +283,9 @@ export function Sidebar(p: {
         ? p.onSelect(name, id)
         : openSection(p.tab, name === (links()[0].key ?? links()[0].name) ? "" : name)
     );
+  // The menu that slides out on a phone shows the links of the page's section.
+  offerLinks({ tab: p.tab, groups: () => p.groups, active: () => p.active, select });
+  const narrow = computed(() => compact() || handheld());
   const area = pageArea();
   count++;
   settle();
@@ -289,9 +294,10 @@ export function Sidebar(p: {
     settle();
   });
   return (
-    <View style={{ flex: 1, minHeight: 0, flexDirection: compact() ? "column" : "row" }}>
-      {compact()
-        ? (
+    <View style={{ flex: 1, minHeight: 0, flexDirection: narrow() ? "column" : "row" }}>
+      {narrow()
+        // On a phone the menu leads to the pages of Music.
+        ? handheld() && p.tab === "Music" ? null : (
           <View style={{ height: 52 }}>
             <FilterBar
               items={links().map(labelOf)}

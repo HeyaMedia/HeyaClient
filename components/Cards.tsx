@@ -86,6 +86,7 @@ import {
   compact,
   curve,
   eases,
+  fieldText,
   fill,
   ink,
   popupGlass,
@@ -431,7 +432,7 @@ export function NameField(p: {
           autoComplete="off"
           style={{
             height: 40,
-            fontSize: 15,
+            fontSize: fieldText(15),
             color: ink.text,
             caretColor: ink.accent,
             placeholderColor: ink.muted,

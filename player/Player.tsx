@@ -64,6 +64,7 @@ import {
   compact,
   curve,
   fill,
+  handheld,
   ink,
   inset,
   low,
@@ -131,7 +132,7 @@ function clock() {
   });
 }
 
-function Timeline() {
+export function Timeline() {
   const tone = toneScope();
   return (
     <View style={[row, { gap: 9, flexGrow: 1, flexShrink: 1, minWidth: 0, height: 42 }]}>
@@ -363,12 +364,13 @@ function SoundPopover() {
   );
 }
 
-function Equalizer() {
+/** `hidden` leaves out its button, where a menu opens it. */
+export function Equalizer(p: { hidden?: boolean }) {
   const on = () => toneShaped() || fixedFade() > 0;
-  const dialog = computed(() => eqOpen() && !showsEqualizer());
+  const dialog = computed(() => eqOpen() && (handheld() || !showsEqualizer()));
   return (
     <>
-      {showsEqualizer()
+      {showsEqualizer() && !p.hidden
         ? (
           <BarPopover
             id="equalizer"
@@ -431,7 +433,7 @@ const chooseSleep = (id: string) =>
       : { kind: "minutes", left: Number(id) * 60 },
   );
 
-function SleepTimer() {
+export function SleepTimer() {
   const tone = toneScope();
   const label = () => {
     const entry = sleep();
@@ -471,7 +473,7 @@ function SleepTimer() {
   );
 }
 
-const music = () => !!now().album || now().serverAudio?.kind === "track";
+export const music = () => !!now().album || now().serverAudio?.kind === "track";
 
 const showingVisualizer = () => current().views?.["now-playing"] === "visualizer";
 
@@ -621,6 +623,11 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
   );
 }
 
+/** The same menu in the player of a phone. */
+export const MorePlayer = (p: { lyrics: () => void }) => (
+  <More lyrics={false} toggleLyrics={p.lyrics} />
+);
+
 const musicPanelKey = "heya.musicPanel";
 
 type MusicPanelTab = "queue" | "lyrics";
@@ -630,6 +637,8 @@ type MusicPanelPreference = { open: boolean; pinned: boolean; tab: MusicPanelTab
 const musicPanel = signal<MusicPanelPreference>({ open: false, pinned: false, tab: "queue" });
 
 const queueRequested = signal(false);
+/** Someone asked for the queue. The player of a phone shows it as a sheet. */
+export const queueAsked = queueRequested;
 
 export function showQueue() {
   queueRequested.set(true);
@@ -685,7 +694,7 @@ const largeLyrics = computed(() =>
   (resolvedAudio(now())?.item ?? now().serverAudio)?.has_lyrics === true
 );
 
-function PanelLyrics() {
+export function PanelLyrics() {
   const id = computed(() => now().serverAudio?.id);
   return (
     <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 16, paddingTop: 12 }}>
@@ -814,6 +823,12 @@ function useNotices() {
       })
     );
   });
+}
+
+/** What the bar does while music plays, whatever it looks like. */
+export function useMusicBar() {
+  useNotices();
+  clock();
 }
 
 /** The player bar with nothing in it. Play continues the saved queue, or shuffles the library. */

@@ -420,6 +420,7 @@ function WatchOrder(
           <Button
             id={small ? "order-play-small" : "order-play"}
             small={small}
+            wide={!small}
             primary
             icon="play"
             label={next()!.watched

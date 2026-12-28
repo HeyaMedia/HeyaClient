@@ -475,6 +475,20 @@ function PlaylistsPage() {
   );
 }
 
+/** Follows a link of `sections`. */
+export function musicLink(name: string, id?: string) {
+  const auto = id ? autoAt(id) : autoLists().find((list) => list.name === name);
+  if (auto) return openSection("Music", autoArea(auto));
+  // A chip on narrow windows gives only the name.
+  const list = id
+    ? playlistAt(id)
+    : pages.includes(name)
+    ? undefined
+    : playlists().find((l) => l.name === name);
+  if (name === "Create playlist") void newPlaylist();
+  else if (list) openSection("Music", playlistArea(list.id));
+  else openSection("Music", name === "Home" ? "" : name);
+}
 export function Frame(p: { active: string; art?: Art; model?: PageModel; children: JSX.Element }) {
   return (
     <Sidebar
@@ -483,19 +497,7 @@ export function Frame(p: { active: string; art?: Art; model?: PageModel; childre
       art={p.art ?? (audioActive() ? playing()?.image : undefined) ??
         latelyArt()}
       groups={sections(p.model)}
-      onSelect={(name, id) => {
-        const auto = id ? autoAt(id) : autoLists().find((list) => list.name === name);
-        if (auto) return openSection("Music", autoArea(auto));
-        // A chip on narrow windows gives only the name.
-        const list = id
-          ? playlistAt(id)
-          : pages.includes(name)
-          ? undefined
-          : playlists().find((l) => l.name === name);
-        if (name === "Create playlist") void newPlaylist();
-        else if (list) openSection("Music", playlistArea(list.id));
-        else openSection("Music", name === "Home" ? "" : name);
-      }}
+      onSelect={musicLink}
     >
       <View style={{ flex: 1, minHeight: 0 }}>
         {p.children}
