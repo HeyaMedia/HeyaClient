@@ -123,7 +123,7 @@ export function BannerTrailer(
         ended: false,
       });
     }, (e) => {
-      if (mine === turn) fail("no ticket, " + String((e as Error)?.message ?? e));
+      if (mine === turn) fail("no-ticket: " + String((e as Error)?.message ?? e));
     });
   };
   // Another title, or leaving Home, ends the trailer.
@@ -179,7 +179,7 @@ export function BannerTrailer(
         const watch = () => {
           clearTimeout(quiet);
           if (!mine.ended && untracked(clear)) {
-            quiet = setTimeout(() => stop("no picture came"), PATIENCE);
+            quiet = setTimeout(() => stop("no-picture"), PATIENCE);
           }
         };
         const stop = (why?: string) => {
@@ -246,7 +246,7 @@ export interface Trailer {
 function NativeTrailer(p: Trailer) {
   const id = Video.create();
   if (id == null) {
-    queueMicrotask(() => p.failed("no player"));
+    queueMicrotask(() => p.failed("no-player"));
     return null;
   }
   cleanup(() => Video.dispose(id));
@@ -282,7 +282,7 @@ function BrowserTrailer(p: Trailer) {
       progressUpdateInterval={250}
       onProgress={(e) => p.at(e.currentTime)}
       onEnd={() => p.over()}
-      onError={() => p.failed("the browser cannot play it")}
+      onError={() => p.failed("refused-by-browser")}
     />
   );
 }

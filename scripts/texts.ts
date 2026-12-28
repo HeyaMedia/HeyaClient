@@ -175,6 +175,8 @@ function read(file) {
       node.arguments.forEach((arg) => ts.isStringLiteralLike(arg) || visit(arg));
       return;
     }
+    // The log is in English.
+    if (ts.isCallExpression(node) && /^console\.\w+$/.test(node.expression.getText())) return;
     if (ts.isJsxAttribute(node) && quietProps.has(node.name.getText())) return;
     if (ts.isPropertyAssignment(node) && quietProps.has(node.name.getText())) return;
     if (ts.isBinaryExpression(node) && /^[!=]==?$/.test(node.operatorToken.getText())) return;
