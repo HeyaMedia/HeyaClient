@@ -5,10 +5,13 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- **Edit, Artwork** of an artist shows cut-outs, clear art, banners and wide pictures too, each with its source. See-through pictures stand on a chequered ground. Tick the backdrops that take turns on the artist's page. The new kinds appear with the next version of the server.
+## 0.1.26 (2026-12-28)
+
+- **Edit, Artwork** of an artist shows cut-outs, clear art, banners and wide pictures too, each with its source. See-through pictures stand on a chequered ground. Tick the backdrops that take turns on the artist's page. The new kinds appear with server 0.1.38.
 - On artist pages a dark **logo** has a soft light behind it, and the cut-out figure never covers the text.
-- When the **disks of a library do not answer**, Heya says so when you play something, instead of loading for ever. Administrators get a notice, and **Diagnostics** names the folder, since when, and when it is well again. It needs the next server.
+- When the **disks of a library do not answer**, Heya says so when you play something, instead of loading for ever. Administrators get a notice, and **Diagnostics** names the folder, since when, and when it is well again. It needs server 0.1.37.
 - **Dashboard** and the page of a library in the administration open again when you come back to them in the same visit.
+- The **full screen player** opens again for radio stations and podcasts, which have no artist. It did not in 0.1.25.
 
 ## 0.1.25 (2026-12-28)
 
