@@ -1021,6 +1021,7 @@
   "Comic · right to left": "Tegneserie · højre mod venstre",
   "Comics": "Tegneserier",
   "Coming": "På vej",
+  "Coming @ concerts": "Kommende",
   "Coming up": "På vej",
   "Command palette": "Kommandopalet",
   "Command results": "Kommandoresultater",
@@ -1045,6 +1046,8 @@
   "Composers": "Komponister",
   "Composers, conductors and players show here once your music has them in its tags.": "Komponister, dirigenter og musikere vises her, når de er angivet i musikkens tags.",
   "Computer": "Computer",
+  "Concerts": "Koncerter",
+  "Concerts from": "Koncerter fra",
   "Condition": "Betingelse",
   "Conductor": "Dirigent",
   "Conductors": "Dirigenter",
@@ -1941,6 +1944,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "Fra nu af sender serveren oplysninger om hver sang, du hører til ende: titel, kunstner, album, varighed, tidspunkt og MusicBrainz-id’er. Du kan importere din lyttehistorik bagefter. Din ListenBrainz-profil kan være offentlig.",
   "From outside": "Adgang udefra",
   "From services": "Fra tjenester",
+  "From tape": "Fra bånd",
   "From the NFO file": "Fra NFO-filen",
   "From the file": "Fra filen",
   "From the files": "Fra filerne",
@@ -3217,6 +3221,7 @@
   "New conversation": "Ny samtale",
   "New conversions try this hardware first.": "Nye konverteringer prøver denne hardware først.",
   "New conversions use the processor only.": "Nye konverteringer bruger kun processoren.",
+  "New date": "Ny dato",
   "New devices need the address of this server.": "Nye enheder skal have serverens adresse.",
   "New devices on your home network can now find this server.": "Nye enheder på dit hjemmenetværk kan nu finde serveren.",
   "New episode of {show}: {episode}": "Nyt afsnit af {show}: {episode}",
@@ -3732,6 +3737,7 @@
   "Original metadata requested": "Anmodede om oprindelige metadata",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "»Original« sender filen, som den er. En lavere bitrate sparer data. Serveren sender en AAC-kopi, som aldrig er større end originalfilen.",
   "Original title": "Originaltitel",
+  "Originally by {name}": "Oprindeligt af {name}",
   "Oscilloscope": "Oscilloskop",
   "Oscilloscope visualizer": "Oscilloskopvisualisering",
   "Other": "Andet",
@@ -3812,6 +3818,7 @@
   "Password for a music app": "Adgangskode til en musikapp",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "Adgangskoden er for lang. Brug højst 1.024 UTF-8-byte.",
   "Password reset": "Adgangskode nulstillet",
+  "Past @ concerts": "Tidligere",
   "Past members": "Tidligere medlemmer",
   "Paste @ in the menu bar, as the system says it": "Sæt ind",
   "Paste a link to join": "Indsæt et link for at deltage",
@@ -4017,6 +4024,7 @@
   "PostgreSQL reports no indexes.": "PostgreSQL viser ingen indekser.",
   "PostgreSQL reports no tables.": "PostgreSQL viser ingen tabeller.",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "Udskudt",
   "Preferred": "Foretrukket",
   "Preferred edition": "Foretrukken udgave",
   "Preferred subtitle type": "Foretrukken underteksttype",
@@ -7971,6 +7979,10 @@
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "one": "{n} sang her, {songsThere} til {songsThereTo} der.",
     "other": "{n} sange her, {songsThere} til {songsThereTo} der."
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "one": "{n} sang er ikke i dit bibliotek og kommer ikke med på playlisten.",
+    "other": "{n} sange er ikke i dit bibliotek og kommer ikke med på playlisten."
   },
   "{n} song on both sides | {n} songs on both sides": {
     "one": "{n} sang begge steder",

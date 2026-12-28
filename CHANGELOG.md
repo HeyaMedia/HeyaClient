@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The page of an artist shows their **concerts**: the coming ones, those in your country first, and the past ones with the songs that were played. Play a set, or save it as a playlist. It needs a newer server with keys for the concert services.
 - **Logos** of artists stand out in the light theme too, and on the phone the text above them is easier to read.
 - The artist's **backgrounds** also lie behind the full screen player on the phone. In the visualizer a button puts them behind Spectrum, Mirror, Oscilloscope and VU.
 

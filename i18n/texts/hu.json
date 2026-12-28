@@ -1021,6 +1021,7 @@
   "Comic · right to left": "Képregény · jobbról balra",
   "Comics": "Képregények",
   "Coming": "Hamarosan",
+  "Coming @ concerts": "Közelgő",
   "Coming up": "Hamarosan",
   "Command palette": "Parancspaletta",
   "Command results": "Talált parancsok",
@@ -1045,6 +1046,8 @@
   "Composers": "Zeneszerzők",
   "Composers, conductors and players show here once your music has them in its tags.": "A zeneszerzők, karmesterek és zenészek akkor jelennek meg itt, ha szerepelnek a zenéid címkéiben.",
   "Computer": "Számítógép",
+  "Concerts": "Koncertek",
+  "Concerts from": "Koncertek forrása:",
   "Condition": "Feltétel",
   "Conductor": "Karmester",
   "Conductors": "Karmesterek",
@@ -1941,6 +1944,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "Mostantól a szerver minden végighallgatott dalnál elküldi a címet, előadót, albumot, időtartamot, időpontot és MusicBrainz-azonosítókat. Utána importálhatod a hallgatási előzményeidet. A ListenBrainz-profilod nyilvános lehet.",
   "From outside": "Külső elérés",
   "From services": "Szolgáltatóktól",
+  "From tape": "Felvételről",
   "From the NFO file": "Az NFO-fájlból",
   "From the file": "A fájlból",
   "From the files": "A fájlokból",
@@ -3217,6 +3221,7 @@
   "New conversation": "Új beszélgetés",
   "New conversions try this hardware first.": "Az új átalakításokhoz a Heya először ezt az eszközt próbálja használni.",
   "New conversions use the processor only.": "Az új átalakítások csak a processzort használják.",
+  "New date": "Új időpont",
   "New devices need the address of this server.": "Az új eszközöknek meg kell adnod a szerver címét.",
   "New devices on your home network can now find this server.": "Az otthoni hálózat új eszközei mostantól megtalálják a szervert.",
   "New episode of {show}: {episode}": "Új epizód: {episode} ({show})",
@@ -3732,6 +3737,7 @@
   "Original metadata requested": "Eredeti metaadatok lekérése kérve",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "Az „Eredeti” beállítás változatlanul továbbítja a fájlt. Kisebb bitrátával kevesebb adat fogy: a szerver AAC-másolatot küld, amely legfeljebb akkora, mint az eredeti.",
   "Original title": "Eredeti cím",
+  "Originally by {name}": "Eredeti előadó: {name}",
   "Oscilloscope": "Oszcilloszkóp",
   "Oscilloscope visualizer": "Oszcilloszkópos vizualizáció",
   "Other": "Egyéb",
@@ -3812,6 +3818,7 @@
   "Password for a music app": "Zenealkalmazás jelszava",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "A jelszó túl hosszú. Legfeljebb 1024 UTF-8-bájt lehet.",
   "Password reset": "Jelszó visszaállítva",
+  "Past @ concerts": "Korábbi",
   "Past members": "Korábbi tagok",
   "Paste @ in the menu bar, as the system says it": "Beillesztés",
   "Paste a link to join": "Csatlakozás linkkel",
@@ -4017,6 +4024,7 @@
   "PostgreSQL reports no indexes.": "A PostgreSQL nem jelzett indexeket.",
   "PostgreSQL reports no tables.": "A PostgreSQL nem jelzett táblákat.",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "Elhalasztva",
   "Preferred": "Előnyben",
   "Preferred edition": "Elsődleges kiadás",
   "Preferred subtitle type": "Elsődleges felirattípus",
@@ -7971,6 +7979,10 @@
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "one": "Itt {n} dal, a találatnál {songsThere}–{songsThereTo}.",
     "other": "Itt {n} dal, a találatnál {songsThere}–{songsThereTo}."
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "one": "{n} dal nincs a könyvtáradban, ezért kimarad a lejátszási listából.",
+    "other": "{n} dal nincs a könyvtáradban, ezért kimarad a lejátszási listából."
   },
   "{n} song on both sides | {n} songs on both sides": {
     "one": "{n} dal mindkét listán",

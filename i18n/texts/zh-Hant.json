@@ -1003,6 +1003,7 @@
   "Comic · right to left": "漫畫 · 從右往左",
   "Comics": "漫畫",
   "Coming": "即將發行",
+  "Coming @ concerts": "即將舉行",
   "Coming up": "即將推出",
   "Command palette": "指令面板",
   "Command results": "指令結果",
@@ -1026,6 +1027,8 @@
   "Composers": "作曲",
   "Composers, conductors and players show here once your music has them in its tags.": "如果音樂檔案的標籤列有作曲家、指揮或演出者，他們就會出現在這裡。",
   "Computer": "電腦",
+  "Concerts": "演唱會",
+  "Concerts from": "演唱會資訊來自",
   "Condition": "條件",
   "Conductor": "指揮",
   "Conductors": "指揮",
@@ -1911,6 +1914,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "從現在起，伺服器會傳送每首你聽完的歌曲，包括標題、藝人、專輯、長度、播放時間和 MusicBrainz ID。之後可匯入收聽記錄。你的 ListenBrainz 個人檔案可能是公開的。",
   "From outside": "外部連線",
   "From services": "來自服務",
+  "From tape": "播放錄音",
   "From the NFO file": "來自 NFO 檔",
   "From the file": "來自檔案",
   "From the files": "檔案資料",
@@ -3163,6 +3167,7 @@
   "New conversation": "新對話",
   "New conversions try this hardware first.": "新的轉檔作業會優先使用這個硬體。",
   "New conversions use the processor only.": "新的轉檔作業只會使用處理器。",
+  "New date": "新日期",
   "New devices need the address of this server.": "請在新裝置上輸入這台伺服器的位址。",
   "New devices on your home network can now find this server.": "家用網路上的新裝置現在可以找到這台伺服器。",
   "New episode of {show}: {episode}": "{show} 更新了一集：{episode}",
@@ -3676,6 +3681,7 @@
   "Original metadata requested": "已要求取得原始中繼資料",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "「原始」會直接傳送原始檔案。選較低的位元率可減少用量，伺服器會傳送 AAC 版本，大小不會超過原始檔案。",
   "Original title": "原始標題",
+  "Originally by {name}": "原唱：{name}",
   "Oscilloscope": "示波器",
   "Oscilloscope visualizer": "示波器視覺化",
   "Other": "其他",
@@ -3756,6 +3762,7 @@
   "Password for a music app": "音樂應用程式密碼",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "密碼太長，最多可用 1,024 個 UTF-8 位元組。",
   "Password reset": "已重設密碼",
+  "Past @ concerts": "過往",
   "Past members": "歷任成員",
   "Paste @ in the menu bar, as the system says it": "貼上",
   "Paste a link to join": "貼上加入連結",
@@ -3959,6 +3966,7 @@
   "PostgreSQL reports no indexes.": "PostgreSQL 未回報任何索引。",
   "PostgreSQL reports no tables.": "PostgreSQL 未回報任何資料表。",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "已延期",
   "Preferred": "優先使用",
   "Preferred edition": "偏好的版本",
   "Preferred subtitle type": "偏好的字幕類型",
@@ -7673,6 +7681,9 @@
   },
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "other": "媒體庫有 {n} 首歌曲，比對資料有 {songsThere} 到 {songsThereTo} 首。"
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "other": "{n} 首歌曲不在您的資料庫中，不會加入播放清單。"
   },
   "{n} song on both sides | {n} songs on both sides": {
     "other": "兩邊都有 {n} 首歌曲"

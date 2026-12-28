@@ -1003,6 +1003,7 @@
   "Comic · right to left": "漫画 · 从右向左",
   "Comics": "漫画",
   "Coming": "即将发行",
+  "Coming @ concerts": "即将举行",
   "Coming up": "即将推出",
   "Command palette": "命令面板",
   "Command results": "命令结果",
@@ -1026,6 +1027,8 @@
   "Composers": "作曲",
   "Composers, conductors and players show here once your music has them in its tags.": "音乐标签中有作曲、指挥和演奏者信息时，他们会显示在这里。",
   "Computer": "计算机",
+  "Concerts": "演唱会",
+  "Concerts from": "演唱会信息来自",
   "Condition": "条件",
   "Conductor": "指挥",
   "Conductors": "指挥",
@@ -1911,6 +1914,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "今后，每次听完歌曲，服务器都会发送歌曲的标题、艺人、专辑、时长、播放时间和 MusicBrainz ID。之后也可以导入过去的收听记录。你的 ListenBrainz 个人资料可能是公开的。",
   "From outside": "外网访问",
   "From services": "来自在线服务",
+  "From tape": "播放录音",
   "From the NFO file": "来自 NFO 文件",
   "From the file": "来自文件",
   "From the files": "来自文件",
@@ -3163,6 +3167,7 @@
   "New conversation": "新对话",
   "New conversions try this hardware first.": "新的转码会优先尝试此硬件。",
   "New conversions use the processor only.": "新的转码仅使用处理器。",
+  "New date": "新日期",
   "New devices need the address of this server.": "新设备需要手动输入此服务器的地址。",
   "New devices on your home network can now find this server.": "家庭网络中的新设备现在可以发现此服务器。",
   "New episode of {show}: {episode}": "《{show}》更新了：{episode}",
@@ -3676,6 +3681,7 @@
   "Original metadata requested": "已请求原始元数据",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "选择“原始”时，服务器会发送原文件。较低的码率更省流量，服务器会改发 AAC 版本，且文件不会比原文件大。",
   "Original title": "原标题",
+  "Originally by {name}": "原唱：{name}",
   "Oscilloscope": "示波器",
   "Oscilloscope visualizer": "示波器可视化",
   "Other": "其他",
@@ -3756,6 +3762,7 @@
   "Password for a music app": "音乐应用密码",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "密码太长。最多可使用 1024 个 UTF-8 字节。",
   "Password reset": "已重置密码",
+  "Past @ concerts": "往期",
   "Past members": "曾任成员",
   "Paste @ in the menu bar, as the system says it": "粘贴",
   "Paste a link to join": "粘贴链接加入",
@@ -3959,6 +3966,7 @@
   "PostgreSQL reports no indexes.": "PostgreSQL 未报告任何索引。",
   "PostgreSQL reports no tables.": "PostgreSQL 未报告任何表。",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "已延期",
   "Preferred": "优先使用",
   "Preferred edition": "首选版本",
   "Preferred subtitle type": "首选字幕类型",
@@ -7673,6 +7681,9 @@
   },
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "other": "本地有 {n} 首歌曲，匹配记录有 {songsThere} 至 {songsThereTo} 首。"
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "other": "{n} 首歌曲不在您的资料库中，不会加入播放列表。"
   },
   "{n} song on both sides | {n} songs on both sides": {
     "other": "两边共有 {n} 首相同歌曲"

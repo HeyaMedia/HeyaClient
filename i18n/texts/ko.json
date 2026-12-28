@@ -1003,6 +1003,7 @@
   "Comic · right to left": "만화 · 오른쪽에서 왼쪽",
   "Comics": "만화",
   "Coming": "발매 예정",
+  "Coming @ concerts": "예정",
   "Coming up": "공개 일정",
   "Command palette": "명령 팔레트",
   "Command results": "명령 검색 결과",
@@ -1026,6 +1027,8 @@
   "Composers": "작곡가",
   "Composers, conductors and players show here once your music has them in its tags.": "음악 파일의 태그에 작곡가, 지휘자, 연주자 정보가 있으면 여기에 표시돼요.",
   "Computer": "컴퓨터",
+  "Concerts": "콘서트",
+  "Concerts from": "콘서트 정보 제공",
   "Condition": "조건",
   "Conductor": "지휘자",
   "Conductors": "지휘자",
@@ -1911,6 +1914,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "이제부터 끝까지 들은 곡의 제목, 아티스트, 앨범, 길이, 재생 시각, MusicBrainz ID를 서버에서 보내요. 연결한 뒤에는 청취 기록을 가져올 수 있어요. ListenBrainz 프로필은 공개 상태일 수 있어요.",
   "From outside": "외부 접속",
   "From services": "서비스에서 가져옴",
+  "From tape": "녹음 재생",
   "From the NFO file": "NFO 파일에서 가져옴",
   "From the file": "파일에서 가져옴",
   "From the files": "파일에서 가져옴",
@@ -3163,6 +3167,7 @@
   "New conversation": "새 대화",
   "New conversions try this hardware first.": "새 변환 작업에는 이 하드웨어를 우선 사용해요.",
   "New conversions use the processor only.": "새 변환 작업에는 CPU만 사용해요.",
+  "New date": "새 날짜",
   "New devices need the address of this server.": "새 기기에서는 이 서버의 주소를 입력해야 해요.",
   "New devices on your home network can now find this server.": "이제 홈 네트워크에 연결된 새 기기에서 이 서버를 찾을 수 있어요.",
   "New episode of {show}: {episode}": "‘{show}’ 새 에피소드: {episode}",
@@ -3676,6 +3681,7 @@
   "Original metadata requested": "원본 메타데이터 요청",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "‘원본’은 파일을 그대로 보내요. 더 낮은 비트레이트를 고르면 데이터를 아낄 수 있어요. 서버는 원본보다 크지 않은 AAC 파일을 보내요.",
   "Original title": "원제",
+  "Originally by {name}": "원곡: {name}",
   "Oscilloscope": "오실로스코프",
   "Oscilloscope visualizer": "오실로스코프 시각화",
   "Other": "기타",
@@ -3756,6 +3762,7 @@
   "Password for a music app": "음악 앱 비밀번호",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "비밀번호가 너무 길어요. UTF-8 기준 1,024바이트 이내로 입력해 주세요.",
   "Password reset": "비밀번호 재설정",
+  "Past @ concerts": "지난 공연",
   "Past members": "이전 멤버",
   "Paste @ in the menu bar, as the system says it": "붙여넣기",
   "Paste a link to join": "참여 링크 붙여 넣기",
@@ -3959,6 +3966,7 @@
   "PostgreSQL reports no indexes.": "PostgreSQL에서 보고한 인덱스가 없어요.",
   "PostgreSQL reports no tables.": "PostgreSQL에서 보고한 테이블이 없어요.",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "연기됨",
   "Preferred": "우선 사용",
   "Preferred edition": "기본 에디션",
   "Preferred subtitle type": "우선 자막 유형",
@@ -7673,6 +7681,9 @@
   },
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "other": "내 라이브러리 {n}곡, 후보 {songsThere}~{songsThereTo}곡."
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "other": "{n}곡은 라이브러리에 없어 재생목록에 들어가지 않습니다."
   },
   "{n} song on both sides | {n} songs on both sides": {
     "other": "양쪽에 있는 곡 {n}개"

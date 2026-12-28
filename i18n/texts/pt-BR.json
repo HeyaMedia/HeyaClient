@@ -1021,6 +1021,7 @@
   "Comic · right to left": "HQ · da direita para a esquerda",
   "Comics": "HQs",
   "Coming": "Em breve",
+  "Coming @ concerts": "Próximos",
   "Coming up": "Em breve",
   "Command palette": "Paleta de comandos",
   "Command results": "Comandos encontrados",
@@ -1045,6 +1046,8 @@
   "Composers": "Composição",
   "Composers, conductors and players show here once your music has them in its tags.": "Compositores, regentes e instrumentistas aparecem aqui quando estão nas tags das músicas.",
   "Computer": "Computador",
+  "Concerts": "Shows",
+  "Concerts from": "Shows de",
   "Condition": "Condição",
   "Conductor": "Regência",
   "Conductors": "Regência",
@@ -1941,6 +1944,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "De agora em diante, o servidor envia o título, o artista, o álbum, a duração, o horário e os IDs do MusicBrainz de cada música que você ouvir até o fim. Você pode importar o histórico de escuta depois. Seu perfil no ListenBrainz pode ser público.",
   "From outside": "De fora da rede local",
   "From services": "De serviços online",
+  "From tape": "Gravação",
   "From the NFO file": "Do arquivo NFO",
   "From the file": "Do arquivo",
   "From the files": "Dos arquivos",
@@ -3217,6 +3221,7 @@
   "New conversation": "Nova conversa",
   "New conversions try this hardware first.": "As novas conversões tentam primeiro este hardware.",
   "New conversions use the processor only.": "As novas conversões usam só o processador.",
+  "New date": "Nova data",
   "New devices need the address of this server.": "Novos dispositivos precisam do endereço deste servidor.",
   "New devices on your home network can now find this server.": "Novos dispositivos na sua rede local já podem encontrar este servidor.",
   "New episode of {show}: {episode}": "Novo episódio de {show}: {episode}",
@@ -3732,6 +3737,7 @@
   "Original metadata requested": "Metadados originais solicitados",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "“Original” envia o arquivo como está. Uma taxa de bits menor gasta menos dados porque o servidor envia uma cópia em AAC que nunca é maior que o arquivo original.",
   "Original title": "Título original",
+  "Originally by {name}": "Original de {name}",
   "Oscilloscope": "Osciloscópio",
   "Oscilloscope visualizer": "Visualizador de osciloscópio",
   "Other": "Outros",
@@ -3812,6 +3818,7 @@
   "Password for a music app": "Senha para app de música",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "A senha é longa demais. Use até 1.024 bytes em UTF-8.",
   "Password reset": "Senha redefinida",
+  "Past @ concerts": "Passados",
   "Past members": "Ex-integrantes",
   "Paste @ in the menu bar, as the system says it": "Colar",
   "Paste a link to join": "Cole um link para entrar",
@@ -4017,6 +4024,7 @@
   "PostgreSQL reports no indexes.": "O PostgreSQL não retornou nenhum índice.",
   "PostgreSQL reports no tables.": "O PostgreSQL não retornou nenhuma tabela.",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "Adiado",
   "Preferred": "Preferenciais",
   "Preferred edition": "Edição preferida",
   "Preferred subtitle type": "Tipo de legenda preferido",
@@ -7971,6 +7979,10 @@
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "one": "{n} música aqui e de {songsThere} a {songsThereTo} no catálogo.",
     "other": "{n} músicas aqui e de {songsThere} a {songsThereTo} no catálogo."
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "one": "{n} música não está na sua biblioteca e fica fora da playlist.",
+    "other": "{n} músicas não estão na sua biblioteca e ficam fora da playlist."
   },
   "{n} song on both sides | {n} songs on both sides": {
     "one": "{n} música nos dois serviços",

@@ -1021,6 +1021,7 @@
   "Comic · right to left": "Strip · rechts naar links",
   "Comics": "Strips",
   "Coming": "Binnenkort",
+  "Coming @ concerts": "Komend",
   "Coming up": "Binnenkort",
   "Command palette": "Commandopalet",
   "Command results": "Resultaten",
@@ -1045,6 +1046,8 @@
   "Composers": "Componisten",
   "Composers, conductors and players show here once your music has them in its tags.": "Componisten, dirigenten en uitvoerenden verschijnen hier zodra ze in de tags van je muziek staan.",
   "Computer": "Computer",
+  "Concerts": "Concerten",
+  "Concerts from": "Concerten van",
   "Condition": "Voorwaarde",
   "Conductor": "Dirigent",
   "Conductors": "Dirigenten",
@@ -1941,6 +1944,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "De server stuurt voortaan van elk uitgeluisterd nummer de titel, artiest, het album, de speelduur, het tijdstip en de MusicBrainz-ID’s door. Je kunt daarna je luistergeschiedenis importeren. Je ListenBrainz-profiel kan openbaar zijn.",
   "From outside": "Toegang van buitenaf",
   "From services": "Via diensten",
+  "From tape": "Van band",
   "From the NFO file": "Uit het NFO-bestand",
   "From the file": "Uit het bestand",
   "From the files": "Uit de bestanden",
@@ -3217,6 +3221,7 @@
   "New conversation": "Nieuw gesprek",
   "New conversions try this hardware first.": "Nieuwe conversies gebruiken bij voorkeur deze hardware.",
   "New conversions use the processor only.": "Nieuwe conversies gebruiken alleen de processor.",
+  "New date": "Nieuwe datum",
   "New devices need the address of this server.": "Nieuwe apparaten hebben het adres van deze server nodig.",
   "New devices on your home network can now find this server.": "Nieuwe apparaten op je thuisnetwerk kunnen deze server nu vinden.",
   "New episode of {show}: {episode}": "Nieuwe aflevering van {show}: {episode}",
@@ -3732,6 +3737,7 @@
   "Original metadata requested": "Oorspronkelijke metadata aangevraagd",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "‘Origineel’ stuurt het bestand ongewijzigd door. Een lagere bitrate verbruikt minder data. De server stuurt dan een AAC-kopie die nooit groter is dan het origineel.",
   "Original title": "Oorspronkelijke titel",
+  "Originally by {name}": "Origineel van {name}",
   "Oscilloscope": "Oscilloscoop",
   "Oscilloscope visualizer": "Oscilloscoopvisualizer",
   "Other": "Overig",
@@ -3812,6 +3818,7 @@
   "Password for a music app": "Wachtwoord voor een muziekapp",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "Het wachtwoord is te lang. Gebruik maximaal 1024 bytes in UTF-8.",
   "Password reset": "Wachtwoord gereset",
+  "Past @ concerts": "Geweest",
   "Past members": "Oud-leden",
   "Paste @ in the menu bar, as the system says it": "Plak",
   "Paste a link to join": "Plak een link om mee te doen",
@@ -4017,6 +4024,7 @@
   "PostgreSQL reports no indexes.": "PostgreSQL meldt geen indexen.",
   "PostgreSQL reports no tables.": "PostgreSQL meldt geen tabellen.",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "Uitgesteld",
   "Preferred": "Bij voorkeur",
   "Preferred edition": "Voorkeurseditie",
   "Preferred subtitle type": "Voorkeurstype ondertiteling",
@@ -7971,6 +7979,10 @@
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "one": "Hier {n} nummer, daar {songsThere} tot {songsThereTo}.",
     "other": "Hier {n} nummers, daar {songsThere} tot {songsThereTo}."
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "one": "{n} nummer staat niet in je bibliotheek en komt niet in de afspeellijst.",
+    "other": "{n} nummers staan niet in je bibliotheek en komen niet in de afspeellijst."
   },
   "{n} song on both sides | {n} songs on both sides": {
     "one": "{n} nummer in beide lijsten",

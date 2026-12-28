@@ -1003,6 +1003,7 @@
   "Comic · right to left": "コミック・右から左",
   "Comics": "コミック",
   "Coming": "リリース予定",
+  "Coming @ concerts": "今後",
   "Coming up": "公開予定",
   "Command palette": "コマンドパレット",
   "Command results": "コマンドの検索結果",
@@ -1026,6 +1027,8 @@
   "Composers": "作曲",
   "Composers, conductors and players show here once your music has them in its tags.": "音楽ファイルのタグに情報があれば、作曲家、指揮者、演奏者などがここに表示されます。",
   "Computer": "コンピューター",
+  "Concerts": "コンサート",
+  "Concerts from": "コンサート情報の提供元",
   "Condition": "条件",
   "Conductor": "指揮",
   "Conductors": "指揮",
@@ -1911,6 +1914,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "曲を聴き終えるたびに、曲名、アーティスト名、アルバム名、再生時間、再生日時、MusicBrainz IDをサーバーが送信します。過去の再生履歴はあとからインポートできます。ListenBrainzのプロフィールは公開されている場合があります。",
   "From outside": "外部からの接続",
   "From services": "外部サービスから",
+  "From tape": "録音",
   "From the NFO file": "NFOファイルから",
   "From the file": "ファイルから",
   "From the files": "ファイル名から",
@@ -3163,6 +3167,7 @@
   "New conversation": "新しい会話",
   "New conversions try this hardware first.": "新しい変換では、最初にこのハードウェアを試します。",
   "New conversions use the processor only.": "新しい変換にはCPUのみを使います。",
+  "New date": "新しい日程",
   "New devices need the address of this server.": "新しいデバイスから接続するには、このサーバーのアドレスが必要です。",
   "New devices on your home network can now find this server.": "自宅のネットワーク上の新しいデバイスから、このサーバーを見つけられるようになりました。",
   "New episode of {show}: {episode}": "「{show}」の新着エピソード：{episode}",
@@ -3676,6 +3681,7 @@
   "Original metadata requested": "元のメタデータをリクエスト",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "「オリジナル」ではファイルをそのまま送ります。ビットレートを下げるとデータ量を節約できます。サーバーはAACに変換して送り、元のファイルより容量が大きくなることはありません。",
   "Original title": "原題",
+  "Originally by {name}": "原曲: {name}",
   "Oscilloscope": "オシロスコープ",
   "Oscilloscope visualizer": "オシロスコープビジュアライザー",
   "Other": "その他",
@@ -3756,6 +3762,7 @@
   "Password for a music app": "音楽アプリ用のパスワード",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "パスワードが長すぎます。UTF-8で1,024バイト以内にしてください。",
   "Password reset": "パスワードをリセット",
+  "Past @ concerts": "過去",
   "Past members": "元メンバー",
   "Paste @ in the menu bar, as the system says it": "ペースト",
   "Paste a link to join": "リンクを貼り付けて参加",
@@ -3959,6 +3966,7 @@
   "PostgreSQL reports no indexes.": "PostgreSQLからインデックス情報が返されませんでした。",
   "PostgreSQL reports no tables.": "PostgreSQLからテーブル情報が返されませんでした。",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "延期",
   "Preferred": "優先",
   "Preferred edition": "優先するエディション",
   "Preferred subtitle type": "優先する字幕の種類",
@@ -7673,6 +7681,9 @@
   },
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "other": "ライブラリに{n}曲、照合先に{songsThere}〜{songsThereTo}曲あります。"
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "other": "{n} 曲はライブラリにないため、プレイリストに入りません。"
   },
   "{n} song on both sides | {n} songs on both sides": {
     "other": "両方に{n}曲"

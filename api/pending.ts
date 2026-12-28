@@ -9,6 +9,7 @@ export function readPending<T extends { state: string }>(
   read: () => Promise<T>,
   seen: (answer: T, waiting: boolean) => void,
   failed?: () => void,
+  pauses: readonly number[] = waits,
 ): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let ended = false;
@@ -16,8 +17,8 @@ export function readPending<T extends { state: string }>(
     try {
       const answer = await read();
       if (ended) return;
-      const again = answer.state === "pending" && tries < waits.length;
-      if (again) timer = setTimeout(() => void ask(tries + 1), waits[tries]);
+      const again = answer.state === "pending" && tries < pauses.length;
+      if (again) timer = setTimeout(() => void ask(tries + 1), pauses[tries]);
       seen(answer, again);
     } catch {
       if (!ended) failed?.();

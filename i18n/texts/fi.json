@@ -1021,6 +1021,7 @@
   "Comic · right to left": "Sarjakuva · oikealta vasemmalle",
   "Comics": "Sarjakuvat",
   "Coming": "Tulossa",
+  "Coming @ concerts": "Tulevat",
   "Coming up": "Tulossa",
   "Command palette": "Komentovalikko",
   "Command results": "Komentovalikon tulokset",
@@ -1045,6 +1046,8 @@
   "Composers": "Säveltäjät",
   "Composers, conductors and players show here once your music has them in its tags.": "Säveltäjät, kapellimestarit ja soittajat näkyvät täällä, jos heidät on merkitty musiikkitiedostoihin.",
   "Computer": "Tietokone",
+  "Concerts": "Konsertit",
+  "Concerts from": "Konserttien lähde:",
   "Condition": "Ehto",
   "Conductor": "Kapellimestari",
   "Conductors": "Kapellimestarit",
@@ -1941,6 +1944,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "Palvelin lähettää jatkossa loppuun kuuntelemiesi kappaleiden nimen, artistin, albumin, keston, kuunteluajan ja MusicBrainz-tunnisteet. Voit tuoda kuunteluhistoriasi myöhemmin. ListenBrainz-profiilisi voi olla julkinen.",
   "From outside": "Kotiverkon ulkopuolelta",
   "From services": "Palveluista",
+  "From tape": "Nauhalta",
   "From the NFO file": "NFO-tiedostosta",
   "From the file": "Tiedostosta",
   "From the files": "Tiedostoista",
@@ -3217,6 +3221,7 @@
   "New conversation": "Uusi keskustelu",
   "New conversions try this hardware first.": "Uusissa muunnoksissa kokeillaan ensin tätä laitetta.",
   "New conversions use the processor only.": "Uudet muunnokset käyttävät vain suoritinta.",
+  "New date": "Uusi päivä",
   "New devices need the address of this server.": "Uudet laitteet tarvitsevat palvelimen osoitteen.",
   "New devices on your home network can now find this server.": "Kotiverkkosi uudet laitteet löytävät nyt palvelimen.",
   "New episode of {show}: {episode}": "Uusi jakso: {show} – {episode}",
@@ -3732,6 +3737,7 @@
   "Original metadata requested": "Alkuperäisiä metatietoja pyydetty",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "”Alkuperäinen” lähettää tiedoston sellaisenaan. Pienempi bittinopeus kuluttaa vähemmän dataa. Palvelin lähettää AAC-kopion, joka on enintään alkuperäisen tiedoston kokoinen.",
   "Original title": "Alkuperäinen nimi",
+  "Originally by {name}": "Alkuperäinen esittäjä: {name}",
   "Oscilloscope": "Oskilloskooppi",
   "Oscilloscope visualizer": "Oskilloskooppivisualisointi",
   "Other": "Muut",
@@ -3812,6 +3818,7 @@
   "Password for a music app": "Musiikkisovelluksen salasana",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "Salasana on liian pitkä. Käytä enintään 1 024 UTF-8-tavua.",
   "Password reset": "Salasana vaihdettu",
+  "Past @ concerts": "Menneet",
   "Past members": "Entiset jäsenet",
   "Paste @ in the menu bar, as the system says it": "Sijoita",
   "Paste a link to join": "Liitä kutsulinkki",
@@ -4017,6 +4024,7 @@
   "PostgreSQL reports no indexes.": "PostgreSQL ei ilmoita indeksejä.",
   "PostgreSQL reports no tables.": "PostgreSQL ei ilmoita tauluja.",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "Siirretty",
   "Preferred": "Suositeltu",
   "Preferred edition": "Ensisijainen versio",
   "Preferred subtitle type": "Ensisijainen tekstitystyyppi",
@@ -7971,6 +7979,10 @@
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "one": "Täällä {n} kappale, tietueessa {songsThere}–{songsThereTo}.",
     "other": "Täällä {n} kappaletta, tietueessa {songsThere}–{songsThereTo}."
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "one": "{n} kappale ei ole kirjastossasi ja jää pois soittolistalta.",
+    "other": "{n} kappaletta ei ole kirjastossasi ja jää pois soittolistalta."
   },
   "{n} song on both sides | {n} songs on both sides": {
     "one": "{n} kappale molemmissa",

@@ -1021,6 +1021,7 @@
   "Comic · right to left": "Comic · rechts nach links",
   "Comics": "Comics",
   "Coming": "Demnächst",
+  "Coming @ concerts": "Kommende",
   "Coming up": "Demnächst",
   "Command palette": "Befehlspalette",
   "Command results": "Gefundene Befehle",
@@ -1045,6 +1046,8 @@
   "Composers": "Komponisten",
   "Composers, conductors and players show here once your music has them in its tags.": "Hier erscheinen Komponisten, Dirigenten und Musiker, sobald sie in den Tags deiner Musikdateien stehen.",
   "Computer": "Computer",
+  "Concerts": "Konzerte",
+  "Concerts from": "Konzerte von",
   "Condition": "Bedingung",
   "Conductor": "Dirigent",
   "Conductors": "Dirigenten",
@@ -1941,6 +1944,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "Der Server überträgt für jeden vollständig abgespielten Song Titel, Interpret, Album, Laufzeit, Zeitpunkt und MusicBrainz-IDs. Anschließend kannst du deinen Hörverlauf importieren. Dein ListenBrainz-Profil kann öffentlich sein.",
   "From outside": "Von außen",
   "From services": "Aus Onlinediensten",
+  "From tape": "Vom Band",
   "From the NFO file": "Aus der NFO-Datei",
   "From the file": "Aus der Datei",
   "From the files": "Aus den Dateien",
@@ -3217,6 +3221,7 @@
   "New conversation": "Neues Gespräch",
   "New conversions try this hardware first.": "Für neue Konvertierungen nutzt Heya zuerst diese Hardware.",
   "New conversions use the processor only.": "Neue Konvertierungen nutzen nur den Prozessor.",
+  "New date": "Neuer Termin",
   "New devices need the address of this server.": "Neue Geräte brauchen die Adresse dieses Servers.",
   "New devices on your home network can now find this server.": "Neue Geräte in deinem Heimnetz können diesen Server jetzt finden.",
   "New episode of {show}: {episode}": "Neue Folge von {show}: {episode}",
@@ -3732,6 +3737,7 @@
   "Original metadata requested": "Ursprüngliche Metadaten angefordert",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "Bei „Original“ sendet der Server die Datei unverändert. Mit einer niedrigeren Bitrate sparst du Daten. Der Server sendet dann eine AAC-Datei, die höchstens so groß ist wie das Original.",
   "Original title": "Originaltitel",
+  "Originally by {name}": "Im Original von {name}",
   "Oscilloscope": "Oszilloskop",
   "Oscilloscope visualizer": "Oszilloskop-Visualizer",
   "Other": "Sonstiges",
@@ -3812,6 +3818,7 @@
   "Password for a music app": "Passwort für eine Musik-App",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "Das Passwort ist zu lang. Verwende höchstens 1.024 UTF-8-Bytes.",
   "Password reset": "Passwort zurückgesetzt",
+  "Past @ concerts": "Vergangene",
   "Past members": "Ehemalige Mitglieder",
   "Paste @ in the menu bar, as the system says it": "Einsetzen",
   "Paste a link to join": "Link einfügen, um beizutreten",
@@ -4017,6 +4024,7 @@
   "PostgreSQL reports no indexes.": "PostgreSQL meldet keine Indizes.",
   "PostgreSQL reports no tables.": "PostgreSQL meldet keine Tabellen.",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "Verschoben",
   "Preferred": "Bevorzugt",
   "Preferred edition": "Bevorzugte Ausgabe",
   "Preferred subtitle type": "Bevorzugter Untertiteltyp",
@@ -7971,6 +7979,10 @@
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "one": "Hier {n} Song, dort {songsThere} bis {songsThereTo}.",
     "other": "Hier {n} Songs, dort {songsThere} bis {songsThereTo}."
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "one": "{n} Song ist nicht in deiner Bibliothek und fehlt in der Playlist.",
+    "other": "{n} Songs sind nicht in deiner Bibliothek und fehlen in der Playlist."
   },
   "{n} song on both sides | {n} songs on both sides": {
     "one": "{n} Song auf beiden Seiten",

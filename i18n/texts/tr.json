@@ -1021,6 +1021,7 @@
   "Comic · right to left": "Çizgi roman · sağdan sola",
   "Comics": "Çizgi romanlar",
   "Coming": "Yakında",
+  "Coming @ concerts": "Yaklaşan",
   "Coming up": "Yakında",
   "Command palette": "Komut paleti",
   "Command results": "Komut sonuçları",
@@ -1045,6 +1046,8 @@
   "Composers": "Besteciler",
   "Composers, conductors and players show here once your music has them in its tags.": "Dosya etiketlerinde adı geçen besteciler, orkestra şefleri ve icracılar burada görünür.",
   "Computer": "Bilgisayar",
+  "Concerts": "Konserler",
+  "Concerts from": "Konser kaynağı:",
   "Condition": "Koşul",
   "Conductor": "Orkestra şefi",
   "Conductors": "Orkestra şefleri",
@@ -1941,6 +1944,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "Bundan sonra dinlemeyi bitirdiğin her şarkının adı, sanatçısı, albümü, süresi, dinleme zamanı ve MusicBrainz kimlikleri gönderilir. Dinleme geçmişini daha sonra içe aktarabilirsin. ListenBrainz profilin herkese açık olabilir.",
   "From outside": "Dışarıdan",
   "From services": "Hizmetlerden",
+  "From tape": "Kayıttan",
   "From the NFO file": "NFO dosyasından",
   "From the file": "Dosyadan",
   "From the files": "Dosyalardan",
@@ -3217,6 +3221,7 @@
   "New conversation": "Yeni sohbet",
   "New conversions try this hardware first.": "Yeni dönüştürme işlemleri önce bu donanımda denenir.",
   "New conversions use the processor only.": "Yeni dönüştürmeler yalnızca işlemciyi kullanır.",
+  "New date": "Yeni tarih",
   "New devices need the address of this server.": "Yeni cihazların bu sunucunun adresine ihtiyacı var.",
   "New devices on your home network can now find this server.": "Ev ağındaki yeni cihazlar artık bu sunucuyu bulabilir.",
   "New episode of {show}: {episode}": "Yeni bölüm · {show}: {episode}",
@@ -3732,6 +3737,7 @@
   "Original metadata requested": "Orijinal üst veri istendi",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "“Orijinal” dosyayı olduğu gibi gönderir. Daha düşük bit hızı daha az veri kullanır. Sunucu, boyutu orijinal dosyayı aşmayan bir AAC kopyası gönderir.",
   "Original title": "Orijinal ad",
+  "Originally by {name}": "Orijinali: {name}",
   "Oscilloscope": "Osiloskop",
   "Oscilloscope visualizer": "Osiloskop görselleştiricisi",
   "Other": "Diğer",
@@ -3812,6 +3818,7 @@
   "Password for a music app": "Müzik uygulaması parolası",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "Parola çok uzun. UTF-8 sınırı 1.024 bayt.",
   "Password reset": "Parola sıfırlandı",
+  "Past @ concerts": "Geçmiş",
   "Past members": "Eski üyeler",
   "Paste @ in the menu bar, as the system says it": "Yapıştır",
   "Paste a link to join": "Katılmak için bağlantıyı yapıştır",
@@ -4017,6 +4024,7 @@
   "PostgreSQL reports no indexes.": "PostgreSQL herhangi bir dizin bildirmiyor.",
   "PostgreSQL reports no tables.": "PostgreSQL herhangi bir tablo bildirmiyor.",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "Ertelendi",
   "Preferred": "Tercih edilir",
   "Preferred edition": "Tercih edilen sürüm",
   "Preferred subtitle type": "Tercih edilen altyazı türü",
@@ -7971,6 +7979,10 @@
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "one": "Burada {n}, kayıtta {songsThere}–{songsThereTo} şarkı var.",
     "other": "Burada {n}, kayıtta {songsThere}–{songsThereTo} şarkı var."
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "one": "{n} şarkı kitaplığınızda yok ve çalma listesine girmez.",
+    "other": "{n} şarkı kitaplığınızda yok ve çalma listesine girmez."
   },
   "{n} song on both sides | {n} songs on both sides": {
     "one": "İki listede de olan şarkı: {n}",

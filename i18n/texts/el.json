@@ -1021,6 +1021,7 @@
   "Comic · right to left": "Κόμικ · δεξιά προς αριστερά",
   "Comics": "Κόμικ",
   "Coming": "Προσεχώς",
+  "Coming @ concerts": "Προσεχείς",
   "Coming up": "Προσεχώς",
   "Command palette": "Παλέτα εντολών",
   "Command results": "Αποτελέσματα εντολών",
@@ -1045,6 +1046,8 @@
   "Composers": "Συνθέτες",
   "Composers, conductors and players show here once your music has them in its tags.": "Οι συνθέτες, οι μαέστροι και οι μουσικοί θα εμφανιστούν εδώ μόλις καταχωριστούν στις ετικέτες των αρχείων σου.",
   "Computer": "Υπολογιστής",
+  "Concerts": "Συναυλίες",
+  "Concerts from": "Συναυλίες από",
   "Condition": "Συνθήκη",
   "Conductor": "Μαέστρος",
   "Conductors": "Μαέστροι",
@@ -1941,6 +1944,7 @@
   "From now on the server sends each song you finish: its title, artist, album, length, the time and its MusicBrainz numbers. You can import your listening history afterwards. Your ListenBrainz profile may be public.": "Από εδώ και πέρα, όταν ακούς ένα τραγούδι μέχρι το τέλος, ο διακομιστής στέλνει τον τίτλο, τον καλλιτέχνη, το άλμπουμ, τη διάρκεια, την ώρα και τα αναγνωριστικά MusicBrainz. Μετά μπορείς να εισαγάγεις το ιστορικό ακρόασης. Το προφίλ σου στο ListenBrainz μπορεί να είναι δημόσιο.",
   "From outside": "Πρόσβαση εκτός σπιτιού",
   "From services": "Από υπηρεσίες",
+  "From tape": "Από ηχογράφηση",
   "From the NFO file": "Από το αρχείο NFO",
   "From the file": "Από το αρχείο",
   "From the files": "Από τα αρχεία",
@@ -3217,6 +3221,7 @@
   "New conversation": "Νέα συζήτηση",
   "New conversions try this hardware first.": "Οι νέες μετατροπές δοκιμάζουν πρώτα αυτό το υλικό.",
   "New conversions use the processor only.": "Οι νέες μετατροπές χρησιμοποιούν μόνο τον επεξεργαστή.",
+  "New date": "Νέα ημερομηνία",
   "New devices need the address of this server.": "Οι νέες συσκευές χρειάζονται τη διεύθυνση του διακομιστή.",
   "New devices on your home network can now find this server.": "Οι νέες συσκευές στο οικιακό σου δίκτυο μπορούν πλέον να βρουν τον διακομιστή.",
   "New episode of {show}: {episode}": "Νέο επεισόδιο από «{show}»: {episode}",
@@ -3732,6 +3737,7 @@
   "Original metadata requested": "Ζητήθηκαν τα αρχικά μεταδεδομένα",
   "Original sends the file as it is. A lower bitrate uses less data: the server sends an AAC copy, and never a larger one than the file.": "Με το «Πρωτότυπο» ο διακομιστής στέλνει το αρχείο όπως είναι. Με χαμηλότερο ρυθμό bit, στέλνει αντίγραφο AAC που χρησιμοποιεί λιγότερα δεδομένα και δεν ξεπερνά ποτέ το μέγεθος του αρχείου.",
   "Original title": "Πρωτότυπος τίτλος",
+  "Originally by {name}": "Αρχικά από {name}",
   "Oscilloscope": "Παλμογράφος",
   "Oscilloscope visualizer": "Οπτικοποίηση παλμογράφου",
   "Other": "Άλλα",
@@ -3812,6 +3818,7 @@
   "Password for a music app": "Κωδικός εφαρμογής μουσικής",
   "Password is too long. Use at most 1024 UTF-8 bytes.": "Ο κωδικός πρόσβασης είναι πολύ μεγάλος. Χρησιμοποίησε έως 1.024 byte σε UTF-8.",
   "Password reset": "Έγινε επαναφορά κωδικού",
+  "Past @ concerts": "Παλαιότερες",
   "Past members": "Πρώην μέλη",
   "Paste @ in the menu bar, as the system says it": "Επικόλληση",
   "Paste a link to join": "Επικόλλησε σύνδεσμο",
@@ -4017,6 +4024,7 @@
   "PostgreSQL reports no indexes.": "Η PostgreSQL δεν αναφέρει ευρετήρια.",
   "PostgreSQL reports no tables.": "Η PostgreSQL δεν αναφέρει πίνακες.",
   "PostgreSQL {version}": "PostgreSQL {version}",
+  "Postponed": "Αναβλήθηκε",
   "Preferred": "Κατά προτίμηση",
   "Preferred edition": "Προτιμώμενη έκδοση",
   "Preferred subtitle type": "Προτιμώμενος τύπος υποτίτλων",
@@ -7971,6 +7979,10 @@
   "{n} song here, {songsThere} to {songsThereTo} there. | {n} songs here, {songsThere} to {songsThereTo} there.": {
     "one": "Εδώ {n} τραγούδι, εκεί {songsThere} έως {songsThereTo}.",
     "other": "Εδώ {n} τραγούδια, εκεί {songsThere} έως {songsThereTo}."
+  },
+  "{n} song is not in your library and stays out of the playlist. | {n} songs are not in your library and stay out of the playlist.": {
+    "one": "{n} τραγούδι δεν υπάρχει στη βιβλιοθήκη σας και δεν μπαίνει στη λίστα.",
+    "other": "{n} τραγούδια δεν υπάρχουν στη βιβλιοθήκη σας και δεν μπαίνουν στη λίστα."
   },
   "{n} song on both sides | {n} songs on both sides": {
     "one": "{n} κοινό τραγούδι",
