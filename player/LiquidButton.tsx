@@ -1,8 +1,16 @@
 // The flowing color of the play button, from the cover of what plays.
-import { createAnimatedValue, effect, lifecycle, Shader, shadersAvailable, untracked } from "nsh";
+import {
+  createAnimatedValue,
+  effect,
+  lifecycle,
+  Shader,
+  shadersAvailable,
+  untracked,
+  View,
+} from "nsh";
 import { toneScope } from "../components/ArtTone";
 import { shaderColor } from "../components/KindArt";
-import { fill, light, reduceMotion } from "../theme";
+import { fill, light, raised, reduceMotion } from "../theme";
 
 const source = /* wgsl */ `
 struct Uniforms {
@@ -46,6 +54,28 @@ fn shade(uv: vec2f) -> vec4f {
   return vec4f(clamp(color, vec3f(0.0), vec3f(1.0)), 1.0 - smoothstep(1.0 - soft, 1.0 + soft, far));
 }
 `;
+
+/** A round surface in the colors around it, behind the icon of a button that is `inset` larger. */
+export function LiquidDisc(p: { id: string; inset: number; size: number; moves: boolean }) {
+  const tone = toneScope();
+  return (
+    <View
+      testID={p.id}
+      style={[raised("primary", tone()), {
+        position: "absolute",
+        left: p.inset,
+        top: p.inset,
+        width: p.size,
+        height: p.size,
+        borderRadius: p.size / 2,
+        backgroundColor: tone().accent,
+        pointerEvents: "none",
+      }]}
+    >
+      <LiquidButton moves={p.moves} />
+    </View>
+  );
+}
 
 /** Fills a round button with the colors of the cover. They swirl while `moves`, and stand still
  * without a cost otherwise. `rest` dims them. Without a graphics chip the button keeps its color. */

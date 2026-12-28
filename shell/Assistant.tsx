@@ -29,7 +29,7 @@ import {
 import { signedIn } from "../api/client";
 import type { AssistantPart } from "../api/events";
 import { saveSongs } from "../components/Cards";
-import { aiTone } from "../components/ArtTone";
+import { AiTone, aiTone } from "../components/ArtTone";
 import { Button, Circle, iconTip, menuRing, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { PanelHead, panelSurface } from "../components/Panel";
@@ -48,6 +48,7 @@ import {
   slab,
   type,
 } from "../theme";
+import { LiquidDisc } from "../player/LiquidButton";
 import { Found, found } from "./AssistantHits";
 import { Line } from "./AssistantLine";
 import { FindTitle } from "./AssistantTitles";
@@ -85,6 +86,7 @@ function Offered() {
 
 function Panel(p: { tabs: typeof tabs }) {
   const tip = iconTip(() => t("Ask Heya"));
+  const over = signal(false);
   const focus = menuRing();
   let field: ViewRef | undefined;
   const chosen = computed(() => p.tabs.some(({ task }) => task === tab()) ? tab() : p.tabs[0].task);
@@ -211,10 +213,19 @@ function Panel(p: { tabs: typeof tabs }) {
             width: 44,
             height: 44,
             borderRadius: radius.round,
-            backgroundColor: assistantOpen() || running() ? aiTone().selected : ink.clear,
           }, focus.style()]}
+          onMouseEnter={() => over.set(true)}
+          onMouseLeave={() => over.set(false)}
         >
-          <Icon name="autopilot" size={21} color={aiTone().accent} />
+          <AiTone>
+            <LiquidDisc
+              id="assistant-flow"
+              inset={5}
+              size={34}
+              moves={over() || assistantOpen() || !!running()}
+            />
+          </AiTone>
+          <Icon name="autopilot" size={18} color={aiTone().onPrimary} />
         </View>
       }
     >

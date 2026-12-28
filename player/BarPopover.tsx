@@ -6,8 +6,8 @@ import { iconTip, menuRing, Tap } from "../components/Controls";
 import { Icon, type SymbolName } from "../components/Icon";
 import { panelSurface } from "../components/Panel";
 import { PhoneSheet } from "../components/PhoneSheet";
-import { center, eases, handheld, ink, popupGlass, radius, raised } from "../theme";
-import { LiquidButton } from "./LiquidButton";
+import { center, eases, handheld, ink, popupGlass, radius } from "../theme";
+import { LiquidDisc } from "./LiquidButton";
 
 export function BarPopover(p: {
   id: string;
@@ -76,25 +76,7 @@ export function BarPopover(p: {
           onMouseLeave={() => over.set(false)}
           style={[center, { width: 40, height: 40, borderRadius: radius.round }, focus.style()]}
         >
-          {flowing()
-            ? (
-              <View
-                testID={p.id + "-flow"}
-                style={[raised("primary", tone()), {
-                  position: "absolute",
-                  left: 3,
-                  top: 3,
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
-                  backgroundColor: tone().accent,
-                  pointerEvents: "none",
-                }]}
-              >
-                <LiquidButton moves={over()} />
-              </View>
-            )
-            : null}
+          {flowing() ? <LiquidDisc id={p.id + "-flow"} inset={3} size={34} moves={over()} /> : null}
           <Icon
             name={p.icon}
             size={18}
