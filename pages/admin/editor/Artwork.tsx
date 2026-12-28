@@ -241,7 +241,7 @@ export function Artwork(p: { id: string; kind: string; changed: () => void }) {
                       : x().source === "file"
                       ? ""
                       : t("No text")}
-                    source={x().source === "file" ? t("Your own file") : providerName(x().source)}
+                    from={x().source === "file" ? t("From your files") : providerName(x().source)}
                     detail={[
                       (x() as { file?: string }).file,
                       x().votes ? "★ " + number(x().score ?? 0, 1) + " (" + x().votes + ")" : "",
@@ -318,7 +318,7 @@ function Tile(p: {
   id?: string;
   label: string;
   /** Where the picture comes from. */
-  source?: string;
+  from?: string;
   detail?: string;
   src: string;
   width: number;
@@ -332,7 +332,7 @@ function Tile(p: {
   full?: boolean;
   tick?: () => void;
 }) {
-  const about = () => [p.label, p.source, p.detail].filter(Boolean).join(", ");
+  const about = () => [p.label, p.from, p.detail].filter(Boolean).join(", ");
   return (
     <View style={{ width: p.width }}>
       <Tap
@@ -374,7 +374,7 @@ function Tile(p: {
             color: p.selected ? ink.accent : ink.secondary,
           }]}
         >
-          {[p.label, p.source].filter(Boolean).join(" · ")}
+          {[p.label, p.from].filter(Boolean).join(" · ")}
         </Text>
         {p.detail
           ? <Text style={[type.meta, { fontSize: 11, numberOfLines: 1 }]}>{p.detail}</Text>
