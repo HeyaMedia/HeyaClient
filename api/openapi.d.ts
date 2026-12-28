@@ -10132,6 +10132,46 @@ export interface components {
              */
             score: number;
         };
+        /** @description Evidence for one fingerprint candidate. It never confirms an identity. */
+        FingerprintRecording: {
+            /**
+             * @description Credited artist names in order. At most 8.
+             * @default []
+             */
+            artists?: string[];
+            /**
+             * Format: int64
+             * @description Recording length. Omitted if AcoustID has none.
+             */
+            duration_ms?: number | null;
+            /**
+             * @description MusicBrainz release groups that contain the recording. At most 20:
+             *     albums first, then EPs and singles, then all others.
+             * @default []
+             */
+            release_groups?: components["schemas"]["FingerprintReleaseGroup"][];
+            /**
+             * Format: double
+             * @description AcoustID match score from 0 to 1. Recordings of one AcoustID track share it.
+             */
+            score: number;
+            title: string;
+        };
+        FingerprintReleaseGroup: {
+            /**
+             * Format: uuid
+             * @description MusicBrainz release group ID.
+             */
+            id: string;
+            /** @description MusicBrainz primary type, such as Album or Single. */
+            primary_type?: string | null;
+            /**
+             * @description MusicBrainz secondary types, such as Compilation or Live.
+             * @default []
+             */
+            secondary_types?: string[];
+            title: string;
+        };
         FingerprintSummary: {
             /**
              * Format: int64
@@ -10354,6 +10394,11 @@ export interface components {
              * @description MusicBrainz identifier. Use the returned record.id for change events.
              */
             musicbrainz?: string | null;
+            /**
+             * @description What AcoustID reported. A media server fills it in for the candidates
+             *     that it found by sound. The service never sends it.
+             */
+            recording?: components["schemas"]["FingerprintRecording"] | null;
             /**
              * Format: int32
              * @description The largest number of songs of the same editions.
