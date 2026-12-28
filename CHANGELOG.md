@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Share a song:** the menu of a song and the player have **Share**, with **Copy link**. The link opens a page on heya.media where anybody can see the song, play its video and find it elsewhere. It needs the next server.
 - New visualizer: **Vinyl**. A record player seen from near, with the cover of the song on the label and the sleeve. The grooves show the waveform of the song, and the needle stands where the song is.
 - New visualizer: **Main stage**. You stand in the crowd before a festival stage, with the cover of the song on its screens. Hands go up before the drop, then come flames and paper. In quiet songs phones light up.
 - New visualizer: **Night train**. A seat by the window with a lamp, a cup and somebody who reads. Outside, sea, woods, villages and towns pass by, through a whole day in 25 minutes and through the seasons. At night the strong beats send shooting stars, and the windows twinkle with the high notes.

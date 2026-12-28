@@ -58,6 +58,7 @@ import { openArtistOf } from "./KnownFor";
 import { seedRadio } from "./PlayFrom";
 import { columnWidth, showsColumn, type TrackColumn } from "./Columns";
 import { Icon } from "./Icon";
+import { ShareActions } from "./Share";
 import { TrackDetails } from "./TrackDetails";
 import { type TrackSelection, TrackSelectionBar, useTrackSelection } from "./TrackSelection";
 
@@ -345,6 +346,7 @@ export function SongEntries(p: {
       {leadArtist(p.item) && !onPage(leadArtist(p.item)!.id)
         ? <Action icon="user" label={t("Go to artist")} run={() => openArtistOf(p.item)} />
         : null}
+      {p.item.serverAudio?.kind === "track" ? <ShareActions id={trackId(p.item)} /> : null}
       {song() ? <Action icon="info" label={t("Song details")} run={() => p.details()} /> : null}
       {p.more && !p.queued
         ? (

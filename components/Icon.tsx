@@ -67,6 +67,8 @@ import users from "../assets/icons/users.svg";
 import cast from "../assets/icons/cast.svg";
 import devices from "../assets/icons/devices.svg";
 import pin from "../assets/icons/pin.svg";
+import share from "../assets/icons/share.svg";
+import link from "../assets/icons/link.svg";
 import activity from "../assets/icons/activity.svg";
 import { center, ink, tint, type TintName, tintWash } from "../theme";
 
@@ -134,6 +136,8 @@ const icons = {
   cast,
   devices,
   pin,
+  share,
+  link,
   more,
   menu,
   keyboard,
