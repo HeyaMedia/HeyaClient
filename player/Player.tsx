@@ -224,6 +224,7 @@ const barLinkOver = () => ({ borderBottomColor: ink.secondary });
 // library has the page.
 function NowPlaying() {
   const tone = toneScope();
+  const close = { marginHorizontal: -4 };
   const p = () => now();
   // A station's song stands where a song's title does, with the station below it.
   const song = () => p().station ? stationSong(p().station!) : undefined;
@@ -259,18 +260,9 @@ function NowPlaying() {
           fallbackIcon={p().station ? "radio" : p().podcast ? "podcast" : "music"}
         />
       </Tap>
-      {
-        /* Three lines run across the bar. The title stands on that of the play button and has the
-        whole width. The buttons stand on that of the icons to the right, artist and album on that
-        of the times. */
-      }
-      <View
-        style={[
-          { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
-          compact() ? { gap: 3 } : { height: 62, justifyContent: "space-between" },
-        ]}
-      >
-        <View style={[row, { gap: 8, minWidth: 0 }, compact() ? null : { height: 28 }]}>
+      {/* The two lines stand close together on the middle of the bar, as all its icons do. */}
+      <View style={{ flexShrink: 1, minWidth: 0, gap: 3 }}>
+        <View style={[row, { gap: 8, minWidth: 0 }]}>
           {p().album
             ? (
               <Tap
@@ -289,109 +281,129 @@ function NowPlaying() {
             ? (
               <Text
                 testID="bar-known-as"
-                style={[type.meta, { flexShrink: 20, minWidth: 0, numberOfLines: 1 }]}
+                style={[type.meta, { flexShrink: 1000, minWidth: 0, numberOfLines: 1 }]}
               >
                 {known()}
               </Text>
             )
             : null}
         </View>
-        <View style={[row, { gap: 12, minWidth: 0 }, compact() ? null : { height: 18 }]}>
-          {/* It fills the line, so that the buttons keep their place from song to song. */}
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 }}>
-            <View style={[row, { gap: 5, minWidth: 0 }]}>
-              {waitingAudio()
-                ? (
-                  <Text
-                    testID="audio-waiting"
-                    accessibilityLiveRegion="polite"
-                    style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}
-                  >
-                    {t("Waiting for the server")}
-                  </Text>
-                )
-                : p().station
-                ? (
-                  <Tap
-                    id="open-station"
-                    label={t("Open {title}", { title: p().station!.title })}
-                    press={() => openStation(p().station!)}
-                    hover={{ opacity: 0.75 }}
-                    style={{ flexShrink: 1, minWidth: 0, minHeight: 24, justifyContent: "center" }}
-                  >
-                    <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
-                      {stationLine()}
-                    </Text>
-                  </Tap>
-                )
-                : p().artist
-                ? (
-                  <Tap
-                    id="bar-artist"
-                    label={t("Open {title}", { title: songArtist(p()) })}
-                    press={() => openArtistOf(p())}
-                    hover={barLinkOver()}
-                    // The artist's name stays whole as long as there is room.
-                    style={[barLink, { flexShrink: 0, maxWidth: compact() ? "100%" : "65%" }]}
-                  >
-                    <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
-                      {songArtist(p())}
-                    </Text>
-                  </Tap>
-                )
-                : <Text style={[type.meta, { numberOfLines: 1 }]}>{p().subtitle}</Text>}
-              {p().album && !compact() && !waitingAudio()
-                ? (
-                  <>
-                    <Text style={type.meta}>·</Text>
-                    <Tap
-                      id="bar-album"
-                      label={t("Open {title}", { title: p().album!.title })}
-                      press={() => openAlbum(p().artist!, p().album!)}
-                      hover={barLinkOver()}
-                      style={[barLink, { flexShrink: 1 }]}
-                    >
-                      <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
-                        {p().album!.title}
-                      </Text>
-                    </Tap>
-                  </>
-                )
-                : null}
-              {playsAlone()
-                ? (
-                  <Text
-                    testID="audio-offline"
-                    accessibilityLabel={t(
-                      "The server does not answer. Music plays from this device.",
-                    )}
-                    style={[type.meta, { flexShrink: 0 }]}
-                  >
-                    {"· " + t("Offline")}
-                  </Text>
-                )
-                : null}
-              {p().station
-                ? null
-                : (
-                  <View style={{ flexShrink: 2, minWidth: 0, marginVertical: -6 }}>
-                    <PlayingFrom id="playing-source" />
-                  </View>
-                )}
-            </View>
-          </View>
-          {p().album && !compact()
+
+        <View style={[row, { gap: 5, minWidth: 0 }]}>
+          {waitingAudio()
             ? (
-              <View style={[row, { marginVertical: -11, transform: [{ translateY: -22 }] }]}>
-                {showsAdd() ? <AddToPlaylist ids={[trackId(p())]} /> : null}
-                {showsLove() ? <Love item={p()} /> : null}
-                {showsThumbs() ? <Reaction id={trackId(p())} value={1} /> : null}
-                {showsThumbs() ? <Reaction id={trackId(p())} value={-1} /> : null}
-              </View>
+              <Text
+                testID="audio-waiting"
+                accessibilityLiveRegion="polite"
+                style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}
+              >
+                {t("Waiting for the server")}
+              </Text>
+            )
+            : p().station
+            ? (
+              <Tap
+                id="open-station"
+                label={t("Open {title}", { title: p().station!.title })}
+                press={() => openStation(p().station!)}
+                hover={{ opacity: 0.75 }}
+                style={{ flexShrink: 1, minWidth: 0, minHeight: 24, justifyContent: "center" }}
+              >
+                <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
+                  {stationLine()}
+                </Text>
+              </Tap>
+            )
+            : p().artist
+            ? (
+              <Tap
+                id="bar-artist"
+                label={t("Open {title}", { title: songArtist(p()) })}
+                press={() => openArtistOf(p())}
+                hover={barLinkOver()}
+                // The artist's name stays whole as long as there is room.
+                style={[barLink, { flexShrink: 0, maxWidth: compact() ? "100%" : "65%" }]}
+              >
+                <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
+                  {songArtist(p())}
+                </Text>
+              </Tap>
+            )
+            : <Text style={[type.meta, { numberOfLines: 1 }]}>{p().subtitle}</Text>}
+          {p().album && !compact() && !waitingAudio()
+            ? (
+              <>
+                <Text style={type.meta}>·</Text>
+                <Tap
+                  id="bar-album"
+                  label={t("Open {title}", { title: p().album!.title })}
+                  press={() => openAlbum(p().artist!, p().album!)}
+                  hover={barLinkOver()}
+                  style={[barLink, { flexShrink: 1 }]}
+                >
+                  <Text style={[type.meta, { numberOfLines: 1, color: ink.secondary }]}>
+                    {p().album!.title}
+                  </Text>
+                </Tap>
+              </>
             )
             : null}
+          {playsAlone()
+            ? (
+              <Text
+                testID="audio-offline"
+                accessibilityLabel={t(
+                  "The server does not answer. Music plays from this device.",
+                )}
+                style={[type.meta, { flexShrink: 0 }]}
+              >
+                {"· " + t("Offline")}
+              </Text>
+            )
+            : null}
+          {p().station ? null : (
+            <View style={{ flexShrink: 2, minWidth: 0, marginVertical: -6 }}>
+              <PlayingFrom id="playing-source" />
+            </View>
+          )}
         </View>
       </View>
+
+      {p().album && !compact()
+        ? (
+          // Close together, so that the words have more room.
+          <View style={[row, { marginLeft: -4, flexShrink: 0 }]}>
+            {showsAdd()
+              ? (
+                <View style={close}>
+                  <AddToPlaylist ids={[trackId(p())]} />
+                </View>
+              )
+              : null}
+            {showsLove()
+              ? (
+                <View style={close}>
+                  <Love item={p()} />
+                </View>
+              )
+              : null}
+            {showsThumbs()
+              ? (
+                <View style={close}>
+                  <Reaction id={trackId(p())} value={1} />
+                </View>
+              )
+              : null}
+            {showsThumbs()
+              ? (
+                <View style={close}>
+                  <Reaction id={trackId(p())} value={-1} />
+                </View>
+              )
+              : null}
+          </View>
+        )
+        : null}
       {p().album && compact() ? <Love item={p()} /> : null}
     </View>
   );
