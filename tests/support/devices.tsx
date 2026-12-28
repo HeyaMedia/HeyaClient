@@ -3,8 +3,19 @@ import { mount, Text, View } from "nsh";
 import { players } from "../../api/players";
 import { albumQueue } from "../../library";
 import { Devices, RemoteBar, RemoteControl } from "../../player/Remote";
+import { PartyButton } from "../../party/Menu";
+import { Toasts } from "../../components/Toast";
 import { restore } from "../../api/client";
-import { playing, position, queue, serverQueue, start, stop, trackId } from "../../store";
+import {
+  playing,
+  position,
+  queue,
+  serverQueue,
+  start,
+  stop,
+  togglePause,
+  trackId,
+} from "../../store";
 import { djMixing } from "../../preferences";
 import { ink } from "../../theme";
 import type { ServerPlayback } from "../../api/library";
@@ -77,6 +88,17 @@ mount(() => {
         <Text>The television plays</Text>
       </View>
       <View
+        testID="tv-fails"
+        focusable
+        onPress={() => players.set(others({}, { state: "unreachable" }))}
+      >
+        <Text>The television does not answer</Text>
+      </View>
+      <View testID="pause-here" focusable onPress={() => togglePause()}>
+        <Text>Pause here</Text>
+      </View>
+      <PartyButton />
+      <View
         testID="tv-shows-film"
         focusable
         onPress={() => {
@@ -105,6 +127,7 @@ mount(() => {
       </View>
       <Text>{playing() ? "Plays here" : "Silent here"}</Text>
       <View style={{ alignItems: "center" }}>{playing() ? <Devices /> : <RemoteBar />}</View>
+      <Toasts />
     </View>
   );
 });

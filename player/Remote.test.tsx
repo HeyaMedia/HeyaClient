@@ -152,3 +152,68 @@ test("a Chromecast learns whether songs are mixed, and other devices do not", as
   await app.press("id:mixes");
   expect(sent().length).toBe(2);
 });
+
+const den = "00000000-0000-4000-8000-000000000008";
+const television = () =>
+  open("../tests/support/devices.tsx", {
+    width: 900,
+    height: 700,
+    platform: "macos",
+    storage: signedInStorage,
+    network: { ["POST " + origin + "/v1/players/*"]: { status: 202 } },
+  });
+type Television = Awaited<ReturnType<typeof television>>;
+const sentTo = (app: Television) =>
+  app.requests().filter((r) => r.url === origin + "/v1/players/" + den + "/commands")
+    .map((r) => JSON.parse(String(r.body)).command);
+
+test("a television that starts shows at once, and a second press starts nothing more", async () => {
+  const app = await television();
+  expect(app.shows("id:cast-name")).toBe(false);
+  for (let press = 0; press < 2; press++) {
+    await app.press("id:devices");
+    await app.press("id:device-" + den);
+  }
+  await app.waitFor("id:cast-name");
+  expect(app.texts()).toContain("Connecting to Den…");
+  await app.press("id:tv-connects");
+  await app.press("id:devices");
+  await app.press("id:device-" + den);
+  await app.press("id:tv-plays");
+  await app.waitFor("Silent here");
+  expect(sentTo(app)).toEqual(["start"]);
+  expect(app.texts()).toContain("Playing on Den");
+  expect(app.shows("id:cast-name")).toBe(true);
+  // The same tools are behind the button of the bar.
+  await app.press("id:devices");
+  await app.press("id:cast-stop");
+  await app.waitUntil(() => sentTo(app).length === 2);
+  expect(sentTo(app)).toEqual(["start", "stop"]);
+});
+
+test("a television that gives up says so and can be tried again", async () => {
+  const app = await television();
+  await app.press("id:devices");
+  await app.press("id:device-" + den);
+  await app.press("id:tv-connects");
+  await app.press("id:tv-fails");
+  await app.waitUntil(() => !app.shows("id:cast-name"));
+  expect(app.shows("Plays here")).toBe(true);
+  expect(app.texts()).toContain("Den did not start to play.");
+  await app.press("Try again");
+  // What the list said before the press is not the answer to it.
+  await app.wait(100);
+  expect(app.shows("id:cast-name")).toBe(true);
+  expect(sentTo(app)).toEqual(["start", "start"]);
+});
+
+test("a television that plays without a press here takes over too", async () => {
+  const app = await television();
+  await app.press("id:tv-plays");
+  await app.wait(100);
+  expect(app.shows("Plays here")).toBe(true);
+  // The server pauses this device when the other one starts.
+  await app.press("id:pause-here");
+  await app.waitFor("Silent here");
+  expect(app.texts()).toContain("Playing on Den");
+});

@@ -22,7 +22,14 @@ export const otherPlayers = computed(() => players().filter((player) => !player.
 /** The other device that plays, or else one that is paused with something open. */
 export const remotePlayer = computed(() => {
   const open = otherPlayers().filter((player) => player.item);
-  return open.find((player) => !player.paused) ?? open[0];
+  return open.find((player) => !player.paused) ??
+    open.find((player) => player.state === "connecting") ?? open[0];
+});
+/** The Chromecast that the server steers for this account, from its start to its stop. */
+export const castPlayer = computed(() => {
+  const open = otherPlayers().filter((player) => player.kind === "cast" && player.item);
+  return open.find((player) => !player.paused) ??
+    open.find((player) => player.state === "connecting") ?? open[0];
 });
 export const playerName = (player: RemotePlayer) => player.name || t("Another device");
 

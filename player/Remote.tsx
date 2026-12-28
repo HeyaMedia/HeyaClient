@@ -1,6 +1,16 @@
 // Playback across the account's devices. This client reports what it plays,
 // follows the commands of other devices, and controls them in turn.
-import { cleanup, computed, effect, Scroll, signal, Text, untracked, View } from "nsh";
+import {
+  cleanup,
+  computed,
+  effect,
+  Scroll,
+  signal,
+  Text,
+  untracked,
+  View,
+  type ViewStyle,
+} from "nsh";
 import { Slider } from "nsh/base";
 import { t } from "../i18n";
 import { FrameTint } from "../components/FrameTint";
@@ -12,10 +22,10 @@ import * as catalog from "../api/catalog";
 import { describe } from "../api/client";
 import { carriesReports, eventStreamLive, onTelling } from "../api/events";
 import {
+  castPlayer,
   commandPlayer,
   listening,
   onPlayerCommand,
-  otherPlayers,
   type PlayerCommand,
   playerName,
   players,
@@ -93,7 +103,10 @@ async function filmHere(remote: RemotePlayer) {
 async function playHere(from?: number) {
   await queueSection.load();
   if (!untracked(serverQueue)) return notify(t("The queue is empty."));
+  const cast = untracked(castPlayer);
   await resumeServerQueue(from);
+  // A television would stand there with a paused song.
+  if (cast) send(cast, { command: "stop" });
 }
 
 function follow(command: Received) {
@@ -193,19 +206,30 @@ export function RemoteControl() {
   });
   // The other device has taken over once it plays: this one lets go of the
   // song, and its bar then controls the other.
-  const taken = computed(() => {
-    const target = handedTo();
-    return !!target &&
-      otherPlayers().some((p) =>
-        p.id === target && p.item && !p.paused && (!p.state || p.state === "ready")
-      );
+  effect(() => {
+    const hand = handedTo();
+    if (!hand) return;
+    const target = players().find((p) => p.id === hand.id);
+    if (!target) return;
+    // What the list said before the press is no answer to it.
+    if (target.state === "connecting" || target.state !== hand.state) hand.answered = true;
+    if (target.state === "connecting") return;
+    const plays = !!target.item && (target.kind === "cast" || !target.paused);
+    if (target.kind === "cast" && !hand.answered && hand.had) return;
+    if (plays) queueMicrotask(() => tookOver(hand));
+    else if (target.kind === "cast" && hand.answered) queueMicrotask(() => didNotStart(hand));
+  });
+  // A device can take over without a press here: from another app, or later than this one
+  // waited. The server then pauses this one, which lets go too.
+  const elsewhere = computed(() => {
+    const cast = castPlayer();
+    if (!cast || cast.paused || cast.state !== "ready" || handedTo()) return false;
+    if (!playing() || !paused() || parked() || !playingId()) return false;
+    const film = filmSource();
+    return !film || film.item.id === cast.item;
   });
   effect(() => {
-    if (!taken()) return;
-    queueMicrotask(() => {
-      handedTo.set(null);
-      if (untracked(playing)) stop();
-    });
+    if (elsewhere()) queueMicrotask(() => untracked(elsewhere) && stop());
   });
   // What is open here is told all the time, also while it is paused: the server takes a silent
   // player for gone. One with nothing open says so less often, and not at all where the open
@@ -242,24 +266,74 @@ const send = (player: RemotePlayer, command: PlayerCommand) =>
   );
 
 /** The device that is about to take over from this one. */
-const handedTo = signal<string | null>(null);
+interface Hand {
+  id: string;
+  name: string;
+  /** What the list said about it at the press. */
+  state: RemotePlayer["state"];
+  had: boolean;
+  /** Whether the server has said something about it since. */
+  answered: boolean;
+  /** The Chromecast that played before. */
+  before?: RemotePlayer;
+  again: () => void;
+  quiet: () => void;
+}
+const handedTo = signal<Hand | null>(null);
+
+function tookOver(hand: Hand) {
+  if (untracked(handedTo) !== hand) return;
+  handedTo.set(null);
+  hand.quiet();
+  if (untracked(playing)) stop();
+  if (hand.before) send(hand.before, { command: "stop" });
+}
+
+function didNotStart(hand: Hand) {
+  if (untracked(handedTo) !== hand) return;
+  handedTo.set(null);
+  hand.quiet();
+  notify(t("{target} did not start to play.", { target: hand.name }), {
+    tone: "poor",
+    action: { label: t("Try again"), run: hand.again },
+  });
+}
 
 /** The device should play soon. Its name is said when it does not. */
 function waitFor(target: RemotePlayer) {
   const { id } = target;
-  handedTo.set(id);
-  setTimeout(() => {
-    if (untracked(handedTo) !== id) return;
-    handedTo.set(null);
-    notify(t("{target} did not start to play.", { target: playerName(target) }));
-    // A television that sleeps wakes up first, and then loads its player.
-  }, target.kind === "cast" ? 30_000 : 12_000);
+  const name = playerName(target);
+  const cast = untracked(castPlayer);
+  untracked(handedTo)?.quiet();
+  const hand: Hand = {
+    id,
+    name,
+    state: target.state,
+    had: !!target.item,
+    answered: false,
+    before: cast && cast.id !== id ? cast : undefined,
+    again: () => moveTo(id),
+    quiet: target.kind === "cast"
+      ? notify(t("Connecting to {player}…", { player: name }), { stays: true })
+      : () => {},
+  };
+  handedTo.set(hand);
+  const look = () => {
+    if (untracked(handedTo) !== hand) return;
+    const now = untracked(players).find((p) => p.id === id);
+    // A television that sleeps wakes up first. The server says when it gives up.
+    if (now?.state === "connecting") setTimeout(look, 5_000);
+    else if (now?.item && (now.kind === "cast" || !now.paused)) tookOver(hand);
+    else didNotStart(hand);
+  };
+  setTimeout(look, 12_000);
 }
 
 /** Moves the queue's current song, at its position, to another device. */
 function moveTo(id: string) {
   const target = players().find((player) => player.id === id);
-  if (!target) return;
+  // A start that is under way is not asked for again.
+  if (!target || untracked(handedTo)?.id === id || target.state === "connecting") return;
   const remote = remotePlayer();
   const film = filmSource();
   if (film && !target.this) {
@@ -307,7 +381,7 @@ export function Devices() {
         id="devices"
         label={t("Play on another device")}
         icon="devices"
-        on={!playing() && !!remotePlayer()}
+        on={!!handedTo() || (!playing() && !!remotePlayer())}
         open={devicesOpen}
         width={300}
       >
@@ -345,9 +419,9 @@ export function DeviceList(p: {
         icon: (player.kind !== "cast" ? "devices" : player.video ? "tv" : "volume") as SymbolName,
         name: playerName(player),
         group: player.model === "Google Cast Group",
-        state: player.state === "unreachable"
+        state: player.state === "unreachable" && handedTo()?.id !== player.id
           ? t("Not reachable")
-          : handedTo() === player.id || player.state === "connecting"
+          : handedTo()?.id === player.id || player.state === "connecting"
           ? t("Starting…")
           : !player.item
           ? t("Ready")
@@ -367,6 +441,7 @@ export function DeviceList(p: {
             {p.film ? t("Play the film on") : t("Play the queue on")}
           </Text>
         )}
+      {castPlayer() ? <CastTools close={p.close} /> : null}
       <Each of={rows()} key={(device) => device.id}>
         {(device) => (
           <Tap
@@ -428,6 +503,95 @@ export function DeviceList(p: {
         )
         : null}
     </View>
+  );
+}
+
+/** How loud the Chromecast is, and the ways to end it. */
+function CastTools(p: { close: () => void }) {
+  const player = () => castPlayer()!;
+  return (
+    <View testID="cast-tools" style={{ paddingHorizontal: 10, paddingBottom: 8, gap: 8 }}>
+      <Text style={[type.meta, { numberOfLines: 1, color: ink.accent }]}>
+        {castPlayer() ? playsOn(player()) : ""}
+      </Text>
+      <View style={[row, { gap: 10 }]}>
+        <Icon name="volume" size={18} color={ink.secondary} />
+        <RemoteVolume player={player} style={{ flex: 1, height: 32 }} />
+      </View>
+      <View style={[row, { gap: 8 }]}>
+        <Button
+          small
+          id="cast-here"
+          label={t("Play here")}
+          press={() => {
+            p.close();
+            moveTo(untracked(players).find((one) => one.this)?.id ?? "");
+          }}
+        />
+        <Button
+          small
+          id="cast-stop"
+          label={t("Stop")}
+          press={() => {
+            p.close();
+            send(untracked(player), { command: "stop" });
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** What a device does, with its name. */
+export const playsOn = (player: RemotePlayer) =>
+  player.state === "connecting"
+    ? t("Connecting to {player}…", { player: playerName(player) })
+    : player.paused
+    ? t("Paused on {player}", { player: playerName(player) })
+    : t("Playing on {player}", { player: playerName(player) });
+
+/** The Chromecast that plays or is about to, for the button in the top bar. */
+export const castShown = computed(() => {
+  const cast = castPlayer();
+  if (cast) return { name: playerName(cast), label: playsOn(cast) };
+  const hand = handedTo();
+  return hand && { name: hand.name, label: t("Connecting to {player}…", { player: hand.name }) };
+});
+
+const slider = (style: object) => ({
+  trackStyle: { height: 32, justifyContent: "center" as const },
+  indicatorStyle: { height: 4, borderRadius: 2, backgroundColor: ink.track },
+  thumbStyle: {
+    boxShadow: ink.thumbShadow,
+    width: 10,
+    height: 10,
+    backgroundColor: ink.text,
+    borderRadius: 5,
+  },
+  ...style,
+});
+
+function RemoteVolume(p: { player: () => RemotePlayer; style: ViewStyle }) {
+  return (
+    <Slider
+      accessibilityLabel={t("Volume on the other device")}
+      style={p.style}
+      min={0}
+      max={1}
+      step={0.05}
+      value={p.player()?.volume ?? 0}
+      onChange={(e) => {
+        if (typeof e.value !== "number") return;
+        const { id } = p.player();
+        const level = e.value;
+        players.update((all) =>
+          all.map((one) => (one.id === id ? { ...one, volume: level } : one))
+        );
+        send(p.player(), { command: "volume", level });
+      }}
+      {...slider({ rangeStyle: { backgroundColor: ink.secondary, borderRadius: 2 } })}
+      thumbClass={thumbRing()}
+    />
   );
 }
 
@@ -556,18 +720,6 @@ export function RemoteBar() {
   };
   const total = () => (player()?.duration_ms ?? 0) / 1000;
   const on = (command: PlayerCommand) => () => send(player(), command);
-  const slider = (style: object) => ({
-    trackStyle: { height: 32, justifyContent: "center" as const },
-    indicatorStyle: { height: 4, borderRadius: 2, backgroundColor: ink.track },
-    thumbStyle: {
-      boxShadow: ink.thumbShadow,
-      width: 10,
-      height: 10,
-      backgroundColor: ink.text,
-      borderRadius: 5,
-    },
-    ...style,
-  });
   return (
     <View
       testID="remote-bar"
@@ -586,11 +738,7 @@ export function RemoteBar() {
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
             <Text style={[type.title, { numberOfLines: 1 }]}>{item()?.title ?? t("Playing")}</Text>
             <Text style={[type.meta, { numberOfLines: 1, color: ink.accent }]}>
-              {player()?.state === "connecting"
-                ? t("Connecting to {player}…", { player: playerName(player()) })
-                : player()?.paused
-                ? t("Paused on {player}", { player: playerName(player()) })
-                : t("Playing on {player}", { player: player() ? playerName(player()) : "" })}
+              {player() ? playsOn(player()) : ""}
             </Text>
           </View>
         </View>
@@ -644,25 +792,7 @@ export function RemoteBar() {
           : (
             <View style={[row, { flex: 1, minWidth: 270, justifyContent: "flex-end", gap: 6 }]}>
               <Icon name="volume" size={18} color={ink.secondary} />
-              <Slider
-                accessibilityLabel={t("Volume on the other device")}
-                style={{ width: 92, height: 32 }}
-                min={0}
-                max={1}
-                step={0.05}
-                value={player()?.volume ?? 0}
-                onChange={(e) => {
-                  if (typeof e.value !== "number") return;
-                  const { id } = player();
-                  const level = e.value;
-                  players.update((all) =>
-                    all.map((p) => (p.id === id ? { ...p, volume: level } : p))
-                  );
-                  send(player(), { command: "volume", level });
-                }}
-                {...slider({ rangeStyle: { backgroundColor: ink.secondary, borderRadius: 2 } })}
-                thumbClass={thumbRing()}
-              />
+              <RemoteVolume player={player} style={{ width: 92, height: 32 }} />
               <Devices />
               <Button
                 small
@@ -672,16 +802,16 @@ export function RemoteBar() {
               />
             </View>
           )}
-        {compact()
-          ? (
-            <Button
-              small
-              id="play-here"
-              label={t("Play here")}
-              press={() => moveTo(players().find((p) => p.this)?.id ?? "")}
-            />
-          )
-          : null}
+        {compact() ? <Devices /> : (
+          <Circle
+            id="remote-stop"
+            label={t("Stop")}
+            icon="close"
+            size={18}
+            color={ink.secondary}
+            press={on({ command: "stop" })}
+          />
+        )}
       </View>
       {total() > 0
         ? (

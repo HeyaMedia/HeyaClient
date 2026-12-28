@@ -23,7 +23,7 @@ import { Icon } from "../components/Icon";
 import { PanelHead, panelSurface } from "../components/Panel";
 import { copyText } from "../components/Toast";
 import { time } from "../library";
-import { DeviceList } from "../player/Remote";
+import { castShown, DeviceList } from "../player/Remote";
 import { focusTarget } from "../shell/focus";
 import {
   center,
@@ -38,6 +38,7 @@ import {
   row,
   sunken,
   type,
+  width,
 } from "../theme";
 import { act, Avatar, Faces, Head, personColor, Write } from "./parts";
 import { stepAside } from "./Player";
@@ -757,7 +758,9 @@ function Together(p: { place?: () => number }) {
 function Panel(p: { close: () => void; place?: () => number }) {
   onEscape(p.close);
   // Handing music to another device is for one person's own queue.
-  const elsewhere = computed(() => !inParty() && (canLook() || otherPlayers().length > 0));
+  const elsewhere = computed(() =>
+    (!inParty() && (canLook() || otherPlayers().length > 0)) || !!castShown()
+  );
   return (
     <Scroll testID="party-menu" style={{ maxHeight: windowSize().height - 90 }}>
       {inParty() ? <Together place={p.place} /> : (
@@ -787,7 +790,8 @@ function Panel(p: { close: () => void; place?: () => number }) {
 export function PartyButton(p: { place?: () => number; opened?: (open: boolean) => void }) {
   // Without parties, a film can still go to a television. Music has its own button for that.
   const shown = computed(() =>
-    hasParties() || (!!p.place && (canLook() || otherPlayers().some((player) => player.video)))
+    hasParties() || !!castShown() ||
+    (!!p.place && (canLook() || otherPlayers().some((player) => player.video)))
   );
   return <>{shown() ? <Trigger place={p.place} opened={p.opened} /> : null}</>;
 }
@@ -804,9 +808,12 @@ function Trigger(p: { place?: () => number; opened?: (open: boolean) => void }) 
       t("Party and devices"),
       inParty() ? plural(count(), "{n} person", "{n} people") : "",
       asked() ? t("you are invited") : "",
+      castShown()?.label ?? "",
     ].filter(Boolean).join(", ");
   const tip = iconTip(
-    () => (inParty()
+    () => (castShown()
+      ? castShown()!.label
+      : inParty()
       ? tx("people who watch or listen together", "Party")
       : asked()
       ? t("You are invited")
@@ -850,12 +857,30 @@ function Trigger(p: { place?: () => number; opened?: (open: boolean) => void }) 
             minWidth: 44,
             height: 44,
             gap: 7,
-            paddingHorizontal: inParty() ? 12 : 0,
+            paddingHorizontal: inParty() || castShown() ? 12 : 0,
             borderRadius: radius.round,
-            backgroundColor: open() || inParty() ? ink.selected : ink.clear,
+            backgroundColor: open() || inParty() || castShown() ? ink.selected : ink.clear,
           }]}
         >
-          <Icon name="cast" size={21} color={open() || inParty() ? ink.accent : ink.text} />
+          <Icon
+            name="cast"
+            size={21}
+            color={open() || inParty() || castShown() ? ink.accent : ink.text}
+          />
+          {castShown()
+            ? (
+              <Text
+                testID="cast-name"
+                style={[type.label, {
+                  color: ink.accent,
+                  numberOfLines: 1,
+                  maxWidth: width() > 1100 ? 160 : 84,
+                }]}
+              >
+                {castShown()!.name}
+              </Text>
+            )
+            : null}
           {inParty()
             ? <Text style={[type.label, { color: ink.accent }]}>{String(count())}</Text>
             : null}
