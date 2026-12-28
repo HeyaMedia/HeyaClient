@@ -1,6 +1,7 @@
 import { expect, test } from "nsh/test";
 import type { Rgb } from "../scenes/music";
 import { Night } from "./night";
+import { breaks } from "../../tests/support/breaks";
 
 const colors: Rgb[] = [[0.3, 0.6, 1], [1, 0.4, 0.6]];
 const heard = (at: number, much: number) => {
@@ -8,13 +9,15 @@ const heard = (at: number, much: number) => {
   return { at, length: 300, bass, mid: 0.5 * much, high: 0.4 * much };
 };
 
-test("the light is never gone, never sudden, and quicker when more goes on", () => {
+test("the light is never gone, never sudden, and quicker when more goes on", async () => {
+  const rest = breaks();
   const it = new Night({ seed: 7, month: 11, colors, calm: false });
   it.follow({ bar: 0, beat: 0.5 });
   const pace = { calm: 0, loud: 0 };
   let [foxes, elks] = [0, 0];
   let before = it.strength;
   for (let s = 0; s < 1800; s += 0.05) {
+    await rest();
     if (s % 300 < 0.05) it.song({ bar: 0, beat: 0.5 });
     const loud = s % 600 > 300;
     const [flow, fox, elk] = [it.flow, it.fox.at, it.elk.at];

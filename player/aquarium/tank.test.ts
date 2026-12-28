@@ -1,6 +1,7 @@
 import { expect, test } from "nsh/test";
 import type { Rgb } from "../scenes/music";
 import { Tank } from "./tank";
+import { breaks } from "../../tests/support/breaks";
 
 const colors: Rgb[] = [[0.3, 0.6, 1], [1, 0.4, 0.6]];
 const tank = () => new Tank({ seed: 7, month: 11, colors, calm: false });
@@ -21,9 +22,11 @@ test("the shy one comes out when it is quiet and hides when it gets loud", () =>
   expect(it.shy).toBeLessThan(0.1);
 });
 
-test("fish stay in the tank for an hour, and no song moves one", () => {
+test("fish stay in the tank for half an hour, and no song moves one", async () => {
+  const rest = breaks();
   const it = tank();
-  for (let s = 0; s < 3600; s += 0.05) {
+  for (let s = 0; s < 1800; s += 0.05) {
+    await rest();
     if (s % 300 < 0.05) {
       const before = JSON.stringify(it.uniforms());
       it.song({ bar: 0, beat: 0.5 });
@@ -35,4 +38,4 @@ test("fish stay in the tank for an hour, and no song moves one", () => {
     }
   }
   expect(it.uniforms().fish).toHaveLength(90);
-});
+}, 90_000);

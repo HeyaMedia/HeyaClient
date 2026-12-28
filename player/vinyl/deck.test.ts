@@ -1,15 +1,18 @@
 import { expect, test } from "nsh/test";
 import type { Rgb } from "../scenes/music";
 import { Deck, needle, papers } from "./deck";
+import { breaks } from "../../tests/support/breaks";
 
 const colors: Rgb[] = [[1, 0.5, 0.4], [0.4, 0.4, 1], [1, 0.7, 0.3]];
 const heard = (at: number) => ({ at, length: 200, bass: 0.5, mid: 0.4, high: 0.3 });
 
-test("the needle goes in with the song, and is lifted to get to another place", () => {
+test("the needle goes in with the song, and is lifted to get to another place", async () => {
+  const rest = breaks();
   const it = new Deck({ seed: 5, month: 6, colors, calm: false });
-  const go = (from: number, seconds: number) => {
+  const go = async (from: number, seconds: number) => {
     let highest = 0;
     for (let s = 0; s < seconds; s += 1 / 60) {
+      await rest();
       const before = it.radius;
       it.step(1 / 60, colors, heard(from + s));
       highest = Math.max(highest, it.height);
@@ -17,13 +20,13 @@ test("the needle goes in with the song, and is lifted to get to another place", 
     }
     return highest;
   };
-  go(0, 10);
+  await go(0, 10);
   const start = it.radius;
   expect(it.height).toBeLessThan(0.01);
-  expect(go(10, 80)).toBeLessThan(0.02);
+  expect(await go(10, 80)).toBeLessThan(0.02);
   expect(it.radius).toBeLessThan(start - 0.15);
   // Another song begins at the edge.
-  expect(go(0, 8)).toBeGreaterThan(0.08);
+  expect(await go(0, 8)).toBeGreaterThan(0.08);
   expect(Math.abs(it.radius - 0.94)).toBeLessThan(0.02);
   expect(it.height).toBeLessThan(0.01);
 });

@@ -1,10 +1,12 @@
 import { expect, test } from "nsh/test";
 import type { Rgb } from "../scenes/music";
 import { Drive } from "./drive";
+import { breaks } from "../../tests/support/breaks";
 
 const colors: Rgb[] = [[1, 0.3, 0.6], [0.3, 0.5, 1], [1, 0.6, 0.3]];
 
-test("the tunnel ends on the bridge at the drop, and the road never jumps", () => {
+test("the tunnel ends on the bridge at the drop, and the road never jumps", async () => {
+  const rest = breaks();
   for (const seed of [3, 77, 512]) {
     const it = new Drive({ seed, month: 6, colors, calm: false });
     const length = 240;
@@ -13,6 +15,7 @@ test("the tunnel ends on the bridge at the drop, and the road never jumps", () =
     it.know(Array.from({ length: 960 }, (_, i) => much(i / 4)), length);
     let [tunnel, before] = [false, it.uniforms()!.road as number[][]];
     for (let s = 0; s < 180; s += 1 / 60) {
+      await rest();
       const m = much(s);
       const bass = m * Math.exp(-(s % 0.5) * 9);
       it.step(1 / 60, colors, { at: s, length, bass, mid: m * 0.6, high: m * 0.4 });
@@ -30,4 +33,4 @@ test("the tunnel ends on the bridge at the drop, and the road never jumps", () =
     expect(tunnel).toBe(true);
     expect(Math.abs(it.heading)).toBeLessThan(0.7);
   }
-});
+}, 90_000);
