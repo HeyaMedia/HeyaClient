@@ -3873,6 +3873,7 @@
   "Pictures and text: {name}": "Εικόνες και κείμενο: {name}",
   "Pictures of {title}": "Εικόνες: {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Εικόνες, στοιχεία ακουστότητας και υπότιτλοι που δημιούργησε το Heya για αρχεία που λείπουν. Το Heya τα μετρά τη νύχτα και μπορείς να τα διαγράψεις.",
+  "Pictures: {name}": "Εικόνες: {name}",
   "Pilot": "Πιλοτικό",
   "Pin": "Καρφίτσωμα",
   "Place in the title": "Σημείο αναπαραγωγής",
@@ -5298,6 +5299,7 @@
     "other": "Μέγεθος κειμένου  ·  {n} pt"
   },
   "Text, value or module": "Κείμενο, τιμή ή μονάδα",
+  "Text: {name}": "Κείμενο: {name}",
   "Thai": "Ταϊλανδικά",
   "Thailand": "Ταϊλάνδη",
   "That address is not in your home network.": "Αυτή η διεύθυνση δεν ανήκει στο οικιακό σας δίκτυο.",

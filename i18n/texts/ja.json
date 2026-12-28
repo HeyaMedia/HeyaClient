@@ -3817,6 +3817,7 @@
   "Pictures and text: {name}": "画像とテキスト: {name}",
   "Pictures of {title}": "「{title}」の画像",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "見つからないファイルのためにHeyaが作成した画像、ラウドネス情報、字幕です。Heyaが夜間に集計し、ここから削除できます。",
+  "Pictures: {name}": "画像: {name}",
   "Pilot": "パイロット版",
   "Pin": "ピン留め",
   "Place in the title": "再生位置",
@@ -5213,6 +5214,7 @@
     "other": "文字サイズ・{n} pt"
   },
   "Text, value or module": "テキスト、値、モジュール",
+  "Text: {name}": "テキスト: {name}",
   "Thai": "タイ語",
   "Thailand": "タイ",
   "That address is not in your home network.": "そのアドレスは自宅のネットワークにありません。",

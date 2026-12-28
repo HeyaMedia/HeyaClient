@@ -246,9 +246,20 @@ export interface Artist extends ArtistDetails {
   logo?: Art;
   /** The figure alone, cut out of its picture. */
   figure?: Art;
-  /** Where the pictures and the text come from, where a source wants to be named. */
+  /** Where the pictures come from, where a source wants to be named. */
   sources?: { name: string; url?: string | null }[];
+  /** Where the summary comes from, and its language, such as "en". */
+  textSource?: TextSource;
+  textLanguage?: string;
   albums: Album[];
+}
+
+/** Who wrote a text. Some, such as Wikipedia, ask for the license beside it. */
+export interface TextSource {
+  name: string;
+  url?: string | null;
+  license?: string | null;
+  license_url?: string | null;
 }
 
 /** Biography fields the metadata service returns once a person is looked up. */

@@ -3873,6 +3873,7 @@
   "Pictures and text: {name}": "Afbeeldingen en tekst: {name}",
   "Pictures of {title}": "Afbeeldingen van {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Afbeeldingen, luidheidsgegevens en ondertiteling die Heya voor verdwenen bestanden heeft gemaakt. Heya telt ze ’s nachts en jij kunt ze verwijderen.",
+  "Pictures: {name}": "Afbeeldingen: {name}",
   "Pilot": "Pilotaflevering",
   "Pin": "Vastmaken",
   "Place in the title": "Afspeelpositie",
@@ -5298,6 +5299,7 @@
     "other": "Tekstgrootte  ·  {n} pt"
   },
   "Text, value or module": "Tekst, waarde of module",
+  "Text: {name}": "Tekst: {name}",
   "Thai": "Thais",
   "Thailand": "Thailand",
   "That address is not in your home network.": "Dat adres hoort niet bij je thuisnetwerk.",

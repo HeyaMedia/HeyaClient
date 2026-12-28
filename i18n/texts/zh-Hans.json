@@ -3817,6 +3817,7 @@
   "Pictures and text: {name}": "图片和文字：{name}",
   "Pictures of {title}": "《{title}》的图片",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "这些媒体图片、响度数据和字幕由 Heya 为已缺失的文件生成。Heya 会在夜间统计，你可以将其删除。",
+  "Pictures: {name}": "图片：{name}",
   "Pilot": "试播",
   "Pin": "固定",
   "Place in the title": "播放进度",
@@ -5213,6 +5214,7 @@
     "other": "字号 · {n} pt"
   },
   "Text, value or module": "文本、值或模块",
+  "Text: {name}": "文字：{name}",
   "Thai": "泰语",
   "Thailand": "泰国",
   "That address is not in your home network.": "该地址不在您的家庭网络中。",

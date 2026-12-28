@@ -3817,6 +3817,7 @@
   "Pictures and text: {name}": "사진 및 텍스트: {name}",
   "Pictures of {title}": "이미지 모음: {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "사라진 파일에 대해 Heya가 만든 이미지, 음량 데이터, 자막이에요. Heya가 밤에 용량을 계산하고, 여기에서 삭제할 수 있어요.",
+  "Pictures: {name}": "사진: {name}",
   "Pilot": "파일럿",
   "Pin": "고정",
   "Place in the title": "재생 위치",
@@ -5213,6 +5214,7 @@
     "other": "글자 크기  ·  {n} pt"
   },
   "Text, value or module": "텍스트, 값 또는 모듈",
+  "Text: {name}": "텍스트: {name}",
   "Thai": "태국어",
   "Thailand": "태국",
   "That address is not in your home network.": "홈 네트워크에 있는 주소가 아니에요.",

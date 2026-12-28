@@ -3985,6 +3985,7 @@
   "Pictures and text: {name}": "Изображения и текст: {name}",
   "Pictures of {title}": "Изображения: {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Изображения, данные о громкости и субтитры, которые Heya создала для пропавших файлов. Heya подсчитывает их ночью, а ты можешь их удалить.",
+  "Pictures: {name}": "Изображения: {name}",
   "Pilot": "Пилотная серия",
   "Pin": "Закрепить",
   "Place in the title": "Позиция воспроизведения",
@@ -5468,6 +5469,7 @@
     "other": "Размер текста  ·  {n} пт"
   },
   "Text, value or module": "Текст, значение или модуль",
+  "Text: {name}": "Текст: {name}",
   "Thai": "Тайский",
   "Thailand": "Таиланд",
   "That address is not in your home network.": "Этот адрес не относится к вашей домашней сети.",

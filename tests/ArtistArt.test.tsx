@@ -6,6 +6,12 @@ import { signedInStorage } from "../fixtures/server";
 
 const story = "Mira Vale wrote her first songs on the night ferry. ".repeat(12);
 const art = (id: string) => "http://pictures.test/" + id;
+const wiki = {
+  name: "Wikipedia",
+  url: "https://en.wikipedia.org/wiki/Mira_Vale",
+  license: "CC BY-SA 4.0",
+  license_url: "https://creativecommons.org/licenses/by-sa/4.0/",
+};
 const items = (extra: Partial<ServerItem>): ServerItem[] => [
   {
     id: "a1",
@@ -44,6 +50,8 @@ async function artist(extra: Partial<ServerItem>, storage = {}) {
           ? { body: { pictures: [art("one"), art("two")] } }
           : r.url.endsWith("/v1/music/query")
           ? { body: { ids: [], reason: "", approximate: false } }
+          : r.url.includes("/biography?language=en")
+          ? { body: { state: "ready", text: "She sings.", language: "en", source: wiki } }
           : undefined,
     ),
   });
@@ -60,6 +68,7 @@ test("an artist shows a logo, a figure, moods and their source, and backgrounds 
       artwork: { backdrop: art("one"), logo: art("logo"), cutout: art("figure") },
       details: { moods: ["Dreamy"] },
       artwork_sources: { cutout: { name: "TheAudioDB", url: "https://www.theaudiodb.com/" } },
+      overview_source: { name: "TheAudioDB", url: "https://www.theaudiodb.com/" },
     } as Partial<ServerItem>,
   );
   expect(app.accessibility("id:artist-name")?.label).toBe("Mira Vale");
@@ -98,4 +107,14 @@ test("the artist's background stands behind the spectrum when one asks for it", 
   await app.waitUntil(() => behind() > 0);
   await app.press("id:visualizer-back");
   await app.waitUntil(() => behind() === 0);
+});
+
+test("a biography in another language gives way to one in the reader's", async () => {
+  const app = await artist(
+    { overview: "Sie singt.", overview_language: "de" } as Partial<ServerItem>,
+  );
+  await app.waitFor("text:She sings.");
+  await app.waitFor("text:Text: Wikipedia");
+  await app.waitFor("id:text-license");
+  expect(app.count("text:Sie singt.")).toBe(0);
 });

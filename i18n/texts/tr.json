@@ -3873,6 +3873,7 @@
   "Pictures and text: {name}": "Resimler ve metin: {name}",
   "Pictures of {title}": "Görseller: {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Heya’nın artık bulunmayan dosyalar için hazırladığı görseller, ses düzeyi verileri ve altyazılar. Heya bunları geceleri sayar, sen de silebilirsin.",
+  "Pictures: {name}": "Resimler: {name}",
   "Pilot": "Pilot bölüm",
   "Pin": "Sabitle",
   "Place in the title": "Oynatma konumu",
@@ -5298,6 +5299,7 @@
     "other": "Yazı boyutu  ·  {n} punto"
   },
   "Text, value or module": "Metin, değer veya modül",
+  "Text: {name}": "Metin: {name}",
   "Thai": "Tayca",
   "Thailand": "Tayland",
   "That address is not in your home network.": "Bu adres ev ağınızda değil.",

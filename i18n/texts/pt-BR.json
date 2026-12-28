@@ -3873,6 +3873,7 @@
   "Pictures and text: {name}": "Imagens e texto: {name}",
   "Pictures of {title}": "Imagens de {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Imagens, medidas de sonoridade e legendas que o Heya gerou para arquivos ausentes. O Heya faz a contagem à noite, e você pode excluir esses dados.",
+  "Pictures: {name}": "Imagens: {name}",
   "Pilot": "Piloto",
   "Pin": "Fixar",
   "Place in the title": "Posição da reprodução",
@@ -5298,6 +5299,7 @@
     "other": "Tamanho do texto  ·  {n} pt"
   },
   "Text, value or module": "Texto, valor ou módulo",
+  "Text: {name}": "Texto: {name}",
   "Thai": "Tailandês",
   "Thailand": "Tailândia",
   "That address is not in your home network.": "Esse endereço não está na sua rede local.",

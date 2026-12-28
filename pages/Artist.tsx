@@ -58,6 +58,7 @@ import { PlayBar, type PlayCell } from "../components/PlayBar";
 import { FilterBar } from "../components/Layout";
 import { ArtistFigure, ArtistName, Moods, Sources, useScenes } from "../components/ArtistArt";
 import { CollapsingPage, pageScroll } from "../components/Hero";
+import { useBiography } from "../api/biography";
 import { LongText } from "../components/LongText";
 import { Path, PathBar, type PathPart } from "../components/Path";
 import { MissingAlbums } from "../components/MissingAlbums";
@@ -392,10 +393,11 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   const scene = useScenes(() => artist().id, backdrop, atTop);
   const moods = computed(() => artist().moods ?? []);
   const hasMoods = computed(() => moods().length > 0);
-  const named = computed(() => !!artist().sources?.length);
   const framed = computed(() => !!artist().portrait && !compact());
   const described = computed(() => !!(since() || artist().genres.length));
-  const summary = computed(() => artist().summary);
+  const biography = useBiography(artist);
+  const summary = biography.text;
+  const named = computed(() => !!(artist().sources?.length || biography.source()));
   const playable = computed(() => songCount() > 0);
   const hasAlbums = computed(() => albums().length > 0);
   const hasSingles = computed(() => singles().length > 0);
@@ -526,7 +528,9 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                   )
                   : null}
                 {hasMoods() ? <Moods names={moods()} /> : null}
-                {named() ? <Sources from={artist().sources!} /> : null}
+                {named()
+                  ? <Sources pictures={artist().sources ?? []} text={biography.source()} />
+                  : null}
               </View>
             </View>
             <View style={[row, { gap: 10, flexWrap: "wrap" }]}>

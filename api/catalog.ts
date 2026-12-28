@@ -42,7 +42,7 @@ import type {
   Title,
 } from "../model";
 import * as library from "../library";
-import type { Domain } from "../model";
+import type { Domain, TextSource } from "../model";
 
 /** The class of a picture. Wide films have fewer lines than their name says, so the width counts too. */
 const quality = (width = 0, height = 0) =>
@@ -129,14 +129,19 @@ const posterOf = (r: ServerItem) => {
 };
 const backdropOf = (r: ServerItem) => r.artwork?.backdrop ?? r.artwork?.still ?? undefined;
 type Source = { name: string; url?: string | null };
-/** Each source once that wants to be named for a picture or the text. */
+/** Each source once that wants to be named for a picture, and the one of the text. */
 function sourcesOf(r: ServerItem) {
-  const { artwork_sources, overview_source } = r as {
+  const { artwork_sources, overview_source, overview_language } = r as {
     artwork_sources?: Record<string, Source>;
-    overview_source?: Source | null;
+    overview_source?: TextSource | null;
+    overview_language?: string | null;
   };
-  const all = [...Object.values(artwork_sources ?? {}), overview_source].filter((s) => !!s);
-  return all.filter((s, i) => all.findIndex((other) => other.name === s.name) === i);
+  const all = Object.values(artwork_sources ?? {});
+  return {
+    sources: all.filter((s, i) => all.findIndex((other) => other.name === s.name) === i),
+    textSource: overview_source ?? undefined,
+    textLanguage: overview_language ?? undefined,
+  };
 }
 function movieData(r: ServerItem) {
   const collection = r.details?.collection;
@@ -275,7 +280,7 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
         backdrop: backdropOf(r) ?? r.artwork?.banner ?? undefined,
         logo: r.artwork?.logo ?? undefined,
         figure: r.artwork?.cutout ?? r.artwork?.clearart ?? undefined,
-        sources: sourcesOf(r),
+        ...sourcesOf(r),
         albums: releases,
       });
     }

@@ -18,7 +18,7 @@ import { useArt } from "../api/artwork";
 import { hydrateAll } from "../api/catalog";
 import { failure, request } from "../api/client";
 import { findMusic } from "../api/music";
-import type { Art, Artist } from "../model";
+import type { Art, Artist, TextSource } from "../model";
 import { queueSourceForPage } from "../store";
 import {
   compact,
@@ -250,22 +250,47 @@ export function Moods(p: { names: string[] }) {
 }
 
 /** Names the sources of the pictures and the text of a page, each with its link. */
-export function Sources(p: { from: { name: string; url?: string | null }[] }) {
+export function Sources(
+  p: { pictures: { name: string; url?: string | null }[]; text?: TextSource },
+) {
+  const both = () => p.pictures.some((source) => source.name === p.text?.name);
+  const links = computed(() => {
+    const { text } = p;
+    return [
+      ...p.pictures.map((source) => ({
+        id: "source-" + source.name,
+        url: source.url,
+        name: source.name,
+        label: source.name === text?.name
+          ? t("Pictures and text: {name}", { name: source.name })
+          : t("Pictures: {name}", { name: source.name }),
+      })),
+      ...(text && !both()
+        ? [{
+          id: "source-" + text.name,
+          url: text.url,
+          name: text.name,
+          label: t("Text: {name}", { name: text.name }),
+        }]
+        : []),
+      ...(text?.license
+        ? [{ id: "text-license", url: text.license_url, name: text.license, label: text.license }]
+        : []),
+    ];
+  });
   return (
     <View testID="artist-sources" style={[row, { gap: 10, flexWrap: "wrap" }]}>
-      <Each of={p.from} key={(source) => source.name}>
-        {(source) => (
+      <Each of={links()} key={(link) => link.id}>
+        {(link) => (
           <Tap
-            id={"source-" + source().name}
-            label={t("Open {name}", { name: source().name })}
+            id={link().id}
+            label={t("Open {name}", { name: link().name })}
             press={() => {
-              const { url } = source();
+              const { url } = link();
               if (url) void openUrl(url);
             }}
           >
-            <Text style={[type.meta, { fontSize: 11 }]}>
-              {t("Pictures and text: {name}", { name: source().name })}
-            </Text>
+            <Text style={[type.meta, { fontSize: 11 }]}>{link().label}</Text>
           </Tap>
         )}
       </Each>

@@ -3985,6 +3985,7 @@
   "Pictures and text: {name}": "Зображення й текст: {name}",
   "Pictures of {title}": "Зображення: {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Зображення, дані гучності й субтитри, які Heya створила для зниклих файлів. Heya підраховує їх уночі, а ти можеш їх видалити.",
+  "Pictures: {name}": "Зображення: {name}",
   "Pilot": "Пілот",
   "Pin": "Закріпити",
   "Place in the title": "Позиція відтворення",
@@ -5468,6 +5469,7 @@
     "other": "Розмір тексту  ·  {n} пт"
   },
   "Text, value or module": "Текст, значення чи модуль",
+  "Text: {name}": "Текст: {name}",
   "Thai": "Тайська",
   "Thailand": "Таїланд",
   "That address is not in your home network.": "Ця адреса не належить до вашої домашньої мережі.",

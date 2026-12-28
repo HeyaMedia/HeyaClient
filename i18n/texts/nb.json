@@ -3873,6 +3873,7 @@
   "Pictures and text: {name}": "Bilder og tekst: {name}",
   "Pictures of {title}": "Bilder av {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Bilder, lydstyrkemålinger og undertekster som Heya laget for filer som er borte. Heya teller dem om natten, og du kan slette dem.",
+  "Pictures: {name}": "Bilder: {name}",
   "Pilot": "Pilotepisode",
   "Pin": "Fest",
   "Place in the title": "Avspillingsposisjon",
@@ -5298,6 +5299,7 @@
     "other": "Tekststørrelse  ·  {n} pt"
   },
   "Text, value or module": "Tekst, verdi eller modul",
+  "Text: {name}": "Tekst: {name}",
   "Thai": "Thai",
   "Thailand": "Thailand",
   "That address is not in your home network.": "Den adressen er ikke i hjemmenettverket ditt.",

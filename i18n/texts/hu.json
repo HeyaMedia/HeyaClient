@@ -3873,6 +3873,7 @@
   "Pictures and text: {name}": "Képek és szöveg: {name}",
   "Pictures of {title}": "Képek: {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Hiányzó fájlokhoz készített képek, hangossági adatok és feliratok. A Heya éjszaka összesíti őket, te pedig törölheted őket.",
+  "Pictures: {name}": "Képek: {name}",
   "Pilot": "Pilotepizód",
   "Pin": "Rögzítés",
   "Place in the title": "Lejátszási pozíció",
@@ -5298,6 +5299,7 @@
     "other": "Betűméret  ·  {n} pt"
   },
   "Text, value or module": "Szöveg, érték vagy modul",
+  "Text: {name}": "Szöveg: {name}",
   "Thai": "Thai",
   "Thailand": "Thaiföld",
   "That address is not in your home network.": "Ez a cím nem az otthoni hálózatodon van.",

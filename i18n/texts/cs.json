@@ -3985,6 +3985,7 @@
   "Pictures and text: {name}": "Obrázky a text: {name}",
   "Pictures of {title}": "Obrázky: {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Obrázky, údaje o hlasitosti a titulky vytvořené pro soubory, které už chybí. Heya je v noci spočítá a ty je můžeš smazat.",
+  "Pictures: {name}": "Obrázky: {name}",
   "Pilot": "Pilotní díl",
   "Pin": "Připnout",
   "Place in the title": "Pozice v titulu",
@@ -5468,6 +5469,7 @@
     "other": "Velikost textu  ·  {n} pt"
   },
   "Text, value or module": "Text, hodnota nebo modul",
+  "Text: {name}": "Text: {name}",
   "Thai": "Thajština",
   "Thailand": "Thajsko",
   "That address is not in your home network.": "Tato adresa není ve vaší domácí síti.",

@@ -3873,6 +3873,7 @@
   "Pictures and text: {name}": "Kuvat ja teksti: {name}",
   "Pictures of {title}": "Kuvat: {title}",
   "Pictures, loudness and subtitles that Heya made for files that are gone. Heya counts them at night, and you delete them.": "Heya on luonut kuvat, äänekkyystiedot ja tekstitykset tiedostoille, jotka nyt puuttuvat. Heya laskee ne öisin, ja voit poistaa ne.",
+  "Pictures: {name}": "Kuvat: {name}",
   "Pilot": "Pilottijakso",
   "Pin": "Kiinnitä",
   "Place in the title": "Toistokohta",
@@ -5298,6 +5299,7 @@
     "other": "Tekstikoko  ·  {n} pt"
   },
   "Text, value or module": "Teksti, arvo tai moduuli",
+  "Text: {name}": "Teksti: {name}",
   "Thai": "Thai",
   "Thailand": "Thaimaa",
   "That address is not in your home network.": "Osoite ei ole kotiverkossasi.",
