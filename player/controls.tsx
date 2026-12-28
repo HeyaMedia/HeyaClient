@@ -173,9 +173,10 @@ const blank: Playable = { id: "", title: "", subtitle: "", duration: 0 };
 export const now = () => playing() ?? blank;
 
 // The transport stays in the middle of the window, so both sides get the same
-// room. Controls that do not fit fold into the More menu: each side lists its
+// room. Controls that do not fit fold into the More menu: each place lists its
 // own with their widths, the ones that stay longest first.
-const leftControls = [["love", 44], ["add", 40], ["thumbs", 88]] as const;
+// These stand before the transport, so that the left side is all the song's.
+const songControls = [["love", 36], ["thumbs", 72], ["add", 36]] as const;
 
 const rightControls = [
   ["mute", 46],
@@ -188,17 +189,18 @@ const rightControls = [
   ["percent", 50],
 ] as const;
 
-type BarControl = (typeof leftControls)[number][0] | (typeof rightControls)[number][0];
+type BarControl = (typeof songControls)[number][0] | (typeof rightControls)[number][0];
 
-// Artwork and the start of a title; More, the queue, the devices and Stop.
-const leftLeast = 210;
-
+// More, the queue, the devices and Stop.
 const rightLeast = 184;
+
+/** Below this width of the middle, shuffle, repeat and the autopilot are in the More menu. */
+export const tightMiddle = 350;
 
 export const barLayout = computed(() => {
   if (compact()) return { middle: 0, shown: ["love", "expand", "lyrics"] as BarControl[] };
   const inner = width() - 76;
-  const middle = Math.min(600, Math.max(262, Math.round(width() * 0.34)));
+  const middle = Math.min(680, Math.max(262, Math.round(width() * 0.38)));
   const side = (inner - middle) / 2;
   const shown: BarControl[] = [];
   const fit = (room: number, controls: readonly (readonly [BarControl, number])[]) => {
@@ -209,7 +211,9 @@ export const barLayout = computed(() => {
     }
   };
   const text = Math.max(1, fontScale());
-  fit(side - leftLeast * text, leftControls);
+  // Half of Play, Previous, and where there is room shuffle and the autopilot.
+  const transport = middle < tightMiddle * text ? 77 : 177;
+  fit(middle / 2 - transport, songControls);
   fit(side - rightLeast * text, rightControls);
   return { middle, shown };
 });

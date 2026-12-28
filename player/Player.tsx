@@ -123,6 +123,7 @@ import {
   PlayingFrom,
   Skip,
   speedLabel,
+  tightMiddle,
   Toggle,
   Volume,
 } from "./controls";
@@ -207,7 +208,7 @@ const showsVisualizer = barShows("visualizer");
 const showsSleep = barShows("sleep");
 
 /** The middle has no room for shuffle and repeat beside the other buttons. */
-const tight = computed(() => barLayout().middle < 350 * Math.max(1, fontScale()));
+const tight = computed(() => barLayout().middle < tightMiddle * Math.max(1, fontScale()));
 
 const barSide = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 } as const;
 
@@ -220,11 +221,55 @@ const barLink = {
 } as const;
 const barLinkOver = () => ({ borderBottomColor: ink.secondary });
 
+/** What somebody thinks of the song, before the transport. */
+function SongButtons() {
+  const id = () => trackId(now());
+  // Close together, so that all fit beside the transport.
+  const close = { marginHorizontal: -4 };
+  return (
+    <>
+      {now().album
+        ? (
+          <>
+            {showsAdd()
+              ? (
+                <View style={close}>
+                  <AddToPlaylist ids={[id()]} />
+                </View>
+              )
+              : null}
+            {showsLove()
+              ? (
+                <View style={close}>
+                  <Love item={now()} />
+                </View>
+              )
+              : null}
+            {showsThumbs()
+              ? (
+                <View style={close}>
+                  <Reaction id={id()} value={1} />
+                </View>
+              )
+              : null}
+            {showsThumbs()
+              ? (
+                <View style={close}>
+                  <Reaction id={id()} value={-1} />
+                </View>
+              )
+              : null}
+          </>
+        )
+        : null}
+    </>
+  );
+}
+
 // Title, artist, and album of the playing track, each a link where the
 // library has the page.
 function NowPlaying() {
   const tone = toneScope();
-  const close = { marginHorizontal: -4 };
   const p = () => now();
   // A station's song stands where a song's title does, with the station below it.
   const song = () => p().station ? stationSong(p().station!) : undefined;
@@ -369,41 +414,6 @@ function NowPlaying() {
         </View>
       </View>
 
-      {p().album && !compact()
-        ? (
-          // Close together, so that the words have more room.
-          <View style={[row, { marginLeft: -4, flexShrink: 0 }]}>
-            {showsAdd()
-              ? (
-                <View style={close}>
-                  <AddToPlaylist ids={[trackId(p())]} />
-                </View>
-              )
-              : null}
-            {showsLove()
-              ? (
-                <View style={close}>
-                  <Love item={p()} />
-                </View>
-              )
-              : null}
-            {showsThumbs()
-              ? (
-                <View style={close}>
-                  <Reaction id={trackId(p())} value={1} />
-                </View>
-              )
-              : null}
-            {showsThumbs()
-              ? (
-                <View style={close}>
-                  <Reaction id={trackId(p())} value={-1} />
-                </View>
-              )
-              : null}
-          </View>
-        )
-        : null}
       {p().album && compact() ? <Love item={p()} /> : null}
     </View>
   );
@@ -1361,6 +1371,7 @@ function Bar() {
   const transport = (
     <View style={[row, { gap: 6 }]}>
       <View style={[row, barSide, { justifyContent: "flex-end" }]}>
+        {compact() ? null : <SongButtons />}
         {pilotButton() ? <AutopilotButton /> : null}
       </View>
       {!ordered() && !compact() && !tight()
