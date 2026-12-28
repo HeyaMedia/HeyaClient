@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Visualizers:** a heart on each small picture puts your favorites first in the row. The shuffle button beside the row brings another visualizer after every three songs, from your favorites when you have two or more. Only the pictures in sight move, so the computer stays cooler.
+- **Matsuri:** people turn round over their front, and no longer get thin for a moment.
 ## 0.1.23 (2026-12-28)
 
 - **Share a song:** the menu of a song and the player have **Share**, with **Copy link**. The link opens a page on heya.media where anybody can see the song, play its video and find it elsewhere. It needs the next server.

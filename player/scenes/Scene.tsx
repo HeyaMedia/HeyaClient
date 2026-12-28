@@ -20,8 +20,6 @@ import { type Grid, type Heard, type Rgb, seedOf } from "./music";
 /** Points of the picture that are worked out for each frame at most. It is stretched from there. */
 const MOST_PIXELS = 1_500_000;
 const LEAST_SCALE = 0.3;
-/** Seconds between the frames of a small picture, which is only for choosing. */
-const SMALL_FRAME = 0.12;
 
 /** What a new scene starts with. */
 export type Start = {
@@ -130,7 +128,6 @@ export function Scene<Place extends Living>(
   let at = untracked(position);
   let scale = 1;
   let slow = 0;
-  let saved = 0;
 
   effect(() => {
     it.calm = reduceMotion();
@@ -156,12 +153,8 @@ export function Scene<Place extends Living>(
     it.know(peaks, seconds);
   });
 
-  visualizerFrames((frame, reduced) => {
+  visualizerFrames((elapsed, reduced) => {
     const sounds = isMusic(playing()) && !paused();
-    saved += frame;
-    if (p.small && saved < SMALL_FRAME) return sounds || !reduced;
-    const elapsed = saved;
-    saved = 0;
     if (sounds) {
       // The player tells its place a few times a second; between them this counts on.
       at += elapsed;
@@ -181,7 +174,7 @@ export function Scene<Place extends Living>(
     tick.update((n) => n + 1);
     // The place lives on while the song waits, but nothing moves for those who want it still.
     return sounds || !reduced;
-  });
+  }, p.small);
 
   const renderScale = () => {
     if (p.small) return 0.75;

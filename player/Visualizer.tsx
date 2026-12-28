@@ -94,6 +94,10 @@ const STORAGE_SHUFFLE = "heya.milkdrop.shuffle";
 const MAX_USER_PRESET_BYTES = 2 * 1024 * 1024;
 const MAX_USER_PRESET_COUNT = 100;
 const STORAGE_LYRICS = "heya.visualizer.lyrics";
+const STORAGE_LIKED = "heya.visualizer.favorites";
+const STORAGE_CHANGES = "heya.visualizer.changes";
+/** Songs after which another visualizer comes, when they change by themselves. */
+const SONGS_EACH = 3;
 const BANNER_MS = 3000;
 /** How long the name of a visualizer shows after the arrow keys chose it. */
 const NAME_MS = 1200;
@@ -197,7 +201,7 @@ const zeros = (n: number) => new Array<number>(n).fill(0);
  * on each display frame while music plays (every 250 ms with reduced
  * motion). The loop stops once the levels fell silent.
  */
-function audioFrames(bands = BANDS, points = 0) {
+function audioFrames(bands = BANDS, points = 0, few = false) {
   const levels = signal(zeros(bands));
   const wave = signal(zeros(Math.max(points, 2)));
   visualizerFrames(() => {
@@ -224,7 +228,7 @@ function audioFrames(bands = BANDS, points = 0) {
     if (bands) levels.set(zeros(bands));
     if (points) wave.set(zeros(points));
     return false;
-  });
+  }, few);
   return { levels, wave };
 }
 
@@ -306,11 +310,12 @@ fn shade(uv: vec2f) -> vec4f {
 function SpectrumBars(p: {
   bands?: number;
   mirror?: boolean;
+  small?: boolean;
   style?: StyleProp<ViewStyle>;
   label?: string;
 }) {
   const count = Math.min(64, Math.max(4, p.bands ?? 48));
-  const { levels } = audioFrames(count);
+  const { levels } = audioFrames(count, 0, p.small);
   const label = p.label ?? t("Spectrum visualizer");
   if (shadersAvailable()) {
     return (
@@ -364,8 +369,8 @@ function SpectrumBars(p: {
 }
 
 /** An oscilloscope of the newest samples. */
-function Scope(p: { style?: StyleProp<ViewStyle> }) {
-  const { wave } = audioFrames(0, POINTS);
+function Scope(p: { small?: boolean; style?: StyleProp<ViewStyle> }) {
+  const { wave } = audioFrames(0, POINTS, p.small);
   if (shadersAvailable()) {
     return (
       <Shader
@@ -737,13 +742,17 @@ export function VisualizerView(props: { close?: () => void } = {}) {
   });
 
   const allPresets = computed<MilkdropPreset[]>(() => [...bundledList, ...userPresets()]);
-  const modes = computed(() =>
-    allModes().filter((m) =>
+  // The visualizers this person likes best, which come first in the strip.
+  const liked = signal<string[]>([]);
+  const modes = computed(() => {
+    const all = allModes().filter((m) =>
       sceneOf(m.id)
         ? shadersAvailable()
         : m.id !== "milkdrop" || (!inBrowser && allPresets().length > 0)
-    )
-  );
+    );
+    const first = all.filter((m) => liked().includes(m.id));
+    return [...first, ...all.filter((m) => !first.includes(m))];
+  });
   const shown = computed<Mode>(() => modes().some((m) => m.id === mode()) ? mode() : "bars");
 
   const active = computed<MilkdropPreset>(() => {
@@ -958,6 +967,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
 
   const selectMode = (next: Mode) => {
     dirtyMode = true;
+    songs = 0;
     mode.set(next);
     if (next !== "milkdrop") browserOpen.set(false);
     void Storage.setItem(STORAGE_MODE, next).catch(() => {});
@@ -968,6 +978,31 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     const next = list[(at + by + list.length) % list.length];
     selectMode(next.id);
     showBanner(next.label, NAME_MS);
+  };
+
+  let dirtyLiked = false;
+  const toggleLiked = (id: Mode) => {
+    dirtyLiked = true;
+    liked.update((ids) => ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
+    void Storage.setItem(STORAGE_LIKED, JSON.stringify(liked())).catch(() => {});
+  };
+  // Another visualizer after some songs: one of the favorites when there are at least two.
+  const changes = signal(false);
+  let dirtyChanges = false;
+  let songs = 0;
+  const another = () => {
+    const likes = modes().filter((m) => liked().includes(m.id));
+    const others = (likes.length > 1 ? likes : modes()).filter((m) => m.id !== shown());
+    const next = others[Math.floor(Math.random() * others.length)];
+    if (!next) return;
+    selectMode(next.id);
+    showBanner(next.label, NAME_MS);
+  };
+  const toggleChanges = () => {
+    dirtyChanges = true;
+    songs = 0;
+    changes.update((on) => !on);
+    void Storage.setItem(STORAGE_CHANGES, changes() ? "1" : "0").catch(() => {});
   };
 
   const stripOpen = signal(false);
@@ -991,31 +1026,39 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     Storage.getItem(STORAGE_MODE).catch(() => null),
     Storage.getItem(STORAGE_SHUFFLE).catch(() => null),
     Storage.getItem(STORAGE_LYRICS).catch(() => null),
-  ]).then(([favRaw, userRaw, cycleRaw, presetRaw, modeRaw, shuffleRaw, lyricsRaw]) => {
-    if (!mounted) return;
-    if (!dirtyLyrics) lyricsOn.set(lyricsRaw === "1");
-    const savedMode = allModes().find((item) => item.id === modeRaw);
-    if (!dirtyMode && savedMode) mode.set(savedMode.id);
-    if (!dirtyFavs && favRaw) favorites.set(parseFavorites(favRaw));
-    if (!dirtyUser && userRaw) {
-      const saved = parseUserPresets(userRaw);
-      userFolder.set(saved.folder);
-      userPresets.set(
-        saved.presets.map((entry) => ({
-          id: entry.id,
-          name: entry.name,
-          origin: "user",
-          catalog: "user",
-          source: entry.source,
-        })),
-      );
-    }
-    if (!dirtyCycle && cycleRaw !== null) cycleSeconds.set(parseCycle(cycleRaw));
-    if (!dirtyShuffle && shuffleRaw !== null) shuffle.set(shuffleRaw === "1");
-    // A shuffle starts each visit somewhere new.
-    if (!dirtyPreset && shuffle() && allPresets().length > 1) selectedId.set(randomPreset().id);
-    else if (!dirtyPreset && presetRaw) selectedId.set(presetRaw);
-  });
+    Storage.getItem(STORAGE_LIKED).catch(() => null),
+    Storage.getItem(STORAGE_CHANGES).catch(() => null),
+  ]).then(
+    (
+      [favRaw, userRaw, cycleRaw, presetRaw, modeRaw, shuffleRaw, lyricsRaw, likedRaw, changesRaw],
+    ) => {
+      if (!mounted) return;
+      if (!dirtyLiked && likedRaw) liked.set(parseFavorites(likedRaw));
+      if (!dirtyChanges) changes.set(changesRaw === "1");
+      if (!dirtyLyrics) lyricsOn.set(lyricsRaw === "1");
+      const savedMode = allModes().find((item) => item.id === modeRaw);
+      if (!dirtyMode && savedMode) mode.set(savedMode.id);
+      if (!dirtyFavs && favRaw) favorites.set(parseFavorites(favRaw));
+      if (!dirtyUser && userRaw) {
+        const saved = parseUserPresets(userRaw);
+        userFolder.set(saved.folder);
+        userPresets.set(
+          saved.presets.map((entry) => ({
+            id: entry.id,
+            name: entry.name,
+            origin: "user",
+            catalog: "user",
+            source: entry.source,
+          })),
+        );
+      }
+      if (!dirtyCycle && cycleRaw !== null) cycleSeconds.set(parseCycle(cycleRaw));
+      if (!dirtyShuffle && shuffleRaw !== null) shuffle.set(shuffleRaw === "1");
+      // A shuffle starts each visit somewhere new.
+      if (!dirtyPreset && shuffle() && allPresets().length > 1) selectedId.set(randomPreset().id);
+      else if (!dirtyPreset && presetRaw) selectedId.set(presetRaw);
+    },
+  );
 
   // Escape order: register visualizer first, preset browser second so browser closes first.
   onEscape(close);
@@ -1093,6 +1136,9 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     if (id === known) return;
     known = id;
     newSong.set(true);
+    untracked(() => {
+      if (changes() && ++songs >= SONGS_EACH) another();
+    });
     const timer = setTimeout(() => newSong.set(false), SONG_MS);
     return () => clearTimeout(timer);
   });
@@ -1552,7 +1598,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       : id === "milkdrop"
       ? <Swirl />
       : id === "scope"
-      ? <Scope style={small} />
+      ? <Scope small style={small} />
       : id === "vu"
       ? (
         // The meters need room for their scales, so the picture is a large one made small.
@@ -1566,12 +1612,12 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             transform: [{ scale: 1 / 3 }],
           }}
         >
-          <VuMeters style={small} />
+          <VuMeters small style={small} />
         </View>
       )
       : id === "starfield"
-      ? <Starfield reactivity={reactivity()} speed={starSpeed()} style={small} />
-      : <SpectrumBars bands={16} mirror={id === "mirror"} style={small} />;
+      ? <Starfield small reactivity={reactivity()} speed={starSpeed()} style={small} />
+      : <SpectrumBars small bands={16} mirror={id === "mirror"} style={small} />;
 
   const peaks = useWaveform();
   const visualization = () =>
@@ -1800,6 +1846,10 @@ export function VisualizerView(props: { close?: () => void } = {}) {
                 shown={shown()}
                 pick={selectMode}
                 picture={picture}
+                liked={liked()}
+                like={toggleLiked}
+                changes={changes()}
+                change={toggleChanges}
               />
             </RiseIn>
           )

@@ -297,6 +297,25 @@ test("the arrow keys change the visualizer, say its name and save it", async () 
   expect(again.accessibility("id:visualizer-starfield")?.selected).toBe(true);
 }, 60000);
 
+test(
+  "a favorite visualizer comes first in the strip, and the choice to change by itself is kept",
+  async () => {
+    const app = await openMusic(desktop);
+    await openVisualizer(app);
+    await app.keyboard.press("v");
+    await app.press("id:visualizer-mirror");
+    await app.press("id:like-visualizer-mirror");
+    await app.press("id:visualizer-changes");
+    expect(app.accessibility("id:visualizer-changes")?.selected).toBe(true);
+    // Now it stands before the first of the others.
+    await app.keyboard.press("right");
+    expect(app.accessibility("id:visualizer-matsuri")?.selected).toBe(true);
+    await app.waitUntil(() => app.storage()["heya.visualizer.changes"] === "1");
+    expect(app.storage()["heya.visualizer.favorites"]).toBe('["mirror"]');
+  },
+  60000,
+);
+
 test("shuffle deals random presets, previous retraces them, and it persists", async () => {
   const app = await openMusic(desktop);
   await openMilkdrop(app);

@@ -24,9 +24,15 @@ import type { Rgb } from "./scenes/music";
 
 const FRAME_MS = 1000 / 60;
 const REDUCED_MS = 250;
+const FEW_MS = 120;
 
 /** Runs only for the mounted, visible visualizer. Return false when it has settled. */
-export function visualizerFrames(step: (seconds: number, reduced: boolean) => boolean) {
+export function visualizerFrames(
+  step: (seconds: number, reduced: boolean) => boolean,
+  /** Only a few frames a second, for the small pictures from which one chooses. */
+  few = false,
+) {
+  const length = few ? FEW_MS : FRAME_MS;
   const win = isAvailable ? currentWindow() : null;
   effect(() => {
     paused();
@@ -48,9 +54,9 @@ export function visualizerFrames(step: (seconds: number, reduced: boolean) => bo
     let next = 0;
     let frame = requestAnimationFrame(function tick(now) {
       if (now + 0.75 >= next) {
-        const elapsed = last === undefined ? FRAME_MS : Math.min(now - last, REDUCED_MS);
+        const elapsed = last === undefined ? length : Math.min(now - last, REDUCED_MS);
         // Keep the cadence on high-refresh screens and skip time lost to a stall.
-        next = (last !== undefined && now < next + FRAME_MS ? next : now) + FRAME_MS;
+        next = (last !== undefined && now < next + length ? next : now) + length;
         last = now;
         if (!step(elapsed / 1000, false)) return;
       }
@@ -393,7 +399,7 @@ function drawMeter(
 }
 
 /** Two analog VU meters, side by side where the stage is wide and stacked where it is tall. */
-export function VuMeters(p: { style?: StyleProp<ViewStyle> }) {
+export function VuMeters(p: { small?: boolean; style?: StyleProp<ViewStyle> }) {
   const needles: Needle[] = [
     { position: -0.04, speed: 0, led: 0 },
     { position: -0.04, speed: 0, led: 0 },
@@ -405,7 +411,7 @@ export function VuMeters(p: { style?: StyleProp<ViewStyle> }) {
     const right = moveNeedle(needles[1], levels.rightRms, levels.rightPeak, elapsed, reduced);
     drawTick.update((n) => n + 1);
     return left || right || musicPlaying();
-  });
+  }, p.small);
   return (
     <Canvas
       accessible
@@ -584,6 +590,7 @@ function grouped() {
 export function Starfield(p: {
   reactivity: number;
   speed: number;
+  small?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const stars = Array.from({ length: STAR_COUNT }, () => makeStar(Math.random() * MAX_DEPTH));
@@ -634,7 +641,7 @@ export function Starfield(p: {
     }
     drawTick.update((n) => n + 1);
     return true;
-  });
+  }, p.small);
 
   if (gpu) {
     const uniforms = () => {
