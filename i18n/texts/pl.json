@@ -609,6 +609,8 @@
   "Aug @ short month": "sie.",
   "August @ month alone": "sierpień",
   "August @ month beside a day": "sierpnia",
+  "Aurora": "Zorza polarna",
+  "Aurora visualizer": "Wizualizacja “Zorza polarna”",
   "Australia": "Australia",
   "Australian @ the accent of a voice": "Australijski",
   "Author": "Autor",
@@ -5534,9 +5536,6 @@
   "The chapter has no body.": "Rozdział nie zawiera tekstu.",
   "The choice was not saved. {describe}": "Nie zapisano wyboru. {describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "Wybrany model nie ma głosu {voice}. Zamiast niego usłyszysz głos {other}.",
-  "The clipboard refused the report.": "Nie udało się skopiować raportu do schowka.",
-  "The clipboard refused the text. Select it and copy it by hand.": "Nie udało się skopiować tekstu. Zaznacz go i skopiuj ręcznie.",
-  "The clipboard refused the token. Select it and copy it by hand.": "Nie udało się skopiować tokena do schowka. Zaznacz go i skopiuj ręcznie.",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "one": "Najbliższe dopasowanie to „{title}”. Pasuje {fitting} z {n} utworu.",
     "few": "Najbliższe dopasowanie to „{title}”. Pasuje {fitting} z {n} utworów.",

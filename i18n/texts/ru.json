@@ -609,6 +609,8 @@
   "Aug @ short month": "авг.",
   "August @ month alone": "август",
   "August @ month beside a day": "августа",
+  "Aurora": "Северное сияние",
+  "Aurora visualizer": "Визуализация «Северное сияние»",
   "Australia": "Австралия",
   "Australian @ the accent of a voice": "Австралийский",
   "Author": "Автор",
@@ -5534,9 +5536,6 @@
   "The chapter has no body.": "В главе нет содержимого.",
   "The choice was not saved. {describe}": "Не удалось сохранить выбор. {describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "В выбранной модели нет голоса {voice}. Вместо него звучит голос {other}.",
-  "The clipboard refused the report.": "Не удалось скопировать отчёт в буфер обмена.",
-  "The clipboard refused the text. Select it and copy it by hand.": "Не удалось скопировать текст в буфер обмена. Выдели его и скопируй вручную.",
-  "The clipboard refused the token. Select it and copy it by hand.": "Не удалось скопировать токен. Выдели и скопируй его вручную.",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "one": "Самый близкий вариант — «{title}». Совпало песен: {fitting} из {n}.",
     "few": "Самый близкий вариант — «{title}». Совпало песен: {fitting} из {n}.",

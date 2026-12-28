@@ -561,6 +561,8 @@
   "Aug @ short month": "8月",
   "August @ month alone": "8月",
   "August @ month beside a day": "8月",
+  "Aurora": "オーロラ",
+  "Aurora visualizer": "オーロラビジュアライザー",
   "Australia": "オーストラリア",
   "Australian @ the accent of a voice": "オーストラリア",
   "Author": "著者",
@@ -5276,9 +5278,6 @@
   "The chapter has no body.": "チャプターの本文がありません。",
   "The choice was not saved. {describe}": "選択内容を保存できませんでした。{describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "選んだモデルには「{voice}」の声がありません。代わりに「{other}」で読み上げます。",
-  "The clipboard refused the report.": "レポートをクリップボードにコピーできませんでした。",
-  "The clipboard refused the text. Select it and copy it by hand.": "クリップボードにコピーできませんでした。テキストを選択して手動でコピーしてください。",
-  "The clipboard refused the token. Select it and copy it by hand.": "トークンをクリップボードにコピーできませんでした。テキストを選択して手動でコピーしてください。",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "other": "最も近い候補は「{title}」です。{n}曲中{fitting}曲が一致しています。"
   },

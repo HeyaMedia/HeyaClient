@@ -577,6 +577,8 @@
   "Aug @ short month": "aug.",
   "August @ month alone": "Augusztus",
   "August @ month beside a day": "augusztus",
+  "Aurora": "Sarki fény",
+  "Aurora visualizer": "Sarki fény látványelem",
   "Australia": "Ausztrália",
   "Australian @ the accent of a voice": "Ausztrál",
   "Author": "Szerző",
@@ -5362,9 +5364,6 @@
   "The chapter has no body.": "A fejezetnek nincs tartalma.",
   "The choice was not saved. {describe}": "Nem sikerült menteni a választásodat. {describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "A kiválasztott modellben nincs ilyen hang: {voice}. Helyette {other} szólal meg.",
-  "The clipboard refused the report.": "Nem sikerült a vágólapra másolni a jelentést.",
-  "The clipboard refused the text. Select it and copy it by hand.": "Nem sikerült a vágólapra másolni a szöveget. Jelöld ki és másold ki kézzel.",
-  "The clipboard refused the token. Select it and copy it by hand.": "A tokent nem sikerült a vágólapra másolni. Jelöld ki és másold ki kézzel.",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "one": "A legjobb találat: „{title}”. {fitting}/{n} dal egyezik.",
     "other": "A legjobb találat: „{title}”. {fitting}/{n} dal egyezik."

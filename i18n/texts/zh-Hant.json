@@ -561,6 +561,8 @@
   "Aug @ short month": "8 月",
   "August @ month alone": "8 月",
   "August @ month beside a day": "8 月",
+  "Aurora": "極光",
+  "Aurora visualizer": "極光視覺化效果",
   "Australia": "澳洲",
   "Australian @ the accent of a voice": "澳洲口音",
   "Author": "作者",
@@ -5276,9 +5278,6 @@
   "The chapter has no body.": "這個章節沒有正文。",
   "The choice was not saved. {describe}": "選擇未儲存。{describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "選的模型沒有這個音色：{voice}。會改用 {other} 播報。",
-  "The clipboard refused the report.": "無法將報告複製到剪貼簿。",
-  "The clipboard refused the text. Select it and copy it by hand.": "無法複製至剪貼簿。請選取文字後手動複製。",
-  "The clipboard refused the token. Select it and copy it by hand.": "無法將權杖複製到剪貼簿。請選取文字後手動複製。",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "other": "最相符的是「{title}」，{n} 首歌曲中有 {fitting} 首符合。"
   },

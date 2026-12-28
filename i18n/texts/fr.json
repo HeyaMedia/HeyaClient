@@ -577,6 +577,8 @@
   "Aug @ short month": "août",
   "August @ month alone": "août",
   "August @ month beside a day": "août",
+  "Aurora": "Aurore boréale",
+  "Aurora visualizer": "Visualiseur “Aurore boréale”",
   "Australia": "Australie",
   "Australian @ the accent of a voice": "Australien",
   "Author": "Auteur",
@@ -5362,9 +5364,6 @@
   "The chapter has no body.": "Le chapitre est vide.",
   "The choice was not saved. {describe}": "Le choix n’a pas été enregistré. {describe}",
   "The chosen model does not have {voice}. {other} speaks instead.": "Le modèle choisi ne propose pas la voix {voice}. Tu entendras {other} à la place.",
-  "The clipboard refused the report.": "Impossible de copier le rapport dans le presse-papiers.",
-  "The clipboard refused the text. Select it and copy it by hand.": "Impossible de copier le texte. Sélectionne-le et copie-le manuellement.",
-  "The clipboard refused the token. Select it and copy it by hand.": "Impossible de copier le jeton. Sélectionne-le et copie-le manuellement.",
   "The closest is “{title}”, {fitting} of {n} song fits. | The closest is “{title}”, {fitting} of {n} songs fit.": {
     "one": "Meilleure correspondance : « {title} » ({fitting} sur {n}).",
     "other": "Meilleure correspondance : « {title} » ({fitting} sur {n})."
