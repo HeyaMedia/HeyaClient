@@ -6,7 +6,6 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - The artist's **backgrounds** also lie behind the full screen player on the phone. In the visualizer a button puts them behind Spectrum, Mirror, Oscilloscope and VU.
-- The full screen player opens again for **podcast episodes**, since 0.1.26.
 
 ## 0.1.26 (2026-12-28)
 
