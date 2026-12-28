@@ -1214,7 +1214,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 [[package]]
 name = "heya-audio"
 version = "0.2.1"
-source = "git+https://github.com/HeyaMedia/HeyaShared?rev=59469e3b196e58d384fdbaa3970bc52b0f88139a#59469e3b196e58d384fdbaa3970bc52b0f88139a"
+source = "git+https://github.com/HeyaMedia/HeyaShared?rev=e95e0f38844db985948c51183d0ad1c07ed94d18#e95e0f38844db985948c51183d0ad1c07ed94d18"
 dependencies = [
  "anyhow",
  "cpal",

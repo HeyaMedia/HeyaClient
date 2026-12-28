@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **DJ mix:** a song that changes its speed sounds clean. The bass keeps its pitch, each drum hit stays one hit, and the song goes back to its own tempo over 32 beats.
 - **Matsuri:** the lanterns hang lower, on ropes that are tied to the posts between the stalls and to poles of bamboo.
 
 ## 0.1.21 (2026-12-28)

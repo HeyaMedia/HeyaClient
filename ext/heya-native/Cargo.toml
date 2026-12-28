@@ -57,7 +57,7 @@ nsh-gpu = "=0.10.1"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = { version = "~3.5.2", default-features = false, features = ["rustls"] }
 crossbeam-channel = "0.5"
-heya-audio = { git = "https://github.com/HeyaMedia/HeyaShared", rev = "59469e3b196e58d384fdbaa3970bc52b0f88139a", features = ["device"] }
+heya-audio = { git = "https://github.com/HeyaMedia/HeyaShared", rev = "e95e0f38844db985948c51183d0ad1c07ed94d18", features = ["device"] }
 # The signature of a server (src/proof.rs). ureq's TLS brings both already.
 base64 = "0.23"
 ring = "0.17"
