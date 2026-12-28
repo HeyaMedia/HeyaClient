@@ -545,7 +545,12 @@ export function FilterBar(
       }}
       horizontal
       scrollbar={false}
-      contentStyle={{ flexDirection: "row", gap: 6, padding: 5, alignItems: "center" }}
+      contentStyle={{
+        flexDirection: "row",
+        gap: 6,
+        padding: handheld() ? 4 : 5,
+        alignItems: "center",
+      }}
       style={{ flexShrink: 0 }}
     >
       <Each
@@ -571,7 +576,7 @@ export function FilterBar(
               style={[
                 row,
                 {
-                  height: 40,
+                  height: handheld() ? 44 : 40,
                   borderRadius: radius.round,
                   paddingHorizontal: 16,
                   backgroundColor: opt().key === p.active ? ink.selected : ink.surface,
