@@ -728,6 +728,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/music/artists/{id}/biography": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an artist's biography in one language
+         * @description Ask beside the artist's page when `overview_language` is another language than the reader's. Without a `text` the one of the page stays. Send the request again after a few seconds while `state` is `pending`, a few times at most.
+         */
+        get: operations["musicArtistBiography"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/artists/{id}/concerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an artist's concerts
+         * @description Coming concerts, and what was played at past ones with the library's own songs. Ask only when somebody opens the artist. Send the request again after a few seconds while `state` is `pending`, a few times at most.
+         */
+        get: operations["musicArtistConcerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/music/artists/{id}/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read titles of music papers about an artist
+         * @description Stories of the last 30 days. Ask only when somebody opens the artist.
+         */
+        get: operations["musicArtistNews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/music/artists/{id}/videos": {
         parameters: {
             query?: never;
@@ -7554,6 +7614,19 @@ export interface components {
             /** @description `ready`, or `pending` when the same request should be sent again. */
             state: string;
         };
+        ArtistBiography: {
+            /** @description The language of the text. */
+            language?: string | null;
+            /** @description Name it with its link beside the text. */
+            source?: components["schemas"]["PictureSource"] | null;
+            /** @description `ready`, or `pending` when the same request should be sent again. */
+            state: string;
+            /**
+             * @description Null when the text of the artist's page stays: somebody wrote it or it
+             *     is in their files, or there is none in this language.
+             */
+            text?: string | null;
+        };
         ArtistCatalog: {
             discography: components["schemas"]["ReleaseGroup"][];
             /** @description This account's most played songs by the artist. */
@@ -7935,6 +8008,10 @@ export interface components {
             tracks: number;
         };
         BeatsState: "running" | "waiting" | "paused" | "off" | "done";
+        BiographyQuery: {
+            /** @description The reader's language, such as `da`, `pt-BR` or `zh-Hans`. */
+            language: string;
+        };
         BlendPerson: {
             /** Format: uuid */
             id: string;
@@ -8888,6 +8965,25 @@ export interface components {
              *     used with it.
              */
             sign_ins: number;
+        };
+        ConcertSource: {
+            id: string;
+            name: string;
+            /** @description The artist's page there. */
+            url?: string | null;
+        };
+        Concerts: {
+            /** @description From today on, the next one first. */
+            coming: components["schemas"]["LiveConcert"][];
+            /** @description Before today, the last one first. */
+            past: components["schemas"]["LiveConcert"][];
+            /** @description Name each with its link beside its concerts. */
+            sources: components["schemas"]["ConcertSource"][];
+            /**
+             * @description `ready`, or `pending` when the same request should be sent again. What
+             *     is known already is there all the same.
+             */
+            state: string;
         };
         Confirmed: {
             /**
@@ -10037,46 +10133,6 @@ export interface components {
              */
             score: number;
         };
-        /** @description Evidence for one fingerprint candidate. It never confirms an identity. */
-        FingerprintRecording: {
-            /**
-             * @description Credited artist names in order. At most 8.
-             * @default []
-             */
-            artists?: string[];
-            /**
-             * Format: int64
-             * @description Recording length. Omitted if AcoustID has none.
-             */
-            duration_ms?: number | null;
-            /**
-             * @description MusicBrainz release groups that contain the recording. At most 20:
-             *     albums first, then EPs and singles, then all others.
-             * @default []
-             */
-            release_groups?: components["schemas"]["FingerprintReleaseGroup"][];
-            /**
-             * Format: double
-             * @description AcoustID match score from 0 to 1. Recordings of one AcoustID track share it.
-             */
-            score: number;
-            title: string;
-        };
-        FingerprintReleaseGroup: {
-            /**
-             * Format: uuid
-             * @description MusicBrainz release group ID.
-             */
-            id: string;
-            /** @description MusicBrainz primary type, such as Album or Single. */
-            primary_type?: string | null;
-            /**
-             * @description MusicBrainz secondary types, such as Compilation or Live.
-             * @default []
-             */
-            secondary_types?: string[];
-            title: string;
-        };
         FingerprintSummary: {
             /**
              * Format: int64
@@ -10299,11 +10355,6 @@ export interface components {
              * @description MusicBrainz identifier. Use the returned record.id for change events.
              */
             musicbrainz?: string | null;
-            /**
-             * @description What AcoustID reported. Present only on fingerprint candidates. Lookups
-             *     cached before this field existed omit it.
-             */
-            recording?: components["schemas"]["FingerprintRecording"] | null;
             /**
              * Format: int32
              * @description The largest number of songs of the same editions.
@@ -11902,6 +11953,30 @@ export interface components {
             /** @description At most 100 plays. */
             listens: components["schemas"]["Listen"][];
         };
+        LiveConcert: {
+            city?: string | null;
+            /** @description Two capital letters. */
+            country?: string | null;
+            /** @description The date at the place, as `2026-12-28`. */
+            day: string;
+            /** @description The same in every answer. Only together with `source` it names one. */
+            id: string;
+            /** @description The same on the clocks of the place, as `20:00`. */
+            local_time?: string | null;
+            /** @description What was played, in order. */
+            songs: components["schemas"]["PlayedSong"][];
+            /** @description The `id` of its source. */
+            source: string;
+            /** @description The moment it starts, in RFC 3339. */
+            starts_at?: string | null;
+            /** @description `planned`, `moved`, `postponed`, `cancelled` or `over`. */
+            status: string;
+            title?: string | null;
+            tour?: string | null;
+            /** @description Its page at the source. Always link to it. */
+            url?: string | null;
+            venue?: string | null;
+        };
         LoadSample: {
             /** Format: date-time */
             at: string;
@@ -13022,6 +13097,12 @@ export interface components {
             /** Format: int32 */
             to_year?: number | null;
         };
+        MusicNews: {
+            /** @description `ready`, or `pending` when the same request should be sent again. */
+            state: string;
+            /** @description The newest first. */
+            stories: components["schemas"]["NewsTitle"][];
+        };
         MusicPeople: {
             /** Format: int64 */
             next?: number | null;
@@ -13322,6 +13403,15 @@ export interface components {
         NewUser: {
             password: string;
             username: string;
+        };
+        /** @description Name the paper beside the title, and link to the story. */
+        NewsTitle: {
+            paper: string;
+            paper_url: string;
+            /** @description In RFC 3339. */
+            published_at: string;
+            title: string;
+            url: string;
         };
         Next: {
             /**
@@ -13836,6 +13926,9 @@ export interface components {
         };
         /** @description Who gave a picture. Its terms ask for the name and a link. */
         PictureSource: {
+            /** @description The license to name beside it, when its terms ask for that. */
+            license?: string | null;
+            license_url?: string | null;
             name: string;
             url: string;
         };
@@ -14411,6 +14504,22 @@ export interface components {
             label: string;
             language: string;
             selected: boolean;
+        };
+        PlayedSong: {
+            note?: string | null;
+            /** @description Of a cover. */
+            original_artist?: string | null;
+            /** @description Such as an encore. */
+            part?: string | null;
+            /**
+             * Format: uuid
+             * @description The library's song by this artist with that title. Null when there is
+             *     none. One that the account's age limit hides is not in the list at all. A list of these holds only the person's own songs.
+             */
+            song?: string | null;
+            /** @description Played from a tape, not by them. */
+            tape: boolean;
+            title: string;
         };
         PlayedTrack: {
             /** Format: uuid */
@@ -21689,6 +21798,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArtistBand"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicArtistBiography: {
+        parameters: {
+            query: {
+                /** @description The reader's language, such as `da`, `pt-BR` or `zh-Hans`. */
+                language: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistBiography"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicArtistConcerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Concerts"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    musicArtistNews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicNews"];
                 };
             };
             /** @description Invalid request parameters or body */
