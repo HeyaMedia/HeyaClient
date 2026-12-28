@@ -85,6 +85,7 @@ import {
 import { Frame } from "./Music";
 import { ReleaseRail } from "./music/Cards";
 import { Band, MusicVideos, Rate } from "./ArtistExtras";
+import { ArtistNews } from "./music/ArtistNews";
 import { ArtistConcerts } from "./music/Concerts";
 import { ReleaseGrid, SimilarArtists } from "./music/ArtistShelves";
 import { Retry } from "../components/Retry";
@@ -580,6 +581,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
           <MissingAlbums groups={() => matched.catalog()?.discography ?? []} />
           <MusicVideos id={artist().id} />
           <ArtistConcerts id={artist().id} name={artist().title} />
+          <ArtistNews id={artist().id} />
           <Band id={artist().id} />
           <Connections id={artist().id} name={artist().title} />
           <SimilarArtists artist={artist()} library={p.library ?? artists()} />

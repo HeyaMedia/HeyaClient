@@ -1,4 +1,4 @@
-// The concerts on an artist's page, with an invented artist, places and songs.
+// The concerts and the news on an artist's page, with an invented artist, places and songs.
 import { expect, open, test } from "nsh/test";
 import { browseNetwork } from "../fixtures/browse";
 import { signedInStorage } from "../fixtures/server";
@@ -31,6 +31,13 @@ const full = {
   ],
   past: [concert("p1", "2026-11-02", "Oslo", "NO", { status: "over", songs })],
 };
+const stories = [1, 2, 3, 4, 5].map((n) => ({
+  title: "Mira Vale sings, part " + n,
+  url: "https://paper.test/" + n,
+  published_at: `2026-12-0${n}T09:00:00Z`,
+  paper: "Harbor Post",
+  paper_url: "https://paper.test/",
+}));
 async function artist(answers: object[], shape = {}) {
   let asked = 0;
   const app = await open("../App.tsx", {
@@ -66,6 +73,8 @@ async function artist(answers: object[], shape = {}) {
       (r) =>
         r.url.endsWith("/a1/concerts")
           ? { body: answers[Math.min(asked++, answers.length - 1)] }
+          : r.url.endsWith("/a1/news")
+          ? { body: { state: "ready", stories } }
           : undefined,
     ),
     ...shape,
@@ -103,4 +112,12 @@ test("without concerts nothing shows, and a waiting server is asked again", asyn
   await app.clock!.runFor(2100);
   await app.waitUntil(() => asked() === 2);
   expect(app.count("id:concerts")).toBe(0);
+});
+
+test("the news name their paper, and the rest waits behind a button", async () => {
+  const { app } = await artist([{ state: "ready", sources: [], coming: [], past: [] }]);
+  await app.waitFor("text:Mira Vale sings, part 1");
+  expect(app.count("text:Mira Vale sings, part 5")).toBe(0);
+  await app.press("id:more-news");
+  await app.waitFor("text:Mira Vale sings, part 5");
 });
