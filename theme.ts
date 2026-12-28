@@ -548,8 +548,9 @@ export const paper = {
     text: "#e8e6ef",
     muted: "#a1a2b1",
     rule: "#ffffff15",
+    // The page stays dark when the app is light, and so does the accent for it.
     get link() {
-      return ink.accent;
+      return accentColors(accent()).dark.accent;
     },
     hover: "#ffffff10",
   },

@@ -11,6 +11,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - A book takes the whole screen of a phone, and a swipe turns the page. Swipe over the picture of a title for its other pictures.
 - In **Administration**, a phone shows tables as cards.
 - Add the browser client to the home screen of a phone, and it opens like an app, with an icon of its own.
+- With the light theme, the links on a dark book page are easy to read.
 
 ## 0.1.16 (2026-12-27)
 
