@@ -71,6 +71,7 @@ export const usualRights = {
   may_share_playing: true,
   may_use_ai: false,
   may_use_mcp: true,
+  may_request: false,
 };
 type Limits = User["streaming"];
 const limitNames = Object.keys(unlimited) as (keyof typeof unlimited)[];
@@ -627,6 +628,17 @@ export function EditUser(p: {
                       )}
                       on={rights().may_use_ai}
                       change={(may_use_ai) => right({ may_use_ai })}
+                    />
+                  )}
+                  {rights().may_request === undefined ? null : (
+                    <Switch
+                      id="right-request"
+                      name={t("May request titles")}
+                      description={t(
+                        "Can ask for movies and series that are not in the library, once HeyArr is connected.",
+                      )}
+                      on={rights().may_request!}
+                      change={(may_request) => right({ may_request })}
                     />
                   )}
                   {rights().may_use_mcp === undefined ? null : (

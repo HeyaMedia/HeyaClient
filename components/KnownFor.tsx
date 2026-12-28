@@ -10,6 +10,7 @@ import { openTitle } from "../store";
 import { compact, ink, radius, rounding, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Rail } from "./Layout";
+import { RequestButton, useRequests } from "./RequestButton";
 import { notify } from "./Toast";
 
 const opening = signal("");
@@ -77,10 +78,20 @@ function Known(p: { item: KnownForTitle; width: number }) {
         {body}
       </Tap>
     )
-    : <View testID={"known-" + p.item.tmdb_id} accessible accessibilityLabel={label}>{body}</View>;
+    : (
+      <View style={{ width: p.width, gap: 8, alignItems: "flex-start" }}>
+        <View testID={"known-" + p.item.tmdb_id} accessible accessibilityLabel={label}>{body}</View>
+        <RequestButton
+          id={p.item.kind + "-" + p.item.tmdb_id}
+          title={p.item.title}
+          wanted={{ kind: p.item.kind, tmdb_id: p.item.tmdb_id }}
+        />
+      </View>
+    );
 }
 
 export function KnownFor(p: { items: KnownForTitle[] }) {
+  useRequests();
   const width = () => compact() ? 112 : 140;
   const here = () => p.items.filter((i) => i.item_id).length;
   return (

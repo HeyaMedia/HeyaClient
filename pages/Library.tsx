@@ -17,6 +17,7 @@ import {
   windowSize,
 } from "nsh";
 import { Path, sectionPart } from "../components/Path";
+import { OutsideSearch } from "../components/OutsideSearch";
 import { Input } from "nsh/base";
 import { capitals, later, plural, t } from "../i18n";
 import { fromServer } from "../i18n/server";
@@ -831,12 +832,21 @@ function SearchPage() {
         ? <BrowseLoadState state={hits} kind="grid" columns={count()} tileWidth={size()} />
         : !answered() && !listed()
         ? (
-          <Empty
-            title={t("No results")}
-            text={t("Nothing matched “{term}”.", { term: term() })}
-            action={filter() === all ? t("Clear search") : t("Clear filters")}
-            press={filter() === all ? clear : () => choose(all)}
-          />
+          <Scroll
+            style={{ flex: 1, minHeight: 0 }}
+            keyboardShouldPersistTaps="handled"
+            contentStyle={{ paddingBottom: 46, gap: 26 }}
+          >
+            <Empty
+              title={t("No results")}
+              text={t("Nothing matched “{term}”.", { term: term() })}
+              action={filter() === all ? t("Clear search") : t("Clear filters")}
+              press={filter() === all ? clear : () => choose(all)}
+            />
+            <View style={{ paddingHorizontal: inset() }}>
+              <OutsideSearch words={term} />
+            </View>
+          </Scroll>
         )
         : everyGroup() || !answered()
         ? (
@@ -943,6 +953,7 @@ function SearchPage() {
                 </View>
               )}
             </Each>
+            <OutsideSearch words={term} />
           </Scroll>
         )
         : (

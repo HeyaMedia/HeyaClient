@@ -66,6 +66,9 @@ import { ProfileLists } from "./Lists";
 import { PartySettings } from "../party/Settings";
 import { StatsPanel } from "./Stats";
 import { HistoryPanel } from "./History";
+import { RequestsPanel } from "./settings/Requests";
+import { requests } from "../api/requests";
+import { useRequests } from "../components/RequestButton";
 import { enterPage } from "../shell/focus";
 import { collapseBar } from "../components/Hero";
 import { Path, PathBar } from "../components/Path";
@@ -105,6 +108,7 @@ const groups: SideGroup[] = [
     links: [
       { name: later("Profile"), icon: "user" },
       { name: later("History"), icon: "restart" },
+      { name: later("Requests"), icon: "plus" },
       { name: later("Server"), icon: "server" },
       { name: later("AI"), icon: "autopilot" },
       { name: later("Import and export"), icon: "globe" },
@@ -206,6 +210,7 @@ const descriptions: Record<string, string> = {
     "Connect Heya with other services: bring in what you played there, and send what you play here.",
   ),
   History: later("Everything you watched and listened to, newest first."),
+  Requests: later("What you asked for, and what became of it."),
   Statistics: later("What you played, when, and what you come back to."),
   Appearance: later("How the app looks on this device."),
   "This device": later("Quality and stored music on this device, and what the app can play here."),
@@ -506,10 +511,20 @@ const plain = () => rights()?.admin === false;
 
 /** The names stay keys; the labels are what shows. */
 const labeled = (links: SideLink[]) => links.map((x) => ({ ...x, label: said(x.name) }));
+/** Requests need HeyArr. Without it, only an administrator sees the page, to connect it. */
+const asks = () => {
+  const known = requests();
+  return !!rights()?.admin ||
+    !!known && known.state !== "not_connected" && (known.allowed || !!known.requests.length);
+};
 /** The links that this account has. */
 const ownGroups = (): SideGroup[] =>
   groups.filter((group) => !plain() || !forAdministrators.includes(group.heading ?? ""))
-    .map((group) => ({ ...group, label: said(group.heading), links: labeled(group.links) }));
+    .map((group) => ({
+      ...group,
+      label: said(group.heading),
+      links: labeled(group.links.filter((x) => x.name !== "Requests" || asks())),
+    }));
 /** The same with every page of a link that opens several. */
 const everyPage = (): SideGroup[] =>
   ownGroups().map((group) => ({
@@ -527,6 +542,7 @@ export const settingsPages = (): SideLink[] =>
 export const settingsFor = (query: string): SideLink[] => findSettings(query, everyPage());
 
 export function Preferences(p: { profile: boolean }) {
+  useRequests();
   const page = untracked(current);
   const active = p.profile ? "Profile" : moved[page.area] ?? (page.area || "Appearance");
   const admin = administration.includes(active);
@@ -613,6 +629,8 @@ export function Preferences(p: { profile: boolean }) {
             )
             : active === "History"
             ? (signedIn() ? <HistoryPanel /> : <ServerPanel />)
+            : active === "Requests"
+            ? (signedIn() ? <RequestsPanel /> : <ServerPanel />)
             : active === "Statistics"
             ? (signedIn() ? <StatsPanel /> : <ServerPanel />)
             : active === "Server"

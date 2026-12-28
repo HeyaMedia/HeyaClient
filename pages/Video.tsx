@@ -1033,7 +1033,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                             {title.server && section().id === seasonSection()
                               ? (
                                 <>
-                                  <MissingEpisodes series={title.server.id} />
+                                  <MissingEpisodes series={title.server.id} title={title.title} />
                                   <LocalExtras id={title.server.id} accent={accent()} />
                                 </>
                               )

@@ -6,40 +6,50 @@ import type { MissingPart, MissingParts as MissingPartsAnswer } from "../api/col
 import { compact, ink, radius, rounding, row, type } from "../theme";
 import { ArtView, Tap } from "./Controls";
 import { Icon } from "./Icon";
+import { RequestButton, useRequests } from "./RequestButton";
 
 function Part(p: { part: MissingPart; width: number }) {
   const note = () => p.part.year ? String(p.part.year) : p.part.released ? "" : t("No date yet");
   return (
-    <View
-      testID={"missing-" + p.part.tmdb_id}
-      accessible
-      accessibilityLabel={p.part.released
-        ? t("{title}, {note}, not in your library", {
-          title: p.part.title,
-          note: note() || t("no date"),
-        })
-        : t("{title}, {note}, not released yet", {
-          title: p.part.title,
-          note: note() || t("no date"),
-        })}
-      style={{ width: p.width, gap: 8 }}
-    >
+    <View style={{ width: p.width, gap: 8, alignItems: "flex-start" }}>
       <View
-        style={{
-          height: Math.round(p.width * 1.5),
-          ...rounding.art,
-          overflow: "hidden",
-          opacity: 0.55,
-        }}
+        testID={"missing-" + p.part.tmdb_id}
+        accessible
+        accessibilityLabel={p.part.released
+          ? t("{title}, {note}, not in your library", {
+            title: p.part.title,
+            note: note() || t("no date"),
+          })
+          : t("{title}, {note}, not released yet", {
+            title: p.part.title,
+            note: note() || t("no date"),
+          })}
+        style={{ width: p.width, gap: 8 }}
       >
-        <ArtView src={p.part.image ?? undefined} radius={radius.art} fallbackIcon="movie" />
+        <View
+          style={{
+            height: Math.round(p.width * 1.5),
+            ...rounding.art,
+            overflow: "hidden",
+            opacity: 0.55,
+          }}
+        >
+          <ArtView src={p.part.image ?? undefined} radius={radius.art} fallbackIcon="movie" />
+        </View>
+        <View style={{ gap: 2 }}>
+          <Text style={[type.label, { numberOfLines: 1, color: ink.secondary }]}>
+            {p.part.title}
+          </Text>
+          <Text style={[type.meta, { numberOfLines: 1 }]}>
+            {p.part.released ? note() : t("{note}  ·  Upcoming", { note: note() })}
+          </Text>
+        </View>
       </View>
-      <View style={{ gap: 2 }}>
-        <Text style={[type.label, { numberOfLines: 1, color: ink.secondary }]}>{p.part.title}</Text>
-        <Text style={[type.meta, { numberOfLines: 1 }]}>
-          {p.part.released ? note() : t("{note}  ·  Upcoming", { note: note() })}
-        </Text>
-      </View>
+      <RequestButton
+        id={"movie-" + p.part.tmdb_id}
+        title={p.part.title}
+        wanted={{ kind: "movie", tmdb_id: p.part.tmdb_id }}
+      />
     </View>
   );
 }
@@ -101,6 +111,7 @@ export function CollectionState(p: { answer: () => MissingPartsAnswer | undefine
 
 /** Shows nothing until the server knows the collection, or when every film is here. */
 export function MissingParts(p: { answer: () => MissingPartsAnswer | undefined }) {
+  useRequests();
   const answer = p.answer;
   const parts = computed(() => answer()?.parts ?? []);
   const any = computed(() => parts().length > 0);

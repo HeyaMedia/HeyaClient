@@ -7,6 +7,7 @@ import { longDate, ranges } from "../library";
 import { compact, ink, rounding, row, slab, type } from "../theme";
 import { Tap } from "./Controls";
 import { Section } from "./Details";
+import { RequestButton, useRequests } from "./RequestButton";
 
 type Report = Schema["SeriesMissingEpisodes"];
 
@@ -15,6 +16,8 @@ export interface Line {
   season: number;
   title: string;
   note: string;
+  /** Nothing of the season is here, so it can be requested. */
+  whole?: boolean;
 }
 
 /** One line per episode, or one for a season that misses more than four. */
@@ -49,6 +52,7 @@ export function missingLines(report: Report): Line[] {
       season,
       title: t("Season {season}", { season }),
       note: t("The whole season"),
+      whole: true,
     })),
     ...report.gaps.map((gap) => ({
       key: "gap-" + gap.season,
@@ -67,7 +71,8 @@ export const missingTotal = (report: Report) =>
   report.parts.length + report.gaps.reduce((sum, gap) => sum + gap.numbers.length, 0);
 
 /** Shows nothing when every aired episode is here, or when the numbering is uncertain. */
-export function MissingEpisodes(p: { series: string }) {
+export function MissingEpisodes(p: { series: string; title: string }) {
+  useRequests();
   const answer = live(() => request("GET", "/v1/series/{id}/missing", { path: { id: p.series } }));
   const all = computed(() => {
     const report = answer.data();
@@ -107,6 +112,15 @@ export function MissingEpisodes(p: { series: string }) {
                     <Text style={[type.meta, { fontSize: 11.5, numberOfLines: 1 }]}>
                       {line().note}
                     </Text>
+                    {line().whole
+                      ? (
+                        <RequestButton
+                          id={"season-" + line().season}
+                          title={p.title + ", " + line().title}
+                          wanted={{ kind: "series", item_id: p.series, seasons: [line().season] }}
+                        />
+                      )
+                      : null}
                   </View>
                 )}
               </Each>

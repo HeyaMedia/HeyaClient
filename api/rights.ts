@@ -53,6 +53,7 @@ export function KeepRights() {
             may_see_activity: me.admin || !!me.permissions?.may_see_activity,
             may_use_ai: me.admin || !!me.permissions?.may_use_ai,
             may_use_mcp: me.permissions?.may_use_mcp ?? true,
+            may_request: me.admin || !!me.permissions?.may_request,
           },
         });
       }).catch(() => {}); // The server still checks each request.
