@@ -5,7 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- **Playing on a television:** Heya shows the device from the moment you choose it, with its name at the button in the top bar. A television that is still waking up gets more time, and if it does not start, you can try again with one press. The volume, **Play here** and **Stop** are behind the same button, also on a phone.
+## 0.1.17 (2026-12-28)
+
+- **Playing on a television:** Heya shows the device from the moment you choose it, with its name at the button in the top bar. A television that is still waking up gets more time, and if it does not start, you can try again with one press. The volume, **Play here** and **Stop** are behind the same button, also on a phone. The longer wait needs server 0.1.30.
 - Heya on a **phone** has its own layout. A menu with every place in Heya slides in from the left, and the search is one tap away. The play bar at the bottom pulls up to the whole screen: the cover sets its colors, a swipe changes the song, and the wave seeks. Queue, lyrics and song information come as sheets.
 - On a phone, menus, dialogs and filters are sheets from below. The main button of a title, album or artist takes the whole row. Hold a cover to see what you can do with it.
 - The video player on a phone has big buttons in the middle. Tap twice at a side to jump 10 seconds.
