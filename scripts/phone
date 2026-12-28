@@ -3,7 +3,7 @@
 //
 //   scripts/phone                 builds, serves, and builds again after each change
 //
-//   HEYA_SERVER   the server, http://192.168.10.152:3070 by default
+//   HEYA_SERVER   the server, http://127.0.0.1:3070 by default
 //   PHONE_PORT    everything works here, 3091 on all interfaces
 //   CHECK_PORT    refuses each request that writes, 3092 on this computer only
 //   PHONE_OUT     where the builds go
@@ -15,7 +15,7 @@ const path = require("node:path");
 const { spawn, execFileSync } = require("node:child_process");
 
 const root = path.dirname(__dirname);
-const server = new URL(process.env.HEYA_SERVER || "http://192.168.10.152:3070");
+const server = new URL(process.env.HEYA_SERVER || "http://127.0.0.1:3070");
 const out = path.resolve(process.env.PHONE_OUT || path.join(root, ".nsh/phone"));
 const agent = new http.Agent({ keepAlive: true, maxSockets: 64 });
 const types = {
