@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.24 (2026-12-28)
+
 - **Visualizers:** a heart on each small picture puts your favorites first in the row. The shuffle button beside the row brings another visualizer after every three songs, from your favorites when you have two or more. Only the pictures in sight move, so the computer stays cooler.
 - **Matsuri:** people turn round over their front, and no longer get thin for a moment.
 - Visualizers blend softly into each other when you change them, or when they change by themselves.
