@@ -13677,10 +13677,6 @@ export interface components {
             /** @description An artwork address of this server. Its `w` can be changed. */
             url: string;
         };
-        Picture2: {
-            code: string;
-            source: string;
-        };
         PictureChoice: {
             /** @description The `id` of a listed picture. */
             picture: string;
@@ -15575,6 +15571,11 @@ export interface components {
             note?: string | null;
             /**
              * Format: uuid
+             * @description Its record at heya.media, as the search names it.
+             */
+            record?: string | null;
+            /**
+             * Format: uuid
              * @description Of an album, at MusicBrainz.
              */
             release_group?: string | null;
@@ -15587,8 +15588,16 @@ export interface components {
             /** Format: int64 */
             tmdb_id?: number | null;
         };
+        RequestId: {
+            /** Format: int64 */
+            id: number;
+        };
         /** @enum {string} */
         RequestKind: "movie" | "series" | "album";
+        RequestPicture: {
+            code: string;
+            source: string;
+        };
         RequestState: ("declined" | "loading") | "asked" | "approved" | "in_library";
         RequestTraffic: {
             /**
@@ -43244,7 +43253,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: number;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -43255,6 +43266,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
             };
             401: {
                 headers: {
