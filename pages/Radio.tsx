@@ -36,6 +36,7 @@ import {
   cardWidth,
   compact,
   gap,
+  handheld,
   headline,
   ink,
   inset,
@@ -342,7 +343,8 @@ function StationTile(p: { station: Station; id?: string }) {
             style={[type.meta, {
               flex: 1,
               minWidth: 0,
-              numberOfLines: 2,
+              // An address has no place to break, so a phone cuts it.
+              numberOfLines: handheld() && !nowLine(s).includes(" ") ? 1 : 2,
               fontSize: 12,
               color: on() ? ink.accent : ink.muted,
             }]}

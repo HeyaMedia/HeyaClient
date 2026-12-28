@@ -354,13 +354,24 @@ export function Rail<T>(p: {
           : (
             <View
               testID={p.id + "-heading"}
-              style={{ flexShrink: handheld() ? 0 : 1, maxWidth: "100%" }}
+              style={{
+                flexShrink: handheld() ? 0 : 1,
+                maxWidth: "100%",
+                // As high as a heading with a link: a row that wraps does not center it.
+                ...(handheld() && { minHeight: 42, justifyContent: "center" as const }),
+              }}
             >
               <Heading title={p.title} mono={mono} note={p.note} />
             </View>
           )}
-        <View style={{ flex: 1 }} />
-        {p.extra ?? null}
+        {handheld()
+          ? p.extra ? <View style={[row, { marginLeft: "auto" }]}>{p.extra}</View> : null
+          : (
+            <>
+              <View style={{ flex: 1 }} />
+              {p.extra ?? null}
+            </>
+          )}
         {max() > 1 && !open() && !handheld()
           ? <StripArrows id={p.id} title={p.title} x={x()} max={max()} move={move} />
           : null}
