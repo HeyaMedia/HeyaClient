@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Matsuri** looks finer: the signs carry real words, the fans are paper with ribs and a handle, and people wear a yukata with a sash and wide sleeves, each with a step of their own. Fireworks color the ground, the roofs and the people more strongly, and the moon stands behind them. A quiet part has more fireflies, more steam and fewer rockets.
+
 ## 0.1.18 (2026-12-28)
 
 - New visualizer: **Matsuri**, a Japanese summer festival at night. People walk between the stalls under paper lanterns, and the music sets off the fireworks: they open on the beat, in the colors of the cover, and a drop fills the whole sky. Each song has a festival of its own. With less motion switched on in your system, it stays calm and without flashes.

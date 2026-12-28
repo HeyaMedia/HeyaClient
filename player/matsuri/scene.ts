@@ -42,6 +42,12 @@ fn noise(p: vec2f) -> f32 {
 fn clouds(p: vec2f) -> f32 {
   return noise(p) * 0.55 + noise(p * 2.1 + 7.3) * 0.29 + noise(p * 4.3 + 3.1) * 0.16;
 }
+// The light of the fireworks. Blue and violet look darker than they are, so they get more.
+fn lit_by() -> vec3f {
+  let c = uniforms.light.rgb;
+  let seen = dot(c, vec3f(0.3, 0.59, 0.11)) / max(max(c.r, max(c.g, c.b)), 0.001);
+  return c * (1.75 - 0.95 * seen);
+}
 fn line(p: vec2f, a: vec2f, b: vec2f) -> f32 {
   let ab = b - a;
   return length(p - a - ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0));
@@ -157,16 +163,20 @@ fn sky(p: vec2f, aspect: f32, px: f32) -> vec3f {
   let at = (cell + 0.2 + 0.6 * vec2f(rand(i32(cell.x), i32(cell.y)), h)) / 46.0;
   let star = step(0.72, h) * exp(-distance(p, at) / (px * 0.7)) * (0.35 + 0.3 * sin(uniforms.now.x * (1.0 + h * 2.0) + h * 40.0));
   col += vec3f(0.7, 0.78, 1.0) * star * smoothstep(0.15, 0.6, up) * (1.0 - bad);
+  var moon = vec3f(0.0);
   // The moon stands aside, and not in every sky.
   if (uniforms.place.w > 0.0) {
     let m = p - vec2f(-0.34 * aspect, 0.56);
     let disc = cover(length(m) - 0.026, px);
-    col += vec3f(0.95, 0.9, 0.78) * (disc * (0.75 + 0.25 * noise(m * 90.0)) + 0.13 * exp(-length(m) * 11.0));
+    moon = vec3f(0.95, 0.9, 0.78) * (disc * (0.75 + 0.25 * noise(m * 90.0)) + 0.13 * exp(-length(m) * 11.0));
   }
   var fire = vec3f(0.0);
   for (var i = 0; i < 12; i++) {
     fire += shell(i, p, aspect, px);
   }
+  // Fire before the moon hides it, and a bright sky makes it pale.
+  let bright = max(uniforms.light.r, max(uniforms.light.g, uniforms.light.b));
+  col += moon * 1.45 * exp(-dot(fire, vec3f(3.0))) * (1.0 - 0.6 * bright) * (1.0 - 0.55 * uniforms.sound.z);
   // What burned before hangs as smoke, and what burns now lights it.
   let drift = vec2f(uniforms.now.x * 0.018, uniforms.now.x * -0.006);
   let haze = clouds(p * vec2f(2.3, 3.6) + drift);
@@ -228,25 +238,80 @@ fn far_away(p: vec2f, base: vec3f, px: f32) -> vec3f {
   return mix(col, paint * (lit * (0.8 + 0.25 * uniforms.sound.x) + flash * 0.9) + vec3f(0.02, 0.012, 0.02), cover(d, blur));
 }
 
-// A flag for shaved ice, and signs with strokes that only look like words.
-fn writing(q: vec2f, id: i32, ice: bool) -> f32 {
-  if (ice) {
-    var d = line(q, vec2f(0.0, 0.8), vec2f(0.0, -0.75));
-    d = min(d, line(q, vec2f(0.0, -0.75), vec2f(-0.16, -0.6)));
-    d = min(d, line(q, vec2f(-0.75, 0.32), vec2f(-0.2, 0.32)));
-    d = min(d, line(q, vec2f(-0.2, 0.32), vec2f(-0.78, -0.62)));
-    d = min(d, line(q, vec2f(0.62, 0.5), vec2f(0.16, 0.18)));
-    d = min(d, line(q, vec2f(0.12, 0.25), vec2f(0.8, -0.62)));
-    return min(d, line(q, vec2f(-0.42, 0.78), vec2f(-0.24, 0.6))) - 0.075;
+// The words on the signs, 32 by 32 points for each character, from the font Yuji Boku
+// (Copyright 2021 The Yuji Project Authors, SIL Open Font License 1.1).
+const GLYPHS = array<u32, 320>(
+  // か
+  0x0u, 0x0u, 0x0u, 0x800u, 0xc00u, 0xe1eu, 0xe7cu, 0xff8u,
+  0xff0u, 0x6000fe0u, 0xe000f80u, 0x1e001fc0u, 0x3e003fc0u, 0x3c007fe0u, 0x7c00f1e0u, 0x7c01e1f0u,
+  0x7803c0f0u, 0x7807c0f8u, 0x78078078u, 0x70078038u, 0x78038u, 0x7c000u, 0x7e000u, 0x7f800u,
+  0x3fe00u, 0x1ff00u, 0xff00u, 0x3e00u, 0xc00u, 0x0u, 0x0u, 0x0u,
+  // き
+  0x0u, 0x6000u, 0xffff80u, 0x1ffffe0u, 0x3ffffc0u, 0x1ffff80u, 0x7fc00u, 0x70000u,
+  0x70000u, 0xe0000u, 0x1e0000u, 0x3fffe00u, 0x7fffe00u, 0x3fffe00u, 0x1fff800u, 0x700000u,
+  0x700000u, 0xff8000u, 0xffe000u, 0x1fff800u, 0x1fffc00u, 0x1e3fc00u, 0x7e00u, 0x3c00u,
+  0x7c00u, 0x1fc00u, 0x3f800u, 0x7e000u, 0xfc000u, 0xf8000u, 0xe0000u, 0x0u,
+  // 氷
+  0x0u, 0x0u, 0xf000u, 0x3e000u, 0x3c000u, 0x3c000u, 0x3c3c0c0u, 0x783c3c0u,
+  0xf83c780u, 0x7c38780u, 0x3e38700u, 0x1fbfc00u, 0x7fff8cu, 0x3ffff8u, 0x1ffff8u, 0x3fbcf0u,
+  0x7b9e20u, 0x1f39f00u, 0x7e38f80u, 0xfe38780u, 0x3fc383c0u, 0x7f8381e0u, 0x7f8380e0u, 0x7f0380f0u,
+  0x7e03827cu, 0x3803fe1cu, 0x3fc00u, 0x3f800u, 0x3e000u, 0x38000u, 0x0u, 0x0u,
+  // た
+  0x0u, 0x0u, 0x0u, 0x1c000u, 0x3e01eu, 0x3f03cu, 0x3f8f8u, 0x7f9f0u,
+  0x7ffe0u, 0x77fc0u, 0xfff80u, 0xfff00u, 0x7fe00u, 0x3ff00u, 0x1807f00u, 0xff00f80u,
+  0x1ffc0f80u, 0xffe0780u, 0x3ff07c0u, 0xf87c0u, 0x3c0u, 0x3e0u, 0x3e0u, 0x1e0u,
+  0x1f0u, 0x1fe000f0u, 0x3ff000f8u, 0x7fe00060u, 0x3f800000u, 0x0u, 0x0u, 0x0u,
+  // こ
+  0x0u, 0x3f0u, 0x7ff0u, 0x1ffe0u, 0xfff80u, 0x3ffe00u, 0x7ff800u, 0x1ffc000u,
+  0x3ff0000u, 0x7f80000u, 0xff00000u, 0xfc00000u, 0xfc00000u, 0x7c00000u, 0x3e00000u, 0xf00000u,
+  0x780000u, 0x3c0000u, 0xe0000u, 0x78000u, 0x1c000u, 0xe000u, 0x3000u, 0x1c00u,
+  0x1e00u, 0x1fc00u, 0xffc00u, 0x7ff800u, 0x1fff000u, 0x1ffe000u, 0x1ff0000u, 0x0u,
+  // 焼
+  0x0u, 0x0u, 0x70000u, 0xe0000u, 0x1e0030u, 0x1e0070u, 0x3fe00e0u, 0x7fff1e0u,
+  0x7fff1e0u, 0xeec1c0u, 0x1ece1c0u, 0x1eddfc0u, 0x3ffffc4u, 0x7fffdccu, 0xffeddcu, 0xe1cffcu,
+  0x7ffc5f8u, 0xffff9f0u, 0xffffbc0u, 0x1ff7e0u, 0x41f87e0u, 0xc1dcfe0u, 0x1c1dce70u, 0x1c1cee70u,
+  0x3c1c7c38u, 0x7e78783cu, 0x7ff8381eu, 0x7ff01e0eu, 0x3fc00e00u, 0x0u, 0x0u, 0x0u,
+  // 金
+  0x0u, 0x0u, 0x0u, 0xe000u, 0x1f000u, 0x3e000u, 0x7e000u, 0xee000u,
+  0x1c7000u, 0x3c7800u, 0x783c00u, 0x701c00u, 0xe70e00u, 0x3ffff00u, 0x7dfff80u, 0x1fc1e380u,
+  0x3f8fc1c0u, 0x3f3fffe0u, 0x7f7ffe70u, 0x7e39fc38u, 0x71c21cu, 0x79ce08u, 0x3dde00u, 0x1ddc00u,
+  0x3fd800u, 0x1fffd80u, 0x3ffff80u, 0x3c03f00u, 0x600u, 0x0u, 0x0u, 0x0u,
+  // 魚
+  0x0u, 0x7800u, 0x3cf800u, 0xfff800u, 0xfffc00u, 0xfffe00u, 0x3e1f00u, 0x1e0fc0u,
+  0xf07e0u, 0x38f81f8u, 0xffffdfcu, 0x1ffffff0u, 0x3fc7ffc0u, 0x7c38780u, 0x7cf8700u, 0x3dfff00u,
+  0x3ffff00u, 0x3c3ff00u, 0x1e38700u, 0x1ffc700u, 0x1ffff00u, 0x1ffff00u, 0x3cc3e80u, 0x78c31c0u,
+  0xf1c71c0u, 0x1e1e71e0u, 0x3e1e79f0u, 0x3c1c78f8u, 0x7c1c70f8u, 0x38187070u, 0x2070u, 0x0u,
+  // そ
+  0x0u, 0xffc000u, 0x1fffc00u, 0x3fffc00u, 0x3fff000u, 0x1ff0000u, 0x1ff0000u, 0x7f8000u,
+  0x1fe000u, 0xff000u, 0x7f800u, 0x3fc00u, 0xfe00u, 0x7f00u, 0x3fc0u, 0x3c001fe0u,
+  0x7fff9ff0u, 0x7ffffffcu, 0xfcffffeu, 0x7e00ffcu, 0x1f00000u, 0xf00000u, 0xf00000u, 0x780000u,
+  0x780000u, 0x780000u, 0x780000u, 0x780000u, 0xf00000u, 0xf00000u, 0xe00000u, 0x0u,
+  // ば
+  0x0u, 0x0u, 0x0u, 0x20000u, 0x60000u, 0x60000u, 0x70004u, 0x1fffe0cu,
+  0x1ffff0cu, 0x1fffe0eu, 0x80e000eu, 0x380e000eu, 0x798e000eu, 0x738e000eu, 0x678e000eu, 0x70e001eu,
+  0xfe01eu, 0xff81eu, 0xff81eu, 0x1ffc0eu, 0x3f3e0eu, 0x7f1f0eu, 0x7f8f0eu, 0xf7e70eu,
+  0xf3ff0eu, 0xe1fe0eu, 0x707e1cu, 0x1c1cu, 0x8u, 0x0u, 0x0u, 0x0u,
+);
+// Shaved ice, octopus balls, goldfish, fried noodles, and ice alone.
+const WORDS = array<vec4i, 5>(
+  vec4i(0, 1, 2, -1), vec4i(3, 4, 5, 1), vec4i(6, 7, -1, -1), vec4i(5, 1, 8, 9), vec4i(2, -1, -1, -1),
+);
+const LONG = array<f32, 5>(3.0, 4.0, 2.0, 4.0, 1.0);
+
+fn dot_of(glyph: i32, x: i32, y: i32) -> f32 {
+  if (x < 0 || y < 0 || x > 31 || y > 31) {
+    return 0.0;
   }
-  var d = 9.0;
-  for (var i = 0; i < 5; i++) {
-    let a = vec2f(own(id, i * 4 + 20), own(id, i * 4 + 21)) * 1.5 - 0.75;
-    let level = own(id, i * 4 + 22);
-    let to = select(vec2f(a.x, -a.y * 0.9 - 0.2), vec2f(-a.x * 0.9 + 0.1, a.y + 0.1), level < 0.6);
-    d = min(d, line(q, a, to));
-  }
-  return d - 0.08;
+  return f32((GLYPHS[glyph * 32 + y] >> u32(x)) & 1u);
+}
+// Ink of one character, with q from 0 to 1 from its top left.
+fn letter_ink(glyph: i32, q: vec2f, blur: f32) -> f32 {
+  let p = q * 32.0 - 0.5;
+  let c = vec2i(floor(p));
+  let f = fract(p);
+  let v = mix(mix(dot_of(glyph, c.x, c.y), dot_of(glyph, c.x + 1, c.y), f.x),
+    mix(dot_of(glyph, c.x, c.y + 1), dot_of(glyph, c.x + 1, c.y + 1), f.x), f.y);
+  return smoothstep(0.5 - blur, 0.5 + blur, v);
 }
 
 struct Wall {
@@ -283,7 +348,7 @@ fn stalls(p: vec2f, eye: f32, px: f32) -> Wall {
     cloth = vec3f(0.9, 0.52, 0.1);
   }
   let lamp = 0.86 + 0.16 * bass + 0.04 * sin(t * 7.0 + h * 50.0);
-  let flash = uniforms.light.rgb;
+  let flash = lit_by();
   let edge = 2.02 + 0.035 * sin(u * 17.0 + t * 1.7 + h * 20.0) + 0.02 * sin(u * 41.0 - t * 2.3);
   let top = 2.72 + 0.1 * own(id, 2) - 0.1 * abs(u - 0.5);
   let post = min(u, 1.0 - u) * wide;
@@ -329,15 +394,16 @@ fn stalls(p: vec2f, eye: f32, px: f32) -> Wall {
     let band = step(0.5, fract(u * 5.0));
     let paint = mix(cloth, vec3f(0.93, 0.87, 0.76), mix(0.4, band, detail) * 0.9);
     let shade = 0.3 + 0.55 * exp(-(y - edge) * 2.6);
-    col = paint * (shade * lamp * vec3f(0.95, 0.66, 0.42) + flash * 0.6);
-    let board = vec2f((u - 0.5) * wide, y - 2.38);
-    let plate = cover(box(board, vec2f(select(0.68, 0.26, own(id, 5) < 0.3), 0.21)), 0.012 + stretch);
-    col = mix(col, vec3f(1.0, 0.84, 0.6) * lamp * (0.6 + 0.4 * exp(-dot(board, board) * 3.0)), plate);
-    let letter = floor(board.x / 0.36 + 0.5);
-    let ice = own(id, 5) < 0.3;
-    if (abs(letter) < select(1.6, 0.6, ice)) {
-      let q = vec2f((board.x - letter * 0.36) * side, board.y) / select(0.15, 0.17, ice);
-      let ink = cover(writing(q, id * 7 + i32(letter), ice), 0.08 + stretch * 5.0);
+    col = paint * (shade * lamp * vec3f(0.95, 0.66, 0.42) + flash * 1.15);
+    // Both sides of the street read from left to right.
+    let board = vec2f((0.5 - u) * wide * side, y - 2.38);
+    let word = i32(own(id, 5) * 4.99);
+    let count = LONG[word];
+    let plate = cover(box(board, vec2f(count * 0.17 + 0.07, 0.21)), 0.012 + stretch);
+    col = mix(col, vec3f(1.0, 0.84, 0.6) * lamp * (0.6 + 0.4 * exp(-dot(board, board) * 3.0)) + flash * 0.25, plate);
+    let place = board.x / 0.34 + count * 0.5;
+    if (place > 0.0 && place < count && abs(board.y) < 0.17) {
+      let ink = letter_ink(WORDS[word][i32(place)], vec2f(fract(place), 0.5 - board.y / 0.34), clamp(0.12 + stretch * 6.0, 0.12, 0.5));
       col = mix(col, mix(vec3f(0.55, 0.03, 0.02), vec3f(0.03, 0.05, 0.2), step(0.5, h)), ink * plate * detail);
     }
   }
@@ -371,10 +437,10 @@ fn ground(p: vec2f, eye: f32, px: f32) -> vec3f {
   let pool = 0.6 + 0.4 * sin((z + uniforms.now.y * 0.37) / 2.7 * TAU);
   let wet = select(0.16, 0.75, abs(uniforms.place.z - 1.0) < 0.5);
   var col = vec3f(0.15, 0.105, 0.09) * stone * mix(1.0, mix(0.55, 1.0, gap), detail);
-  col *= WARM * (0.35 + 1.5 * near * (0.7 + 0.3 * pool)) * (0.85 + 0.25 * uniforms.sound.x) + vec3f(0.06, 0.07, 0.14) + uniforms.light.rgb * 1.7;
+  col *= WARM * (0.35 + 1.5 * near * (0.7 + 0.3 * pool)) * (0.85 + 0.25 * uniforms.sound.x) + vec3f(0.06, 0.07, 0.14) + lit_by() * 3.2;
   let gleam = noise(vec2f(x * 7.0, z * 0.8 + uniforms.now.y)) * noise(vec2f(x * 1.7, z * 2.2));
   let streak = exp(-pow((x - uniforms.light.w * z * 0.28) * 0.5, 2.0));
-  col += wet * gleam * (uniforms.light.rgb * (0.35 + 0.9 * streak) + WARM * near * 0.7);
+  col += (0.12 + wet) * gleam * (lit_by() * (0.4 + 1.3 * streak) + WARM * near * 0.7);
   let mist = 1.0 - exp(-z * 0.045);
   return mix(col, vec3f(0.17, 0.078, 0.045) + uniforms.light.rgb * 0.1, mist * 0.8);
 }
@@ -388,8 +454,9 @@ fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
   var d = 9.0;
   for (var i = 0; i < 2; i++) {
     let s = f32(i) * 2.0 - 1.0;
-    let swing = select(sin(walk + f32(i) * 3.14159) * 0.35, 0.0, stands);
-    let bend = select(max(0.0, cos(walk + f32(i) * 3.14159)) * 0.85, 0.0, stands);
+    let swing = select(sin(walk + f32(i) * 3.14159) * 0.36, 0.0, stands);
+    // The knee gives a little under the weight, and bends far as the leg comes forward.
+    let bend = select(0.1 + max(0.0, cos(walk + f32(i) * 3.14159 - 0.35)) * 1.05, 0.0, stands);
     let hip = vec2f(select(0.0, s * 0.085, stands), 0.84);
     let knee = hip + vec2f(sin(swing), -cos(swing)) * 0.42;
     let foot = knee + vec2f(sin(swing - bend), -cos(swing - bend)) * 0.41;
@@ -397,31 +464,43 @@ fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
     d = min(d, line(p, knee, foot) - 0.05);
     d = min(d, line(p, foot, foot + vec2f(select(0.1, s * 0.03, stands), -0.012)) - 0.034);
     let reach = select(-swing * 0.85, s * 0.1, stands);
-    let shoulder = vec2f(select(0.0, s * 0.17, stands), 1.3);
+    let shoulder = vec2f(select(0.0, s * 0.145, stands), select(1.28, 1.25, stands));
     let elbow = shoulder + vec2f(sin(reach), -cos(reach)) * 0.27;
     var hand = elbow + vec2f(sin(reach + 0.45), -cos(reach + 0.45)) * 0.24;
     if (i == 1 && kind > 0.3 && kind < 0.55) {
       // A round fan, waved before the face.
       hand = vec2f(0.27, 1.27 + 0.03 * sin(uniforms.now.x * 6.0 + f32(id)));
-      d = min(d, length(p - hand - vec2f(0.03, 0.14)) - 0.105);
     }
+    // The slope from the neck, so that the arm hangs from a shoulder.
+    d = min(d, line(p, vec2f(0.0, 1.33), shoulder) - 0.045);
     d = min(d, line(p, shoulder, elbow) - 0.05);
     d = min(d, line(p, elbow, hand) - 0.042);
   }
-  let trunk = line(p, vec2f(0.0, 0.92), vec2f(0.015, 1.27)) - select(0.135, 0.175, stands);
-  d = soft(d, trunk, 0.06);
+  // The trunk: hips, a waist, and shoulders that fall off to the arms.
+  let rise = clamp((p.y - 0.86) / 0.5, 0.0, 1.0);
+  let girth = select(0.125, 0.165, stands) * (1.0 - 0.16 * sin(rise * 3.0) * step(0.62, kind)) * (1.0 - smoothstep(0.7, 1.0, rise) * 0.72);
+  d = soft(d, max(abs(p.x - 0.012 * rise) - girth, max(0.86 - p.y, p.y - 1.4)) - 0.012, 0.05);
   if (kind < 0.62) {
     // A yukata falls straight and follows the step.
     let v = clamp((p.y - 0.2) / 0.85, 0.0, 1.0);
     let half = mix(0.2 + abs(step_) * 0.11, 0.155, v);
     let skirt = max(abs(p.x - step_ * 0.03 * (1.0 - v)) - half, max(0.2 - p.y, p.y - 1.05));
     d = soft(d, skirt, 0.05);
-    let sleeve = box(p - vec2f(select(-step_ * 0.12, 0.2, stands), 1.02), vec2f(0.075, 0.17)) - 0.02;
-    d = min(d, sleeve);
+    // Wide sleeves hang from the arms and swing after them.
+    for (var i = 0; i < 2; i++) {
+      let s = f32(i) * 2.0 - 1.0;
+      let arm = vec2f(select(s * step_ * 0.1, s * 0.15, stands), 1.27);
+      let c = p - arm;
+      let drop = clamp(-c.y / 0.38, 0.0, 1.0);
+      let out = select(s * step_ * 0.09, s * 0.09, stands) * drop;
+      d = soft(d, max(abs(c.x - out) - 0.025 - 0.07 * drop, abs(c.y + 0.19) - 0.19) - 0.012, 0.045);
+    }
   }
-  let head = vec2f(0.03, 1.55);
-  d = min(d, line(p, vec2f(0.01, 1.36), head) - 0.052);
-  d = min(d, length((p - head) * vec2f(1.08, 0.92)) - 0.105);
+  let head = vec2f(0.03, 1.53);
+  d = min(d, line(p, vec2f(0.005, 1.33), head) - 0.04);
+  d = min(d, length((p - head) * vec2f(1.12, 0.9)) - 0.1);
+  // A nose and a chin, for who walks past.
+  d = select(soft(d, line(p, head + vec2f(0.05, -0.065), head + vec2f(0.082, -0.03)) - 0.02, 0.03), d, stands);
   if (kind < 0.3) {
     d = min(d, length(p - head - vec2f(-0.075, 0.095)) - 0.062);
   }
@@ -451,7 +530,7 @@ fn shade(uv: vec2f) -> vec4f {
   let t = uniforms.now.x;
   let eye = uniforms.other.w;
   let p = vec2f((uv.x - 0.5) * aspect, HORIZON - uv.y);
-  let flash = uniforms.light.rgb;
+  let flash = lit_by();
 
   let wall = stalls(p, eye, px);
   var col: vec3f;
@@ -509,7 +588,7 @@ fn shade(uv: vec2f) -> vec4f {
   if (where_ > 0.02) {
     steam = clouds(vec2f(p.x * 5.0 + sin(t * 0.3), p.y * 4.0 - t * 0.22)) * clouds(p * 9.0 - vec2f(t * 0.05, t * 0.4));
   }
-  col += steam * where_ * (WARM * 0.5 + flash * 0.45);
+  col += steam * where_ * (1.0 + 1.1 * (1.0 - smoothstep(0.1, 0.5, uniforms.now.w))) * (WARM * 0.6 + flash * 0.45);
 
   // The people, the far ones first. The nearest are out of focus.
   for (var i = 0; i < 15; i++) {
@@ -526,13 +605,15 @@ fn shade(uv: vec2f) -> vec4f {
       continue;
     }
     let stands = own(i, 33) < 0.34 && i < 11;
-    let half = min(WIDE + 0.5, aspect * 0.5 * scale + 0.9);
+    let half = min(WIDE - 0.3, aspect * 0.5 * scale + 0.9);
     let pace = (0.55 + 0.5 * own(i, 34)) * tall;
     let way = select(-1.0, 1.0, own(i, 35) < 0.5);
     var x = (own(i, 36) * 1.7 - 0.85) * min(WIDE, half * 0.8);
     if (!stands) {
       x = (fract(own(i, 36) + t * pace / (2.0 * half)) * 2.0 - 1.0) * half * way;
     }
+    // Before the stalls they come and go softly: nobody walks through a wall.
+    let here = select(1.0 - smoothstep(WIDE - 0.95, WIDE - 0.35, abs(x)), 1.0, stands);
     var q = vec2f((p.x * scale + eye - x) * way / tall, y);
     if (abs(q.x) > 0.85) {
       continue;
@@ -542,13 +623,31 @@ fn shade(uv: vec2f) -> vec4f {
       q.x += 0.02 * sin(t * 0.8 + f32(i)) * q.y;
     }
     let blur = px * scale * 1.1 + 0.035 * smoothstep(3.0, 2.0, z) + 0.008 * smoothstep(4.0, 2.6, z);
-    // One step takes 0.68 m, so that the feet stay where they stand.
-    let walk = t * pace / tall / 0.68 * 3.14159 + own(i, 38) * TAU;
+    // Everyone has a step of their own length, and takes as many as the way needs, so that the feet stay where they stand.
+    let stride = 0.58 + 0.2 * own(i, 39);
+    let walk = t * pace / tall / stride * 3.14159 + own(i, 38) * TAU;
     let d = someone(q, i, walk, stands);
-    let shape = cover(d, blur);
-    if (shape <= 0.0) {
+    // A round fan of paper on a bamboo handle.
+    let kind = own(i, 41);
+    var fan = 0.0;
+    var paper = vec3f(0.0);
+    if (kind > 0.3 && kind < 0.55) {
+      let f = q - vec2f(0.29, 1.4 + 0.03 * sin(t * 6.0 + f32(i)));
+      let lean = vec2f(f.x + f.y * 0.25, f.y);
+      let leaf = length(lean * vec2f(0.95, 1.05)) - 0.115;
+      let grip = line(lean, vec2f(0.0, -0.1), vec2f(0.0, -0.22)) - 0.01;
+      fan = cover(min(leaf, grip), blur) * here;
+      let from_grip = atan2(lean.x, lean.y + 0.13);
+      let ribs = 0.82 + 0.18 * cos(from_grip * 26.0);
+      let sun = smoothstep(0.052, 0.046, length(lean - vec2f(0.0, 0.015)));
+      paper = mix(vec3f(0.93, 0.86, 0.72), mix(vec3f(0.85, 0.12, 0.08), uniforms.other.rgb, step(0.5, own(i, 44))), sun);
+      paper = mix(vec3f(0.42, 0.28, 0.14), paper * ribs, step(leaf, 0.0));
+      paper *= WARM * (0.42 + 0.4 * clamp(abs(x) / WIDE, 0.0, 1.0)) + vec3f(0.05) + flash * 0.8;
+    }
+    let shape = cover(d, blur) * here;
+    if (shape <= 0.0 && fan <= 0.0) {
       let under = length(vec2f(q.x * 1.6, (q.y + 0.01) * 7.0));
-      col *= 1.0 - 0.45 * exp(-under * under * 5.0) * step(p.y, 0.0);
+      col *= 1.0 - 0.45 * here * exp(-under * under * 5.0) * step(p.y, 0.0);
       continue;
     }
     let outer = clamp(abs(x) / WIDE, 0.0, 1.0);
@@ -562,20 +661,27 @@ fn shade(uv: vec2f) -> vec4f {
     let robe = mix(vec3f(0.1, 0.11, 0.22), mix(uniforms.cloth.rgb, vec3f(0.5, 0.14, 0.12), own(i, 40)), own(i, 39)) * 0.11;
     let fold = 0.8 + 0.2 * sin(q.x * 60.0 + q.y * 14.0);
     var skin = robe * fold * (0.5 + 0.6 * outer) + vec3f(0.008, 0.006, 0.013);
+    if (kind < 0.62) {
+      // The sash of the yukata, in a color of its own.
+      let sash = cover(abs(q.y - 1.03) - 0.06, blur);
+      let dye = mix(vec3f(0.75, 0.5, 0.16), mix(vec3f(0.6, 0.1, 0.12), uniforms.other.rgb, step(0.6, own(i, 46))), step(0.4, own(i, 46)));
+      skin = mix(skin, dye * (0.1 + 0.14 * outer) + dye * flash * 0.3, sash);
+    }
     skin += WARM * rim * (toward * toward * (0.35 + 0.6 * outer) + 0.03) * (0.8 + 0.3 * uniforms.sound.x);
     let above = clamp(faces.y * 0.85 + faces.x * clamp(uniforms.light.w * 1.6 - x * 0.15, -0.6, 0.6) + 0.05, 0.0, 1.0);
-    skin += flash * (rim * above * 0.85 + robe * 1.2 + 0.008);
+    skin += flash * (rim * above * 1.5 + robe * 2.6 + 0.014);
     skin = mix(skin, vec3f(0.17, 0.078, 0.045), (1.0 - exp(-z * 0.045)) * 0.7);
     col = mix(col, skin, shape);
+    col = mix(col, paper, fan);
   }
 
   // Fireflies when little happens.
   let still = 1.0 - smoothstep(0.1, 0.4, uniforms.now.w);
   if (still > 0.0 && uniforms.place.z < 0.5) {
-    for (var i = 0; i < 9; i++) {
+    for (var i = 0; i < 20; i++) {
       let h = own(i, 60);
       let at = vec2f((own(i, 61) - 0.5) * aspect + 0.07 * sin(t * (0.21 + h * 0.2) + h * 30.0),
-        0.02 + 0.22 * own(i, 62) + 0.05 * sin(t * (0.31 + h * 0.17) + h * 60.0));
+        0.26 * own(i, 62) - 0.06 + 0.05 * sin(t * (0.31 + h * 0.17) + h * 60.0));
       let blink = pow(0.5 + 0.5 * sin(t * (0.8 + h) + h * 90.0), 3.0);
       col += vec3f(0.72, 1.0, 0.36) * still * blink * (exp(-distance(p, at) / (px * 2.6)) + 0.12 * exp(-distance(p, at) * 42.0));
     }

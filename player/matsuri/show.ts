@@ -231,6 +231,7 @@ export class Show {
   private before = -1;
   private beats = 0;
   private quietSince = 0;
+  private willowed = -10;
   private ended = false;
 
   constructor(
@@ -265,6 +266,7 @@ export class Show {
     if (jumped) {
       this.asked = heard.at;
       this.ended = false;
+      this.willowed = -10;
       // Rockets on their way were meant for beats that do not come.
       for (let i = this.shells.length - 1; i >= 0; i--) {
         if (this.shells[i].age < 0) this.shells.splice(i, 1);
@@ -306,7 +308,7 @@ export class Show {
       }
       if (shell.age < 0) continue;
       const swell = this.calm ? Math.min(1, shell.age / 0.6) : Math.min(1, shell.age / 0.05);
-      const glow = shell.light * swell * Math.exp(-shell.age * (shell.kind === 2 ? 1.3 : 2.6));
+      const glow = shell.light * swell * Math.exp(-shell.age * (shell.kind === 2 ? 1.1 : 1.8));
       for (let c = 0; c < 3; c++) light[c] += shell.color[c] * glow;
       side += shell.x * glow;
       all += glow;
@@ -325,7 +327,12 @@ export class Show {
   }
 
   /** Sends one up that opens after `wait` seconds. Without a place it chooses a free one. */
-  private send(wait: number, kind: Kind, size: number, at?: { x?: number; y?: number }) {
+  private send(
+    wait: number,
+    kind: Kind,
+    size: number,
+    at?: { x?: number; y?: number; color?: Rgb },
+  ) {
     if (this.shells.length >= SHELLS) return;
     let x = at?.x ?? 0;
     if (at?.x === undefined) {
@@ -342,7 +349,7 @@ export class Show {
     const together = Math.abs(opens - this.flashed) < 0.03;
     const bright = together || opens - this.flashed >= FLASH_GAP;
     if (bright) this.flashed = opens;
-    const color = kind === 2 ? GOLD : this.color();
+    const color = at?.color ?? (kind === 2 ? GOLD : this.color());
     this.shells.push({
       x,
       y,
@@ -394,9 +401,11 @@ export class Show {
       for (const old of burning.slice(0, this.shells.length + 7 - SHELLS)) {
         this.shells.splice(this.shells.indexOf(old), 1);
       }
-      this.send(wait, 0, 1, { x: 0, y: 0.74 });
+      // Its colors are the cover's, one for the middle and one for the sides.
+      const [middle, sides] = this.colors();
+      this.send(wait, 0, 1, { x: 0, y: 0.74, color: middle });
       if (this.calm) return;
-      for (const x of [-0.72, 0.72]) this.send(wait, 0, 0.8, { x, y: 0.6 });
+      for (const x of [-0.72, 0.72]) this.send(wait, 0, 0.8, { x, y: 0.6, color: sides ?? middle });
       for (const x of [-0.38, 0.38]) this.send(wait + 0.4, 2, 0.75, { x, y: 0.68 });
       for (const x of [-0.92, 0.92]) this.send(wait + 0.8, 1, 0.6, { x, y: 0.5 });
       return;
@@ -408,13 +417,18 @@ export class Show {
     if (until < 8) {
       // Towards a drop: one a bar, then two, then one on every beat.
       const near = 1 - until / 8;
-      if (first || (near > 0.45 && next.place === 2) || near > 0.75) {
+      // The first ones come only every other bar: until then it is quiet.
+      if (
+        (first && (near > 0.35 || this.beats % 8 < 4)) || (near > 0.45 && next.place === 2) ||
+        near > 0.75
+      ) {
         this.send(wait, 1, 0.24 + near * 0.16);
       }
       return;
     }
     if (this.energy < 0.22) {
-      if (first && at - this.quietSince > 3 && !this.shells.some((s) => s.kind === 2)) {
+      if (first && at - this.quietSince > 3 && at - this.willowed > 9) {
+        this.willowed = at;
         this.send(wait, 2, 0.62);
       }
       return;
