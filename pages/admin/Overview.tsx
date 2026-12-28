@@ -40,7 +40,7 @@ import { Trend } from "./charts";
 import { Playing } from "./Playing";
 import { questionText } from "./CleanUp";
 import { dayOf } from "./Certificate";
-import { lowDisk } from "./Storage";
+import { backupProblem, lowDisk } from "./Storage";
 import { action, ago, bytes, count, lookupState, named, stage, stamp, when } from "./format";
 import { Retry } from "../../components/Retry";
 import { olderPages } from "./older";
@@ -89,7 +89,12 @@ function needs(o: Overview, disks?: StorageReport, questions: CleanUpQuestion[] 
       tone: "poor",
       page: "Storage",
     })),
-    // Older servers do not say it.
+    o.backup.overdue && {
+      id: "backup",
+      text: backupProblem(o.backup),
+      tone: "poor",
+      page: "Storage",
+    },
     !!o.certificate_ends && certificateNeed(o.certificate_ends),
     ...questions.map((q): Need => ({
       id: "clean-up-" + q.id,

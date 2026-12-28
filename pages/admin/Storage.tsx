@@ -10,7 +10,8 @@ import * as admin from "../../api/admin";
 import type { StorageReport } from "../../api/admin";
 import { live, onNews } from "../../api/live";
 import { type Slice, Split } from "./charts";
-import { Badge, Freshness, Panel, Part, Pending, Table } from "./parts";
+import { dayOf } from "./Certificate";
+import { Badge, Freshness, Notice, Pairs, Panel, Part, Pending, Table } from "./parts";
 import { bytes, count, named, when } from "./format";
 
 /** Fixed colors for parts of a whole, in order. Checked for color blindness on the card. */
@@ -34,6 +35,13 @@ const folders = (): Record<string, [string, string]> => ({
 });
 const folderName = (name: string) => folders()[name]?.[0] ?? named(name);
 
+/** What an administrator should do about backups. The server says when it is time. */
+export const backupProblem = (b: StorageReport["backup"]) =>
+  b.overdue && b.last_at
+    ? t("The last good backup is from {date}. Check why your backup script stopped.", {
+      date: dayOf(b.last_at),
+    })
+    : "";
 export const lowDisk = (d: StorageReport["disks"][number]) =>
   d.total_bytes > 0 &&
   (d.available_bytes < 20e9 || d.available_bytes / d.total_bytes < 0.02);
@@ -161,6 +169,22 @@ export function StoragePanel() {
                   : <Text style={type.meta}>{t("The server could not read its disks.")}</Text>}
                 <Text style={[type.meta, { fontSize: 12 }]}>
                   {t("Network shares that Heya opens itself do not report their free space.")}
+                </Text>
+              </Part>
+              <Part id="storage-backups" title={t("Backups")}>
+                <If when={backupProblem(r().backup)}>
+                  {(text) => <Notice id="storage-backup-problem" text={text()} tone="poor" />}
+                </If>
+                <Pairs
+                  rows={[[
+                    t("Last good backup"),
+                    r().backup.last_at ? when(r().backup.last_at) : t("None reported"),
+                  ]]}
+                />
+                <Text style={[type.meta, { fontSize: 12 }]}>
+                  {t(
+                    "Heya cannot look into your backup folder. Your backup script tells it about each good copy. The operations guide of the server shows how, under Back up.",
+                  )}
                 </Text>
               </Part>
               <Part id="storage-libraries" title={t("Libraries")} note={bytes(media())}>

@@ -521,6 +521,21 @@ test("the dashboard names what needs attention and stops a stream after a confir
   expect(shown(app, "Films")).toBe(true);
 });
 
+test("the dashboard warns about an old backup and leads to its date", async () => {
+  const state = serverState();
+  state.storage.backup = { last_at: "2024-05-02T12:00:00Z", overdue: true };
+  const app = await open("../App.tsx", {
+    ...wide,
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await settings(app, "Dashboard");
+  await press(app, "need-backup");
+  await app.waitFor("id:storage-backup-problem");
+  expect(shown(app, "The last good backup is from")).toBe(true);
+  expect(shown(app, "Last good backup")).toBe(true);
+});
+
 test("the dashboard says that a certificate was not renewed and leads to it", async () => {
   const state = serverState();
   state.certificateEnds = "2024-05-03T12:00:00Z";

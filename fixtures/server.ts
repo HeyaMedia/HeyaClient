@@ -197,6 +197,7 @@ function storageReport(): Schema["StorageReport"] {
   });
   return {
     data_path: "/srv/heya",
+    backup: { last_at: "2024-05-02T03:30:00Z", overdue: false },
     measured_at: "2026-12-19 21:50:00.0+00",
     database_bytes: 1_240_000_000,
     folders: [
@@ -1454,6 +1455,7 @@ function overview(s: ServerState): Overview {
       failed_scans_24h: 1,
     },
     certificate_ends: s.certificateEnds,
+    backup: s.storage.backup,
     queues: s.queues,
     metadata: {
       connected_before: true,

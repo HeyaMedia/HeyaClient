@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Administration** warns when the last good backup of the server is older than two days. **Storage** shows its date and what to do. It needs server 0.1.32.
+
 ## 0.1.19 (2026-12-28)
 
 - **Matsuri** looks finer: the signs carry real words, the fans are paper with ribs and a handle, and people wear a yukata with a sash and wide sleeves, each with a step of their own. Fireworks color the ground, the roofs and the people more strongly, and the moon stands behind them. A quiet part has more fireflies, more steam and fewer rockets.

@@ -7629,6 +7629,18 @@ export interface components {
             /** @description Preview paths, the preferred picture first. At most 24. */
             pictures: string[];
         };
+        Backup: {
+            /**
+             * Format: date-time
+             * @description When the last good copy of the database was reported. Null when none was.
+             */
+            last_at?: string | null;
+            /**
+             * @description Whether that is more than two days ago. False when none was reported:
+             *     then nobody set up reports.
+             */
+            overdue: boolean;
+        };
         BandArtist: {
             /** @description A year, month or day. */
             began?: string | null;
@@ -13267,6 +13279,7 @@ export interface components {
         };
         Overview: {
             activity: components["schemas"]["Event"][];
+            backup: components["schemas"]["Backup"];
             /**
              * Format: date-time
              * @description When the certificate for HTTPS runs out, if that is within 14 days or
@@ -17444,6 +17457,7 @@ export interface components {
             until?: string | null;
         };
         StorageReport: {
+            backup: components["schemas"]["Backup"];
             data_path: string;
             /** Format: int64 */
             database_bytes: number;
