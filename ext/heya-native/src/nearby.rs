@@ -1,5 +1,5 @@
 //! What announces itself on the local network: Heya servers (`_heya._tcp`),
-//! Chromecasts (`_googlecast._tcp`) and speakers with AirPlay 2 (`_airplay._tcp`).
+//! Chromecasts (`_googlecast._tcp`) and AirPlay receivers (`_airplay._tcp`).
 use nsh_core::prelude::*;
 
 /// A server that answered.
@@ -15,7 +15,7 @@ pub struct NearbyServer {
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct NearbyPlayer {
     /// `cast` for a Chromecast, or a television or speaker with one inside, and
-    /// `airplay` for a speaker with AirPlay 2.
+    /// `airplay` for an AirPlay speaker or video receiver.
     pub kind: String,
     /// The device's own ID, which stays when its address changes.
     pub key: String,
@@ -60,7 +60,7 @@ impl Nearby {
         }
     }
 
-    /// Looks for Chromecasts and AirPlay speakers for about two seconds, sorted by name.
+    /// Looks for Chromecasts and AirPlay receivers for about two seconds, sorted by name.
     pub async fn players() -> Result<Vec<NearbyPlayer>, String> {
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -207,7 +207,7 @@ mod find {
         })
     }
 
-    /// An AirPlay speaker says in its text record who it is (`deviceid`, `model`)
+    /// An AirPlay receiver says in its text record who it is (`deviceid`, `model`)
     /// and what it can (`features`: two numbers of 32 bits, the lower one
     /// first). Its name is the one that it announces.
     pub(super) fn speaker(
@@ -221,19 +221,22 @@ mod find {
         let features = read("features");
         let (low, high) = features.split_once(',').unwrap_or((&features, "0"));
         let can = number(high).ok()? << 32 | number(low).ok()?;
-        // It follows an exact clock and pairs without knowing us.
-        let ours = can >> 41 & 1 == 1 && can >> 48 & 1 == 1;
-        // It wants a PIN, a password or a pairing with one.
-        let closed = number(&read("flags")).unwrap_or(0) & 0x288 != 0;
+        // Speakers that follow the server's clock can play songs. Receivers
+        // with both video and HLS can fetch a film themselves.
+        let audio = can >> 41 & 1 == 1 && can >> 48 & 1 == 1;
+        let video = can & 0x11 == 0x11;
+        let password = read("pw").to_ascii_lowercase();
+        let closed = number(&read("flags")).unwrap_or(0) & 0x288 != 0
+            || !matches!(password.as_str(), "" | "0" | "false");
         let key = read("deviceid");
-        (ours && !closed && !key.is_empty()).then_some(NearbyPlayer {
+        ((audio || video) && !closed && !key.is_empty()).then_some(NearbyPlayer {
             kind: "airplay".into(),
             key,
             name: plain(&instance_name_unescaped(full)),
             model: read("model"),
             address: best(ips)?.to_string(),
             port,
-            video: false,
+            video,
         })
     }
 
@@ -305,9 +308,28 @@ mod tests {
             (found.kind.as_str(), found.name.as_str(), found.port),
             ("airplay", "Kitchen", 7000)
         );
-        // An older one without the clock, and one with a password.
-        assert!(with("0x5A7FFFF7,0x1E", "0x4").is_none());
+        assert!(!found.video);
+        assert!(with("0x445F8A00,0x1E", "0x4").is_none());
         assert!(with("0x445F8A00,0x1C340", "0x84").is_none());
         assert!(with("", "").is_none());
+    }
+
+    #[test]
+    fn video_and_hls_can_play_a_film_without_an_audio_clock() {
+        let with = |features: &str, password: &str| {
+            let ips = vec!["192.168.1.9".parse().unwrap()];
+            speaker("Screen._airplay._tcp.local.", ips, 7000, |key| {
+                let value = match key {
+                    "deviceid" => "AA:BB:CC:DD:EE:FF",
+                    "features" => features,
+                    "pw" => password,
+                    _ => return None,
+                };
+                Some(value.to_owned())
+            })
+        };
+        assert!(with("0x11", "false").unwrap().video);
+        assert!(with("0x1", "false").is_none());
+        assert!(with("0x11", "true").is_none());
     }
 }

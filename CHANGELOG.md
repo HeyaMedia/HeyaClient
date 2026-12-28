@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Choose a compatible **AirPlay** receiver in the desktop player to watch a film or episode. It needs a server with AirPlay video support.
+
 - **Movies, series and people** show awards and nominations. Open an award to see the titles or people it names. Movie and series pages also show soundtracks, original works, locations and series order.
 - **Music** pages link to performers, bands, credits, studios and record labels. Song details show other recordings, samples, covers and remixes. Play a song in your library or open its album. On a phone, tap a row to see its details.
 
