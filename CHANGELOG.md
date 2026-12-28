@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.23 (2026-12-28)
+
 - **Share a song:** the menu of a song and the player have **Share**, with **Copy link**. The link opens a page on heya.media where anybody can see the song, play its video and find it elsewhere. It needs the next server.
 - New visualizer: **Neon drive**. A wet road through a city at night. The houses rise and light up with the sound, and the road bends with the melody. Before a drop the road goes into a tunnel, and it comes out on a bridge with the whole skyline.
 - New visualizer: **Vinyl**. A record player seen from near, with the cover of the song on the label and the sleeve. The grooves show the waveform of the song, and the needle stands where the song is.
