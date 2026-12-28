@@ -3,6 +3,7 @@ import { t } from "../../i18n";
 import { Aquarium } from "../Aquarium";
 import { Aurora } from "../Aurora";
 import { DeepSea } from "../DeepSea";
+import { LofiRoom } from "../LofiRoom";
 import { MainStage } from "../MainStage";
 import { Matsuri } from "../Matsuri";
 import { NeonDrive } from "../NeonDrive";
@@ -19,6 +20,7 @@ export const scenes = [
   { id: "mainstage", label: () => t("Main stage"), view: (p) => <MainStage {...p} /> },
   { id: "vinyl", label: () => t("Vinyl"), view: (p) => <Vinyl {...p} /> },
   { id: "neon", label: () => t("Neon drive"), view: (p) => <NeonDrive {...p} /> },
+  { id: "lofi", label: () => t("Lo-fi room"), view: (p) => <LofiRoom {...p} /> },
   { id: "train", label: () => t("Night train"), view: (p) => <Train {...p} /> },
 ] as const satisfies readonly {
   id: string;
