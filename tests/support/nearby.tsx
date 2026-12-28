@@ -5,7 +5,7 @@ import { finder, lookForDevices } from "../../api/nearby";
 import { ink } from "../../theme";
 
 const device = (key: string, video: boolean) => ({
-  kind: "cast",
+  kind: video ? "cast" : "airplay",
   key,
   name: key,
   model: "A model",

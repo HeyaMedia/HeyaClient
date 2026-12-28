@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The app looks for **AirPlay 2 speakers** in your home too and lists them beside Chromecasts, once the server can play on them. Speakers with a password are left out. It needs server 0.1.39.
 - The page of an artist lists **what the papers write about them**, with the name of the paper and a link. It needs a newer server.
 - The **biography** of an artist comes in your language where one is known. Its source stands below it, with the license where the source asks for that. It needs a newer server.
 - The page of an artist shows their **concerts**: the coming ones, those in your country first, and the past ones with the songs that were played. Play a set, or save it as a playlist. It needs a newer server with keys for the concert services.

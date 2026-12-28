@@ -1,5 +1,5 @@
-//! What announces itself on the local network: Heya servers (`_heya._tcp`) and
-//! Chromecasts (`_googlecast._tcp`).
+//! What announces itself on the local network: Heya servers (`_heya._tcp`),
+//! Chromecasts (`_googlecast._tcp`) and speakers with AirPlay 2 (`_airplay._tcp`).
 use nsh_core::prelude::*;
 
 /// A server that answered.
@@ -14,7 +14,8 @@ pub struct NearbyServer {
 /// A device that can play what a Heya server sends it.
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct NearbyPlayer {
-    /// `cast` for a Chromecast, or a television or speaker with one inside.
+    /// `cast` for a Chromecast, or a television or speaker with one inside, and
+    /// `airplay` for a speaker with AirPlay 2.
     pub kind: String,
     /// The device's own ID, which stays when its address changes.
     pub key: String,
@@ -59,7 +60,7 @@ impl Nearby {
         }
     }
 
-    /// Looks for Chromecasts for about two seconds, sorted by name.
+    /// Looks for Chromecasts and AirPlay speakers for about two seconds, sorted by name.
     pub async fn players() -> Result<Vec<NearbyPlayer>, String> {
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -82,6 +83,7 @@ mod find {
 
     const SERVICE: &str = "_heya._tcp.local.";
     const CAST: &str = "_googlecast._tcp.local.";
+    const AIRPLAY: &str = "_airplay._tcp.local.";
     const PATIENCE: Duration = Duration::from_millis(2500);
     /// Anyone on the network can announce a server, so the list has an end.
     const MOST: usize = 20;
@@ -96,12 +98,23 @@ mod find {
     }
 
     pub fn players() -> Result<Vec<NearbyPlayer>, String> {
-        let mut players = look(CAST, |service| {
+        let read = |service: &ResolvedService| {
             let ips = service.get_addresses_v4().into_iter().collect();
-            player(ips, service.get_port(), |key| {
-                service.get_property_val_str(key).map(str::to_owned)
-            })
-        })?;
+            let text = |key: &str| service.get_property_val_str(key).map(str::to_owned);
+            let (full, port) = (service.get_fullname(), service.get_port());
+            if full.ends_with(AIRPLAY) {
+                speaker(full, ips, port, text)
+            } else {
+                player(ips, port, text)
+            }
+        };
+        // Both at once, for somebody waits.
+        let (cast, air) = std::thread::scope(|scope| {
+            let air = scope.spawn(|| look(AIRPLAY, read));
+            (look(CAST, read), air.join())
+        });
+        let mut players = cast?;
+        players.extend(air.ok().and_then(Result::ok).unwrap_or_default());
         players.sort_by_key(|p| p.name.to_lowercase());
         Ok(players)
     }
@@ -194,6 +207,36 @@ mod find {
         })
     }
 
+    /// An AirPlay speaker says in its text record who it is (`deviceid`, `model`)
+    /// and what it can (`features`: two numbers of 32 bits, the lower one
+    /// first). Its name is the one that it announces.
+    pub(super) fn speaker(
+        full: &str,
+        ips: Vec<Ipv4Addr>,
+        port: u16,
+        text: impl Fn(&str) -> Option<String>,
+    ) -> Option<NearbyPlayer> {
+        let read = |key: &str| text(key).map(|value| plain(&value)).unwrap_or_default();
+        let number = |text: &str| u64::from_str_radix(text.trim().trim_start_matches("0x"), 16);
+        let features = read("features");
+        let (low, high) = features.split_once(',').unwrap_or((&features, "0"));
+        let can = number(high).ok()? << 32 | number(low).ok()?;
+        // It follows an exact clock and pairs without knowing us.
+        let ours = can >> 41 & 1 == 1 && can >> 48 & 1 == 1;
+        // It wants a PIN, a password or a pairing with one.
+        let closed = number(&read("flags")).unwrap_or(0) & 0x288 != 0;
+        let key = read("deviceid");
+        (ours && !closed && !key.is_empty()).then_some(NearbyPlayer {
+            kind: "airplay".into(),
+            key,
+            name: plain(&instance_name_unescaped(full)),
+            model: read("model"),
+            address: best(ips)?.to_string(),
+            port,
+            video: false,
+        })
+    }
+
     pub(super) fn describe(full: &str, ips: Vec<Ipv4Addr>, port: u16) -> Option<NearbyServer> {
         let ip = best(ips)?;
         Some(NearbyServer {
@@ -205,7 +248,7 @@ mod find {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
-    use super::find::{describe, player};
+    use super::find::{describe, player, speaker};
 
     #[test]
     fn a_server_shows_its_name_and_its_address_on_the_home_network() {
@@ -240,5 +283,31 @@ mod tests {
         assert!(tv.video);
         assert!(!with("198660").unwrap().video);
         assert!(player(ips(), 8009, |_| None).is_none());
+    }
+
+    #[test]
+    fn a_speaker_counts_when_it_takes_sound_from_anybody_at_home() {
+        let with = |features: &'static str, flags: &'static str| {
+            let ips = vec!["192.168.1.8".parse().unwrap()];
+            speaker("Kitchen._airplay._tcp.local.", ips, 7000, move |key| {
+                let value = match key {
+                    "deviceid" => "AA:BB:CC:DD:EE:FF",
+                    "model" => "A speaker",
+                    "features" => features,
+                    "flags" => flags,
+                    _ => return None,
+                };
+                Some(value.to_owned())
+            })
+        };
+        let found = with("0x445F8A00,0x1C340", "0x4").unwrap();
+        assert_eq!(
+            (found.kind.as_str(), found.name.as_str(), found.port),
+            ("airplay", "Kitchen", 7000)
+        );
+        // An older one without the clock, and one with a password.
+        assert!(with("0x5A7FFFF7,0x1E", "0x4").is_none());
+        assert!(with("0x445F8A00,0x1C340", "0x84").is_none());
+        assert!(with("", "").is_none());
     }
 }

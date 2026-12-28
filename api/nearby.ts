@@ -1,6 +1,6 @@
-// Devices around this app that the server can play on, such as a Chromecast. The app finds them,
-// because the server often stands in another network, and tells the server. From there they come
-// back in the list of players (api/players.ts).
+// Devices around this app that the server can play on: Chromecasts and AirPlay speakers. The app
+// finds them, because the server often stands in another network, and tells the server. From there
+// they come back in the list of players (api/players.ts).
 import { Nearby, type NearbyPlayer } from "heya-native";
 import { signal, Storage, untracked } from "nsh";
 import { failure, request, server, sessionVersion, way } from "./client";
@@ -29,7 +29,7 @@ async function find(search: boolean) {
   const session = untracked(sessionVersion);
   if (!untracked(server) || older === session) return;
   const found: NearbyPlayer[] = search ? await finder.players().catch(() => []) : [];
-  const devices = found.map((device) => ({ ...device, kind: "cast" as const }));
+  const devices = found.map((device) => ({ ...device, kind: device.kind as "cast" | "airplay" }));
   if (session !== untracked(sessionVersion)) return;
   if (devices.length) void Storage.setItem(KEY, "1");
   const body = { server: untracked(way), devices };

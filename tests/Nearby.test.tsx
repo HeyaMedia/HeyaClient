@@ -23,8 +23,8 @@ const look = async (status: number) => {
 test("devices that the app finds are told to the server once", async () => {
   const body = JSON.parse(String((await look(204)).body));
   expect(body.server).toBe(origin);
-  expect(body.devices.map((d: { key: string; video: boolean }) => [d.key, d.video]))
-    .toEqual([["Den", true], ["Kitchen", false]]);
+  expect(body.devices.map((d: { key: string; kind: string }) => [d.key, d.kind]))
+    .toEqual([["Den", "cast"], ["Kitchen", "airplay"]]);
 });
 
 test("an older server without the route is left alone", async () => {

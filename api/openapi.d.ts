@@ -9453,8 +9453,7 @@ export interface components {
             accounts?: string[];
             everyone: boolean;
         };
-        /** @enum {string} */
-        DeviceKind: "cast";
+        DeviceKind: "cast" | "airplay";
         /**
          * @description What follows the last song, or this one.
          * @enum {string}
