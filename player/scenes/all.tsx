@@ -5,6 +5,7 @@ import { Aurora } from "../Aurora";
 import { DeepSea } from "../DeepSea";
 import { MainStage } from "../MainStage";
 import { Matsuri } from "../Matsuri";
+import { NeonDrive } from "../NeonDrive";
 import { Train } from "../Train";
 import { Vinyl } from "../Vinyl";
 import type { SceneProps } from "./Scene";
@@ -17,6 +18,7 @@ export const scenes = [
   { id: "aurora", label: () => t("Aurora"), view: (p) => <Aurora {...p} /> },
   { id: "mainstage", label: () => t("Main stage"), view: (p) => <MainStage {...p} /> },
   { id: "vinyl", label: () => t("Vinyl"), view: (p) => <Vinyl {...p} /> },
+  { id: "neon", label: () => t("Neon drive"), view: (p) => <NeonDrive {...p} /> },
   { id: "train", label: () => t("Night train"), view: (p) => <Train {...p} /> },
 ] as const satisfies readonly {
   id: string;
