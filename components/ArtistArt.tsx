@@ -68,7 +68,8 @@ export function useScenes(
   });
   const scenes = computed(() => {
     const lead = first();
-    const more = found()?.id === artist() ? found()!.pictures : [];
+    const known = found();
+    const more = known && known.id === artist() ? known.pictures : [];
     const others = more.filter((picture) => bare(picture) !== bare(lead));
     return lead ? [lead, ...others] : others;
   });
