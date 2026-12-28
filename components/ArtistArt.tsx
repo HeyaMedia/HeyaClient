@@ -7,6 +7,7 @@ import {
   Image,
   lifecycle,
   openUrl,
+  platform,
   signal,
   Text,
   untracked,
@@ -86,6 +87,10 @@ const bare = (art?: Art) => typeof art === "string" ? art.replace(/w=\d+/, "") :
 /** Where the text of the header ends on a wide page: margin, photo, gap and lines. */
 const TEXT = 770;
 
+/** In a browser `tintColor` needs a picture of the same address, so there filters do it. */
+const inOneColor = () =>
+  platform.os !== "web" ? "" : light() ? "brightness(0) " : "brightness(0) invert(1) ";
+
 /** The logo of an artist, or the name where there is none. Readers always hear the name. */
 export function ArtistName(p: { artist: Artist }) {
   const name = () => (
@@ -114,9 +119,9 @@ export function ArtistName(p: { artist: Artist }) {
               style={[fill, {
                 objectFit: "contain",
                 objectPosition: "left center",
-                tintColor: light() ? "#000000" : "#FFFFFF",
-                opacity: 0.6,
-                filter: "blur(5px)",
+                tintColor: platform.os === "web" ? undefined : light() ? "#000000" : "#FFFFFF",
+                opacity: light() ? 0.95 : 0.6,
+                filter: inOneColor() + (light() ? "blur(3px)" : "blur(5px)"),
               }]}
             />
             <ArtView
@@ -172,7 +177,7 @@ export function ArtistFigure(p: { art?: Art; y: AnimatedValue }) {
               overflow: "hidden",
               pointerEvents: "none",
               maskImage: small()
-                ? "linear-gradient(to bottom, #000000 0%, #000000 60%, #00000000 100%)"
+                ? "linear-gradient(to bottom, #000000 0%, #000000 46%, #00000059 64%, #00000000 100%)"
                 : "linear-gradient(to bottom, #000000 0%, #000000 82%, #00000000 100%)",
             }}
           >

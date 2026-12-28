@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Logos** of artists stand out in the light theme too, and on the phone the text above them is easier to read.
 - The artist's **backgrounds** also lie behind the full screen player on the phone. In the visualizer a button puts them behind Spectrum, Mirror, Oscilloscope and VU.
 
 ## 0.1.26 (2026-12-28)
