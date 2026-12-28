@@ -38,3 +38,6 @@ export function closeTopmost(): boolean {
 
 /** Whether an overlay is registered (reactive). */
 export const overlayOpen = () => count() > 0;
+
+/** Whether an overlay is open now. One that is mounted and closed does not count (reactive). */
+export const overlayShown = () => count() > 0 && stack.some((entry) => !entry.when || entry.when());

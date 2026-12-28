@@ -83,7 +83,7 @@
   "A television shows six digits. Enter them here, without a password.": "Tv’et viser seks cifre. Indtast dem her uden adgangskode.",
   "A test costs about {cost}.": "En test koster ca. {cost}.",
   "A title that is not available now": "En titel, der ikke er tilgængelig lige nu",
-  "A title with a trailer on the server plays it in the banner, without sound until you turn it on.": "Hvis en titel har en trailer på serveren, afspilles den i banneret uden lyd, indtil du slår lyden til.",
+  "A title with a trailer on the server plays it in the banner, without sound until you turn it on. It waits while the computer runs on battery.": "Hvis en titel har en trailer på serveren, afspilles den i banneret uden lyd, indtil du slår lyden til. Den venter, mens computeren kører på batteri.",
   "A title without a rating from this country shows its US rating.": "Titler uden aldersmærkning fra det land får vist den amerikanske mærkning.",
   "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room until you delete them for good under Libraries.": "En titel uden andre filer fjernes fra biblioteket. Filerne bliver liggende på disken i mappen {folder} i deres biblioteksmappe. Du frigør først plads, når du sletter dem permanent under Biblioteker.",
   "A to Z": "A til Å",

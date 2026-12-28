@@ -83,7 +83,7 @@
   "A television shows six digits. Enter them here, without a password.": "Televizyonda altı rakam görünür. Parola girmeden o rakamları buraya yaz.",
   "A test costs about {cost}.": "Bir test yaklaşık {cost} tutar.",
   "A title that is not available now": "Şu anda kullanılamayan içerik",
-  "A title with a trailer on the server plays it in the banner, without sound until you turn it on.": "İçeriğin fragmanı sunucuda varsa manşette oynatılır. Sesi sen açana kadar kapalı kalır.",
+  "A title with a trailer on the server plays it in the banner, without sound until you turn it on. It waits while the computer runs on battery.": "İçeriğin fragmanı sunucuda varsa manşette oynatılır. Sesi sen açana kadar kapalı kalır. Bilgisayar pille çalışırken başlamaz.",
   "A title without a rating from this country shows its US rating.": "Bu ülkede sınıflandırılmamış içeriklerde ABD yaş sınıflandırması gösterilir.",
   "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room until you delete them for good under Libraries.": "Başka dosyası kalmayan içerik kitaplıktan çıkar. Dosyalar diskte, kitaplık klasöründeki “{folder}” klasöründe kalır. Kitaplıklar bölümünden kalıcı olarak silene kadar yer açılmaz.",
   "A to Z": "A’dan Z’ye",

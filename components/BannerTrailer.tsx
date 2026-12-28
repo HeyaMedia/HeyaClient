@@ -13,15 +13,17 @@ import {
   windowSize,
 } from "nsh";
 import { t } from "../i18n";
-import { Video, VideoEvents } from "heya-native";
+import { Power, Video, VideoEvents } from "heya-native";
 import { request, way } from "../api/client";
 import type { Schema } from "../api/client";
 import { bannerTrailer, expanded, paused as mainPaused, playing, volume } from "../store";
 import { fill, reduceMotion, width } from "../theme";
 import { Circle } from "./Controls";
+import { overlayShown } from "./Escape";
 
 /** Time to read the title before its picture moves. */
-const DELAY = 2500;
+const DELAY = 4000;
+const FADE = 600;
 const running = signal(false);
 const muted = signal(true);
 /** One sound at a time: music that starts silences the trailer. */
@@ -34,6 +36,15 @@ interface Trailer {
   over: () => void;
 }
 
+/** What moves only for looks waits while the computer runs on its battery. */
+const onBattery = () => {
+  try {
+    return Power.onBattery();
+  } catch {
+    return false;
+  }
+};
+
 /** Ends the ticket of a trailer that has stopped. */
 function release(id: string, address: string) {
   const ticket = new URL(address, "http://local").searchParams.get("ticket");
@@ -44,27 +55,42 @@ function release(id: string, address: string) {
 }
 
 export function BannerTrailer(
-  p: { trailer?: Schema["Trailer"] | null; /** Scrolled out of sight. */ hidden?: boolean },
+  p: {
+    trailer?: Schema["Trailer"] | null;
+    /** The page is scrolled, so somebody looks at something else. */
+    hidden?: boolean;
+  },
 ) {
   const url = signal("");
   const visible = signal(false);
   const wanted = computed(() =>
-    bannerTrailer() && !reduceMotion() && !expanded() ? p.trailer?.id : undefined
+    bannerTrailer() && !reduceMotion() && !expanded() && !overlayShown() && !p.hidden
+      ? p.trailer?.id
+      : undefined
   );
+  // The picture of the title comes back softly, and then the trailer goes.
+  let held: { id: string; url: string } | undefined;
+  const drop = () => {
+    url.set("");
+    if (held) release(held.id, held.url);
+    held = undefined;
+  };
   const over = () => {
+    if (!held) return;
     visible.set(false);
     running.set(false);
-    url.set("");
+    muted.set(true);
+    setTimeout(drop, FADE);
   };
   effect(() => {
     const id = wanted();
     if (!id) return;
     let open = true;
-    let held = "";
     const timer = setTimeout(() => {
+      if (onBattery()) return;
       void request("POST", "/v1/files/{id}/ticket", { path: { id } }).then((ticket) => {
         if (!open) return release(id, ticket.url);
-        held = ticket.url;
+        held = { id, url: ticket.url };
         muted.set(true);
         url.set(untracked(way) + ticket.url);
       }, () => {});
@@ -73,10 +99,9 @@ export function BannerTrailer(
       open = false;
       clearTimeout(timer);
       over();
-      if (held) release(id, held);
     };
   });
-  const still = () => lifecycle() === "background" || !!p.hidden;
+  const still = () => lifecycle() === "background";
   const started = () => {
     visible.set(true);
     running.set(true);
@@ -97,7 +122,7 @@ export function BannerTrailer(
               overflow: "hidden",
               opacity: visible() ? 1 : 0,
               transitionProperty: "opacity",
-              transitionDuration: 600,
+              transitionDuration: FADE,
             }]}
           >
             <View style={{ position: "absolute", ...size() }}>

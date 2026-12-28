@@ -85,7 +85,7 @@
   "A television shows six digits. Enter them here, without a password.": "На телевизоре появятся шесть цифр. Введи их здесь. Пароль не нужен.",
   "A test costs about {cost}.": "Проверка стоит примерно {cost}.",
   "A title that is not available now": "Материал сейчас недоступен",
-  "A title with a trailer on the server plays it in the banner, without sound until you turn it on.": "Трейлер с сервера запускается в баннере без звука. Звук можно включить вручную.",
+  "A title with a trailer on the server plays it in the banner, without sound until you turn it on. It waits while the computer runs on battery.": "Трейлер с сервера запускается в баннере без звука. Звук можно включить вручную. При работе от батареи он не запускается.",
   "A title without a rating from this country shows its US rating.": "Если у материала нет рейтинга этой страны, будет показан рейтинг США.",
   "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room until you delete them for good under Libraries.": "Если у материала больше нет файлов, он исчезнет из библиотеки. Перемещённые файлы останутся на диске в подпапке «{folder}». Чтобы освободить место, удали их навсегда в разделе «Библиотеки».",
   "A to Z": "А → Я",

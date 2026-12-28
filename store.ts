@@ -177,7 +177,7 @@ export const backdropBlur = signal(backdropDefaults.blur);
 export const backdropShown = signal(backdropDefaults.shown);
 export const bannerHeights = ["low", "normal", "tall"] as const;
 /** Play a local trailer in the banner on Home, without sound at first. */
-export const bannerTrailer = signal(false);
+export const bannerTrailer = signal(true);
 /** The height of the banner on Home. */
 export const bannerHeight = signal<typeof bannerHeights[number]>("normal");
 export const saved = signal<string[]>([]);

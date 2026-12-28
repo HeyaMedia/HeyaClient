@@ -83,7 +83,7 @@
   "A television shows six digits. Enter them here, without a password.": "En el televisor aparecerán seis dígitos. Introdúcelos aquí sin contraseña.",
   "A test costs about {cost}.": "Una prueba cuesta unos {cost}.",
   "A title that is not available now": "Un título que ahora no está disponible",
-  "A title with a trailer on the server plays it in the banner, without sound until you turn it on.": "Si el servidor tiene un tráiler del título, se reproduce en la cabecera. El sonido solo se oye si lo activas.",
+  "A title with a trailer on the server plays it in the banner, without sound until you turn it on. It waits while the computer runs on battery.": "Si el servidor tiene un tráiler del título, se reproduce en la cabecera. El sonido solo se oye si lo activas. No empieza mientras el ordenador funciona con batería.",
   "A title without a rating from this country shows its US rating.": "Si un título no está clasificado en ese país, se muestra la clasificación de Estados Unidos.",
   "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room until you delete them for good under Libraries.": "Los títulos que se queden sin archivos desaparecen de la biblioteca. Los archivos siguen en el disco, en la subcarpeta {folder} de la biblioteca. Para liberar espacio, elimínalos definitivamente desde Bibliotecas.",
   "A to Z": "A a Z",

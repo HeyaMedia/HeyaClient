@@ -672,7 +672,7 @@ export function HomeSettings() {
             id="banner-trailer"
             name={t("Play trailers")}
             description={t(
-              "A title with a trailer on the server plays it in the banner, without sound until you turn it on.",
+              "A title with a trailer on the server plays it in the banner, without sound until you turn it on. It waits while the computer runs on battery.",
             )}
             state={bannerTrailer}
           />

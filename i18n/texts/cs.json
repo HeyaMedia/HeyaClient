@@ -85,7 +85,7 @@
   "A television shows six digits. Enter them here, without a password.": "Televize zobrazí šest číslic. Zadej je sem, heslo není potřeba.",
   "A test costs about {cost}.": "Test stojí asi {cost}.",
   "A title that is not available now": "Titul teď není dostupný",
-  "A title with a trailer on the server plays it in the banner, without sound until you turn it on.": "Pokud má titul na serveru upoutávku, přehraje se v banneru. Zvuk je vypnutý, dokud ho nezapneš.",
+  "A title with a trailer on the server plays it in the banner, without sound until you turn it on. It waits while the computer runs on battery.": "Pokud má titul na serveru upoutávku, přehraje se v banneru. Zvuk je vypnutý, dokud ho nezapneš. Při napájení z baterie se nespustí.",
   "A title without a rating from this country shows its US rating.": "Pokud pro danou zemi údaj o věkové přístupnosti chybí, zobrazí se údaj z USA.",
   "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room until you delete them for good under Libraries.": "Tituly bez dalšího souboru zmizí z knihovny. Soubory zůstanou na disku, v podsložce „{folder}“ příslušné složky knihovny. Místo se uvolní až po trvalém smazání v části Knihovny.",
   "A to Z": "Od A do Z",

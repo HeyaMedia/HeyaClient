@@ -82,7 +82,7 @@
   "A television shows six digits. Enter them here, without a password.": "テレビに表示される6桁の数字をここに入力してください。パスワードは不要です。",
   "A test costs about {cost}.": "テスト1回に約{cost}かかります。",
   "A title that is not available now": "現在利用できない作品",
-  "A title with a trailer on the server plays it in the banner, without sound until you turn it on.": "サーバーに予告編がある作品は、バナー内で予告編を再生します。音声はオンにするまで流れません。",
+  "A title with a trailer on the server plays it in the banner, without sound until you turn it on. It waits while the computer runs on battery.": "サーバーに予告編がある作品は、バナー内で予告編を再生します。音声はオンにするまで流れません。バッテリー駆動中は再生しません。",
   "A title without a rating from this country shows its US rating.": "選んだ国の年齢区分がない作品には、アメリカの年齢区分を表示します。",
   "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room until you delete them for good under Libraries.": "別のファイルがない作品はライブラリから外れます。ファイルは、元のライブラリフォルダー内の「{folder}」に移動します。空き容量を増やすには、「ライブラリ」でファイルを完全に削除してください。",
   "A to Z": "A → Z",

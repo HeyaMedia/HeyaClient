@@ -164,8 +164,6 @@ export function Cinema(
     picture?: JSX.Element;
     /** The banner on Home has a height of its own. */
     featured?: boolean;
-    /** Tells whether scrolling has hidden the artwork. */
-    onHidden?: (hidden: boolean) => void;
     onOffset?: (offset: number) => void;
     children: JSX.Element;
   },
@@ -205,7 +203,6 @@ export function Cinema(
         scrollValue={y}
         onOffset={(offset) => {
           bar?.onOffset(offset);
-          p.onHidden?.(offset >= untracked(end));
           p.onOffset?.(offset);
         }}
       >

@@ -83,7 +83,7 @@
   "A television shows six digits. Enter them here, without a password.": "Televisiossa näkyy kuusinumeroinen koodi. Anna se tähän. Et tarvitse salasanaa.",
   "A test costs about {cost}.": "Testi maksaa noin {cost}.",
   "A title that is not available now": "Nimike ei ole nyt saatavilla",
-  "A title with a trailer on the server plays it in the banner, without sound until you turn it on.": "Jos palvelimella on nimikkeen traileri, se toistetaan bannerissa. Ääni pysyy mykistettynä, kunnes kytket sen päälle.",
+  "A title with a trailer on the server plays it in the banner, without sound until you turn it on. It waits while the computer runs on battery.": "Jos palvelimella on nimikkeen traileri, se toistetaan bannerissa. Ääni pysyy mykistettynä, kunnes kytket sen päälle. Se ei käynnisty, kun tietokone toimii akulla.",
   "A title without a rating from this country shows its US rating.": "Jos nimikkeellä ei ole tämän maan ikärajaa, käytetään Yhdysvaltain ikärajaa.",
   "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room until you delete them for good under Libraries.": "Nimike poistuu kirjastosta, jos sillä ei ole toista tiedostoa. Tiedostot jäävät levylle kirjastokansion alikansioon {folder}. Tilaa vapautuu, kun poistat tiedostot pysyvästi kohdassa Kirjastot.",
   "A to Z": "A–Ö",

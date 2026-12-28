@@ -82,7 +82,7 @@
   "A television shows six digits. Enter them here, without a password.": "TV에 표시되는 숫자 6자리를 여기에 입력해 주세요. 비밀번호는 필요 없어요.",
   "A test costs about {cost}.": "테스트 한 번에 약 {cost} 들어요.",
   "A title that is not available now": "현재 이용할 수 없는 콘텐츠",
-  "A title with a trailer on the server plays it in the banner, without sound until you turn it on.": "서버에 예고편이 있는 콘텐츠는 배너에서 예고편을 재생해요. 소리는 직접 켜기 전까지 나오지 않아요.",
+  "A title with a trailer on the server plays it in the banner, without sound until you turn it on. It waits while the computer runs on battery.": "서버에 예고편이 있는 콘텐츠는 배너에서 예고편을 재생해요. 소리는 직접 켜기 전까지 나오지 않아요. 배터리로 사용 중일 때는 재생하지 않아요.",
   "A title without a rating from this country shows its US rating.": "해당 국가의 관람 등급이 없는 콘텐츠는 미국 등급을 표시해요.",
   "A title without another file leaves the library. The files stay on the disk, in the folder {folder} of their library folder. This frees no room until you delete them for good under Libraries.": "다른 파일이 없는 콘텐츠는 라이브러리에서 사라져요. 파일은 디스크의 라이브러리 하위 폴더 ‘{folder}’에 남아요. 라이브러리에서 영구 삭제해야 공간이 확보돼요.",
   "A to Z": "오름차순",

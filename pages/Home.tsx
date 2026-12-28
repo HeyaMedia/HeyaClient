@@ -165,7 +165,8 @@ export function Home() {
     const now = hero();
     return now?.title && (now.episode?.server ?? now.title.server);
   };
-  const away = signal((untracked(current).offsets.page ?? 0) >= 300);
+  /** Somebody scrolls down, so the banner is no longer what they look at. */
+  const away = signal((untracked(current).offsets.page ?? 0) > 40);
   // A row takes about 300 points and the banner more, so this counts a window ahead.
   const near = (offset: number) =>
     wantHomeRows(Math.ceil((offset + windowSize().height * 2 - 300) / 300));
@@ -210,8 +211,10 @@ export function Home() {
             art={music()?.artist.backdrop}
             glow={music()?.album.cover}
             picture={<BannerTrailer trailer={record()?.trailer} hidden={away()} />}
-            onHidden={(hidden) => away.set(hidden)}
-            onOffset={near}
+            onOffset={(offset) => {
+              away.set(offset > 40);
+              near(offset);
+            }}
           >
             <View testID="home-hero" style={{ minHeight: heroHeight(true) }}>
               <Each of={heroes().length ? [hero()!] : []} key={(h) => h.title ? "title" : "album"}>

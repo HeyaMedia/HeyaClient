@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Trailers on Home:** a title in the banner whose trailer lies beside its files plays it after a few seconds, without sound. The trailer fades out when it ends, when you scroll and when you open anything. It waits while the computer runs on battery. This is on from the start now; **Play trailers** in the settings turns it off.
+
 ## 0.1.24 (2026-12-28)
 
 - **Visualizers:** a heart on each small picture puts your favorites first in the row. The shuffle button beside the row brings another visualizer after every three songs, from your favorites when you have two or more. Only the pictures in sight move, so the computer stays cooler.

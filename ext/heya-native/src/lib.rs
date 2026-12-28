@@ -15,6 +15,8 @@ mod audio;
 pub use audio::{Audio, AudioEvents};
 mod songs;
 pub use songs::SongStore;
+mod power;
+pub use power::Power;
 mod proof;
 pub use proof::ServerProof;
 mod nearby;
@@ -36,6 +38,7 @@ fn native(registry: &mut Registry) {
     registry.module::<BookFile>();
     registry.module::<SongStore>();
     registry.module::<Nearby>();
+    registry.module::<Power>();
     registry.module::<ServerProof>();
     registry.module::<Discord>();
     registry.module::<Translator>();
