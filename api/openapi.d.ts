@@ -768,6 +768,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/items/{id}/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read what links an item to others
+         * @description The soundtracks of a film or a series, its prizes, the work behind it and its places, and the films of an album. Ask beside the page. A group without entries is left out. Send the request again after `retry_after` seconds while `state` is `pending`, a few times at most.
+         */
+        get: operations["itemFacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/people/{id}/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the prizes of a person
+         * @description With the titles of the library that they were for. It is the answer of `/v1/items/{id}/facts` and works like it.
+         */
+        get: operations["personFacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/music/artists/{id}/news": {
         parameters: {
             query?: never;
@@ -8008,6 +8048,16 @@ export interface components {
             tracks: number;
         };
         BeatsState: "running" | "waiting" | "paused" | "off" | "done";
+        BestAward: {
+            /**
+             * @description A fixed word to translate: `oscar`, `palme_dor`, `golden_lion`,
+             *     `golden_bear`, `emmy`, `golden_globe`, `bafta`, `grammy`,
+             *     `screen_actors_guild`, `cesar`, `annie`, `saturn`, `hugo` or `peabody`.
+             */
+            key: string;
+            /** Format: uint32 */
+            won: number;
+        };
         BiographyQuery: {
             /** @description The reader's language, such as `da`, `pt-BR` or `zh-Hans`. */
             language: string;
@@ -9866,6 +9916,86 @@ export interface components {
             id: string;
             label: string;
         };
+        FactAward: {
+            /** @description The title that a person had it for. */
+            for?: components["schemas"]["FactLink"] | null;
+            /** @description Its kind, one of the words in `best`. */
+            key?: string | null;
+            /** @description With its category, such as `Academy Award for Best Picture`. */
+            name: string;
+            /** @description The people who had it for this title. */
+            with: components["schemas"]["FactLink"][];
+            won: boolean;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        FactAwards: {
+            /** @description The best known kind that it won. */
+            best?: components["schemas"]["BestAward"] | null;
+            /** @description The newest first, at most 100. */
+            list: components["schemas"]["FactAward"][];
+            /**
+             * Format: uint32
+             * @description Those that it won are among them.
+             */
+            nominated: number;
+            sources: components["schemas"]["FactSource"][];
+            /** Format: uint32 */
+            won: number;
+        };
+        /**
+         * @description A thing with its way into the library. With `item` it opens that. With
+         *     `held` it opens the list of what it leads to, by `key`. Else it is text.
+         */
+        FactLink: {
+            /**
+             * Format: uint32
+             * @description How many items of the library it leads to.
+             */
+            held?: number | null;
+            /** Format: uuid */
+            item?: string | null;
+            /** @description Names it in a list of the library. */
+            key?: string | null;
+            /**
+             * @description `movie`, `series`, `person`, `artist`, `album`, `song`, `label`,
+             *     `company`, `place`, `time`, `collection`, `book`, `comic`, `game` or
+             *     `other`.
+             */
+            kind: string;
+            name: string;
+            note?: string | null;
+            /** @description Who made it. */
+            people: components["schemas"]["FactLink"][];
+            /** Format: int32 */
+            year?: number | null;
+        };
+        FactList: {
+            /** @description Those in the library first. */
+            items: components["schemas"]["FactLink"][];
+            /** @description Name each beside the group. */
+            sources: components["schemas"]["FactSource"][];
+            /** Format: uint */
+            total: number;
+        };
+        FactOrder: {
+            /** Format: uint32 */
+            count?: number | null;
+            franchise: components["schemas"]["FactLink"];
+            next?: components["schemas"]["FactLink"] | null;
+            /** Format: uint32 */
+            position?: number | null;
+            previous?: components["schemas"]["FactLink"] | null;
+        };
+        FactOrders: {
+            items: components["schemas"]["FactOrder"][];
+            sources: components["schemas"]["FactSource"][];
+        };
+        FactSource: {
+            license: string;
+            name: string;
+            url: string;
+        };
         FavoriteInput: {
             favorite: boolean;
         };
@@ -11076,6 +11206,28 @@ export interface components {
             choice: string;
             /** Format: uuid */
             id: string;
+        };
+        /** @description A group without entries is left out. */
+        ItemFacts: {
+            awards?: components["schemas"]["FactAwards"] | null;
+            /** @description The book, game, film or other work behind it. */
+            based_on?: components["schemas"]["FactList"] | null;
+            filmed_in?: components["schemas"]["FactList"] | null;
+            /** @description Its place in each franchise. */
+            orders?: components["schemas"]["FactOrders"] | null;
+            /**
+             * Format: uint32
+             * @description Seconds to wait before that.
+             */
+            retry_after?: number | null;
+            /** @description The places and times that its story plays in. */
+            set_in?: components["schemas"]["FactList"] | null;
+            /** @description Films and series whose music this album has. */
+            soundtrack_of?: components["schemas"]["FactList"] | null;
+            /** @description Albums with the music of this film or series. */
+            soundtracks?: components["schemas"]["FactList"] | null;
+            /** @description `ready`, or `pending` when the same request should be sent again. */
+            state: string;
         };
         ItemFields: {
             fields: components["schemas"]["Field"][];
@@ -21952,6 +22104,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Concerts"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    itemFacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A group without entries is left out. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemFacts"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    personFacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A group without entries is left out. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemFacts"];
                 };
             };
             /** @description Invalid request parameters or body */
