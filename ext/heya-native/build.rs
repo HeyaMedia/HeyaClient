@@ -24,6 +24,10 @@ fn main() {
     ] {
         println!("cargo:rustc-link-lib=framework={framework}");
     }
+    println!("cargo:rerun-if-changed=src/nearby_permission.c");
+    cc::Build::new()
+        .file("src/nearby_permission.c")
+        .compile("heya_nearby_permission");
     translation();
 }
 

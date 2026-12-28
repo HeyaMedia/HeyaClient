@@ -73,12 +73,66 @@ impl Nearby {
     }
 }
 
+/// A device search stays open until the picker closes it.
+#[class]
+pub struct NearbyScan {
+    #[cfg(not(target_arch = "wasm32"))]
+    scan: Option<find::Scan>,
+}
+
+/// A complete copy of the discoveries seen up to this point.
+#[derive(JsObject)]
+pub struct NearbyUpdate {
+    pub devices: Vec<NearbyPlayer>,
+    pub ready: bool,
+    pub denied: bool,
+}
+
+#[class]
+impl NearbyScan {
+    /// Start listening for casting announcements.
+    pub fn new() -> Self {
+        Self {
+            #[cfg(not(target_arch = "wasm32"))]
+            scan: Nearby::available().then(find::Scan::start),
+        }
+    }
+
+    /// Wait for a change or for the first search to finish.
+    pub async fn next(this: Instance<Self>) -> Option<NearbyUpdate> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let at = this.with(|own| own.scan.as_ref().map(find::Scan::receiver))?;
+            blocking(move || at.lock().ok()?.recv().ok())
+                .await
+                .ok()
+                .flatten()
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = this;
+            None
+        }
+    }
+}
+
+impl Default for NearbyScan {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 mod find {
-    use super::{NearbyPlayer, NearbyServer};
+    use super::{NearbyPlayer, NearbyServer, NearbyUpdate};
     use mdns_sd::{ResolvedService, ServiceDaemon, ServiceEvent, instance_name_unescaped};
     use std::collections::BTreeMap;
     use std::net::Ipv4Addr;
+    use std::sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, TrySendError},
+    };
     use std::time::{Duration, Instant};
 
     const SERVICE: &str = "_heya._tcp.local.";
@@ -97,26 +151,134 @@ mod find {
         Ok(servers)
     }
 
+    fn read(service: &ResolvedService) -> Option<NearbyPlayer> {
+        let ips = service.get_addresses_v4().into_iter().collect();
+        let text = |key: &str| service.get_property_val_str(key).map(str::to_owned);
+        let (full, port) = (service.get_fullname(), service.get_port());
+        if full.ends_with(AIRPLAY) {
+            speaker(full, ips, port, text)
+        } else {
+            player(ips, port, text)
+        }
+    }
+
     pub fn players() -> Result<Vec<NearbyPlayer>, String> {
-        let read = |service: &ResolvedService| {
-            let ips = service.get_addresses_v4().into_iter().collect();
-            let text = |key: &str| service.get_property_val_str(key).map(str::to_owned);
-            let (full, port) = (service.get_fullname(), service.get_port());
-            if full.ends_with(AIRPLAY) {
-                speaker(full, ips, port, text)
-            } else {
-                player(ips, port, text)
-            }
-        };
         // Both at once, for somebody waits.
-        let (cast, air) = std::thread::scope(|scope| {
+        let (cast, air, denied) = std::thread::scope(|scope| {
+            let denied = scope.spawn(local_network_denied);
             let air = scope.spawn(|| look(AIRPLAY, read));
-            (look(CAST, read), air.join())
+            (look(CAST, read), air.join(), denied.join().unwrap_or(false))
         });
+        let air = air.ok().and_then(Result::ok).unwrap_or_default();
+        if denied && cast.as_ref().map_or(true, Vec::is_empty) && air.is_empty() {
+            return Err("local_network_denied".into());
+        }
         let mut players = cast?;
-        players.extend(air.ok().and_then(Result::ok).unwrap_or_default());
+        players.extend(air);
         players.sort_by_key(|p| p.name.to_lowercase());
         Ok(players)
+    }
+
+    pub(super) struct Scan {
+        updates: Arc<Mutex<Receiver<NearbyUpdate>>>,
+        closed: Arc<AtomicBool>,
+    }
+
+    impl Scan {
+        pub(super) fn start() -> Self {
+            let closed = Arc::new(AtomicBool::new(false));
+            let (send, updates) = mpsc::sync_channel(2);
+            let own = closed.clone();
+            std::thread::spawn(move || {
+                let permission = std::thread::spawn(local_network_denied);
+                let daemon = ServiceDaemon::new().ok();
+                let cast = daemon.as_ref().and_then(|d| d.browse(CAST).ok());
+                let air = daemon.as_ref().and_then(|d| d.browse(AIRPLAY).ok());
+                // Keep both browse subscriptions alive through their +1 and
+                // +3 second queries. The picker can show earlier answers.
+                let first = Instant::now() + Duration::from_secs(5);
+                let mut permission = Some(permission);
+                let mut denied = false;
+                let mut ready = false;
+                let mut changed = false;
+                let mut found = BTreeMap::new();
+                while !own.load(Ordering::Relaxed) {
+                    let events = cast
+                        .iter()
+                        .flat_map(|source| source.try_iter())
+                        .chain(air.iter().flat_map(|source| source.try_iter()));
+                    for event in events.take(128) {
+                        match event {
+                            ServiceEvent::ServiceResolved(service) => {
+                                let key = service.get_fullname();
+                                if let Some(device) = read(&service)
+                                    && (found.len() < MOST * 2 || found.contains_key(key))
+                                    && found.get(key) != Some(&device)
+                                {
+                                    found.insert(key.to_owned(), device);
+                                    changed = true;
+                                }
+                            }
+                            ServiceEvent::ServiceRemoved(_, key) => {
+                                changed |= found.remove(&key).is_some();
+                            }
+                            _ => {}
+                        }
+                    }
+                    if !ready && Instant::now() >= first {
+                        denied = permission
+                            .take()
+                            .is_some_and(|job| job.join().unwrap_or(false));
+                        ready = true;
+                        changed = true;
+                    }
+                    if changed {
+                        let update = NearbyUpdate {
+                            devices: found.values().cloned().collect(),
+                            ready,
+                            denied: denied && found.is_empty(),
+                        };
+                        match send.try_send(update) {
+                            Ok(()) => changed = false,
+                            Err(TrySendError::Full(_)) => {}
+                            Err(TrySendError::Disconnected(_)) => break,
+                        }
+                    }
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+                if let Some(daemon) = daemon {
+                    let _ = daemon.shutdown();
+                }
+            });
+            Self {
+                updates: Arc::new(Mutex::new(updates)),
+                closed,
+            }
+        }
+
+        pub(super) fn receiver(&self) -> Arc<Mutex<Receiver<NearbyUpdate>>> {
+            self.updates.clone()
+        }
+    }
+
+    impl Drop for Scan {
+        fn drop(&mut self) {
+            self.closed.store(true, Ordering::Relaxed);
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    fn local_network_denied() -> bool {
+        unsafe extern "C" {
+            fn heya_local_network_denied() -> bool;
+        }
+        // The helper uses only a local Bonjour browse and owns the entire request.
+        unsafe { heya_local_network_denied() }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn local_network_denied() -> bool {
+        false
     }
 
     fn look<T>(

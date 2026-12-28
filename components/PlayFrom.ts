@@ -37,15 +37,33 @@ export async function mixQueue(mix: Schema["Mix"], seed?: string | string[]) {
   const ids = await request("GET", "/v1/music/queue", {
     query: { mix, ...seeds, limit: 50 },
   });
+  return tracksForQueue(ids);
+}
+
+async function tracksForQueue(ids: string[]) {
   return ids.length ? (await hydrate(ids)).tracksOn("results") : [];
 }
 
-export function seedRadio(id: string, source?: QueueSource) {
-  void playFrom(
-    () => mixQueue("radio", id),
+function radio(load: () => Promise<Playable[]>, source?: QueueSource) {
+  return playFrom(
+    load,
     source ?? {
       name: t("Song radio"),
       open: () => openSection("Music", "Stations"),
     },
+  );
+}
+
+export function seedRadio(id: string, source?: QueueSource) {
+  void radio(() => mixQueue("radio", id), source);
+}
+
+export function factRadio(fact: string) {
+  return radio(async () =>
+    tracksForQueue(
+      await request("GET", "/v1/music/queue", {
+        query: { mix: "radio", fact, limit: 50 },
+      }),
+    )
   );
 }

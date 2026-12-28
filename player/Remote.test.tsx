@@ -37,8 +37,8 @@ test("a Chromecast stands among the devices and takes over once it plays", async
   expect(app.texts()).toContain("Playing on Den");
 });
 
-test("a film goes to a television at its place, and not to a speaker", async () => {
-  const tv = "00000000-0000-4000-8000-000000000008";
+test("a film goes to an AirPlay television at its place", async () => {
+  const tv = "00000000-0000-4000-8000-000000000000";
   const app = await open("../tests/support/devices.tsx", {
     width: 900,
     height: 600,
@@ -48,11 +48,11 @@ test("a film goes to a television at its place, and not to a speaker", async () 
   });
   const sent = () => app.requests().filter((r) => r.method === "POST");
   await app.press("id:film");
-  await app.press("id:devices");
-  await app.press("id:device-00000000-0000-4000-8000-000000000009");
-  await app.wait(100);
-  expect(sent().length).toBe(0);
-  await app.press("id:devices");
+  await app.press("id:party-button");
+  expect(app.texts()).toContain("Play the film on");
+  expect(app.texts()).toContain("Hallway AirPlay");
+  expect(app.texts()).toContain("AirPlay · Ready");
+  expect(app.shows("id:device-00000000-0000-4000-8000-000000000009")).toBe(false);
   await app.press("id:device-" + tv);
   await app.waitUntil(() => sent().length === 1);
   expect(sent()[0].url).toBe(origin + "/v1/players/" + tv + "/commands");
@@ -216,4 +216,83 @@ test("a television that plays without a press here takes over too", async () => 
   await app.press("id:pause-here");
   await app.waitFor("Silent here");
   expect(app.texts()).toContain("Playing on Den");
+});
+
+const emptyPicker = async (seen?: { name: string; seen_at: string }[], denied = false) => {
+  const app = await open("../tests/support/devices.tsx", {
+    width: 900,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    network: {
+      ["GET " + origin + "/v1/players*"]: { body: { players: [], cast_history: seen ?? [] } },
+      ["PUT " + origin + "/v1/players/nearby"]: { status: 204 },
+    },
+  });
+  await app.press(denied ? "id:denied-nearby" : "id:empty-nearby");
+  await app.press("id:party-button");
+  await app.waitFor("id:device-search-result");
+  return app;
+};
+
+test("an empty network shows only the known receiver’s name and last sighting", async () => {
+  const app = await emptyPicker([{ name: "Attic screen", seen_at: "2026-04-04T10:00:00Z" }]);
+  expect(app.texts()).toContain("Attic screen");
+  expect(app.texts().some((text) => text.startsWith("Last seen Apr 4,"))).toBe(true);
+  expect(app.texts()).toContain(
+    "Last seen on another network. Is this device on the same Wi-Fi?",
+  );
+  expect(app.shows("id:device-last-seen-0")).toBe(true);
+  expect(app.requests().some((r) => new URL(r.url).searchParams.get("cast_history") === "true"))
+    .toBe(true);
+});
+
+test("an empty first search says there are no devices on this network", async () => {
+  const app = await emptyPicker();
+  expect(app.texts()).toContain("No devices on this network.");
+  expect(app.shows("id:device-last-seen-0")).toBe(false);
+});
+
+test("a macOS denial names the Local Network setting", async () => {
+  const app = await emptyPicker([], true);
+  expect(app.texts()).toContain(
+    "macOS blocked Heya’s local network access. Allow Heya in System Settings → Privacy & Security → Local Network.",
+  );
+});
+
+test("a receiver with two protocols uses Chromecast first, then tries AirPlay if it fails", async () => {
+  const app = await television();
+  const air = "00000000-0000-4000-8000-000000000000";
+  await app.press("id:pair-cast-modes");
+  await app.press("id:party-button");
+  expect(app.texts()).toContain("Chromecast and AirPlay · Ready");
+  expect(app.shows("id:device-" + air)).toBe(false);
+  await app.press("id:device-" + den);
+  await app.waitUntil(() => sentTo(app).length === 1);
+  await app.press("id:tv-connects");
+  await app.press("id:tv-fails");
+  await app.waitUntil(() =>
+    app.requests().some((r) =>
+      r.url === origin + "/v1/players/" + air + "/commands" &&
+      JSON.parse(String(r.body)).command === "start"
+    )
+  );
+});
+
+test("a playing receiver shows its protocol and title in the picker", async () => {
+  const song = "00000000-0000-4000-8000-000000000003";
+  const app = await open("../tests/support/devices.tsx", {
+    width: 900,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    network: {
+      ["POST " + origin + "/v1/browse/resolve"]: {
+        body: { items: [{ id: song, title: "Test cue" }] },
+      },
+    },
+  });
+  await app.press("id:tv-plays");
+  await app.press("id:party-button");
+  await app.waitFor("Chromecast · Playing Test cue");
 });

@@ -19,6 +19,14 @@ export const TELL_EVERY = 10_000;
 
 export const players = signal<RemotePlayer[]>([]);
 export const otherPlayers = computed(() => players().filter((player) => !player.this));
+export type SeenCastDevice = Schema["SeenCastDevice"];
+export const readCastHistory = (signal: AbortSignal) =>
+  request("GET", "/v1/players", { query: { cast_history: true }, signal });
+
+export async function readPlayerTitles(ids: string[], signal: AbortSignal) {
+  const page = await request("POST", "/v1/browse/resolve", { body: { ids }, signal });
+  return Object.fromEntries(page.items.map(({ id, title }) => [id, title]));
+}
 /** The other device that plays, or else one that is paused with something open. */
 export const remotePlayer = computed(() => {
   const open = otherPlayers().filter((player) => player.item);

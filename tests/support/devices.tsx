@@ -1,6 +1,7 @@
 // The device picker beside a playing queue, with one other device.
 import { mount, Text, View } from "nsh";
 import { players } from "../../api/players";
+import { finder } from "../../api/nearby";
 import { albumQueue } from "../../library";
 import { Devices, RemoteBar, RemoteControl } from "../../player/Remote";
 import { PartyButton } from "../../party/Menu";
@@ -42,8 +43,22 @@ const others = (more: object, den: object = {}) => [
   },
   { id: id(8), this: false, name: "Den", volume: 0.5, at: Date.now(), ...tv, ...den },
   { id: id(9), this: false, name: "Kitchen", volume: 0.5, at: Date.now(), ...speaker },
+  {
+    ...tv,
+    id: id(0),
+    this: false,
+    name: "Hallway AirPlay",
+    volume: 0.5,
+    at: Date.now(),
+    cast_protocol: "airplay" as const,
+  },
 ];
-const tv = { kind: "cast" as const, video: true, state: "ready" as const };
+const tv = {
+  kind: "cast" as const,
+  video: true,
+  state: "ready" as const,
+  cast_protocol: "chromecast" as const,
+};
 const speaker = { kind: "cast" as const, video: false, state: "unreachable" as const };
 
 mount(() => {
@@ -98,6 +113,43 @@ mount(() => {
         <Text>Pause here</Text>
       </View>
       <PartyButton />
+      <View
+        testID="empty-nearby"
+        focusable
+        onPress={() => {
+          finder.available = () => true;
+          finder.scan = undefined;
+          finder.players = () => Promise.resolve([]);
+          players.set(players().filter((player) => player.this));
+        }}
+      >
+        <Text>Empty discovery</Text>
+      </View>
+      <View
+        testID="denied-nearby"
+        focusable
+        onPress={() => {
+          finder.available = () => true;
+          finder.scan = undefined;
+          finder.players = () => Promise.reject(new Error("local_network_denied"));
+          players.set(players().filter((player) => player.this));
+        }}
+      >
+        <Text>Denied discovery</Text>
+      </View>
+      <View
+        testID="pair-cast-modes"
+        focusable
+        onPress={() => {
+          players.set(
+            others({}, { cast_alternate: id(0) }).map((player) =>
+              player.id === id(0) ? { ...player, cast_alternate: id(8) } : player
+            ),
+          );
+        }}
+      >
+        <Text>Pair casting protocols</Text>
+      </View>
       <View
         testID="tv-shows-film"
         focusable

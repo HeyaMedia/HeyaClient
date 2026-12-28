@@ -1,3 +1,4 @@
+import { OwnedCoverFacts } from "../components/FactLinks";
 import { greet } from "./music/greetings";
 import { cleanup, computed, effect, type JSX, signal, Text, untracked, View } from "nsh";
 import { capitals, plural, t } from "../i18n";
@@ -883,6 +884,9 @@ export function Music() {
             </View>
             <MixRow />
             <LibraryStations />
+            <View style={{ paddingHorizontal: inset() }}>
+              <OwnedCoverFacts />
+            </View>
             <BuildMix />
             <DiscoverMusic />
           </Page>

@@ -1,14 +1,14 @@
 import { cleanup, context, type JSX, openUrl, signal, Text, untracked, View } from "nsh";
 import { describe, sessionVersion } from "../api/client";
 import { hydrate } from "../api/catalog";
-import { type Link, relatedItems, type Source } from "../api/facts";
+import { factPageSize, type Link, relatedItems, type Source } from "../api/facts";
 import { number, t } from "../i18n";
 import { current, openAlbum, openAudiobook, openPerson, openTitle } from "../store";
 import { handheld, ink, row, type } from "../theme";
 import { toneScope } from "./ArtTone";
 import { Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
-import { playFrom } from "./PlayFrom";
+import { factRadio, playFrom } from "./PlayFrom";
 import { notify } from "./Toast";
 
 // Song information may be inside the phone player as well as a sheet.
@@ -161,13 +161,43 @@ function FactEntry(p: { link: Link; id: string }) {
   );
 }
 
-function Held(p: { fact: string; count: number; prefix: string }) {
+export function OwnedCoverFacts() {
+  const open = signal(false);
+  const title = () => t("Covers of songs you own");
+  return (
+    <View style={{ gap: 6 }}>
+      <Tap
+        id="owned-covers"
+        label={title()}
+        selected={open()}
+        press={() => open.update((value) => !value)}
+        style={[row, { minHeight: 44, gap: 8 }]}
+      >
+        <Text style={type.label}>{title()}</Text>
+        <Icon name={open() ? "down" : "right"} size={14} color={ink.muted} />
+      </Tap>
+      {open() ? <Held fact="covers:owned" prefix="owned-covers-held" /> : null}
+    </View>
+  );
+}
+
+function Held(p: { fact: string; count?: number; prefix: string }) {
   const controller = new AbortController();
   cleanup(() => controller.abort());
   const items = signal<Link[]>([]);
   const more = signal(true);
   const busy = signal(false);
   const error = signal("");
+  const starting = signal(false);
+  const radio = () => /^(?:label:|place:|person:|covers:owned$)/.test(p.fact) && items().length > 0;
+  async function startRadio() {
+    starting.set(true);
+    try {
+      await factRadio(p.fact);
+    } finally {
+      if (!controller.signal.aborted) starting.set(false);
+    }
+  }
   const version = untracked(sessionVersion);
   async function load() {
     const offset = untracked(items).length;
@@ -177,7 +207,11 @@ function Held(p: { fact: string; count: number; prefix: string }) {
       const rows = await relatedItems(p.fact, offset, controller.signal);
       if (controller.signal.aborted || version !== untracked(sessionVersion)) return;
       items.update((old) => [...old, ...rows]);
-      more.set(rows.length > 0 && offset + rows.length < p.count);
+      more.set(
+        p.count === undefined
+          ? rows.length === factPageSize
+          : rows.length > 0 && offset + rows.length < p.count,
+      );
     } catch (e) {
       if (!controller.signal.aborted) error.set(describe(e));
     } finally {
@@ -187,6 +221,22 @@ function Held(p: { fact: string; count: number; prefix: string }) {
   untracked(() => void load());
   return (
     <View style={{ paddingLeft: 14, gap: 8, borderLeftWidth: 1, borderColor: ink.rule }}>
+      {radio()
+        ? (
+          <Tap
+            id={p.prefix + "-radio"}
+            label={t("Play a radio of this")}
+            disabled={starting()}
+            press={() => void startRadio()}
+            style={[row, { minHeight: 44, gap: 8 }]}
+          >
+            <Icon name="play" size={14} color={ink.text} />
+            <Text style={type.label}>
+              {starting() ? t("Starting…") : t("Play a radio of this")}
+            </Text>
+          </Tap>
+        )
+        : null}
       <Links items={items()} prefix={p.prefix} />
       {error() ? <Text style={type.meta}>{error()}</Text> : null}
       {busy() ? <Text style={type.meta}>{t("Loading…")}</Text> : more()

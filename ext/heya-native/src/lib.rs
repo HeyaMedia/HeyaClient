@@ -20,7 +20,7 @@ pub use power::Power;
 mod proof;
 pub use proof::ServerProof;
 mod nearby;
-pub use nearby::Nearby;
+pub use nearby::{Nearby, NearbyScan};
 mod discord;
 pub use discord::Discord;
 #[cfg(target_os = "windows")]
@@ -38,6 +38,7 @@ fn native(registry: &mut Registry) {
     registry.module::<BookFile>();
     registry.module::<SongStore>();
     registry.module::<Nearby>();
+    registry.class::<NearbyScan>();
     registry.module::<Power>();
     registry.module::<ServerProof>();
     registry.module::<Discord>();

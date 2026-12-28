@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Start a radio from a music fact list, such as a songwriter, a studio, or the covers of songs you own.
+- The device picker names the casting protocols, shows receivers as they appear, and explains why a search found none.
+
 - Choose a compatible **AirPlay** receiver in the desktop player to watch a film or episode. It needs a server with AirPlay video support.
 
 - **Movies, series and people** show awards and nominations. Open an award to see the titles or people it names. Movie and series pages also show soundtracks, original works, locations and series order.

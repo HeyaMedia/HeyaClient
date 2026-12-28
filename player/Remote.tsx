@@ -13,13 +13,14 @@ import {
 } from "nsh";
 import { Slider } from "nsh/base";
 import { t } from "../i18n";
+import { clockTime, dayAndTime } from "../i18n/dates";
 import { FrameTint } from "../components/FrameTint";
 import { BarPopover } from "./BarPopover";
 import { PanelHead } from "../components/Panel";
 import { toneScope } from "../components/ArtTone";
 import { onEscape } from "../components/Escape";
 import * as catalog from "../api/catalog";
-import { describe } from "../api/client";
+import { describe, sessionVersion } from "../api/client";
 import { carriesReports, eventStreamLive, onTelling } from "../api/events";
 import {
   castPlayer,
@@ -29,14 +30,17 @@ import {
   type PlayerCommand,
   playerName,
   players,
+  readCastHistory,
+  readPlayerTitles,
   type Received,
   type RemotePlayer,
   remotePlayer,
   remotePosition,
   reportPlayer,
+  type SeenCastDevice,
   TELL_EVERY,
 } from "../api/players";
-import { canLook, keepLooking, lookForDevices, looking } from "../api/nearby";
+import { canLook, keepLooking, localNetworkDenied, looking, watchForDevices } from "../api/nearby";
 import { resumeQueue } from "../api/userState";
 import { djMixing } from "../preferences";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
@@ -277,6 +281,7 @@ interface Hand {
   /** The Chromecast that played before. */
   before?: RemotePlayer;
   again: () => void;
+  fallback?: string;
   quiet: () => void;
 }
 const handedTo = signal<Hand | null>(null);
@@ -293,6 +298,9 @@ function didNotStart(hand: Hand) {
   if (untracked(handedTo) !== hand) return;
   handedTo.set(null);
   hand.quiet();
+  if (hand.fallback && untracked(players).some((player) => player.id === hand.fallback)) {
+    return moveTo(hand.fallback, false);
+  }
   notify(t("{target} did not start to play.", { target: hand.name }), {
     tone: "poor",
     action: { label: t("Try again"), run: hand.again },
@@ -300,7 +308,13 @@ function didNotStart(hand: Hand) {
 }
 
 /** The device should play soon. Its name is said when it does not. */
-function waitFor(target: RemotePlayer) {
+function alternate(player: RemotePlayer, all = players()) {
+  return player.cast_alternate
+    ? all.find((other) => other.id === player.cast_alternate && other.cast_alternate === player.id)
+    : undefined;
+}
+
+function waitFor(target: RemotePlayer, fallback?: string) {
   const { id } = target;
   const name = playerName(target);
   const cast = untracked(castPlayer);
@@ -313,6 +327,7 @@ function waitFor(target: RemotePlayer) {
     answered: false,
     before: cast && cast.id !== id ? cast : undefined,
     again: () => moveTo(id),
+    fallback,
     quiet: target.kind === "cast"
       ? notify(t("Connecting to {player}…", { player: name }), { stays: true })
       : () => {},
@@ -330,17 +345,23 @@ function waitFor(target: RemotePlayer) {
 }
 
 /** Moves the queue's current song, at its position, to another device. */
-function moveTo(id: string) {
+function moveTo(id: string, mayFallback = true) {
   const target = players().find((player) => player.id === id);
   // A start that is under way is not asked for again.
   if (!target || untracked(handedTo)?.id === id || target.state === "connecting") return;
   const remote = remotePlayer();
   const film = filmSource();
+  const other = mayFallback && target.cast_protocol === "chromecast"
+    ? alternate(target)
+    : undefined;
+  const fallback = other && other.state !== "unreachable" && (!film || other.video)
+    ? other.id
+    : undefined;
   if (film && !target.this) {
     if (!target.video) {
       return notify(t("{player} plays sound only.", { player: playerName(target) }));
     }
-    waitFor(target);
+    waitFor(target, fallback);
     return send(target, {
       command: "open",
       item: film.item.id,
@@ -362,7 +383,7 @@ function moveTo(id: string) {
   }
   const seconds = local ? position() : remote ? remotePosition(remote) : undefined;
   if (target.this) return void playHere(seconds);
-  waitFor(target);
+  waitFor(target, fallback);
   send(target, {
     command: "start",
     position_ms: seconds === undefined ? undefined : Math.round(seconds * 1000),
@@ -385,8 +406,8 @@ export function Devices() {
         open={devicesOpen}
         width={300}
       >
-        <PanelHead title={t("Play the queue on")} />
-        <DeviceList close={() => devicesOpen.set(false)} headed />
+        <PanelHead title={filmSource() ? t("Play the film on") : t("Play the queue on")} />
+        <DeviceList close={() => devicesOpen.set(false)} film={!!filmSource()} headed />
       </BarPopover>
     </>
   );
@@ -401,25 +422,66 @@ export function DeviceList(p: {
   film?: boolean;
 }) {
   const tone = toneScope();
-  void untracked(() => lookForDevices(true));
+  const history = signal<SeenCastDevice[]>();
+  const titles = signal<Record<string, string>>({});
+  const asked = new Set<string>();
+  const request = new AbortController();
+  const version = untracked(sessionVersion);
+  const hereNow = () => !request.signal.aborted && version === untracked(sessionVersion);
+  cleanup(() => request.abort());
+  cleanup(untracked(() =>
+    watchForDevices(() => {
+      void readCastHistory(request.signal).catch(() => undefined).then((result) => {
+        if (hereNow()) history.set(result?.cast_history ?? []);
+      });
+    })
+  ));
+  effect(() => {
+    const ids = [
+      ...new Set(
+        players().flatMap((player) =>
+          player.kind === "cast" && player.item && !asked.has(player.item) ? [player.item] : []
+        ),
+      ),
+    ];
+    if (!ids.length) return;
+    for (const id of ids) asked.add(id);
+    void readPlayerTitles(ids, request.signal).then((fresh) => {
+      if (hereNow()) titles.update((old) => ({ ...old, ...fresh }));
+    }).catch(() => undefined);
+  });
   onEscape(p.close);
   const here = () => !!playing();
+  const film = () => !!p.film || !!filmSource();
   const rows = () => {
-    const known = players().filter((player) => !player.this && (!p.film || player.video));
+    const known = players().filter((player) => !player.this && (!film() || player.video));
     return [
       {
+        key: "",
         id: "",
         icon: "devices" as SymbolName,
         name: t("This device"),
-        group: false,
         state: here() ? (paused() ? t("Paused") : t("Playing")) : t("Ready"),
       },
-      ...known.map((player) => ({
-        id: player.id,
-        icon: (player.kind !== "cast" ? "devices" : player.video ? "tv" : "volume") as SymbolName,
-        name: playerName(player),
-        group: player.model === "Google Cast Group",
-        state: player.state === "unreachable" && handedTo()?.id !== player.id
+      ...known.flatMap((primary) => {
+        const secondary = alternate(primary, known);
+        if (secondary && primary.cast_protocol === "airplay") return [];
+        const player = secondary &&
+            (secondary.item || handedTo()?.id === secondary.id ||
+              primary.state === "unreachable" && secondary.state !== "unreachable")
+          ? secondary
+          : primary;
+        const protocol = primary.kind !== "cast"
+          ? ""
+          : secondary
+          ? t("Chromecast and AirPlay")
+          : primary.cast_protocol === "airplay"
+          ? "AirPlay"
+          : primary.cast_protocol === "chromecast"
+          ? "Chromecast"
+          : "";
+        const title = player.item && titles()[player.item];
+        const state = player.state === "unreachable" && handedTo()?.id !== player.id
           ? t("Not reachable")
           : handedTo()?.id === player.id || player.state === "connecting"
           ? t("Starting…")
@@ -427,8 +489,18 @@ export function DeviceList(p: {
           ? t("Ready")
           : player.paused
           ? t("Paused")
-          : t("Playing"),
-      })),
+          : title
+          ? t("Playing {title}", { title })
+          : t("Playing");
+        const group = primary.model === "Google Cast Group" ? t("Speaker group") : "";
+        return [{
+          key: primary.id,
+          id: player.id,
+          icon: (player.kind !== "cast" ? "devices" : player.video ? "tv" : "volume") as SymbolName,
+          name: playerName(primary),
+          state: [protocol, group, state].filter(Boolean).join(" · "),
+        }];
+      }),
     ];
   };
   const chosen = (id: string) => (here() ? !id : id === remotePlayer()?.id);
@@ -438,11 +510,11 @@ export function DeviceList(p: {
         ? null
         : (
           <Text role="header" style={[type.label, { paddingHorizontal: 10, paddingVertical: 8 }]}>
-            {p.film ? t("Play the film on") : t("Play the queue on")}
+            {film() ? t("Play the film on") : t("Play the queue on")}
           </Text>
         )}
       {castPlayer() ? <CastTools close={p.close} /> : null}
-      <Each of={rows()} key={(device) => device.id}>
+      <Each of={rows()} key={(device) => device.key}>
         {(device) => (
           <Tap
             id={"device-" + (device().id || "this")}
@@ -478,7 +550,7 @@ export function DeviceList(p: {
                 {device().name}
               </Text>
               <Text style={[type.meta, { fontSize: 11.5 }]}>
-                {device().group ? t("Speaker group") + " · " + device().state : device().state}
+                {device().state}
               </Text>
             </View>
             {chosen(device().id) ? <Icon name="check" size={16} color={tone().accent} /> : null}
@@ -491,17 +563,41 @@ export function DeviceList(p: {
             {t("Looking for devices…")}
           </Text>
         )
-        : rows().length < 2
-        ? (
-          <Text style={[type.meta, { paddingHorizontal: 10, paddingVertical: 8 }]}>
-            {canLook()
-              ? t(
-                "A Chromecast in your network appears here, and so does Heya on another device with this account.",
-              )
-              : t("Open Heya on another device with this account, and it appears here.")}
-          </Text>
-        )
+        : rows().length < 2 && history() !== undefined
+        ? <MissingDevices seen={history()!} />
         : null}
+    </View>
+  );
+}
+
+function MissingDevices(p: { seen: SeenCastDevice[] }) {
+  const text = () =>
+    localNetworkDenied()
+      ? t(
+        "macOS blocked Heya’s local network access. Allow Heya in System Settings → Privacy & Security → Local Network.",
+      )
+      : p.seen.length
+      ? t("Last seen on another network. Is this device on the same Wi-Fi?")
+      : canLook()
+      ? t("No devices on this network.")
+      : t("Open Heya on another device with this account, and it appears here.");
+  return (
+    <View testID="device-search-result" style={{ padding: 10, gap: 8 }}>
+      <Text style={type.meta}>{text()}</Text>
+      <Each of={p.seen} key={(_, i) => i}>
+        {(device, i) => {
+          const time = () => {
+            const at = new Date(device().seen_at);
+            return dayAndTime(at, clockTime(at));
+          };
+          return (
+            <View testID={`device-last-seen-${i()}`} style={{ gap: 2 }}>
+              <Text style={[type.label, { color: ink.muted }]}>{device().name}</Text>
+              <Text style={type.meta}>{t("Last seen {when}", { when: time() })}</Text>
+            </View>
+          );
+        }}
+      </Each>
     </View>
   );
 }

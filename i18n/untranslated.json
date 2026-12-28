@@ -473,6 +473,10 @@
       " LUFS",
       "MixRamp"
     ],
+    "player/Remote.tsx": [
+      "AirPlay",
+      "Chromecast"
+    ],
     "player/Stats.tsx": [
       " Hz",
       " fps",

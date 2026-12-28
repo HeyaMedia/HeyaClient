@@ -1754,7 +1754,8 @@ export function browseAnswer(
   if (path === "/v1/music/queue") {
     if (c.status) return no(c.status, "server_error");
     const mix = url.searchParams.get("mix") ?? "";
-    const key = mix === "radio" ? "radio:" + (url.searchParams.get("seed_id") ?? "list") : mix;
+    const seed = url.searchParams.get("fact") ?? url.searchParams.get("seed_id") ?? "list";
+    const key = mix === "radio" ? "radio:" + seed : mix;
     const queue = c.queues?.[key];
     return queue
       ? { body: queue.slice(0, Number(url.searchParams.get("limit") ?? 50)) }

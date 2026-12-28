@@ -9,6 +9,12 @@ async function launch(phone = false, language = "en", fontScale = 1) {
   const catalog = household();
   let seriesReads = 0;
   let firstPlaceRead = true;
+  catalog.queues = {
+    ...catalog.queues,
+    ["radio:label:" + labelId]: ["s2"],
+    ["radio:place:" + placeId]: [],
+    "radio:covers:owned": ["s2"],
+  };
   catalog.music = {
     al1: {
       editions: [],
@@ -59,6 +65,9 @@ async function launch(phone = false, language = "en", fontScale = 1) {
         const id = url.searchParams.get("offset") === "0" ? "s1" : "s2";
         return { body: catalog.items.filter((item) => item.id === id) };
       }
+      if (url.pathname === "/v1/items" && url.searchParams.get("fact") === "covers:owned") {
+        return { body: catalog.items.filter((item) => item.id === "s2") };
+      }
       if (url.pathname === "/v1/items" && url.searchParams.get("fact") === "label:" + labelId) {
         return { body: catalog.items.filter((item) => item.id === "al1") };
       }
@@ -99,6 +108,7 @@ test("a movie links to an album and back, including label results", async () => 
   await app.press("id:fact-credit-composer");
   await app.press("id:fact-credit-composer-0-0");
   await app.waitFor("id:fact-credit-composer-0-0-held-0-play");
+  await app.waitFor("id:fact-credit-composer-0-0-held-radio");
   await app.press("id:fact-place-mixed");
   expect(app.texts()).toContain("Pier Studio");
   await app.press("id:fact-soundtrack_of-0-0");
@@ -239,3 +249,69 @@ test("translated awards and their links fit a narrow phone with larger text", as
     expect(bounds.height >= 44 && bounds.x >= 0 && bounds.width + bounds.x <= 360).toBe(true);
   }
 });
+
+test("a desktop label starts fact radio with the same filter as its list", async () => {
+  const app = await launch();
+  await openAlbum(app);
+  const label = "id:fact-labels-0-0";
+  await app.waitFor(label);
+  await app.press(label);
+  const radio = label + "-held-radio";
+  await app.waitFor(radio);
+  expect(app.accessibility(radio)?.name).toBe("Play a radio of this");
+  await app.press(radio);
+  await app.waitUntil(() =>
+    app.requests().some((r) =>
+      new URL(r.url).pathname === "/v1/play/audio" && r.body?.includes("s2")
+    )
+  );
+  expectRadio(app, "label:" + labelId);
+});
+
+test("an empty radio from a studio keeps the song on a phone", async () => {
+  const app = await launch(true);
+  await openAlbum(app);
+  await app.press("id:album-play");
+  const audio = () => app.requests().filter((r) => new URL(r.url).pathname === "/v1/play/audio");
+  await app.waitUntil(() => audio().length === 1);
+  await app.press("id:fact-place-mixed");
+  const studio = "id:fact-place-mixed-0-0";
+  await app.press(studio);
+  const radio = studio + "-held-radio";
+  await app.waitFor(studio + "-held-more");
+  expect(app.shows(radio)).toBe(false);
+  await app.press(studio + "-held-more");
+  await app.waitFor(radio);
+  expect(app.layout(radio)!.height >= 44).toBe(true);
+  await app.press(radio);
+  await app.waitFor("There is nothing to play here yet.");
+  expectRadio(app, "place:" + placeId);
+  expect(audio().length).toBe(1);
+});
+
+test("the covers list plays radio from covers of songs you own", async () => {
+  const app = await launch();
+  await app.waitFor("id:tab-Music");
+  await app.press("id:tab-Music");
+  await app.press("id:side-Stations");
+  await app.press("id:owned-covers");
+  const radio = "id:owned-covers-held-radio";
+  await app.waitFor(radio);
+  await app.press(radio);
+  await app.waitUntil(() =>
+    app.requests().some((r) =>
+      new URL(r.url).pathname === "/v1/play/audio" && r.body?.includes("s2")
+    )
+  );
+  expectRadio(app, "covers:owned");
+});
+
+function expectRadio(app: Awaited<ReturnType<typeof launch>>, fact: string) {
+  const asks = app.requests().filter((r) => new URL(r.url).pathname === "/v1/music/queue");
+  expect(asks.length).toBe(1);
+  const query = new URL(asks[0].url).searchParams;
+  expect(query.get("mix")).toBe("radio");
+  expect(query.get("fact")).toBe(fact);
+  expect(query.get("seed_id")).toBe(null);
+  expect(query.get("seed_ids")).toBe(null);
+}

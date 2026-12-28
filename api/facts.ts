@@ -42,9 +42,14 @@ export function useFacts(subject: () => string | undefined, person = false) {
   });
 }
 
+export const factPageSize = 20;
+
 /** A fact can lead to more than one page of library items. Only the server knows which ones. */
 export async function relatedItems(fact: string, offset: number, signal: AbortSignal) {
-  const rows = await request("GET", "/v1/items", { query: { fact, offset, limit: 20 }, signal });
+  const rows = await request("GET", "/v1/items", {
+    query: { fact, offset, limit: factPageSize },
+    signal,
+  });
   return rows.map((row): Link => ({
     item: row.id,
     people: [],
