@@ -124,7 +124,7 @@ import {
   Volume,
 } from "./controls";
 import { AddToPlaylist, Love, playlistChoices, Reaction } from "../components/SongTools";
-import { copyShareLink, shareChoice } from "../components/Share";
+import { copyShareLink, shareChoices } from "../components/Share";
 import { loadShareLink } from "../api/share";
 
 // Counts the position where no engine reports one, while the bar is mounted.
@@ -549,7 +549,7 @@ function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
           ]
           : []),
         ...(now().serverAudio?.kind === "track"
-          ? [{ id: "radio", label: t("Song radio") }, shareChoice(trackId(now()))]
+          ? [{ id: "radio", label: t("Song radio") }, ...shareChoices(trackId(now()))]
           : []),
         ...(music()
           ? [

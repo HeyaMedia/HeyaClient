@@ -18,13 +18,15 @@ export async function copyShareLink(id: string) {
   } else notify(url === null ? refused() : t("The link could not be read."), { tone: "poor" });
 }
 
-/** The entry in the menu of a song. */
+/** The entry in the menu of a song. Nothing until the server has answered: an older one cannot. */
 export function ShareActions(p: { id: string }) {
   // Only an open menu draws its rows, so this asks once for a menu and not for each song.
   void loadShareLink(untracked(() => p.id));
   return (
     <>
-      {shareLink(p.id) === null
+      {shareLink(p.id) === undefined
+        ? null
+        : shareLink(p.id) === null
         ? <MenuRow id="action-share" icon="share" label={refused()} disabled />
         : (
           <Submenu
@@ -38,7 +40,12 @@ export function ShareActions(p: { id: string }) {
 }
 
 /** The same entry for a menu made of a list. */
-export const shareChoice = (id: string): MenuChoice =>
-  shareLink(id) === null
-    ? { id: "share", label: refused(), disabled: true }
-    : { id: "share", label: title(), items: [{ id: "share-link", label: t("Copy link") }] };
+export function shareChoices(id: string): MenuChoice[] {
+  const link = shareLink(id);
+  if (link === undefined) return [];
+  return [
+    link === null
+      ? { id: "share", label: refused(), disabled: true }
+      : { id: "share", label: title(), items: [{ id: "share-link", label: t("Copy link") }] },
+  ];
+}
