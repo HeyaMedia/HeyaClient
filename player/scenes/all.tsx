@@ -1,11 +1,13 @@
 import type { JSX } from "nsh";
 import { t } from "../../i18n";
+import { DeepSea } from "../DeepSea";
 import { Matsuri } from "../Matsuri";
 import type { SceneProps } from "./Scene";
 
 /** The scenes among the visualizers, in the order of the strip. Add a new one here, and nowhere else. */
 export const scenes = [
   { id: "matsuri", label: () => t("Matsuri"), view: (p) => <Matsuri {...p} /> },
+  { id: "deepsea", label: () => t("Deep sea"), view: (p) => <DeepSea {...p} /> },
 ] as const satisfies readonly {
   id: string;
   label: () => string;

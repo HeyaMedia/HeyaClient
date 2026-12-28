@@ -7,6 +7,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 - **DJ mix:** a song that changes its speed sounds clean. The bass keeps its pitch, each drum hit stays one hit, and the song goes back to its own tempo over 32 beats.
 - **The page of an artist** shows the albums and EPs that your library lacks, each with **Request**. It needs server 0.1.33.
+- New visualizer: **Deep sea**. Jellyfish swim on the beat, light runs down their threads, and small lights in the water follow the melody. Over the evening you sink into the dark, and in a quiet part something very large passes by.
 - **Matsuri:** the lanterns hang lower, on ropes that are tied to the posts between the stalls and to poles of bamboo.
 
 ## 0.1.21 (2026-12-28)
