@@ -3357,6 +3357,8 @@
   "Next: {title}": "Далее: {title}",
   "Next: {title} ({year})": "Далее: {title} ({year})",
   "Night owl": "Полуночник",
+  "Night train": "Ночной поезд",
+  "Night train visualizer": "Визуализация «Ночной поезд»",
   "No": "Нет",
   "No .milk presets found in that folder.": "В этой папке нет пресетов .milk.",
   "No .milk presets found in that selection.": "Среди выбранных файлов нет пресетов .milk.",

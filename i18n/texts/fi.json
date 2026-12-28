@@ -3249,6 +3249,8 @@
   "Next: {title}": "Seuraavaksi: {title}",
   "Next: {title} ({year})": "Seuraavaksi: {title} ({year})",
   "Night owl": "Yökyöpeli",
+  "Night train": "Yöjuna",
+  "Night train visualizer": "Yöjuna-visualisointi",
   "No": "Ei",
   "No .milk presets found in that folder.": "Kansiosta ei löytynyt .milk-esiasetuksia.",
   "No .milk presets found in that selection.": "Valinnasta ei löytynyt .milk-esiasetuksia.",

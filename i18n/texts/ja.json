@@ -3195,6 +3195,8 @@
   "Next: {title}": "次：{title}",
   "Next: {title} ({year})": "次：{title}（{year}）",
   "Night owl": "夜ふかし",
+  "Night train": "夜行列車",
+  "Night train visualizer": "夜行列車ビジュアライザー",
   "No": "いいえ",
   "No .milk presets found in that folder.": "フォルダー内に .milk 形式のプリセットが見つかりませんでした。",
   "No .milk presets found in that selection.": "選択したファイルに .milk 形式のプリセットが見つかりませんでした。",

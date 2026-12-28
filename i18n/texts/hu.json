@@ -3249,6 +3249,8 @@
   "Next: {title}": "Következik: {title}",
   "Next: {title} ({year})": "Következik: {title} ({year})",
   "Night owl": "Éjjeli bagoly",
+  "Night train": "Éjszakai vonat",
+  "Night train visualizer": "Éjszakai vonat látványelem",
   "No": "Nem",
   "No .milk presets found in that folder.": "Ebben a mappában nincs .milk-beállítás.",
   "No .milk presets found in that selection.": "A kiválasztott fájlok között nincs .milk-beállítás.",

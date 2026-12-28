@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- New visualizer: **Night train**. A seat by the window with a lamp, a cup and somebody who reads. Outside, sea, woods, villages and towns pass by, through a whole day in 25 minutes and through the seasons. At night the strong beats send shooting stars, and the windows twinkle with the high notes.
 - **Deep sea:** the jellyfish swim like real ones. The soft bell closes with a push and opens again, they turn in curves, come near and go far, and their threads trail behind the way that they took.
 - New visualizer: **Aurora**. Northern lights over a frozen lake with a cabin, wide and slow for a piano, with quick rays when more goes on. The ice shows them a second time. Now and then a fox trots by, an elk stands on the other shore, or a star falls.
 - New visualizer: **Aquarium**. A shoal of neon fish turns on the beat, angelfish and fighters with long veils glide between the plants, and the drums send up bubbles. An eel lives in the small ruin and comes out only when the music is quiet.
