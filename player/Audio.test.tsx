@@ -99,6 +99,7 @@ test("the visualizer opens from now playing, switches modes and closes", async (
   expect(app.shows("id:visualizer-play-pause")).toBe(true);
   expect(app.shows("label:Spectrum visualizer")).toBe(true);
   expect(app.shows("id:waveform-timeline")).toBe(true);
+  await app.press("id:visualizer-modes");
   await app.press("id:visualizer-scope");
   expect(app.shows("label:Oscilloscope visualizer")).toBe(true);
   expect(app.accessibility("id:visualizer-scope")?.selected).toBe(true);
