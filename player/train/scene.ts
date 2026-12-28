@@ -87,7 +87,7 @@ fn haze() -> vec3f {
 
 // Air between the eye and something this many meters away.
 fn moonlit(col: vec3f, d: f32) -> vec3f {
-  return col + vec3f(0.018, 0.026, 0.05) * night() * (1.0 - 0.6 * falling()) * (0.6 + 0.8 * d);
+  return col * (1.0 + 0.9 * night()) + vec3f(0.045, 0.066, 0.115) * night() * (1.0 - 0.6 * falling()) * (0.6 + 0.8 * d);
 }
 fn far_off(col: vec3f, depth: f32) -> vec3f {
   let thick = 1.0 / mix(5200.0, 260.0, mist() * mist()) + falling() / 1500.0;
@@ -331,7 +331,7 @@ fn houses(q: vec2f, depth: f32, cell: f32, tall: f32, much_: f32, px: f32, n: i3
   let own = rand(which.x + id * 61, which.y + n);
   let pane = cover(max(f.x - 0.24, f.y - 0.26), 0.05 + blur * 0.3) * step(c.y, high - 0.6) * step(abs(c.x), half - 0.6);
   let evening = smoothstep(0.15, 0.75, 1.0 - dot(uniforms.landLight.rgb, vec3f(0.4)));
-  let on = step(own, 0.14 + 0.38 * evening) * evening;
+  let on = step(own, 0.2 + 0.48 * evening) * evening;
   let twinkle = 0.86 + 0.14 * sin(uniforms.now.x * (0.6 + own * 5.0) + own * 80.0) * (1.0 + 2.2 * uniforms.sound.y) + 0.4 * uniforms.sound.y * step(0.5, fract(own * 17.0));
   col = mix(col, col * 0.55 + uniforms.skyMid.rgb * 0.16, pane * (1.0 - on));
   col = mix(col, mix(vec3f(1.0, 0.68, 0.3), vec3f(1.0, 0.86, 0.6), fract(own * 7.0)) * twinkle * 1.1, pane * on);
@@ -460,18 +460,39 @@ fn land(q: vec2f, sky_: vec3f, px: f32) -> vec3f {
   col = over(col, vec4f(far_off(layer.rgb, 260.0), layer.a));
   layer = trees(q, 330.0, 7.0, 19.0, (0.45 + 0.55 * uniforms.land.y) * dry, px, 360);
   col = over(col, vec4f(far_off(layer.rgb, 260.0), layer.a));
-  layer = houses(q, 210.0, 27.0, 7.5, (0.12 + 0.6 * town) * dry, px, 380);
+  layer = houses(q, 210.0, 27.0, 7.5, (0.12 + 0.6 * town + 0.16 * night()) * dry, px, 380);
   col = over(col, vec4f(far_off(layer.rgb, 130.0), layer.a));
   layer = trees(q, 135.0, 8.0, 15.0, (0.16 + 0.8 * uniforms.land.y) * (1.0 - smoothstep(0.5, 0.75, sea)), px, 400);
   col = over(col, vec4f(far_off(layer.rgb, 110.0), layer.a));
   layer = trees(q, 86.0, 11.0, 6.0, (0.3 + 0.45 * uniforms.land.y) * (1.0 - 0.75 * smoothstep(0.4, 0.8, sea)), px, 420);
   col = over(col, vec4f(far_off(layer.rgb, 70.0), layer.a));
-  layer = houses(q, 92.0, 46.0, 6.4, (0.14 + 0.4 * town) * (1.0 - smoothstep(0.3, 0.6, sea)), px, 430);
+  layer = houses(q, 92.0, 46.0, 6.4, (0.14 + 0.4 * town + 0.12 * night()) * (1.0 - smoothstep(0.3, 0.6, sea)), px, 430);
   col = over(col, vec4f(far_off(layer.rgb, 60.0), layer.a));
   layer = trees(q, 46.0, 13.0, 8.5, 0.16 + 0.3 * uniforms.land.y, px, 440);
   col = over(col, vec4f(far_off(layer.rgb, 40.0), layer.a));
   layer = trees(q, 33.0, 4.2, 2.1, 0.3 + 0.2 * uniforms.land.y, px, 450);
   col = over(col, vec4f(far_off(layer.rgb, 26.0), layer.a));
+  // At night lamps stand along a road far out and along the path. They twinkle with the high notes.
+  let shine_ = smoothstep(0.35, 0.8, 1.0 - dot(light, vec3f(0.4))) * (1.0 - 0.5 * mist());
+  if (shine_ > 0.01) {
+    let rm = 175.0 / FOCAL;
+    let rx = (q.x * rm + way()) / 19.0;
+    let ro = rand(i32(floor(rx)), 480);
+    let rp = vec2f((fract(rx) - 0.5) * 19.0, q.y * rm + EYE - 5.0);
+    let blink = 0.8 + 0.2 * sin(t * (0.8 + ro * 2.5) + ro * 60.0) + 0.9 * uniforms.sound.y * step(0.45, fract(ro * 9.0));
+    col += mix(LAMP, vec3f(1.0, 0.85, 0.62), ro) * shine_ * dry * step(ro, 0.35 + 0.65 * town) * blink * (exp(-length(rp) / (px * rm * 1.7)) + 0.1 * exp(-length(rp) / 2.6));
+    let lm = 27.5 / FOCAL;
+    let lx = (q.x * lm + way()) / 33.0;
+    let here = step(rand(i32(floor(lx)), 481), 0.42 + 0.5 * town) * shine_;
+    let lamp_ = vec2f((fract(lx) - 0.5) * 33.0, q.y * lm + EYE);
+    let stand = max(abs(lamp_.x) - 0.07, max(lamp_.y - 4.3, -lamp_.y));
+    col = mix(col, vec3f(0.02, 0.018, 0.03), cover(stand, px * lm + uniforms.more.x * 0.003) * here);
+    let from_ = length(lamp_ - vec2f(0.0, 4.35));
+    col += LAMP * here * (1.1 * cover(from_ - 0.2, 0.09) + 0.3 * exp(-from_ * 0.75) + 0.06 * exp(-from_ * 0.24));
+    // Their pools of light on the ground.
+    let pool = vec2f(lamp_.x / 4.6, (lamp_.y - 0.1) / 0.62);
+    col += LAMP * vec3f(0.8, 0.75, 0.5) * here * 0.3 * exp(-dot(pool, pool)) * (0.6 + 0.6 * noise(vec2f(lamp_.x * 2.0, lamp_.y * 9.0)));
+  }
   // Poles with wires on the other side of the path.
   let wm = 38.0 / FOCAL;
   let wx = (q.x * wm + way()) / 42.0;

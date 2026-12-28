@@ -1,4 +1,22 @@
 import type { CanvasRenderingContext2D } from "nsh";
+import { drawHead } from "./head";
+import {
+  blend,
+  css,
+  type Fill,
+  HAIR,
+  KNIT,
+  lightUp,
+  LINE,
+  type Line,
+  mix,
+  type Move,
+  type Paint,
+  type Shape,
+  SKIN,
+  trace,
+  under,
+} from "./ink";
 
 /** What she does now. All values go from 0 to 1, if nothing else is said. */
 export type Pose = {
@@ -25,70 +43,6 @@ export type Pose = {
   rock: readonly [number, number];
 };
 
-type Move = (x: number, y: number) => [number, number];
-type Paint = string | ReturnType<CanvasRenderingContext2D["createLinearGradient"]>;
-
-const known = new Map<string, (string | number)[]>();
-/** Walks along a path of M, L, C, Q and Z, and may bend each of its points. */
-function trace(cx: CanvasRenderingContext2D, d: string, bend?: Move) {
-  let parts = known.get(d);
-  if (!parts) {
-    parts = (d.match(/[MLCQZ]|-?[\d.]+/g) ?? []).map((s) => /[MLCQZ]/.test(s) ? s : Number(s));
-    known.set(d, parts);
-  }
-  let command = "M";
-  let i = 0;
-  const point = (): [number, number] => {
-    const x = parts[i++] as number;
-    const y = parts[i++] as number;
-    return bend ? bend(x, y) : [x, y];
-  };
-  while (i < parts.length) {
-    if (typeof parts[i] === "string") command = parts[i++] as string;
-    if (command === "M") {
-      cx.moveTo(...point());
-      command = "L";
-    } else if (command === "L") cx.lineTo(...point());
-    else if (command === "Q") cx.quadraticCurveTo(...point(), ...point());
-    else if (command === "C") cx.bezierCurveTo(...point(), ...point(), ...point());
-    else cx.closePath();
-  }
-}
-
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const css = (c: readonly number[], a = 1) =>
-  `rgba(${c.slice(0, 3).map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(",")},${a})`;
-const blend = (a: readonly number[], b: readonly number[], k: number) =>
-  a.map((v, i) => mix(v, b[i] ?? 0, k));
-
-/** The light that falls on every color, and the colors that it gave. */
-let tint: readonly number[] = [1, 1, 1];
-const lit = new Map<string, string>();
-/** The same color in the light of the hour. */
-function under(color: string) {
-  const known = lit.get(color);
-  if (known) return known;
-  const hex = color.startsWith("#");
-  const part = hex
-    ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
-    : (color.match(/[\d.]+/g) ?? []).map((v, i) => i < 3 ? Number(v) / 255 : Number(v));
-  const out = css(part.slice(0, 3).map((v, i) => v * (tint[i] ?? 1)), hex ? 1 : part[3] ?? 1);
-  if (lit.size > 400) lit.clear();
-  lit.set(color, out);
-  return out;
-}
-
-const LINE = "#4a2430";
-const HAIR = {
-  base: "#7a4038",
-  shade: "#51283a",
-  deep: "#3a1d30",
-  light: "#b0694c",
-  ring: "#e6a573",
-};
-const SKIN = { base: "#ffe3d2", shade: "#f0b3a4", line: "#a8574f" };
-const KNIT = { base: "#f6e6d3", shade: "#d9b9ab", deep: "#b48f90", line: "#8d6266" };
-
 /** Draws her in a space 1000 high, in which the sill lies at 720. */
 export function drawTraveller(cx: CanvasRenderingContext2D, pose: Pose) {
   // By day the sky lights her, in the evening it colors her, and at night only the lamp does.
@@ -96,10 +50,7 @@ export function drawTraveller(cx: CanvasRenderingContext2D, pose: Pose) {
   const now = blend(day.map((v) => v * 0.98), [0.6, 0.43, 0.42], pose.dark).map((v) =>
     Math.round(v * 40) / 40
   );
-  if (now.some((v, i) => v !== tint[i])) {
-    tint = now;
-    lit.clear();
-  }
+  lightUp(now);
   const t = pose.time;
   const breath = Math.sin(t * 1.15);
   const fill = (d: string, paint: Paint, bend?: Move) => {
@@ -174,13 +125,22 @@ export function drawTraveller(cx: CanvasRenderingContext2D, pose: Pose) {
 
   // ---- Body: a wide knitted sweater ----
   const rib = (d: string, width = 1.3) => line(d, width, KNIT.shade, chest);
+  // The far arm lies behind her body, and comes out at the book.
   shape(
-    "M 268 498 C 232 510 206 540 196 592 C 182 660 176 760 182 860 L 430 880 C 420 800 428 730 420 660 C 414 600 402 544 376 516 C 350 498 300 490 268 498 Z",
+    "M 340 520 C 392 526 416 566 432 606 C 446 644 464 668 492 686 L 476 718 C 440 716 400 700 372 660 Z",
+    KNIT.shade,
+    KNIT.line,
+    undefined,
+    chest,
+  );
+
+  shape(
+    "M 276 498 C 250 512 226 534 216 584 C 204 654 196 760 198 860 L 430 880 C 420 800 428 730 420 660 C 414 600 402 544 376 516 C 350 498 300 490 268 498 Z",
     KNIT.base,
     KNIT.line,
     () => {
       fill(
-        "M 268 498 C 232 510 206 540 196 592 C 182 660 176 760 182 860 L 300 880 C 268 790 262 700 276 620 C 282 570 270 530 290 500 Z",
+        "M 276 498 C 250 512 226 534 216 584 C 204 654 196 760 198 860 L 300 880 C 268 790 262 700 276 620 C 282 570 270 530 290 500 Z",
         KNIT.shade,
         chest,
       );
@@ -192,15 +152,6 @@ export function drawTraveller(cx: CanvasRenderingContext2D, pose: Pose) {
     },
     chest,
   );
-  // The far arm comes out behind the book.
-  shape(
-    "M 392 556 C 420 588 446 650 490 684 L 476 716 C 440 712 408 690 388 650 Z",
-    KNIT.shade,
-    KNIT.line,
-    undefined,
-    chest,
-  );
-
   // ---- The blanket on her lap ----
   const cloth = blend(pose.other, [0.36, 0.3, 0.5], 0.5);
   const plaid = css(blend(cloth, [1, 0.94, 0.88], 0.42));
@@ -235,11 +186,50 @@ export function drawTraveller(cx: CanvasRenderingContext2D, pose: Pose) {
     line("M 566 792 C 590 840 602 910 604 980", 1.4, "rgba(44,16,54,0.5)");
   });
 
+  const arm = () => {
+    shape(
+      "M 256 552 C 236 588 228 640 234 694 C 242 744 274 774 322 776 C 372 776 420 764 462 742 C 470 730 466 710 454 702 C 414 712 376 716 350 706 C 334 686 326 640 312 598 C 302 568 282 544 256 552 Z",
+      KNIT.base,
+      // Its top runs into the shoulder without a line.
+      "rgba(0,0,0,0)",
+      () => {
+        fill(
+          "M 256 540 C 236 588 228 640 234 694 C 242 744 274 774 322 776 C 372 776 420 764 462 742 L 462 730 C 400 752 334 752 298 720 C 270 692 266 620 280 540 Z",
+          KNIT.shade,
+          chest,
+        );
+        for (let i = 0; i < 5; i++) {
+          rib(
+            `M ${270 + i * 11} 572 C ${276 + i * 11} 630 ${274 + i * 13} 690 ${318 + i * 10} ${
+              742 - i * 6
+            }`,
+          );
+        }
+        line("M 344 706 C 326 712 316 722 310 736", 1.5, KNIT.line, chest);
+        line("M 334 690 C 318 694 306 702 300 712", 1.5, KNIT.line, chest);
+      },
+      chest,
+    );
+    line(
+      "M 246 580 C 234 616 230 656 234 694 C 242 744 274 774 322 776 C 372 776 420 764 462 742",
+      1.7,
+      KNIT.line,
+      chest,
+    );
+    line(
+      "M 454 702 C 414 712 376 716 350 706 C 334 686 326 640 312 598 C 309 589 305 581 300 574",
+      1.7,
+      KNIT.line,
+      chest,
+    );
+  };
+  arm();
+
   // ---- Neck, collar, and the hair that falls in front ----
   cx.save();
   cx.translate(318, 378 - breath * 1.4);
   shape(
-    "M -22 40 C -18 70 -22 100 -40 128 C -10 150 40 146 58 128 C 40 112 34 92 34 66 Z",
+    "M -20 30 C -14 66 -18 100 -34 128 C -10 150 36 146 50 128 C 36 112 29 92 30 56 Z",
     SKIN.base,
     SKIN.line,
     () => fill("M -30 30 L 60 60 L 40 92 C 20 96 4 108 -6 136 L -50 136 Z", SKIN.shade),
@@ -260,12 +250,12 @@ export function drawTraveller(cx: CanvasRenderingContext2D, pose: Pose) {
     chest,
   );
   shape(
-    "M 268 440 C 250 500 268 560 262 620 C 260 650 254 670 262 690 C 276 684 296 670 302 640 C 304 590 296 540 306 480 Z",
+    "M 262 390 C 248 470 266 550 260 616 C 257 646 250 664 254 688 C 274 672 290 654 295 624 C 300 576 288 520 300 390 Z",
     HAIR.base,
     LINE,
     () => {
       fill(
-        "M 268 440 C 250 500 268 560 262 620 C 260 660 250 680 256 700 L 268 690 C 264 660 282 600 276 540 L 284 460 Z",
+        "M 262 390 C 248 470 266 550 260 616 C 257 650 246 680 252 700 L 262 690 C 262 660 280 600 274 540 L 278 390 Z",
         HAIR.shade,
         hang,
       );
@@ -282,231 +272,18 @@ export function drawTraveller(cx: CanvasRenderingContext2D, pose: Pose) {
   cx.rotate(tilt);
   cx.translate(12, -92);
 
-  // The face from the side.
-  const face =
-    "M 40 -84 C 58 -70 66 -44 64.5 -18 C 63.5 -7 62.5 -1 64 6 C 65.6 13 70.5 19.5 74.6 25 C 76 28 73.4 30.8 68.6 32 C 67 33.5 67.5 37 69.5 40 C 71 42.8 69.5 44.6 67 45.8 C 68.8 47.4 69 50.4 67 52.6 C 64.6 54.6 63.6 57 64 61 C 64.8 68 63 75.5 56.5 80 C 49 84 39 80.4 29 74 C 13 64 -1 54 -12 40 L -30 -20 L 0 -90 Z";
-  shape(
-    face,
-    SKIN.base,
-    SKIN.line,
-    () => {
-      fill(
-        "M -30 -90 L 70 -90 L 66 -26 C 52 -22 40 -16 30 -2 C 24 18 20 40 26 60 C 32 72 44 80 58 82 L 20 96 L -40 40 Z",
-        "rgba(240,150,140,0.34)",
-      );
-      const blush = cx.createRadialGradient(42, 33, 0, 42, 33, 17);
-      blush.addColorStop(0, under("rgba(255,110,110,0.5)"));
-      blush.addColorStop(1, under("rgba(255,110,110,0)"));
-      cx.fillStyle = blush;
-      cx.fillRect(20, 14, 46, 40);
-    },
-    undefined,
-    1.5,
-  );
-  // The light of the window runs along her profile.
-  cx.save();
-  cx.beginPath();
-  trace(cx, face);
-  cx.clip();
-  cx.beginPath();
-  trace(
-    cx,
-    "M 64.5 -30 C 63.5 -7 62.5 -1 64 6 C 65.6 13 70.5 19.5 74.6 25 C 76 28 73.4 30.8 68.6 32 C 67 33.5 67.5 37 69.5 40 C 71 42.8 69.5 44.6 67 45.8 C 68.8 47.4 69 50.4 67 52.6 C 64.6 54.6 63.6 57 64 61 C 64.8 68 63 75.5 56.5 80",
-  );
-  cx.lineWidth = 6;
-  cx.strokeStyle = css(blend(pose.sky, [1, 1, 1], 0.35), 0.55 * (1 - 0.7 * pose.dark));
-  cx.stroke();
-  cx.restore();
-  // Mouth.
-  line("M 66.6 46 C 63 47.6 60 47.4 56.6 45.6", 1.5, "#a4433f");
-
-  // The eye. Open, the lashes make an arch; over the book or in a blink they sink into a soft bow.
-  const open = (1 - pose.blink) * mix(0.2, 1, pose.look);
-  const at = (closed: number, wide: number) => mix(closed, wide, open).toFixed(2);
-  const back = at(16, 6);
-  const middle = at(21, -8);
-  const front = at(15, -4);
-  cx.save();
-  cx.beginPath();
-  trace(
-    cx,
-    `M 31 ${back} C 36 ${middle} 48 ${middle} 57 ${front} C 59 12 57 18 53 22 C 46 24 37 22 31 ${back} Z`,
-  );
-  cx.clip();
-  fill("M 20 -20 L 70 -20 L 70 40 L 20 40 Z", "#fffaf6");
-  const down = mix(5, 0, pose.look);
-  const iris = cx.createLinearGradient(0, -8 + down, 0, 24 + down);
-  iris.addColorStop(0, under("#3b2238"));
-  iris.addColorStop(0.45, under("#7b4a5c"));
-  iris.addColorStop(1, under("#f0b090"));
-  const dot = (x: number, y: number, rx: number, ry: number, paint: Paint) => {
-    cx.beginPath();
-    cx.ellipse(x, y + down, rx, ry, 0, 0, 7);
-    cx.fillStyle = paint;
-    cx.fill();
-  };
-  dot(48.5, 8, 7.8, 15, iris);
-  dot(49.5, 7, 3.4, 7.5, under("#2a1428"));
-  dot(50.8, 0.8, 2.8, 4.2, "#ffffff");
-  dot(45, 15.5, 1.7, 2.2, "#ffffff");
-  fill(
-    `M 28 -24 L 64 -24 L 62 ${Number(front) + 8} C 50 ${Number(middle) + 7} 38 ${
-      Number(middle) + 7
-    } 28 ${Number(back) + 5} Z`,
-    "rgba(90,40,70,0.26)",
-  );
-  cx.restore();
-  // The skin of the lid, the upper lashes with their tips to the front, and a thin line below.
-  if (open < 0.95) {
-    fill(
-      `M 31 ${back} C 36 ${middle} 48 ${middle} 57 ${front} C 56 -8 34 -10 31 ${back} Z`,
-      SKIN.base,
-    );
-  }
-  fill(
-    `M 27 ${Number(back) + 0.5} C 35 ${Number(middle) - 1.5} 48 ${Number(middle) - 2.5} 58 ${
-      Number(front) - 1.5
-    } C 61 ${Number(front) - 1} 64 ${Number(front) - 2.5} 67 ${at(18, -9)} C 66 ${
-      at(20.5, -4)
-    } 62 ${Number(front) + 3} 58 ${Number(front) + 2.6} C 48 ${Number(middle) + 2.8} 37 ${
-      Number(middle) + 2
-    } 30 ${Number(back) + 1.5} Z`,
-    "#3a1a2a",
-  );
-  line(`M 53 ${at(18.5, -5)} L 59 ${at(25, -10)}`, 1.5, "#3a1a2a");
-  line(
-    `M 32 ${Number(back) + 0.5} C 29 ${Number(back) + 1.5} 27 ${Number(back) + 1} 25 ${
-      Number(back) - 1
-    }`,
-    1.5,
-    "#3a1a2a",
-  );
-  if (open > 0.5) line("M 38 21.6 C 43 23.6 48 23.4 52 21.4", 1.1, "#8a4a4a");
-  line(`M 34 ${at(3, -9)} C 41 ${at(4, -13)} 49 ${at(3, -13)} 56 ${at(1, -10)}`, 1, SKIN.line);
-  const brow = -26 - 4 * pose.look;
-  line(`M 29 ${brow + 5} C 36 ${brow - 3} 47 ${brow - 7} 59 ${brow - 5}`, 1.9, HAIR.shade);
-
-  // ---- Hair over the head ----
-  const sway: Move = (x, y) => {
-    const far = Math.max(0, y + 20) / 100;
-    return [x + far * (1.6 * Math.sin(t * 1.1 + x * 0.06) + 0.8 * Math.sin(t * 2.3 + x * 0.1)), y];
-  };
-  const cap =
-    "M 66 -44 C 62 -92 24 -122 -26 -118 C -80 -112 -110 -66 -108 -8 C -108 46 -118 96 -112 150 C -108 180 -104 200 -108 224 C -92 206 -84 184 -80 160 C -76 176 -76 190 -80 204 C -62 184 -52 150 -46 112 C -40 128 -36 140 -36 156 C -22 130 -16 100 -14 70 C -10 40 -4 20 6 0 C 24 -14 44 -34 66 -44 Z";
-  shape(cap, HAIR.base, LINE, () => {
-    fill(
-      "M -26 -120 C -84 -114 -114 -66 -110 -8 C -110 46 -122 96 -114 150 L -108 224 C -94 200 -92 160 -90 120 C -90 40 -86 -50 -34 -100 Z",
-      HAIR.shade,
-      sway,
-    );
-    fill(
-      "M -46 112 C -52 60 -40 10 -10 -20 L 10 -4 C -6 30 -12 60 -14 80 L -36 160 Z",
-      HAIR.shade,
-      sway,
-    );
-    // The ring of light.
-    fill(
-      "M -90 -40 C -76 -66 -50 -82 -14 -84 L -14 -66 L -22 -74 L -32 -56 L -42 -68 L -54 -46 L -62 -56 L -72 -34 L -78 -44 L -88 -24 Z",
-      HAIR.ring,
-      sway,
-    );
-    for (
-      const d of [
-        "M -20 -116 C -64 -90 -88 -40 -86 30 C -86 80 -88 120 -82 160",
-        "M -14 -117 C -48 -90 -66 -46 -62 20 C -60 60 -62 90 -66 130",
-        "M -8 -117 C -20 -90 -34 -56 -34 -20",
-        "M 0 -116 C 10 -96 14 -70 8 -36",
-        "M 4 -115 C 30 -100 44 -80 46 -54",
-      ]
-    ) line(d, 1.2, HAIR.deep, sway);
-  }, sway);
-  // The fringe in strands that end in points.
-  for (
-    const [d, paint] of [
-      [
-        "M -2 -100 C 26 -96 58 -70 68 -44 C 73 -30 73 -14 68 2 C 64 -14 56 -26 44 -36 C 48 -26 50 -14 47 -1 C 38 -18 26 -28 12 -36 Z",
-        HAIR.base,
-      ],
-      ["M -10 -98 C 16 -80 30 -50 30 -22 C 30 -12 28 -2 24 8 C 16 -10 2 -30 -14 -44 Z", HAIR.base],
-      [
-        "M -22 -92 C -2 -70 10 -36 10 0 C 11 40 6 76 16 118 C -2 98 -12 64 -14 30 C -16 -6 -24 -40 -40 -62 Z",
-        HAIR.base,
-      ],
-    ] as const
-  ) shape(d, paint, HAIR.deep, undefined, sway, 1.2);
-  fill(
-    "M 14 -76 C 28 -72 42 -62 52 -50 L 46 -47 L 42 -50 L 38 -42 L 32 -54 L 25 -48 L 21 -60 L 12 -54 L 9 -66 L 1 -58 L -2 -76 Z",
-    HAIR.ring,
-    sway,
-  );
-  line("M 20 -82 C 40 -68 56 -48 60 -26", 1.1, HAIR.deep, sway);
-  line("M 4 -60 C 16 -44 22 -28 23 -8", 1.1, HAIR.deep, sway);
-  line("M -8 -40 C -2 0 -4 50 6 92", 1.1, HAIR.deep, sway);
-  line("M 38 -58 C 48 -48 54 -40 57 -32", 2, HAIR.light, sway);
-  line("M -4 -20 C 2 10 0 40 4 62", 2, HAIR.light, sway);
-
-  // Loose single hairs, which the draught takes first.
-  const loose: Move = (x, y) => {
-    const [a, b] = sway(x, y);
-    return [a + Math.max(0, y + 40) / 60 * 1.5 * Math.sin(t * 1.9 + x), b];
-  };
-  line("M 34 -90 C 62 -78 80 -52 78 -18", 1, HAIR.base, loose);
-  line("M 58 -56 C 70 -30 66 0 58 14", 1, HAIR.shade, loose);
-  line("M 8 -10 C 22 30 20 80 30 112", 1, HAIR.base, loose);
-  line("M -100 -50 C -122 10 -118 90 -134 150", 1, HAIR.shade, loose);
-  line("M -40 -114 C -76 -118 -104 -90 -116 -50", 1, HAIR.shade, loose);
-
-  // ---- Headphones ----
-  const tone = blend(pose.cloth, [1, 0.96, 0.92], 0.3);
-  line("M -28 6 C -44 -44 -40 -92 -8 -119", 9, LINE);
-  line("M -28 6 C -44 -44 -40 -92 -8 -119", 6, "#f7ece2");
-  line("M -33 -4 C -45 -46 -41 -90 -14 -115", 1.4, "#cdb5b0");
-  cx.save();
-  cx.translate(-26, 20);
-  cx.rotate(-0.12);
-  for (
-    const [rx, ry, dx, paint] of [
-      [22, 29, 4, "#5a3444"],
-      [21, 28, -1, css(blend(tone, [0.2, 0.05, 0.2], 0.28))],
-      [16.5, 23, -3, css(tone)],
-    ] as const
-  ) {
-    cx.beginPath();
-    cx.ellipse(dx, 0, rx, ry, 0, 0, 7);
-    cx.fillStyle = under(paint);
-    cx.fill();
-    cx.lineWidth = 1.5;
-    cx.strokeStyle = under(LINE);
-    cx.stroke();
-  }
-  line("M -14 -10 C -12 -17 -7 -20 -2 -20", 2.4, "rgba(255,255,255,0.75)");
-  cx.restore();
+  drawHead(cx, { fill, line, shape }, pose);
   cx.restore();
 
   // ---- The book, the near arm and the hands ----
   book(cx, pose, fill, line, shape);
-  shape(
-    "M 250 560 C 226 580 216 630 226 690 C 236 744 270 776 320 778 C 370 778 420 764 462 742 C 470 730 466 710 454 702 C 414 712 372 716 344 706 C 330 690 330 640 320 600 C 310 566 280 546 250 560 Z",
-    KNIT.base,
-    KNIT.line,
-    () => {
-      fill(
-        "M 250 560 C 226 580 216 630 226 690 C 236 744 270 776 320 778 C 370 778 420 764 462 742 L 462 730 C 400 752 330 752 292 720 C 262 692 262 610 280 556 Z",
-        KNIT.shade,
-        chest,
-      );
-      for (let i = 0; i < 5; i++) {
-        rib(
-          `M ${270 + i * 11} 572 C ${276 + i * 11} 630 ${274 + i * 13} 690 ${318 + i * 10} ${
-            742 - i * 6
-          }`,
-        );
-      }
-      line("M 344 706 C 326 712 316 722 310 736", 1.5, KNIT.line, chest);
-      line("M 334 690 C 318 694 306 702 300 712", 1.5, KNIT.line, chest);
-    },
-    chest,
-  );
+  // The forearm lies before the book, the rest of the arm behind the hair.
+  cx.save();
+  cx.beginPath();
+  cx.rect(200, 692, 300, 120);
+  cx.clip();
+  arm();
+  cx.restore();
   // The cuff.
   shape(
     "M 440 702 C 450 698 462 700 468 708 C 476 720 476 734 468 744 C 458 750 446 750 440 746 C 446 732 446 716 440 702 Z",
@@ -533,17 +310,6 @@ export function drawTraveller(cx: CanvasRenderingContext2D, pose: Pose) {
 
   light(cx, pose);
 }
-
-type Fill = (d: string, paint: Paint, bend?: Move) => void;
-type Line = (d: string, width: number, color: string, bend?: Move) => void;
-type Shape = (
-  d: string,
-  paint: Paint,
-  color: string,
-  inside?: () => void,
-  bend?: Move,
-  width?: number,
-) => void;
 
 function book(cx: CanvasRenderingContext2D, pose: Pose, fill: Fill, line: Line, shape: Shape) {
   cx.save();

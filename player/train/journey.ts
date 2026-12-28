@@ -187,7 +187,7 @@ export class Journey extends World {
   private landFor = 100;
   private wanted = { rain: 0, snow: 0, mist: 0 };
   private weatherFor: number;
-  private lookFor = 0;
+  private lookFor = 40;
   /** When the last beat sounds, and when she turned the last page. */
   private beatAt = -10;
   private pageAt = 0;
@@ -238,7 +238,8 @@ export class Journey extends World {
       this.flock();
     }
     this.lookFor -= dt;
-    if (this.lookFor < -45) this.lookFor = 9 + this.roll() * 6;
+    // She dreams at the window for about a minute, then reads a page or so.
+    if (this.lookFor < -20) this.lookFor = 45 + this.roll() * 25;
     const to = this.lookFor > 0 ? 1 : 0;
     if (this.look < 0.1 && this.time - this.pageAt > 34) this.pageAt = this.time;
     this.look += (to - this.look) * (1 - Math.exp(-dt * 0.9));
