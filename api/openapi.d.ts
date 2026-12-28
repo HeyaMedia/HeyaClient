@@ -13712,15 +13712,6 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
-        Page2: {
-            /**
-             * Format: int64
-             * @description Defaults to 50. Maximum 200.
-             */
-            limit?: number | null;
-            /** Format: int64 */
-            offset?: number | null;
-        };
         PageQuery: {
             /** Format: uuid */
             after?: string | null;
@@ -18830,6 +18821,15 @@ export interface components {
             songs: components["schemas"]["UnmeasuredSong"][];
             /** Format: int64 */
             total: number;
+        };
+        UnmeasuredSongsPage: {
+            /**
+             * Format: int64
+             * @description Defaults to 50. Maximum 200.
+             */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
         };
         UnreadPath: {
             path: string;
