@@ -85,3 +85,17 @@ test("an artist without them shows the name and nothing else", async () => {
     expect(app.count("id:" + id)).toBe(0);
   }
 });
+
+test("the artist's background stands behind the spectrum when one asks for it", async () => {
+  const app = await artist({ artwork: { backdrop: art("one") } });
+  await app.press("id:play-artist");
+  await app.press("id:open-now-playing");
+  await app.press("id:open-visualizer");
+  await app.waitFor("id:visualizer-back");
+  const behind = () => app.count("id:visualizer >> id:backdrop-sharp");
+  expect(behind()).toBe(0);
+  await app.press("id:visualizer-back");
+  await app.waitUntil(() => behind() > 0);
+  await app.press("id:visualizer-back");
+  await app.waitUntil(() => behind() === 0);
+});

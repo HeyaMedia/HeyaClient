@@ -20,6 +20,8 @@ import {
   type ViewRef,
   type ViewStyle,
 } from "nsh";
+import { useScenes } from "../components/ArtistArt";
+import { SoftArt } from "../components/Backdrop";
 import { toneScope } from "../components/ArtTone";
 import { Input, Slider } from "nsh/base";
 import { currentWindow, isAvailable, titleBar } from "nsh/desktop";
@@ -94,6 +96,7 @@ const STORAGE_PRESET = "heya.milkdrop.preset";
 const STORAGE_SHUFFLE = "heya.milkdrop.shuffle";
 const MAX_USER_PRESET_BYTES = 2 * 1024 * 1024;
 const MAX_USER_PRESET_COUNT = 100;
+const STORAGE_BACK = "heya.visualizer.artist";
 const STORAGE_LYRICS = "heya.visualizer.lyrics";
 const STORAGE_LIKED = "heya.visualizer.favorites";
 const STORAGE_CHANGES = "heya.visualizer.changes";
@@ -1010,6 +1013,22 @@ export function VisualizerView(props: { close?: () => void } = {}) {
   const queueShown = signal(false);
   const lyricsOn = signal(false);
   const hasLyrics = computed(() => now().serverAudio?.has_lyrics === true);
+  /** The artist's backgrounds behind a visualizer that has no picture of its own. */
+  const backOn = signal(false);
+  let dirtyBack = false;
+  const canHaveBack = computed(() =>
+    ["bars", "mirror", "scope", "vu"].includes(shown()) && !!now().artist?.backdrop
+  );
+  const scene = useScenes(
+    () => canHaveBack() && backOn() ? now().artist?.id : undefined,
+    () => canHaveBack() && backOn() ? now().artist?.backdrop : undefined,
+    () => canHaveBack() && backOn() && visible() && !paused(),
+  );
+  const toggleBack = () => {
+    dirtyBack = true;
+    backOn.update((on) => !on);
+    void Storage.setItem(STORAGE_BACK, backOn() ? "1" : "0").catch(() => {});
+  };
   let dirtyLyrics = false;
   const toggleLyrics = () => {
     dirtyLyrics = true;
@@ -1029,13 +1048,26 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     Storage.getItem(STORAGE_LYRICS).catch(() => null),
     Storage.getItem(STORAGE_LIKED).catch(() => null),
     Storage.getItem(STORAGE_CHANGES).catch(() => null),
+    Storage.getItem(STORAGE_BACK).catch(() => null),
   ]).then(
     (
-      [favRaw, userRaw, cycleRaw, presetRaw, modeRaw, shuffleRaw, lyricsRaw, likedRaw, changesRaw],
+      [
+        favRaw,
+        userRaw,
+        cycleRaw,
+        presetRaw,
+        modeRaw,
+        shuffleRaw,
+        lyricsRaw,
+        likedRaw,
+        changesRaw,
+        backRaw,
+      ],
     ) => {
       if (!mounted) return;
       if (!dirtyLiked && likedRaw) liked.set(parseFavorites(likedRaw));
       if (!dirtyChanges) changes.set(changesRaw === "1");
+      if (!dirtyBack) backOn.set(backRaw === "1");
       if (!dirtyLyrics) lyricsOn.set(lyricsRaw === "1");
       const savedMode = allModes().find((item) => item.id === modeRaw);
       if (!dirtyMode && savedMode) mode.set(savedMode.id);
@@ -1708,6 +1740,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         cursor: awake() ? "default" : "none",
       }]}
     >
+      <SoftArt art={scene()} dim={0.5} />
       <Blend id={shown} view={visualization} />
 
       {showsLyrics()
@@ -1795,6 +1828,21 @@ export function VisualizerView(props: { close?: () => void } = {}) {
               selected={lyricsOn()}
               plain
               press={toggleLyrics}
+            />
+          )
+          : null}
+        {canHaveBack()
+          ? (
+            <Circle
+              id="visualizer-back"
+              label={backOn()
+                ? t("Hide the artist's backgrounds")
+                : t("Show the artist's backgrounds")}
+              icon="image"
+              size={18}
+              selected={backOn()}
+              plain
+              press={toggleBack}
             />
           )
           : null}

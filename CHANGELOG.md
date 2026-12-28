@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- The artist's **backgrounds** also lie behind the full screen player on the phone. In the visualizer a button puts them behind Spectrum, Mirror, Oscilloscope and VU.
+- The full screen player opens again for **podcast episodes**, since 0.1.26.
+
 ## 0.1.26 (2026-12-28)
 
 - **Edit, Artwork** of an artist shows cut-outs, clear art, banners and wide pictures too, each with its source. See-through pictures stand on a chequered ground. Tick the backdrops that take turns on the artist's page. The new kinds appear with server 0.1.38.

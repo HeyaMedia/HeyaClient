@@ -178,6 +178,23 @@ function Sharp(p: { hero: HeroPicture }) {
 /** How long a new picture takes to cover the one before it. */
 const CHANGE = 1600;
 
+/** A background that fills its place and changes softly, darkened by `dim` for what stands on it. */
+export function SoftArt(p: { art?: Art; position?: string; dim: number }) {
+  const src = useArt(() => p.art);
+  return (
+    <>
+      <Soft src={src()} position={p.position ?? "50% 30%"} />
+      {src()
+        ? (
+          <View
+            style={[fill, { backgroundColor: "#07070a", opacity: p.dim, pointerEvents: "none" }]}
+          />
+        )
+        : null}
+    </>
+  );
+}
+
 /** A picture that the next one covers softly. The first one is there at once. */
 function Soft(p: { src?: Art; position: string }) {
   let now: Art | undefined;

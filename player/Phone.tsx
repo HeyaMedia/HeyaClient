@@ -17,6 +17,8 @@ import {
 import { useArt } from "../api/artwork";
 import { capitals, t } from "../i18n";
 import { type Playable, songArtist } from "../library";
+import { useScenes } from "../components/ArtistArt";
+import { SoftArt } from "../components/Backdrop";
 import { toneScope } from "../components/ArtTone";
 import { ArtView, Circle, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
@@ -274,8 +276,14 @@ function Sheets() {
 function Colors() {
   const tone = toneScope();
   const src = useArt(() => now().image);
+  // The artist's backgrounds, where there are some, cover the soft picture of the cover.
+  const scene = useScenes(
+    () => now().artist?.id,
+    () => now().artist?.backdrop,
+    () => phonePlayer.open() && !paused(),
+  );
   return (
-    <View style={[fill, { pointerEvents: "none" }]}>
+    <View testID="phone-colors" style={[fill, { pointerEvents: "none" }]}>
       {src()
         ? (
           <Image
@@ -293,6 +301,7 @@ function Colors() {
           />
         )
         : null}
+      <SoftArt art={scene()} dim={0.3} />
       <View
         style={[fill, {
           backgroundImage: `linear-gradient(160deg, ${tone().flow[0]}52 0%, ${

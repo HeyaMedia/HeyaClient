@@ -475,6 +475,9 @@ test("server podcasts: an episode has its chapters on the time line and in a lis
   await app.press("id:chapter-1");
   await app.waitUntil(() => !app.shows("id:chapters-panel"));
   await app.waitUntil(() => app.texts().includes("1:00"));
+  // An episode has no artist whose backgrounds could stand behind the full screen player.
+  if (!app.shows("id:close-now-playing")) await app.press("id:open-now-playing");
+  await app.waitFor("id:close-now-playing");
 });
 
 test("server podcasts: subscribe saves the subscription", async () => {
