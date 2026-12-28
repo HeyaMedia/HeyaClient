@@ -5,15 +5,17 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.27 (2026-12-28)
+
 - **On the phone** the page of an artist reads well over a bright photo, the bar at the top ends long names with dots, and the names on **Mixes for you** stand out from the covers. **Your most played** says each thing once, and biographies lose leftover markup.
 - **Trailers on Home** are steady. A menu, the search or a scroll only pauses the trailer, and it goes on where it was. A trailer that fails gets one more try. They play on battery too. While one is on its way, a button in the banner starts it at once.
 - The app looks for **AirPlay 2 speakers** in your home too and lists them beside Chromecasts, once the server can play on them. Speakers with a password are left out. It needs server 0.1.39.
-- The page of an artist lists **what the papers write about them**, with the name of the paper and a link. It needs a newer server.
-- The **biography** of an artist comes in your language where one is known. Its source stands below it, with the license where the source asks for that. It needs a newer server.
-- The page of an artist shows their **concerts**: the coming ones, those in your country first, and the past ones with the songs that were played. Play a set, or save it as a playlist. It needs a newer server with keys for the concert services.
+- The page of an artist lists **what the papers write about them**, with the name of the paper and a link. It needs server 0.1.39.
+- The **biography** of an artist comes in your language where one is known. Its source stands below it, with the license where the source asks for that. It needs server 0.1.39.
+- The page of an artist shows their **concerts**: the coming ones, those in your country first, and the past ones with the songs that were played. Play a set, or save it as a playlist. It needs server 0.1.39 with keys for the concert services.
 - **Logos** of artists stand out in the light theme too, and on the phone the text above them is easier to read.
 - The artist's **backgrounds** also lie behind the full screen player on the phone. In the visualizer a button puts them behind Spectrum, Mirror, Oscilloscope and VU.
-- **Administration, Users, Signed-in devices:** press **Can play** at a device to say what it can and cannot play, such as AV1, HDR or more than 1080p. The server then converts films for it, whatever its app says. Use it when films stutter or stay black on a television. It needs server 0.1.38.
+- **Administration, Users, Signed-in devices:** press **Can play** at a device to say what it can and cannot play, such as AV1, HDR or more than 1080p. The server then converts films for it, whatever its app says. Use it when films stutter or stay black on a television. It needs server 0.1.39.
 - **Now playing** in the administration names the format of the file beside the one that is sent, such as "AV1 → H264 1080p", and why.
 - The page of a music library lists **damaged songs** under **Issues**, with how much of each can still be read, so that you can replace them.
 - The activity menu shows **one notice for all songs that could not be measured**, and one for failed jobs of the same kind.
