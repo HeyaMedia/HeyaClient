@@ -1976,6 +1976,32 @@ test("Diagnostics names a paused metadata provider and says who has to act", asy
   expect(said("tmdb")).toContain("TMDB: Broken. Paused: it does not accept the key.");
 });
 
+test("a folder whose disks hang is named to an administrator, and later as well again", async () => {
+  const folder = {
+    library_id: "films",
+    library: "Films",
+    path_id: "one",
+    path: "/media/films",
+    since: "2026-12-24T07:39:00Z",
+  };
+  const said = async (until: string | null) => {
+    const { app, state } = await admin("Dashboard");
+    state.silentDisks = [{ ...folder, until }];
+    await app.press("id:side-Diagnostics");
+    await app.waitFor("id:health-disks-one");
+    return app.accessibility("id:health-disks-one")?.name;
+  };
+  expect(await said(null)).toContain("Disks of Films: Broken. /media/films does not answer since ");
+  expect(await said("2026-12-24T08:02:00Z")).toContain("It is well again.");
+});
+
+test("the dashboard opens again in the same visit", async () => {
+  const { app } = await admin("Dashboard");
+  await app.press("id:side-Diagnostics");
+  await app.press("id:side-Dashboard");
+  await app.waitFor("Who is playing, what the server is doing and what needs you.");
+});
+
 test("each kind of work gets its own hours", async () => {
   expect(timeOfDay("1:30")).toBe("01:30");
   expect(timeOfDay("20.00")).toBe("20:00");

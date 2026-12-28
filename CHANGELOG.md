@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- When the **disks of a library do not answer**, Heya says so when you play something, instead of loading for ever. Administrators get a notice, and **Diagnostics** names the folder, since when, and when it is well again. It needs the next server.
+- **Dashboard** and the page of a library in the administration open again when you come back to them in the same visit.
+
 ## 0.1.25 (2026-12-28)
 
 - **Artist pages** show more where there is more: the artist's logo in place of the name, a cut-out figure in front of the background, and backgrounds that change softly, also behind the full screen player. **Moods** play songs from your library that sound like them, and **Read more** opens the whole biography. The page names where its pictures and text come from.

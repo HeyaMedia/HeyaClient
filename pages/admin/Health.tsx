@@ -5,6 +5,7 @@ import { capitals, ended, later, listed, plural, said, sentences, t } from "../.
 import * as admin from "../../api/admin";
 import type { Live } from "../../api/live";
 import { live, onNews } from "../../api/live";
+import { silentDisks, type SilentFolder } from "../../api/disks";
 import type { SupportReport } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { curve, ink, rounding, row, slab, type } from "../../theme";
@@ -12,6 +13,7 @@ import { Ranking } from "./charts";
 import type { Schema } from "../../api/client";
 import { count, elapsed, engine, when } from "./format";
 import { Freshness, Part, Pending, tones } from "./parts";
+import { providerName } from "./providers";
 
 interface Check {
   id: string;
@@ -124,20 +126,6 @@ function checks(r: SupportReport): Check[] {
   ];
 }
 
-const providers: Record<string, string> = {
-  acoustid: "AcoustID",
-  apple: "Apple Music",
-  deezer: "Deezer",
-  fanart: "Fanart.tv",
-  itunes: "iTunes",
-  lastfm: "Last.fm",
-  listenbrainz: "ListenBrainz",
-  musicbrainz: "MusicBrainz",
-  omdb: "OMDb",
-  tmdb: "TMDB",
-  tvdb: "TVDB",
-  tvmaze: "TVmaze",
-};
 const reasons: Record<string, string> = {
   key_rejected: later("it does not accept the key"),
   operator: later("someone paused it in the metadata service"),
@@ -149,7 +137,7 @@ const reasons: Record<string, string> = {
 };
 /** A paused provider goes on by itself at `until`. Without that time a person has to act. */
 function pausedProvider(p: Schema["StoppedProvider"]): Check {
-  const name = providers[p.provider] ?? p.provider;
+  const name = providerName(p.provider);
   const why = said(reasons[p.reason ?? ""]);
   return {
     id: "provider-" + p.provider,
@@ -174,11 +162,31 @@ function pausedProvider(p: Schema["StoppedProvider"]): Check {
   };
 }
 
+/** Work on such a folder waits by itself. One that is well again stays a day, to tell of it. */
+function silentFolder(f: SilentFolder): Check {
+  return {
+    id: "disks-" + f.path_id,
+    name: t("Disks of {library}", { library: f.library }),
+    text: f.until
+      ? t("{folder} did not answer from {since} to {until}. It is well again.", {
+        folder: f.path,
+        since: when(f.since),
+        until: when(f.until),
+      })
+      : t(
+        "{folder} does not answer since {since}. Its files do not play, and work on them waits. Heya goes on by itself.",
+        { folder: f.path, since: when(f.since) },
+      ),
+    tone: f.until ? "fair" : "poor",
+  };
+}
+
 const words = { good: later("Good"), fair: later("Look at this"), poor: later("Broken") };
 
 /** The checks of the report, with what the metadata service says about its sources. */
 export function healthOf(report: Live<SupportReport>) {
   const stopped = live(admin.stoppedProviders, onNews);
+  const silent = live(silentDisks, () => 30_000);
   return computed(() => {
     const data = report.data();
     if (!data) return [];
@@ -192,6 +200,7 @@ export function healthOf(report: Live<SupportReport>) {
         tone: "poor",
       };
     } else all.splice(at + 1, 0, ...(stopped.data() ?? []).map(pausedProvider));
+    all.unshift(...(silent.data() ?? []).map(silentFolder));
     return all;
   });
 }

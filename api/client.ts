@@ -199,6 +199,9 @@ const messages: Record<string, string> = {
   web_unavailable: later("The server has no web page to show."),
   dry_run_first: later("Run the preview again first. The one you saw is out of date."),
   file_unavailable: later("This file cannot be read now. Check that its folder is there."),
+  disks_do_not_answer: later(
+    "The disks of this library do not answer. Heya tries again by itself. Try once more in a few minutes.",
+  ),
   fix_over: later("This run is already over."),
   fix_running: later("Another run is still going. Wait for it to finish."),
   item_changed: later("This title changed in the meantime. Look at it again, then try once more."),

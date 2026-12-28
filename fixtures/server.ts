@@ -1319,6 +1319,7 @@ export function serverState() {
       lastfm: null,
       lastfm_available: false,
     } as Schema["Scrobbling"],
+    silentDisks: [] as Schema["SilentFolder"][],
     stoppedProviders: [] as Schema["StoppedProvider"][],
     jellyfin: {
       enabled: false,
@@ -2097,6 +2098,8 @@ function upkeep(
     }
     case "GET admin/work":
       return { body: work(s) };
+    case "GET admin/disks":
+      return { body: s.silentDisks };
     case "GET admin/metadata/providers":
       return { body: s.stoppedProviders };
     case "GET account/scrobbling":

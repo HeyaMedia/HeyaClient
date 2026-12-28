@@ -131,7 +131,7 @@ const never = () => 0;
 const FRESH = 30_000;
 /** Figures that change all the time, without a word from the server. */
 const unsaid =
-  /^\/v1\/admin\/(?:traffic|load|resources|diagnostics|logs|queries|database|indexes|playback|conversions|hardware|video-cache|sessions|storage|system|discovery)\b/;
+  /^\/v1\/admin\/(?:traffic|load|resources|diagnostics|logs|queries|database|indexes|playback|conversions|hardware|video-cache|sessions|storage|disks|system|discovery)\b/;
 /** The server says when one of these is old, so they never are by the clock. */
 const told = (paths: string[]) =>
   untracked(tellsChanges) && !!paths.length &&
@@ -285,7 +285,12 @@ export function live<T>(
     if (of.some((written) => paths.some((path) => touches(written, path)))) askIn(300);
   });
   // An answer from the last visit: the server sends the present state as soon as we look.
-  if (untracked(now).isSuccess) watch();
+  // A moment later, as `every` may read what this function returns.
+  if (untracked(now).isSuccess) {
+    void Promise.resolve().then(() => {
+      if (!untracked(over)) watch();
+    });
+  }
   let hidden = false;
   effect(() => {
     const back = lifecycle() !== "background";

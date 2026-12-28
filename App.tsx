@@ -68,6 +68,7 @@ import { KeepWay } from "./api/way";
 import { StationSound, streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
 import { PodcastChapters } from "./api/podcastChapters";
+import { DiskNotices } from "./api/disks";
 import { NewEpisodes } from "./api/newEpisodes";
 import { DiscordPresence } from "./player/Discord";
 import { MediaSession } from "./player/MediaSession";
@@ -485,6 +486,7 @@ function Shell() {
             <ServerListening />
             <PodcastChapters />
             <NewEpisodes />
+            <DiskNotices />
             <StationSongs sounds={() => streamState() === "playing"} />
           </>
         )
