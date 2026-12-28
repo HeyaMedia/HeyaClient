@@ -222,6 +222,16 @@ test("audio shortcuts work across pages and the queue source returns to the albu
   await app.waitUntil(() =>
     app.requests().some((r) => r.method === "POST" && r.url.endsWith("/v1/profile/loved/ops"))
   );
+  // A thumb in the bar belongs to the song, as the heart does, and not to its place in an album.
+  await app.press("id:thumb-up");
+  expect(app.accessibility("id:thumb-up")?.selected).toBe(true);
+  const sent = (section: string) =>
+    app.requests().filter((r) =>
+      r.method !== "GET" && r.url.includes("/v1/profile/" + section) && r.body
+    ).map((r) => r.body!).join();
+  await app.waitUntil(() => !!sent("reactions"));
+  const [song] = JSON.parse(sent("loved")).items;
+  expect(JSON.parse(sent("reactions")).set).toEqual({ [song]: 1 });
   await app.press("id:queue-source");
   expect(app.shows("id:album-play")).toBe(true);
   await app.press("id:search");
