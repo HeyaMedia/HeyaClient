@@ -29,6 +29,7 @@ import {
 import { signedIn } from "../api/client";
 import type { AssistantPart } from "../api/events";
 import { saveSongs } from "../components/Cards";
+import { aiTone } from "../components/ArtTone";
 import { Button, Circle, iconTip, menuRing, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { PanelHead, panelSurface } from "../components/Panel";
@@ -165,6 +166,7 @@ function Panel(p: { tabs: typeof tabs }) {
           icon="autopilot"
           size={21}
           label={t("Ask Heya")}
+          color={aiTone().accent}
           selected={assistantOpen() || !!running()}
           press={() => assistantOpen.set(true)}
         />
@@ -209,14 +211,10 @@ function Panel(p: { tabs: typeof tabs }) {
             width: 44,
             height: 44,
             borderRadius: radius.round,
-            backgroundColor: assistantOpen() ? ink.selected : ink.clear,
+            backgroundColor: assistantOpen() || running() ? aiTone().selected : ink.clear,
           }, focus.style()]}
         >
-          <Icon
-            name="autopilot"
-            size={21}
-            color={assistantOpen() || running() ? ink.accent : ink.text}
-          />
+          <Icon name="autopilot" size={21} color={aiTone().accent} />
         </View>
       }
     >

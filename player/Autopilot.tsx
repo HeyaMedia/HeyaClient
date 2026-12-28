@@ -6,7 +6,7 @@ import { describe, sessionVersion } from "../api/client";
 import { activeAudio } from "../api/music";
 import { chooseDj } from "../api/players";
 import type { QueueEntry } from "../api/profile";
-import { toneScope } from "../components/ArtTone";
+import { AiTone, toneScope } from "../components/ArtTone";
 import { Button, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
@@ -82,16 +82,19 @@ export const choosingMode = signal(false);
 export function AutopilotButton() {
   const open = signal(false);
   return (
-    <BarPopover
-      id="autopilot"
-      label={autopilot() ? t("Autopilot: {name}", { name: autopilot()!.name }) : t("Autopilot")}
-      icon="autopilot"
-      on={!!autopilot()}
-      open={open}
-      width={380}
-    >
-      <ModePanel close={() => open.set(false)} />
-    </BarPopover>
+    <AiTone>
+      <BarPopover
+        id="autopilot"
+        label={autopilot() ? t("Autopilot: {name}", { name: autopilot()!.name }) : t("Autopilot")}
+        icon="autopilot"
+        on={!!autopilot()}
+        flows
+        open={open}
+        width={380}
+      >
+        <ModePanel close={() => open.set(false)} />
+      </BarPopover>
+    </AiTone>
   );
 }
 

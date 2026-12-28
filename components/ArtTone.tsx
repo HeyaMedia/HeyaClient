@@ -7,6 +7,14 @@ import { buttonTone, vividOf } from "../theme";
 /** The colors of the buttons here. Outside an `ArtTone` they are those of the theme. */
 export const toneScope = context(computed(() => buttonTone()));
 
+/** The colors of what Heya thinks up by itself: mint that runs into sky blue and violet. */
+export const aiTone = computed(() => buttonTone(["#2ee6bd", "#45a6ff", "#b27bff"]));
+
+/** Buttons inside wear the colors of Heya's AI, whatever plays and whatever the theme. */
+export function AiTone(p: { children: JSX.Element }) {
+  return <toneScope.Provider value={aiTone}>{p.children}</toneScope.Provider>;
+}
+
 /**
  * The colors that `ArtTone` gives, for the page that holds one: what a page draws by itself lies
  * outside of its own `ArtTone`.
