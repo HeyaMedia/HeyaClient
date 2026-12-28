@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Trailers on Home** are steady. A menu, the search or a scroll only pauses the trailer, and it goes on where it was. A trailer that fails gets one more try. They play on battery too. While one is on its way, a button in the banner starts it at once.
 - The app looks for **AirPlay 2 speakers** in your home too and lists them beside Chromecasts, once the server can play on them. Speakers with a password are left out. It needs server 0.1.39.
 - The page of an artist lists **what the papers write about them**, with the name of the paper and a link. It needs a newer server.
 - The **biography** of an artist comes in your language where one is known. Its source stands below it, with the license where the source asks for that. It needs a newer server.
