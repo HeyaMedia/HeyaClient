@@ -41,6 +41,7 @@ import {
   handheld,
   ink,
   inset,
+  light,
   low,
   pane,
   radius,
@@ -276,7 +277,14 @@ function Eyebrow(p: { item: ScreenTitle; featured: boolean; label?: string }) {
         )
         : (
           <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-            <Path parts={titlePath(p.item)} accent={tone().accent} />
+            <View
+              // On a phone the path stands on the picture, and dark words need a light ground.
+              style={handheld() && light()
+                ? { paddingHorizontal: 12, borderRadius: radius.round, backgroundColor: ink.glass }
+                : undefined}
+            >
+              <Path parts={titlePath(p.item)} accent={tone().accent} />
+            </View>
             {rest() ? <Text style={[type.mono, { fontSize: 10 }]}>{capitals(rest())}</Text> : null}
           </View>
         )}

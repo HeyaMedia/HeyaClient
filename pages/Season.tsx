@@ -348,7 +348,8 @@ export function EpisodeRows(p: {
                     ? fact.replaceAll(" ", "\u00a0")
                     : fact
                 )
-                .join("  ·  ")}
+                // A line of a phone never begins with the dot.
+                .join(handheld() ? "\u00a0\u00a0· " : "  ·  ")}
             </Text>
             {!compact() && ep().summary
               ? (

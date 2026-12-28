@@ -3,7 +3,7 @@
 import { type JSX, Scroll, Text, View, windowSize } from "nsh";
 import { Sheet } from "nsh/base";
 import { capitals, inside, t } from "../i18n";
-import { curve, ink, pane, row, type } from "../theme";
+import { curve, ink, row, sheetPane, type } from "../theme";
 import { Circle } from "./Controls";
 
 export function PhoneSheet(p: {
@@ -47,7 +47,7 @@ export function PhoneSheet(p: {
       popupStyle={{
         height: p.tall ? most() : undefined,
         maxHeight: most(),
-        ...pane("dialog"),
+        ...sheetPane(),
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,
         borderCurve: curve(),

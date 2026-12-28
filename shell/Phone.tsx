@@ -31,12 +31,12 @@ import {
   curve,
   fill,
   ink,
-  pane,
   phoneBarHeight,
   radius,
   reduceMotion,
   rounding,
   row,
+  sheetPane,
   type,
   width,
 } from "../theme";
@@ -297,6 +297,14 @@ function MenuRow(p: {
   );
 }
 
+/** Icons of links that have none in the sidebar, where they hang below one icon as a group. */
+const ownIcons: Record<string, SymbolName> = {
+  Playlists: "queue",
+  "Loved songs": "heart",
+  "Loved albums": "grid",
+  "Loved artists": "user",
+  "My sound": "activity",
+};
 /** The picture or icon before a link of a section. */
 function Lead(p: { link: SideLink; icon?: SymbolName; chosen: boolean }) {
   const liquid = computed(() => !!p.link.liquid);
@@ -322,7 +330,12 @@ function Lead(p: { link: SideLink; icon?: SymbolName; chosen: boolean }) {
         )
         : p.link.tint
         ? <KindIcon name={p.link.icon!} tint={p.link.tint} size={27} />
-        : <TileIcon name={p.link.icon ?? p.icon ?? "right"} chosen={p.chosen} />}
+        : (
+          <TileIcon
+            name={p.link.icon ?? ownIcons[p.link.name] ?? p.icon ?? "right"}
+            chosen={p.chosen}
+          />
+        )}
     </>
   );
 }
@@ -532,7 +545,7 @@ export function PhoneMenu() {
                 left: 0,
                 width: menuWidth(),
                 overflow: "hidden",
-                ...pane("panel"),
+                ...sheetPane(),
                 borderTopRightRadius: 24,
                 borderBottomRightRadius: 24,
                 borderCurve: curve(),

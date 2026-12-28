@@ -28,6 +28,7 @@ import {
   risen,
   rounding,
   row,
+  sheetPane,
   sunken,
   type,
 } from "../theme";
@@ -69,6 +70,7 @@ export const menuSurface = (): ViewStyle => ({
   maxHeight: 460,
   // A phone shows it as a sheet at the bottom of the window.
   ...(handheld() && {
+    ...sheetPane(),
     maxWidth: undefined,
     maxHeight: Math.round(windowSize().height * 0.8),
     paddingTop: 12,

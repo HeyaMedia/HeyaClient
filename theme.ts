@@ -494,6 +494,16 @@ export function pane(kind: Pane, popup = false): ViewStyle {
     backdropFilter: popup && platform.os === "macos" ? "none" : filter,
   };
 }
+/**
+ * The surface of a sheet on a phone. It stands on a darkened page, which would turn clear glass
+ * gray in the light theme and let the labels of the tabs show through.
+ */
+export function sheetPane(): ViewStyle {
+  const glass = pane("dialog");
+  const tone = String(glass.backgroundColor);
+  if (tone.length <= 7) return glass;
+  return { ...glass, backgroundColor: tone.slice(0, 7) + (light() ? "f7" : "e0") };
+}
 /** The system's blur for a popup's own window. */
 export const popupGlass = (): MacOSProps | undefined =>
   seesThrough() && platform.os === "macos"
