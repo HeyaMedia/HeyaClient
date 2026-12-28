@@ -6,6 +6,11 @@ const FISH = 30;
 const BUBBLES = 28;
 /** Seconds from the lamp of the day to the blue one of the night. */
 const DUSK = 25 * 60;
+/**
+ * The stroke of a tail starts over here, or it grows too large for the shader to
+ * tell small steps apart. The shader uses only multiples of 0.05 of it.
+ */
+const TURNS = 20 * 2 * Math.PI;
 
 /** Neon, angelfish, fighter with veils, and one of the ground. */
 type Kind = 0 | 1 | 2 | 3;
@@ -291,7 +296,7 @@ export class Tank extends World {
         // Two values in one: the hue in steps of a hundred, and the light below 2.
         [
           f.lean,
-          f.phase,
+          f.phase % TURNS,
           Math.round(f.hue * 100) * 2 + clamp(f.glow, 0, 1.6),
           f.kind + clamp(f.far, 0, 0.95),
         ],
