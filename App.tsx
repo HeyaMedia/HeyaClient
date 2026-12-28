@@ -312,8 +312,11 @@ function Shell() {
       Menu.setApplicationMenu(appMenu(win, fullScreen()));
     });
   }
+  // A book takes the whole phone. The reader has bars of its own.
+  const absorbed = computed(() => handheld() && current().route.page === "reader" && !nowOpen());
   // A phone-width window keeps the main sections in a tab bar at the bottom.
-  const tabBar = () => (phone() || handheld()) && placeKnown() && !expanded() && signedIn();
+  const tabBar = () =>
+    (phone() || handheld()) && placeKnown() && !expanded() && signedIn() && !absorbed();
   // The visualizer takes the whole window, like a playing video: no bars, one set of controls.
   const visualizing = computed(() =>
     audioActive() && current().views?.["now-playing"] === "visualizer"
@@ -359,7 +362,7 @@ function Shell() {
     <View
       style={[
         { flex: 1, minHeight: 0, flexDirection: "row" },
-        handheld() && phoneShift(),
+        handheld() && !absorbed() && phoneShift(),
       ]}
     >
       <View
@@ -422,9 +425,11 @@ function Shell() {
                 {handheld()
                   ? (
                     <View style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
-                      <View style={[{ zIndex: 2 }, phoneShift(true)]}>
-                        <PhoneBar />
-                      </View>
+                      {absorbed() ? null : (
+                        <View style={[{ zIndex: 2 }, phoneShift(true)]}>
+                          <PhoneBar />
+                        </View>
+                      )}
                       {pages()}
                     </View>
                   )
@@ -442,7 +447,7 @@ function Shell() {
                   ? <IdleBar shuffle={shuffleLibrary} />
                   : null}
                 {tabBar() ? handheld() ? <PhoneTabs flat={low()} /> : <TabBar /> : null}
-                {handheld() && signedIn() ? <MenuEdge /> : null}
+                {handheld() && signedIn() && !absorbed() ? <MenuEdge /> : null}
               </View>
             )}
           </Each>

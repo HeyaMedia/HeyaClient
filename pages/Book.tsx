@@ -10,6 +10,7 @@ import { readingPlace } from "../reading";
 import {
   cardWidth,
   compact,
+  handheld,
   headline,
   inset,
   mainWidth,
@@ -158,7 +159,13 @@ export function BookPage(p: { book: Book }) {
                     </Text>
                   )
                   : null}
-                <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+                <View
+                  style={[row, {
+                    gap: 10,
+                    flexWrap: "wrap",
+                    width: handheld() ? "100%" : undefined,
+                  }]}
+                >
                   {readable() || book.excerpt
                     ? (
                       <Button
@@ -176,7 +183,7 @@ export function BookPage(p: { book: Book }) {
                 </View>
               </View>
             </View>
-            <View style={{ marginHorizontal: -inset(), marginTop: -14 }}>
+            <View style={{ marginHorizontal: -inset(), marginTop: handheld() ? 0 : -14 }}>
               <Ledger cells={cells()} />
             </View>
             <Each of={view()?.sections ?? []} key={(s) => s.shelf}>
