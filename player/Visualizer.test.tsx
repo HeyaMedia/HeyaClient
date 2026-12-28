@@ -12,6 +12,7 @@ async function openVisualizer(app: App) {
 
 async function openMilkdrop(app: App) {
   await openVisualizer(app);
+  await app.press("id:visualizer-modes");
   await app.press("id:visualizer-milkdrop");
   expect(app.accessibility("id:visualizer-milkdrop")?.selected).toBe(true);
   expect(app.shows("label:MilkDrop visualizer")).toBe(true);
@@ -74,10 +75,10 @@ test(
     if (!drawn) expect(app.shows("id:preset-banner")).toBe(true);
     await expectPreset("bundled-amber-pulse", "Amber Pulse");
 
-    await app.keyboard.press("right");
+    await app.keyboard.press("shift+right");
     await expectPreset("bundled-azure-tunnel", "Azure Tunnel");
 
-    await app.keyboard.press("left");
+    await app.keyboard.press("shift+left");
     await expectPreset("bundled-amber-pulse", "Amber Pulse");
 
     await app.press("id:prev-preset");
@@ -126,6 +127,8 @@ test("auto-cycle advances presets on the fake clock and stops when off", async (
 
   // Off by default: advancing the clock keeps Heya Aurora.
   await app.clock!.runFor(20_000);
+  // The row of visualizers went with the other controls.
+  await app.keyboard.press("v");
   await app.press("id:preset-browser-toggle");
   expect(app.accessibility("id:preset-item-bundled-heya-aurora")?.selected).toBe(true);
   await app.press("id:cycle-15");
@@ -182,6 +185,10 @@ test("escape closes the preset browser before the visualizer and now playing", a
 
   await app.keyboard.press("escape");
   expect(app.shows("id:preset-browser")).toBe(false);
+  expect(app.shows("id:visualizer-strip")).toBe(true);
+
+  await app.keyboard.press("escape");
+  expect(app.shows("id:visualizer-strip")).toBe(false);
   expect(app.shows("id:close-visualizer")).toBe(true);
 
   await app.keyboard.press("escape");
@@ -238,9 +245,12 @@ test("user preset folder adds local .milk files, persists them, and clears them"
 test("visualizer chips switch modes and keep the waveform timeline available", async () => {
   const app = await openMusic(desktop);
   await openVisualizer(app);
+  expect(app.shows("id:visualizer-bars")).toBe(false);
+  await app.press("id:visualizer-modes");
 
   for (
     const [mode, label] of [
+      ["matsuri", "Matsuri visualizer"],
       ["bars", "Spectrum visualizer"],
       ["scope", "Oscilloscope visualizer"],
       ["vu", "Stereo VU visualizer"],
@@ -260,17 +270,30 @@ test("visualizer chips switch modes and keep the waveform timeline available", a
   expect(app.shows("id:close-visualizer")).toBe(false);
 }, 60000);
 
-test("the keyboard mode shortcut saves the selection across launches", async () => {
+test("the arrow keys change the visualizer, say its name and save it", async () => {
   const app = await openMusic(desktop);
   await openVisualizer(app);
-  await app.press("id:visualizer-vu");
   await app.keyboard.press("v");
+  await app.press("id:visualizer-vu");
+  // A press lets the clock run on, and the name shows only for a moment.
+  const held = await app.screenshot().then(() => false, () => true);
+  if (held) app.clock!.pause();
+  await app.keyboard.press("right");
+  if (held) {
+    expect(app.shows("id:preset-banner")).toBe(true);
+    await app.clock!.runFor(1300);
+    expect(app.shows("id:preset-banner")).toBe(false);
+    app.clock!.resume();
+  }
   expect(app.accessibility("id:visualizer-starfield")?.selected).toBe(true);
+  await app.keyboard.press("v");
+  await app.waitUntil(() => !app.shows("id:visualizer-strip"));
   await app.waitUntil(() => app.storage()["heya.visualizer.mode"] === "starfield");
 
   const again = await openMusic({ ...desktop, storage: app.storage() });
   await openVisualizer(again);
   await again.waitFor("label:Starfield visualizer");
+  await again.keyboard.press("v");
   expect(again.accessibility("id:visualizer-starfield")?.selected).toBe(true);
 }, 60000);
 
@@ -316,3 +339,36 @@ test("the cycle button steps auto-cycle through 15, 30 and 60 seconds and off", 
   await app.press("id:preset-browser-toggle");
   expect(app.accessibility("id:cycle-15")?.selected).toBe(true);
 }, 60000);
+
+test(
+  "the controls go after a moment and come back on a move, and a new song shows itself",
+  async () => {
+    const app = await openMusic(desktop);
+    if (await app.screenshot().then(() => true, () => false)) {
+      console.log("Skipping the idle controls because AppKit rejects clock.pause().");
+      return;
+    }
+    await openVisualizer(app);
+    app.clock!.pause();
+    const shown = (id: string) => (app.viewStyle("id:" + id)?.opacity ?? 1) > 0.5;
+    await app.hover("id:visualizer");
+    expect(shown("visualizer-song")).toBe(true);
+    await app.clock!.runFor(2600);
+    expect(shown("visualizer-song")).toBe(false);
+    // The next song says what it is without the other controls.
+    await app.keyboard.press("mod+right");
+    await app.clock!.runFor(300);
+    expect(shown("visualizer-song")).toBe(true);
+    await app.clock!.runFor(6000);
+    expect(shown("visualizer-song")).toBe(false);
+    await app.hover("id:visualizer-song");
+    expect(shown("visualizer-song")).toBe(true);
+    // Q opens the queue here, and Escape closes it before the visualizer.
+    await app.keyboard.press("q");
+    expect(app.shows("id:visualizer-queue-panel")).toBe(true);
+    await app.keyboard.press("escape");
+    expect(app.shows("id:visualizer-queue-panel")).toBe(false);
+    expect(app.shows("id:close-visualizer")).toBe(true);
+  },
+  60000,
+);

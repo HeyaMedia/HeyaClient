@@ -20,6 +20,7 @@ import { shaderColor } from "../components/KindArt";
 import { paused, playing } from "../store";
 import { ink, reduceMotion, type } from "../theme";
 import { isMusic, nativeActive } from "./engine";
+import type { Rgb } from "./matsuri/show";
 
 const FRAME_MS = 1000 / 60;
 const REDUCED_MS = 250;
@@ -59,6 +60,30 @@ export function visualizerFrames(step: (seconds: number, reduced: boolean) => bo
   });
 }
 
+const ALL_BANDS = 64;
+let bandsAt = -1;
+let bands: number[] = [];
+
+/**
+ * Spectrum levels, 0 to 1, low to high. The engine smooths them for each time that it is asked, so
+ * it is asked once a frame, for all pictures together.
+ */
+export function soundBands(count: number): number[] {
+  const at = performance.now();
+  if (at - bandsAt > 8 || at < bandsAt) {
+    bandsAt = at;
+    bands = Audio.spectrum(ALL_BANDS);
+  }
+  if (count === ALL_BANDS) return bands;
+  return Array.from({ length: count }, (_, i) => {
+    const from = Math.floor(i * ALL_BANDS / count);
+    const to = Math.max(from + 1, Math.floor((i + 1) * ALL_BANDS / count));
+    let most = 0;
+    for (let n = from; n < to; n++) most = Math.max(most, bands[n] ?? 0);
+    return most;
+  });
+}
+
 const silence: AudioLevels = { leftRms: 0, rightRms: 0, leftPeak: 0, rightPeak: 0 };
 const musicPlaying = () => isMusic(playing()) && !paused();
 
@@ -75,7 +100,14 @@ function stereoLevels(): AudioLevels {
 
 type Shade = { rgb: number[]; css: string };
 /** `stars` colors the starfield's tinted fifth; the rest stay white-blue. */
-export type VisualizerPalette = { low: Shade; mid: Shade; high: Shade; stars: string[] };
+export type VisualizerPalette = {
+  low: Shade;
+  mid: Shade;
+  high: Shade;
+  stars: string[];
+  /** The fireworks of Matsuri, as red, green and blue from 0 to 1. */
+  fires: Rgb[];
+};
 
 /** Hibiki's star hues: reds, ambers, teals, blues and pinks. */
 const STAR_HUES = [5, 15, 40, 50, 175, 190, 215, 225, 310, 330];
@@ -86,6 +118,7 @@ const meterPalette: VisualizerPalette = {
   mid: { rgb: [0.99, 0.87, 0.27, 1], css: "#fcde45" },
   high: { rgb: [1, 0.31, 0.34, 1], css: "#ff4f57" },
   stars: STAR_HUES.map((hue) => shadeOf([hue, 0.7, 0.75]).css),
+  fires: [350, 205, 275, 130].map((hue) => lightOf([hue, 0.9, 0.6])),
 };
 
 type Hsl = [hue: number, saturation: number, lightness: number];
@@ -113,6 +146,11 @@ export function shadeOf([h, s, l]: Hsl): Shade {
   return { rgb: [...rgb, 1], css };
 }
 
+function lightOf(color: Hsl): Rgb {
+  const [r, g, b] = shadeOf(color).rgb;
+  return [r, g, b];
+}
+
 const hueGap = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
 /** The cover's colorful ones, lifted and saturated to glow on the dark stage. Undefined
@@ -135,6 +173,8 @@ function coverPalette(colors: string[]): VisualizerPalette | undefined {
       shadeOf(lift(second, 0.75)).css,
       shadeOf([first[0], 0.5, 0.86]).css,
     ],
+    fires: [lift(first, 0.6), lift(second, 0.6), lift([(first[0] + 180) % 360, 0.7, 0], 0.66)]
+      .map(lightOf),
   };
 }
 
@@ -420,7 +460,7 @@ const colorIndex = (tint: number, count: number) =>
 /** Low-band energy, about 0 to 0.3. */
 function bassEnergy(rms: number) {
   if (!nativeActive()) return Math.max(0, rms - 0.05) * 2;
-  const bands = Audio.spectrum(16);
+  const bands = soundBands(16);
   return (0.3 * ((bands[0] ?? 0) + (bands[1] ?? 0) + (bands[2] ?? 0))) / 3;
 }
 

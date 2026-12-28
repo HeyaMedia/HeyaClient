@@ -16,7 +16,15 @@ import { localTranslation } from "./lyrics/translate";
 
 type Item = { line: Line } | { credit: Sheet["credit"] };
 
-export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
+export function Lyrics(
+  p: {
+    id: string;
+    large?: boolean;
+    bare?: boolean;
+    /** The buttons above the lyrics. Over a visualizer they come and go with the others. */
+    tools?: boolean;
+  },
+) {
   const source = lyricsSheet(() => p.id);
   const sheet = computed(source.sheet);
   const shift = lyricsShift(() => p.id, sheet, source.loaded);
@@ -110,7 +118,15 @@ export function Lyrics(p: { id: string; large?: boolean; bare?: boolean }) {
         ? <Text style={type.body}>{t("Loading lyrics…")}</Text>
         : (
           <View style={{ flex: 1, minHeight: 0 }}>
-            <View style={[row, { gap: 2, justifyContent: "flex-end", paddingBottom: 4 }]}>
+            <View
+              style={[row, {
+                gap: 2,
+                justifyContent: "flex-end",
+                paddingBottom: 4,
+                opacity: p.tools === false ? 0 : 1,
+                pointerEvents: p.tools === false ? "none" : "auto",
+              }]}
+            >
               {loaded() && timed()
                 ? (
                   <View style={[row, { gap: 2 }]}>

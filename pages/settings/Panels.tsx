@@ -1134,9 +1134,12 @@ const shortcuts = (): { title: string; rows: [string, string][] }[] => [
   {
     title: t("Now playing"),
     rows: [
-      ["V", t("Next visualizer mode")],
+      ["← / →", t("Previous or next visualizer")],
+      ["V", t("Choose a visualizer")],
+      ["L", t("Show or hide the lyrics")],
+      ["Q", t("Show or hide the queue")],
       ...(inBrowser ? [] : [
-        ["← / →", t("Previous or next MilkDrop preset")],
+        ["⇧ ← / →", t("Previous or next MilkDrop preset")],
         ["R", t("A random MilkDrop preset")],
         ["F", t("Add the MilkDrop preset to favorites, or remove it")],
       ] as [string, string][]),

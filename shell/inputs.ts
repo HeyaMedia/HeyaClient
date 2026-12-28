@@ -65,15 +65,18 @@ export function navigationInputs() {
       "mod+right": () => {
         if (!live()) advance(1);
       },
-      l: () => {
-        const item = playing();
-        if (item?.album || item?.serverAudio?.kind === "track") love(item);
-      },
-      q: showQueue,
       m: toggleMute,
       ...(music() ? { s: toggleShuffle } : {}),
-      // The visualizer has its own R and V.
-      ...(visualizing() ? {} : { v: toggleVisualizer, ...(music() ? { r: cycleRepeat } : {}) }),
+      // The visualizer has its own L, Q, R and V.
+      ...(visualizing() ? {} : {
+        l: () => {
+          const item = playing();
+          if (item?.album || item?.serverAudio?.kind === "track") love(item);
+        },
+        q: showQueue,
+        v: toggleVisualizer,
+        ...(music() ? { r: cycleRepeat } : {}),
+      }),
     }, { when: "notEditing", overFocused: "pointer" });
   });
   effect(() => {

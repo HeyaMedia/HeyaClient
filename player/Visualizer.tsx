@@ -36,6 +36,7 @@ import {
   position,
   seek,
   togglePause,
+  volume,
 } from "../store";
 import { ArtView, Button, Circle, Tap } from "../components/Controls";
 import { onEscape } from "../components/Escape";
@@ -61,10 +62,17 @@ import {
   type,
 } from "../theme";
 import { waveform } from "../api/music";
-import { now } from "./controls";
+import { toggleMute } from "../shell/menus";
+import { now, VolumeSlider } from "./controls";
 import { isMusic, nativeActive } from "./engine";
+import { awakeControls } from "./awake";
+import { Lyrics } from "./Lyrics";
+import { Matsuri } from "./Matsuri";
+import { QueuePanel } from "./Queue";
+import { pictureShadow, RiseIn, Swirl, VisualizerStrip } from "./VisualizerStrip";
 import {
   followCoverColors,
+  soundBands,
   Starfield,
   visualizerFrames,
   visualizerPalette,
@@ -85,7 +93,12 @@ const STORAGE_PRESET = "heya.milkdrop.preset";
 const STORAGE_SHUFFLE = "heya.milkdrop.shuffle";
 const MAX_USER_PRESET_BYTES = 2 * 1024 * 1024;
 const MAX_USER_PRESET_COUNT = 100;
+const STORAGE_LYRICS = "heya.visualizer.lyrics";
 const BANNER_MS = 3000;
+/** How long the name of a visualizer shows after the arrow keys chose it. */
+const NAME_MS = 1200;
+/** How long a new song says what it is. */
+const SONG_MS = 5000;
 
 const CYCLE_CHOICES = [0, 15, 30, 60] as const;
 type CycleSeconds = (typeof CYCLE_CHOICES)[number];
@@ -189,7 +202,7 @@ function audioFrames(bands = BANDS, points = 0) {
   const wave = signal(zeros(Math.max(points, 2)));
   visualizerFrames(() => {
     if (nativeActive()) {
-      const next = bands ? Audio.spectrum(bands) : [];
+      const next = bands ? soundBands(bands) : [];
       const samples = points ? Audio.scope(points) : [];
       if (bands) levels.set(next);
       if (points) wave.set(samples);
@@ -535,6 +548,7 @@ export const milkdropPresets = (): string[] => {
 };
 
 const allModes = () => ([
+  { id: "matsuri", label: t("Matsuri") },
   { id: "bars", label: t("Spectrum") },
   { id: "scope", label: t("Oscilloscope") },
   { id: "vu", label: "VU" },
@@ -724,7 +738,11 @@ export function VisualizerView(props: { close?: () => void } = {}) {
 
   const allPresets = computed<MilkdropPreset[]>(() => [...bundledList, ...userPresets()]);
   const modes = computed(() =>
-    allModes().filter((m) => m.id !== "milkdrop" || (!inBrowser && allPresets().length > 0))
+    allModes().filter((m) =>
+      m.id === "matsuri"
+        ? shadersAvailable()
+        : m.id !== "milkdrop" || (!inBrowser && allPresets().length > 0)
+    )
   );
   const shown = computed<Mode>(() => modes().some((m) => m.id === mode()) ? mode() : "bars");
 
@@ -763,13 +781,13 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     }
   };
 
-  const showBanner = (name: string) => {
+  const showBanner = (name: string, ms = BANNER_MS) => {
     clearBannerTimer();
     banner.set(name);
     bannerTimer = setTimeout(() => {
       banner.set(null);
       bannerTimer = undefined;
-    }, BANNER_MS);
+    }, ms);
   };
 
   const selectPreset = (item: MilkdropPreset, announce = true, remember = true) => {
@@ -944,6 +962,24 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     if (next !== "milkdrop") browserOpen.set(false);
     void Storage.setItem(STORAGE_MODE, next).catch(() => {});
   };
+  const stepMode = (by: number) => {
+    const list = modes();
+    const at = list.findIndex((x) => x.id === shown());
+    const next = list[(at + by + list.length) % list.length];
+    selectMode(next.id);
+    showBanner(next.label, NAME_MS);
+  };
+
+  const stripOpen = signal(false);
+  const queueShown = signal(false);
+  const lyricsOn = signal(false);
+  const hasLyrics = computed(() => now().serverAudio?.has_lyrics === true);
+  let dirtyLyrics = false;
+  const toggleLyrics = () => {
+    dirtyLyrics = true;
+    lyricsOn.update((on) => !on);
+    void Storage.setItem(STORAGE_LYRICS, lyricsOn() ? "1" : "0").catch(() => {});
+  };
 
   // Hydrate per-device settings without overwriting choices made during this mount.
   let mounted = true;
@@ -954,8 +990,10 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     Storage.getItem(STORAGE_PRESET).catch(() => null),
     Storage.getItem(STORAGE_MODE).catch(() => null),
     Storage.getItem(STORAGE_SHUFFLE).catch(() => null),
-  ]).then(([favRaw, userRaw, cycleRaw, presetRaw, modeRaw, shuffleRaw]) => {
+    Storage.getItem(STORAGE_LYRICS).catch(() => null),
+  ]).then(([favRaw, userRaw, cycleRaw, presetRaw, modeRaw, shuffleRaw, lyricsRaw]) => {
     if (!mounted) return;
+    if (!dirtyLyrics) lyricsOn.set(lyricsRaw === "1");
     const savedMode = allModes().find((item) => item.id === modeRaw);
     if (!dirtyMode && savedMode) mode.set(savedMode.id);
     if (!dirtyFavs && favRaw) favorites.set(parseFavorites(favRaw));
@@ -981,6 +1019,8 @@ export function VisualizerView(props: { close?: () => void } = {}) {
 
   // Escape order: register visualizer first, preset browser second so browser closes first.
   onEscape(close);
+  onEscape(() => stripOpen.set(false), { when: () => stripOpen() });
+  onEscape(() => queueShown.set(false), { when: () => queueShown() });
   onEscape(closeBrowser, { when: () => browserOpen() });
 
   // Auto-cycle presets while MilkDrop is visible and playing.
@@ -1004,14 +1044,17 @@ export function VisualizerView(props: { close?: () => void } = {}) {
 
   keymap.bind(
     {
-      v: () => {
-        const list = modes();
-        selectMode(list[(list.findIndex((x) => x.id === shown()) + 1) % list.length].id);
+      v: () => stripOpen.update((open) => !open),
+      l: () => {
+        if (hasLyrics()) toggleLyrics();
       },
-      left: () => {
+      q: () => queueShown.update((open) => !open),
+      left: () => stepMode(-1),
+      right: () => stepMode(1),
+      "shift+left": () => {
         if (shown() === "milkdrop") stepPreset(-1);
       },
-      right: () => {
+      "shift+right": () => {
         if (shown() === "milkdrop") stepPreset(1);
       },
       f: () => {
@@ -1024,17 +1067,35 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     { when: "notEditing" },
   );
 
-  // The pointer hides over the visualization after a few seconds without
-  // moving, as over a playing video. It stays while paused or browsing presets.
-  const awake = signal(true);
-  let idleTimer: ReturnType<typeof setTimeout> | undefined;
-  const wake = () => {
-    if (!untracked(awake)) awake.set(true);
-    if (idleTimer !== undefined) clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => awake.set(false), 3000);
-  };
-  wake();
-  const pointerShown = computed(() => awake() || paused() || browserOpen());
+  // Everything but the picture goes after a moment without a move, the pointer too.
+  const { shown: awake, wake, group, fade } = awakeControls({
+    after: () => stripOpen() ? 10_000 : 2500,
+    held: () => browserOpen() || queueShown(),
+    asleep: () => {
+      if (!untracked(browserOpen)) stripOpen.set(false);
+    },
+  });
+  // What a press changes counts as a move: a finger moves nothing else.
+  effect(() => {
+    stripOpen();
+    shown();
+    cycleSeconds();
+    shuffle();
+    selectedId();
+    untracked(wake);
+  });
+  // A new song says what it is, also when the controls are gone.
+  const newSong = signal(false);
+  const songId = computed(() => p()?.id);
+  let known = untracked(songId);
+  effect(() => {
+    const id = songId();
+    if (id === known) return;
+    known = id;
+    newSong.set(true);
+    const timer = setTimeout(() => newSong.set(false), SONG_MS);
+    return () => clearTimeout(timer);
+  });
   // Full screen hides the window's frame too. Leaving the visualizer undoes it.
   const full = () => win?.state()?.mode === "fullScreen";
   let enteredFull = false;
@@ -1044,7 +1105,6 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     win.setMode(full() ? "normal" : "fullScreen");
   };
   cleanup(() => {
-    if (idleTimer !== undefined) clearTimeout(idleTimer);
     if (enteredFull && win?.state()?.mode === "fullScreen") win.setMode("normal");
   });
 
@@ -1058,22 +1118,13 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         disabled={!canAdvance(-1)}
         press={() => advance(-1)}
       />
-      <Tap
-        depth="primary"
+      <Circle
         id="visualizer-play-pause"
         label={paused() ? t("Play") : t("Pause")}
+        icon={paused() ? "play" : "pause"}
+        size={26}
         press={togglePause}
-        hover={{ backgroundColor: ink.text }}
-        style={[center, {
-          width: 42,
-          height: 42,
-          borderRadius: 22,
-          borderCurve: curve(),
-          backgroundColor: ink.accent,
-        }]}
-      >
-        <Icon name={paused() ? "play" : "pause"} color={ink.onPrimary} size={19} />
-      </Tap>
+      />
       <Circle
         id="visualizer-next"
         label={t("Next")}
@@ -1092,7 +1143,6 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         label={t("Previous preset")}
         icon="prev"
         size={18}
-        filled
         press={() => stepPreset(-1)}
       />
       <Tap
@@ -1132,7 +1182,6 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         label={t("Next preset")}
         icon="next"
         size={18}
-        filled
         press={() => stepPreset(1)}
       />
       <Circle
@@ -1143,7 +1192,6 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         icon={active() && isFavorite(active().id) ? "heartFilled" : "heart"}
         size={18}
         selected={!!active() && isFavorite(active().id)}
-        filled
         press={() => active() && toggleFavorite(active().id)}
       />
       <Circle
@@ -1152,7 +1200,6 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         icon="shuffle"
         size={18}
         selected={shuffle()}
-        filled
         press={toggleShuffle}
       />
       {/* Steps auto-cycle through off, 15, 30 and 60 seconds. */}
@@ -1196,11 +1243,10 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       accessibilityLabel={t("Preset browser")}
       style={{
         width: compact() ? undefined : 380,
-        flex: compact() ? 1 : undefined,
-        margin: 12,
-        // Windows and Linux have the window's buttons at this side.
-        marginTop: win && (compact() || titleBar().right) ? Math.max(12, titleBar().height) : 12,
-        backgroundColor: ink.surface,
+        flex: 1,
+        minHeight: 0,
+        marginHorizontal: 12,
+        backgroundColor: ink.glass,
         ...slab(),
         borderWidth: 1,
         borderColor: ink.rule,
@@ -1499,225 +1545,360 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     </View>
   );
 
-  return (
-    <View testID="visualizer" style={[fill, { zIndex: 6, backgroundColor: ink.stage }]}>
-      {
-        /* The visualization takes the window above one control bar, as Hibiki lays
-          it out. GPU views draw on their own layer, so nothing overlaps them. */
-      }
-      <View style={[row, { flex: 1, minHeight: 0, alignItems: "stretch" }]}>
+  const small = { flex: 1 } as const;
+  const picture = (id: Mode) =>
+    id === "matsuri"
+      ? <Matsuri small peaks={peaks} style={small} />
+      : id === "milkdrop"
+      ? <Swirl />
+      : id === "scope"
+      ? <Scope style={small} />
+      : id === "vu"
+      ? (
+        // The meters need room for their scales, so the picture is a large one made small.
         <View
-          onMouseMove={wake}
-          style={{ flex: 1, minWidth: 0, cursor: pointerShown() ? "auto" : "none" }}
+          style={{
+            position: "absolute",
+            left: -118,
+            top: -66,
+            width: 354,
+            height: 198,
+            transform: [{ scale: 1 / 3 }],
+          }}
         >
-          {shown() === "milkdrop"
-            ? (
-              nativeActive()
-                ? (
-                  <MilkDrop
-                    preset={active()?.bundledIndex ?? 0}
-                    presetName={active()?.name ?? ""}
-                    presetSource={active()?.origin === "user" ? active()?.source ?? "" : ""}
-                    blendSeconds={reduceMotion() ? 0 : 2}
-                    paused={!visible()}
-                    accessible
-                    accessibilityLabel={t("MilkDrop visualizer")}
-                    style={{ flex: 1 }}
-                  />
-                )
-                : (
-                  <View
-                    accessible
-                    accessibilityLabel={t("MilkDrop visualizer")}
-                    style={[
-                      center,
-                      {
-                        flex: 1,
-                        ...rounding.card,
-                        overflow: "hidden",
-                        backgroundColor: ink.stage,
-                        borderWidth: 1,
-                        borderColor: ink.rule,
-                      },
-                    ]}
-                  >
-                    <View style={[fill, { opacity: 0.24 }]}>
-                      <SpectrumBars bands={compact() ? 32 : 64} mirror style={fill} />
-                    </View>
-                    <View
-                      style={[
-                        center,
-                        {
-                          gap: 8,
-                          paddingHorizontal: 24,
-                          paddingVertical: 18,
-                          ...rounding.card,
-                          backgroundColor: ink.darkGlass,
-                          borderWidth: 1,
-                          borderColor: ink.rule,
-                        },
-                      ]}
-                    >
-                      <Text style={[type.mono, { color: ink.accent }]}>
-                        {active()?.origin === "user"
-                          ? capitals(t("Custom preset"))
-                          : capitals(t("Milkdrop preset"))}
-                      </Text>
-                      <Text style={[type.section, { textAlign: "center" }]}>
-                        {active()?.name ?? t("Heya Aurora")}
-                      </Text>
-                      <Text style={[type.meta, { textAlign: "center" }]}>
-                        {t("MilkDrop renders live with desktop audio.")}
-                      </Text>
-                    </View>
-                  </View>
-                )
-            )
-            : shown() === "scope"
-            ? <Scope style={{ flex: 1 }} />
-            : shown() === "vu"
-            ? <VuMeters style={{ flex: 1 }} />
-            : shown() === "starfield"
-            ? <Starfield reactivity={reactivity()} speed={starSpeed()} style={{ flex: 1 }} />
-            : (
-              <SpectrumBars
-                bands={compact() ? 32 : 64}
-                mirror={shown() === "mirror"}
-                style={{ flex: 1 }}
-              />
-            )}
-
-          {shown() === "milkdrop" && banner()
-            ? (
-              <View
-                testID="preset-banner"
-                accessibilityLiveRegion="polite"
-                style={[
-                  row,
-                  {
-                    pointerEvents: "none",
-                    position: "absolute",
-                    top: 14,
-                    alignSelf: "center",
-                    gap: 8,
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: radius.round,
-                    backgroundColor: ink.raised,
-                    borderWidth: 1,
-                    borderColor: ink.rule,
-                    opacity: 0.96,
-                  },
-                ]}
-              >
-                <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Preset"))}</Text>
-                <Text style={[type.label, { fontSize: 13 }]}>{banner()}</Text>
-              </View>
-            )
-            : null}
+          <VuMeters style={small} />
         </View>
-        {shown() === "milkdrop" && browserOpen() ? browserPanel() : null}
-      </View>
+      )
+      : id === "starfield"
+      ? <Starfield reactivity={reactivity()} speed={starSpeed()} style={small} />
+      : <SpectrumBars bands={16} mirror={id === "mirror"} style={small} />;
 
-      {/* One bar: the track, its transport and timeline, then this mode's controls and the modes. */}
+  const peaks = useWaveform();
+  const visualization = () =>
+    shown() === "milkdrop"
+      ? (
+        nativeActive()
+          ? (
+            <MilkDrop
+              preset={active()?.bundledIndex ?? 0}
+              presetName={active()?.name ?? ""}
+              presetSource={active()?.origin === "user" ? active()?.source ?? "" : ""}
+              blendSeconds={reduceMotion() ? 0 : 2}
+              paused={!visible()}
+              accessible
+              accessibilityLabel={t("MilkDrop visualizer")}
+              style={{ flex: 1 }}
+            />
+          )
+          : (
+            <View
+              accessible
+              accessibilityLabel={t("MilkDrop visualizer")}
+              style={[center, { flex: 1 }]}
+            >
+              <View style={[fill, { opacity: 0.24 }]}>
+                <SpectrumBars bands={compact() ? 32 : 64} mirror style={fill} />
+              </View>
+              <Text style={[type.section, { textAlign: "center" }]}>
+                {active()?.name ?? t("Heya Aurora")}
+              </Text>
+              <Text style={[type.meta, { textAlign: "center" }]}>
+                {t("MilkDrop renders live with desktop audio.")}
+              </Text>
+            </View>
+          )
+      )
+      : shown() === "matsuri"
+      ? <Matsuri peaks={peaks} style={{ flex: 1 }} />
+      : shown() === "scope"
+      ? <Scope style={{ flex: 1 }} />
+      : shown() === "vu"
+      ? <VuMeters style={{ flex: 1 }} />
+      : shown() === "starfield"
+      ? <Starfield reactivity={reactivity()} speed={starSpeed()} style={{ flex: 1 }} />
+      : (
+        <SpectrumBars
+          bands={compact() ? 32 : 64}
+          mirror={shown() === "mirror"}
+          style={{ flex: 1 }}
+        />
+      );
+  const showsLyrics = computed(() => lyricsOn() && hasLyrics());
+  const options = () =>
+    shown() === "milkdrop"
+      ? milkdropControls()
+      : shown() === "starfield"
+      ? (
+        <View style={[row, { gap: 16, width: 360, maxWidth: "100%" }]}>
+          <StarfieldSlider
+            label={later("Reactivity")}
+            value={reactivity()}
+            change={(v) => reactivity.set(v)}
+          />
+          <StarfieldSlider
+            label={later("Speed")}
+            value={starSpeed()}
+            change={(v) => starSpeed.set(v)}
+          />
+        </View>
+      )
+      : null;
+  /** Hidden controls take no clicks: the picture gets them. */
+  const taken = () => awake() ? "auto" as const : "none" as const;
+  const topGap = () => Math.max(12, win ? titleBar().height : 0);
+
+  return (
+    <View
+      testID="visualizer"
+      onMouseMove={wake}
+      onPressDown={wake}
+      onPress={(event) => {
+        if (event?.clickCount === 2) toggleFull();
+      }}
+      style={[fill, {
+        zIndex: 6,
+        backgroundColor: ink.stage,
+        cursor: awake() ? "default" : "none",
+      }]}
+    >
+      <View style={fill}>{visualization()}</View>
+
+      {showsLyrics()
+        ? (
+          <>
+            {/* The whole picture steps back a little, so that the words need no plate. */}
+            <View style={[fill, { backgroundColor: "#00000052", pointerEvents: "none" }]} />
+            <View
+              testID="visualizer-lyrics"
+              style={{
+                position: "absolute",
+                top: topGap() + 44,
+                bottom: compact() ? 170 : 120,
+                left: inset(),
+                width: compact() ? undefined : "46%",
+                right: compact() ? inset() : undefined,
+              }}
+            >
+              <Lyrics id={now().serverAudio!.id} large bare tools={awake()} />
+            </View>
+          </>
+        )
+        : null}
+
+      {
+        /* A soft shadow at the lower edge, only as deep as the words over it need. */
+      }
       <View
-        style={{
-          gap: 10,
-          paddingHorizontal: inset(),
-          paddingTop: 12,
-          paddingBottom: compact() ? 12 : 16,
-          borderTopWidth: 1,
-          borderColor: ink.rule,
-          backgroundColor: ink.bar,
-        }}
-      >
-        <View style={[row, { gap: compact() ? 10 : 16 }]}>
-          <View style={{ width: 48, height: 48, flexShrink: 0 }}>
-            <ArtView src={p()?.image} radius={radius.art} fallbackIcon="music" />
-          </View>
+        style={[{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 190,
+          pointerEvents: "none",
+          backgroundImage: "linear-gradient(to bottom, #00000000 0%, #00000085 100%)",
+        }, fade(() => awake() || newSong())]}
+      />
+
+      {banner()
+        ? (
           <View
+            testID="preset-banner"
+            accessibilityLiveRegion="polite"
             style={{
-              flex: compact() ? 1 : undefined,
-              width: compact() ? undefined : 240,
-              minWidth: 0,
-              gap: 3,
+              pointerEvents: "none",
+              position: "absolute",
+              top: topGap() + 10,
+              left: 0,
+              right: 0,
+              alignItems: "center",
             }}
           >
-            <Text style={[type.label, { numberOfLines: 1 }]}>{p()?.title ?? ""}</Text>
-            <Text style={[type.meta, { numberOfLines: 1 }]}>
-              {[p() ? songArtist(p()!) || p()!.subtitle : "", p()?.album?.title].filter(Boolean)
-                .join(
-                  "  ·  ",
-                )}
-            </Text>
+            <Text style={[type.section, { textShadow: pictureShadow }]}>{banner()}</Text>
           </View>
-          {compact() ? null : transport()}
-          {compact() ? null : <WaveformSeek style={{ flex: 1 }} height={32} />}
-          {win
-            ? (
-              <Circle
-                id="visualizer-fullscreen"
-                label={full() ? t("Exit full screen") : t("Full screen")}
-                icon="expand"
-                size={18}
-                press={toggleFull}
+        )
+        : null}
+
+      <View
+        {...group}
+        style={[row, {
+          position: "absolute",
+          top: topGap(),
+          right: inset() - 10,
+          gap: 2,
+          pointerEvents: taken(),
+        }, fade()]}
+      >
+        <Circle
+          id="visualizer-modes"
+          label={stripOpen() ? t("Hide visualizers") : t("Choose a visualizer")}
+          icon="grid"
+          size={18}
+          selected={stripOpen()}
+          plain
+          press={() => stripOpen.update((open) => !open)}
+        />
+        {hasLyrics()
+          ? (
+            <Circle
+              id="visualizer-lyrics-toggle"
+              label={lyricsOn() ? t("Hide lyrics") : t("Show lyrics")}
+              icon="captions"
+              size={18}
+              selected={lyricsOn()}
+              plain
+              press={toggleLyrics}
+            />
+          )
+          : null}
+        <Circle
+          id="visualizer-queue"
+          label={queueShown() ? t("Hide queue") : t("Show queue")}
+          icon="queue"
+          size={18}
+          selected={queueShown()}
+          plain
+          press={() => queueShown.update((open) => !open)}
+        />
+        {win
+          ? (
+            <Circle
+              id="visualizer-fullscreen"
+              label={full() ? t("Exit full screen") : t("Full screen")}
+              icon="expand"
+              size={18}
+              press={toggleFull}
+            />
+          )
+          : null}
+        <Circle
+          id="close-visualizer"
+          label={t("Close visualizer")}
+          icon="close"
+          size={18}
+          press={close}
+        />
+      </View>
+
+      <View
+        {...group}
+        style={{
+          position: "absolute",
+          left: inset(),
+          right: inset(),
+          bottom: compact() ? 12 : 18,
+          gap: 10,
+          pointerEvents: "box-none",
+        }}
+      >
+        {stripOpen()
+          ? (
+            <RiseIn>
+              {options()}
+              <VisualizerStrip
+                modes={modes()}
+                shown={shown()}
+                pick={selectMode}
+                picture={picture}
               />
-            )
-            : null}
-          <Circle
-            id="close-visualizer"
-            label={t("Close visualizer")}
-            icon="close"
-            size={18}
-            press={close}
-          />
+            </RiseIn>
+          )
+          : null}
+        <View style={[row, { gap: compact() ? 10 : 18, pointerEvents: "box-none" }]}>
+          <View
+            testID="visualizer-song"
+            style={[row, {
+              gap: 12,
+              flex: compact() ? 1 : undefined,
+              width: compact() ? undefined : 280,
+              minWidth: 0,
+              pointerEvents: "none",
+            }, fade(() => awake() || newSong())]}
+          >
+            <View style={{ width: 48, height: 48, flexShrink: 0 }}>
+              <ArtView src={p()?.image} radius={radius.art} fallbackIcon="music" />
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text style={[type.label, { numberOfLines: 1, textShadow: pictureShadow }]}>
+                {p()?.title ?? ""}
+              </Text>
+              <Text
+                style={[type.meta, {
+                  numberOfLines: 1,
+                  color: ink.text,
+                  opacity: 0.8,
+                  textShadow: pictureShadow,
+                }]}
+              >
+                {p() ? songArtist(p()!) || p()!.subtitle : ""}
+              </Text>
+            </View>
+          </View>
+          {compact()
+            ? null
+            : (
+              <View style={[row, { flex: 1, gap: 14, pointerEvents: taken() }, fade()]}>
+                <WaveformSeek style={{ flex: 1 }} height={26} />
+                {transport()}
+                <View style={[row, { gap: 2 }]}>
+                  <Circle
+                    id="visualizer-mute"
+                    label={volume() ? t("Mute") : t("Unmute")}
+                    icon={volume() ? "volume" : "mute"}
+                    size={18}
+                    press={toggleMute}
+                  />
+                  <VolumeSlider
+                    value={volume()}
+                    width={86}
+                    change={(value) => volume.set(value)}
+                  />
+                </View>
+              </View>
+            )}
         </View>
         {compact()
           ? (
-            <View style={[row, { gap: 10 }]}>
+            <View style={[row, { gap: 10, pointerEvents: taken() }, fade()]}>
               {transport()}
-              <WaveformSeek style={{ flex: 1 }} height={28} />
+              <WaveformSeek style={{ flex: 1 }} height={26} />
             </View>
           )
           : null}
-        <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
-          <View style={[row, { flex: 1, minWidth: 0, gap: 16 }]}>
-            {!nativeActive()
-              ? <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Preview"))}</Text>
-              : null}
-            {shown() === "milkdrop" ? milkdropControls() : null}
-            {shown() === "starfield"
+      </View>
+
+      {(shown() === "milkdrop" && browserOpen()) || queueShown()
+        ? (
+          <View
+            style={{
+              position: "absolute",
+              top: topGap() + 40,
+              bottom: compact() ? 120 : 84,
+              right: 0,
+              left: compact() ? 0 : undefined,
+            }}
+          >
+            {queueShown()
               ? (
-                <View style={[row, { gap: 16, width: "100%", maxWidth: 360 }]}>
-                  <StarfieldSlider
-                    label={later("Reactivity")}
-                    value={reactivity()}
-                    change={(v) => reactivity.set(v)}
-                  />
-                  <StarfieldSlider
-                    label={later("Speed")}
-                    value={starSpeed()}
-                    change={(v) => starSpeed.set(v)}
-                  />
+                <View
+                  testID="visualizer-queue-panel"
+                  style={{
+                    flex: 1,
+                    width: compact() ? undefined : 380,
+                    marginHorizontal: 12,
+                    paddingVertical: 8,
+                    overflow: "hidden",
+                    backgroundColor: ink.darkGlass,
+                    ...rounding.card,
+                  }}
+                >
+                  <QueuePanel docked />
                 </View>
               )
-              : null}
+              : browserPanel()}
           </View>
-          <View style={[row, { gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }]}>
-            <Each of={modes()} key={(m) => m.id}>
-              {(m) => (
-                <Button
-                  small
-                  id={"visualizer-" + m().id}
-                  label={m().label}
-                  selected={shown() === m().id}
-                  press={() => selectMode(m().id)}
-                />
-              )}
-            </Each>
-          </View>
-        </View>
-      </View>
+        )
+        : null}
     </View>
   );
 }

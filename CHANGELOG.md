@@ -5,6 +5,10 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- New visualizer: **Matsuri**, a Japanese summer festival at night. People walk between the stalls under paper lanterns, and the music sets off the fireworks: they open on the beat, in the colors of the cover, and a drop fills the whole sky. Each song has a festival of its own. With less motion switched on in your system, it stays calm and without flashes.
+- The **full-screen visualizer** shows only the picture. After a moment without a move, everything else goes, the pointer too. A new song shows its cover and title for a few seconds. A move brings back a thin row at the bottom and four small buttons at the top.
+- Choose a visualizer from a row of small moving pictures: press **V** or the button at the top. The left and right arrows change it at once. **L** shows the lyrics over the picture and **Q** the queue. A double click enters or leaves full screen. MilkDrop's presets change with Shift and the arrows.
+
 ## 0.1.17 (2026-12-28)
 
 - **Playing on a television:** Heya shows the device from the moment you choose it, with its name at the button in the top bar. A television that is still waking up gets more time, and if it does not start, you can try again with one press. The volume, **Play here** and **Stop** are behind the same button, also on a phone. The longer wait needs server 0.1.30.
