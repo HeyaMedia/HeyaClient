@@ -47,6 +47,7 @@ import {
   center,
   compact,
   eases,
+  handheld,
   ink,
   radius,
   raised,
@@ -182,7 +183,7 @@ function QueueMixing() {
 }
 
 /** Room for the two buttons at the end of a row, so that all rows line up. */
-const rowButtons = 52;
+const buttonWidth = () => handheld() ? 44 : 26;
 
 function RowButton(p: { id: string; label: string; icon: SymbolName; press: () => void }) {
   return (
@@ -191,7 +192,7 @@ function RowButton(p: { id: string; label: string; icon: SymbolName; press: () =
       label={p.label}
       press={p.press}
       tip
-      style={[center, { width: 26, height: 36, ...rounding.button }]}
+      style={[center, { width: buttonWidth(), height: handheld() ? 44 : 36, ...rounding.button }]}
     >
       <Icon name={p.icon} size={14} color={ink.muted} />
     </Tap>
@@ -487,7 +488,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
             {isSong(item()) ? <Love narrow item={item()} id={"queue-love-" + index()} /> : null}
             <View
               style={[row, {
-                width: rowButtons,
+                width: 2 * buttonWidth(),
                 justifyContent: "flex-end",
                 opacity: near() ? 1 : 0,
               }]}
@@ -607,7 +608,7 @@ export function QueuePanel(p: { dialog?: boolean; docked?: boolean }) {
                   press={togglePause}
                 />
                 {isSong(item()) ? <Love narrow item={item()} id="queue-love-now" /> : null}
-                <View style={{ width: rowButtons }} />
+                <View style={{ width: 2 * buttonWidth() }} />
               </View>
             }
           >

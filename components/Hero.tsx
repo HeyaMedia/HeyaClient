@@ -392,7 +392,13 @@ export function Hero(p: {
   const subtitle = () =>
     p.playback?.subtitle ??
       (next().episode && (!featured || resumed() || p.episode) ? next().subtitle : "");
-  const poster = () => !item().backdrop && !!item().poster;
+  // Keep the title in text. A banner or a cutout need not contain its name.
+  const illustration = () => {
+    const title = item();
+    if (featured || title.backdrop || title.logo || p.episode) return;
+    return title.server?.artwork?.clearart || title.server?.artwork?.banner;
+  };
+  const poster = () => !item().backdrop && !illustration() && !!item().poster;
   const heroH = () => heroHeight(featured);
   const full = () => !featured || fullBanner();
   // A swipe to the side brings the next title of the banner.
@@ -414,10 +420,26 @@ export function Hero(p: {
       style={{
         minHeight: heroH(),
         justifyContent: "flex-end",
-        paddingTop: low() ? 14 : compact() && !poster() ? 150 : 38,
+        paddingTop: low() ? 14 : compact() && !poster() && !illustration() ? 150 : 38,
         paddingBottom: compact() || low() ? 12 : 29,
       }}
     >
+      {illustration()
+        ? (
+          <View
+            testID="hero-illustration"
+            style={{
+              alignSelf: "center",
+              width: "90%",
+              maxWidth: 620,
+              height: item().server?.artwork?.clearart ? (compact() ? 150 : 190) : 88,
+              marginBottom: 18,
+            }}
+          >
+            <ArtView src={illustration()} transparent fit="contain" empty={() => <View />} />
+          </View>
+        )
+        : null}
       {poster()
         ? (
           <View
@@ -436,7 +458,7 @@ export function Hero(p: {
         )
         : null}
       <View style={[row, { paddingHorizontal: inset(), gap: 34, alignItems: "flex-end" }]}>
-        {!compact() && item().backdrop && item().poster
+        {!compact() && (item().backdrop || illustration()) && item().poster
           ? (
             <View
               testID="hero-poster"

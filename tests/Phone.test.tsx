@@ -78,6 +78,16 @@ test("the small player opens the full screen, with the queue as a sheet", async 
   }
   await app.press("id:open-queue");
   await app.waitFor("id:close-queue-dialog");
+  await app.waitFor("id:queue-row-0");
+  for (const id of ["queue-next-1", "queue-remove-1"]) {
+    const button = app.layout("id:" + id)!;
+    expect(button.width >= 44 && button.height >= 44).toBe(true);
+    expect(button.x + button.width <= phone.width).toBe(true);
+  }
+  const next = app.accessibility("id:queue-remove-1")?.name;
+  expect(!!next).toBe(true);
+  await app.press("id:queue-next-1");
+  await app.waitUntil(() => app.accessibility("id:queue-remove-0")?.name === next);
   await app.press("id:close-queue-dialog");
   await app.waitUntil(() => !app.shows("id:close-queue-dialog"));
   await app.press("id:close-now-playing");
@@ -90,6 +100,7 @@ test("the video player has big buttons, and its menus are sheets", async () => {
     id: "film",
     kind: "movie",
     title: "Short film",
+    artwork: { clearart: "/v1/items/film/clearart" },
     library_id: "movies",
     children: 0,
     duration_ms: 120_000,
@@ -118,6 +129,7 @@ test("the video player has big buttons, and its menus are sheets", async () => {
   await app.waitFor("id:recent-film");
   await app.press("id:recent-film");
   await app.waitFor("id:hero-play");
+  expect(app.layout("id:hero-illustration")!.width <= phone.width).toBe(true);
   // The main button takes the whole row.
   expect(app.layout("id:hero-play")!.width).toBeGreaterThan(330);
   await app.press("id:hero-play");
@@ -140,4 +152,26 @@ test("the video player has big buttons, and its menus are sheets", async () => {
   await app.waitFor("text:+20 s");
   await app.press("id:close-player");
   await app.waitUntil(() => !app.shows("id:video-player"));
+});
+
+test("tablet movie pages leave room for wide artwork and playback in both orientations", async () => {
+  const catalog = household();
+  const film = catalog.items.find((item) => item.id === "f2")!;
+  film.artwork = { banner: "/v1/items/f2/banner" };
+  const app = await openMusic(
+    { platform: "web", width: 820, height: 1180, reducedMotion: true },
+    catalog,
+  );
+  await app.press("id:tab-Movies");
+  await app.waitFor("id:recent-f2");
+  await app.press("id:recent-f2");
+  await app.waitFor("id:hero-illustration");
+  for (const [width, height] of [[820, 1180], [1180, 820]]) {
+    await app.setViewport(width, height);
+    const art = app.layout("id:hero-illustration")!;
+    const play = app.layout("id:hero-play")!;
+    expect(art.x >= 0 && art.x + art.width <= width).toBe(true);
+    expect(art.y + art.height <= play.y).toBe(true);
+    expect(play.y + play.height <= height).toBe(true);
+  }
 });
