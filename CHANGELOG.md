@@ -13,6 +13,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - **Movies and series** can show clear art or a banner when there is no backdrop or logo. On a phone, the buttons to move or remove a song in the **queue** are larger.
 
 - **The trailer on Home** says that it plays only while its picture is on screen. One that draws no picture stops, and says so in the log.
+- Updated native D-Bus dependency (`zbus`) to pick up a security fix and added RustSec auditing to client checks.
 
 ## 0.1.27 (2026-12-28)
 
