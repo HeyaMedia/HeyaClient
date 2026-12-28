@@ -5,6 +5,7 @@ import { t } from "../../i18n";
 import type * as review from "../../api/libraryReview";
 import { mayEdit, rights } from "../../api/rights";
 import { Action, Divider, MoreActions } from "../../components/Cards";
+import { ShareActions } from "../../components/Share";
 import { Subtitles } from "../Subtitles";
 import { EditorWindow } from "./editor/Window";
 import { findMatch, MatchDialogs, refreshMetadata } from "./FixMatch";
@@ -25,7 +26,7 @@ export function ItemMenu(p: {
   const editing = signal(false);
   const captions = signal(false);
   // Stable values, so that an entry that arrives later does not rebuild the open menu.
-  const everyone = computed(() => !!p.children || !!p.subtitles);
+  const everyone = computed(() => !!p.children || !!p.subtitles || !!p.library);
   const captioned = computed(() => !!p.subtitles);
   const match = signal<review.ReviewRow[]>([]);
   const admin = computed(() => !!p.library && !!rights()?.admin);
@@ -44,6 +45,7 @@ export function ItemMenu(p: {
             {captioned()
               ? <Action icon="captions" label={t("Subtitles")} run={() => captions.set(true)} />
               : null}
+            {p.library ? <ShareActions quiet id={p.id} /> : null}
             {edits() && everyone() ? <Divider /> : null}
             {edits()
               ? (

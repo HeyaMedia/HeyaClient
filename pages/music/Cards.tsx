@@ -16,6 +16,7 @@ import {
   PlaylistActions,
   tell,
 } from "../../components/Cards";
+import { ShareActions } from "../../components/Share";
 import { ArtView, Tap } from "../../components/Controls";
 import { Rail } from "../../components/Layout";
 import { playFrom, seedRadio } from "../../components/PlayFrom";
@@ -204,6 +205,7 @@ export function AlbumCard(
       />
       <Divider />
       <Action icon="music" label={t("Open")} run={() => openAlbum(p.artist, p.album)} />
+      <ShareActions quiet id={p.album.id} />
       {!onPage(p.artist.id)
         ? <Action icon="user" label={t("Go to artist")} run={() => openTitle(p.artist)} />
         : null}

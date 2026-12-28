@@ -1,4 +1,4 @@
-// Sharing a song: a link to its page at heya.media. The page is made from the record there, so it
+// Sharing a title: a link to its page at heya.media. The page is made from the record there, so it
 // says nothing about this server or about who shared it.
 import { untracked } from "nsh";
 import { Submenu } from "nsh/base";
@@ -18,8 +18,11 @@ export async function copyShareLink(id: string) {
   } else notify(url === null ? refused() : t("The link could not be read."), { tone: "poor" });
 }
 
-/** The entry in the menu of a song. Nothing until the server has answered: an older one cannot. */
-export function ShareActions(p: { id: string }) {
+/**
+ * The entry in the menu of a title, once the server has answered. A song without a page says why,
+ * anything else (`quiet`) has no entry then.
+ */
+export function ShareActions(p: { id: string; quiet?: boolean }) {
   // Only an open menu draws its rows, so this asks once for a menu and not for each song.
   void loadShareLink(untracked(() => p.id));
   return (
@@ -27,7 +30,7 @@ export function ShareActions(p: { id: string }) {
       {shareLink(p.id) === undefined
         ? null
         : shareLink(p.id) === null
-        ? <MenuRow id="action-share" icon="share" label={refused()} disabled />
+        ? p.quiet ? null : <MenuRow id="action-share" icon="share" label={refused()} disabled />
         : (
           <Submenu
             trigger={<MenuRow id="action-share" icon="share" label={title()} items={[]} />}

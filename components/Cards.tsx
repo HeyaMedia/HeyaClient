@@ -103,6 +103,7 @@ import { BookCover } from "./BookCover";
 import { ArtView, Button, Glow, iconTip, menuRing, Progress, Tap } from "./Controls";
 import { Icon, type SymbolName } from "./Icon";
 import { MenuDivider, MenuRow, menuSurface } from "./Menu";
+import { ShareActions } from "./Share";
 import { Modal, modalScope } from "./Modal";
 import { notify } from "./Toast";
 import { collectTracks } from "./MusicTracks";
@@ -768,6 +769,7 @@ export function ArtistActions(p: {
       />
       <Divider />
       <Action icon="user" label={t("Open")} run={() => openTitle(p.artist)} />
+      <ShareActions quiet id={p.artist.id} />
       {p.artist.albums.length
         ? (
           <DestinationMenu
@@ -1215,6 +1217,7 @@ export function TitleActions(p: {
           label={t("Open")}
           run={() => (p.open ? p.open(p.item) : openTitle(p.item))}
         />
+        <ShareActions quiet id={p.item.id} />
         <Divider />
         {video()
           ? (
@@ -1440,6 +1443,7 @@ export function SeasonCard(p: {
           )
           : null}
         <Action icon="info" label={t("Open")} run={open} />
+        <ShareActions quiet id={p.season.id} />
         {onPage(p.series.id)
           ? null
           : <Action icon="tv" label={t("Go to series")} run={() => openTitle(p.series)} />}

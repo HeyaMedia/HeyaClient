@@ -56,3 +56,41 @@ test("a song's menu copies its public link, and says when there is none", async 
   expect(asked()).toBe(3);
   expect(app.count("id:action-share")).toBe(0);
 });
+
+test("a film shares its page from its card and from its own page", async () => {
+  const movie = (id: string, title: string) =>
+    item(id, "movie", title, { library_id: "movies", year: 2024 });
+  const network = browseNetwork(
+    {
+      libraries: [{ id: "movies", name: "Cinema", kind: "movies", roots: 1 }],
+      items: [movie("known", "The Long Pier"), movie("alone", "Nameless Film")],
+    },
+    (r) =>
+      r.url.endsWith("/share")
+        ? { body: { url: r.url.includes("/known/") ? link : null } }
+        : undefined,
+  );
+  const app = await open("../App.tsx", {
+    width: 1440,
+    height: 900,
+    platform: "macos",
+    storage: signedInStorage,
+    network,
+  });
+  await app.waitFor("id:movies-known");
+  await app.rightClick("id:movies-known");
+  await app.waitFor("id:action-share");
+  await app.keyboard.press("escape");
+  // One without a page has no entry.
+  await app.rightClick("id:movies-alone");
+  await app.waitUntil(() => app.requests().some((r) => r.url.endsWith("/alone/share")));
+  await app.waitFor("id:action-Open");
+  expect(app.count("id:action-share")).toBe(0);
+  await app.keyboard.press("escape");
+  await app.press("id:movies-known");
+  await app.press("id:movie-more");
+  await app.press("id:action-share");
+  await app.press("id:action-Copy link");
+  await app.waitFor("text:Copied");
+  expect(app.clipboard()).toBe(link);
+});
