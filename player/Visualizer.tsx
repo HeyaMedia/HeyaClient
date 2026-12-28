@@ -68,6 +68,7 @@ import { isMusic, nativeActive } from "./engine";
 import { awakeControls } from "./awake";
 import { Lyrics } from "./Lyrics";
 import { sceneOf, scenes } from "./scenes/all";
+import { Blend } from "./scenes/Blend";
 import { QueuePanel } from "./Queue";
 import { pictureShadow, RiseIn, Swirl, VisualizerStrip } from "./VisualizerStrip";
 import {
@@ -1620,8 +1621,8 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       : <SpectrumBars small bands={16} mirror={id === "mirror"} style={small} />;
 
   const peaks = useWaveform();
-  const visualization = () =>
-    shown() === "milkdrop"
+  const visualization = (id: string) =>
+    id === "milkdrop"
       ? (
         nativeActive()
           ? (
@@ -1654,18 +1655,18 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             </View>
           )
       )
-      : sceneOf(shown())
-      ? sceneOf(shown())!.view({ peaks, style: { flex: 1 } })
-      : shown() === "scope"
+      : sceneOf(id)
+      ? sceneOf(id)!.view({ peaks, style: { flex: 1 } })
+      : id === "scope"
       ? <Scope style={{ flex: 1 }} />
-      : shown() === "vu"
+      : id === "vu"
       ? <VuMeters style={{ flex: 1 }} />
-      : shown() === "starfield"
+      : id === "starfield"
       ? <Starfield reactivity={reactivity()} speed={starSpeed()} style={{ flex: 1 }} />
       : (
         <SpectrumBars
           bands={compact() ? 32 : 64}
-          mirror={shown() === "mirror"}
+          mirror={id === "mirror"}
           style={{ flex: 1 }}
         />
       );
@@ -1707,7 +1708,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         cursor: awake() ? "default" : "none",
       }]}
     >
-      <View style={fill}>{visualization()}</View>
+      <Blend id={shown} view={visualization} />
 
       {showsLyrics()
         ? (
