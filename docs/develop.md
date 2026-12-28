@@ -48,6 +48,8 @@ On Apple silicon, the script looks for rustup in `~/.cargo/bin` and for LLVM in 
 The script builds again after a change and keeps the last good build while a new one fails.
 Port 3092 answers only on your own computer. It refuses every request that changes something on the server.
 
+`scripts/web-package FOLDER` packages the browser client with its icon and the settings for a home screen. The script above and the release use it.
+
 `handheld()` in `theme.ts` decides between the two layouts. The parts for phones stand in `shell/Phone.tsx`, `player/Phone.tsx`, `player/PhoneVideo.tsx` and the `Phone…` files of `components/`.
 
 ## Code map
