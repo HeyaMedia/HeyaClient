@@ -337,8 +337,8 @@ function NowPlaying() {
           <View style={row}>
             {showsAdd() ? <AddToPlaylist ids={[trackId(p())]} /> : null}
             {showsLove() ? <Love item={p()} /> : null}
-            {showsThumbs() ? <Reaction id={p().id} value={1} /> : null}
-            {showsThumbs() ? <Reaction id={p().id} value={-1} /> : null}
+            {showsThumbs() ? <Reaction id={trackId(p())} value={1} /> : null}
+            {showsThumbs() ? <Reaction id={trackId(p())} value={-1} /> : null}
           </View>
         )
         : null}
@@ -493,7 +493,7 @@ export function toggleVisualizer() {
 // the music speed at every width. A speed other than 1× shows on the button.
 function More(p: { lyrics: boolean; toggleLyrics: () => void }) {
   const tone = toneScope();
-  const id = () => now().id;
+  const id = () => trackId(now());
   const reaction = () => reactions()[id()];
   const fast = () => music() && audioRate() !== 1;
   const repeats = [
@@ -1090,8 +1090,8 @@ function PlayingPage() {
                   color={isLoved(trackId(p())) ? tone().accent : ink.secondary}
                   press={() => love(p())}
                 />
-                <Reaction id={p().id} value={1} />
-                <Reaction id={p().id} value={-1} />
+                <Reaction id={trackId(p())} value={1} />
+                <Reaction id={trackId(p())} value={-1} />
                 <AddToPlaylist ids={[trackId(p())]} />
               </View>
             )
