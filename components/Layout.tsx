@@ -23,7 +23,6 @@ import {
   handheld,
   ink,
   inset,
-  phoneBarHeight,
   radius,
   reduceMotion,
   rounding,
@@ -36,7 +35,6 @@ import {
 import { Button, Circle, Tap } from "./Controls";
 import { Icon } from "./Icon";
 import { StripArrows, stripStop } from "./StripArrows";
-import { scrolledTo } from "../shell/scrollAway";
 
 // A screen that loads more as its page nears the end registers here.
 const ends = new WeakMap<Entry, () => void>();
@@ -73,8 +71,7 @@ export function Page(p: {
   const places = p.places ?? page.offsets;
   const offset = places[id] ?? 0;
   const padTop = p.flush ? 0 : 30;
-  // The bar above slides away over the page's last rows, so they get its room.
-  const padBottom = 46 + (untracked(handheld) ? phoneBarHeight : 0);
+  const padBottom = 46;
   const waitForContent = !!p.restoreAfterLayout && offset > 0;
   let restoring = waitForContent;
   let viewport = 0;
@@ -119,7 +116,6 @@ export function Page(p: {
         if (restoring && Math.abs(e.offset.y - offset) < 1) restoring = false;
         if (!restoring) places[id] = e.offset.y;
         p.onOffset?.(e.offset.y);
-        if (handheld()) scrolledTo(e.offset.y, e.contentSize.height - e.size.height);
         if (e.offset.y + e.size.height * 2 >= e.contentSize.height) ends.get(page)?.();
       }}
       // The end of a fast scroll falls within the pause between two events.

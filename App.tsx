@@ -18,7 +18,7 @@ import { onPageEnd } from "./components/Layout";
 import { useBrowseRecords } from "./api/browseList";
 import { followPages, pageArea } from "./shell/focus";
 import { Bar, TabBar } from "./shell/Bar";
-import { MenuEdge, PhoneBar, PhoneMenu, phoneShift, PhoneTabs } from "./shell/Phone";
+import { MenuEdge, PhoneBar, PhoneMenu } from "./shell/Phone";
 import { MiniPlayer, PhonePlayer, phonePlayer } from "./player/Phone";
 import { CommandPalette } from "./shell/CommandPalette";
 import { navigationInputs } from "./shell/inputs";
@@ -96,7 +96,6 @@ import {
   handheld,
   ink,
   inset,
-  low,
   phone,
   sideInsets,
   stageWhile,
@@ -316,8 +315,7 @@ function Shell() {
   // A book takes the whole phone. The reader has bars of its own.
   const absorbed = computed(() => handheld() && current().route.page === "reader" && !nowOpen());
   // A phone-width window keeps the main sections in a tab bar at the bottom.
-  const tabBar = () =>
-    (phone() || handheld()) && placeKnown() && !expanded() && signedIn() && !absorbed();
+  const tabBar = () => phone() && !handheld() && placeKnown() && !expanded() && signedIn();
   // The visualizer takes the whole window, like a playing video: no bars, one set of controls.
   const visualizing = computed(() =>
     audioActive() && current().views?.["now-playing"] === "visualizer"
@@ -363,7 +361,6 @@ function Shell() {
     <View
       style={[
         { flex: 1, minHeight: 0, flexDirection: "row" },
-        handheld() && !absorbed() && phoneShift(),
       ]}
     >
       <View
@@ -407,7 +404,9 @@ function Shell() {
         flex: 1,
         backgroundColor: ink.page,
         paddingTop: "env(safe-area-inset-top)",
-        paddingBottom: tabBar() ? 0 : "env(safe-area-inset-bottom)",
+        paddingBottom: tabBar() || (handheld() && !expanded() && !visualizing())
+          ? 0
+          : "env(safe-area-inset-bottom)",
       }}
       {...inputs}
     >
@@ -421,16 +420,24 @@ function Shell() {
           // Another language draws the pages again. What plays goes on: it lives below.
           <Each of={[shownLanguage()]} key={(language) => language}>
             {() => (
-              <View style={[{ flex: 1, minHeight: 0 }, sideInsets()]}>
+              <View
+                style={[
+                  { flex: 1, minHeight: 0 },
+                  // The small player reaches the edges of the phone, so it keeps clear by itself.
+                  handheld() && !barOpen() &&
+                  { ...sideInsets(), paddingBottom: "env(safe-area-inset-bottom)" },
+                ]}
+              >
                 <Backdrop />
                 {handheld()
                   ? (
-                    <View style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
-                      {absorbed() ? null : (
-                        <View style={[{ zIndex: 2 }, phoneShift(true)]}>
-                          <PhoneBar />
-                        </View>
-                      )}
+                    <View
+                      style={[
+                        { flex: 1, minHeight: 0, overflow: "hidden" },
+                        barOpen() && sideInsets(),
+                      ]}
+                    >
+                      {absorbed() ? null : <PhoneBar />}
                       {pages()}
                     </View>
                   )
@@ -447,7 +454,7 @@ function Shell() {
                   : activeSection() === "Music" && signedIn()
                   ? <IdleBar shuffle={shuffleLibrary} />
                   : null}
-                {tabBar() ? handheld() ? <PhoneTabs flat={low()} /> : <TabBar /> : null}
+                {tabBar() ? <TabBar /> : null}
                 {handheld() && signedIn() && !absorbed() ? <MenuEdge /> : null}
               </View>
             )}

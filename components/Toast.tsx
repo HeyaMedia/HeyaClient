@@ -1,16 +1,6 @@
 import { Clipboard, effect, keymap, signal, Text, untracked, View, type ViewRef } from "nsh";
 import { t } from "../i18n";
-import {
-  center,
-  handheld,
-  ink,
-  pane,
-  phoneBarHeight,
-  reduceMotion,
-  rounding,
-  row,
-  type,
-} from "../theme";
+import { center, ink, pane, reduceMotion, rounding, row, type } from "../theme";
 import { Circle, Tap } from "./Controls";
 
 // A short confirmation near the bottom of the page ("Added to queue"), with
@@ -107,7 +97,7 @@ export function Toasts() {
       accessibilityLiveRegion="polite"
       style={{
         position: "absolute",
-        bottom: 20 + (handheld() ? phoneBarHeight : 0),
+        bottom: 20,
         alignSelf: "center",
         maxWidth: "100%",
         paddingHorizontal: 16,

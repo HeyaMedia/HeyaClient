@@ -1,6 +1,6 @@
-// The frame of the phone layout: a slim bar above the pages, the main sections at the bottom, and
-// a menu with everything else that slides in from the left.
-import { computed, effect, Image, type JSX, Scroll, Text, View, type ViewStyle } from "nsh";
+// The frame of the phone layout: a slim bar above the pages, and a menu with every place in the
+// app that slides in from the left.
+import { computed, effect, Image, type JSX, Scroll, Text, View } from "nsh";
 import mark from "../assets/mark.svg";
 import { capitals, said, t, tx } from "../i18n";
 import { signedIn, username } from "../api/client";
@@ -33,7 +33,6 @@ import {
   ink,
   phoneBarHeight,
   radius,
-  reduceMotion,
   rounding,
   row,
   sheetPane,
@@ -42,7 +41,6 @@ import {
 } from "../theme";
 import { AssistantButton } from "./Assistant";
 import { enterPage, topBar } from "./focus";
-import { barAway, showBar } from "./scrollAway";
 import { ServerActivity } from "./ServerActivity";
 
 const menuWidth = () => Math.min(330, width() - 48);
@@ -54,7 +52,7 @@ const go = (name: Screen, area = "") => {
   enterPage(() => openSection(name, area));
 };
 
-/** A page that a section opened, with a way back. Sections have the menu there. */
+/** A page that a section opened, with a way back beside the menu. */
 const inside = computed(() => {
   const { route, area, adminLibrary } = current();
   if (!nav.canBack()) return false;
@@ -100,25 +98,12 @@ function useBrowserColor() {
 
 export function PhoneBar() {
   useBrowserColor();
-  effect(() => {
-    current();
-    queueMicrotask(showBar);
-  });
   return (
     <View ref={topBar} style={{ zIndex: 2, height: phoneBarHeight }}>
       <FrameTint side="top" />
       <View style={[row, { flex: 1, paddingHorizontal: 6, gap: 2 }]}>
-        {inside() || !signedIn()
+        {signedIn()
           ? (
-            <Circle
-              id="back"
-              label={t("Back")}
-              icon="left"
-              disabled={!nav.canBack()}
-              press={back}
-            />
-          )
-          : (
             <Tap
               id="open-menu"
               label={t("Menu")}
@@ -134,7 +119,19 @@ export function PhoneBar() {
                 />
               </View>
             </Tap>
-          )}
+          )
+          : null}
+        {inside() || !signedIn()
+          ? (
+            <Circle
+              id="back"
+              label={t("Back")}
+              icon="left"
+              disabled={!nav.canBack()}
+              press={back}
+            />
+          )
+          : null}
         <View style={[row, { flex: 1, minWidth: 0, gap: 8 }]}>
           {activeSection() === "Home" && !inside()
             ? (
@@ -156,6 +153,13 @@ export function PhoneBar() {
             <>
               <ServerActivity />
               <PartyButton />
+              <Circle
+                id="phone-search"
+                label={t("Search")}
+                icon="search"
+                selected={activeSection() === "Search"}
+                press={() => go("Search")}
+              />
               <AssistantButton />
               <Tap
                 id="profile"
@@ -180,63 +184,6 @@ export function PhoneBar() {
     </View>
   );
 }
-
-const places = ["Home", "Movies", "TV", "Music", "Search"] as const;
-
-/** The five main places along the bottom, clear of the home indicator. */
-export function PhoneTabs(p: { flat: boolean }) {
-  const active = (name: Screen) => activeSection() === name;
-  return (
-    <View testID="tab-bar" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <FrameTint side="bottom" />
-      <View style={[row, { height: p.flat ? 46 : 56, paddingHorizontal: 6 }]}>
-        <Each of={places}>
-          {(name) => (
-            <Tap
-              label={name() === "Search" ? t("Search") : said(name())}
-              id={"tab-" + name()}
-              press={() => go(name())}
-              selected={active(name())}
-              hover={{}}
-              style={[center, { flex: 1, minWidth: 0, height: "100%", gap: 3 }]}
-            >
-              <View
-                style={[center, {
-                  width: 52,
-                  height: 28,
-                  borderRadius: 14,
-                  borderCurve: curve(),
-                  backgroundColor: active(name()) ? ink.selected : ink.clear,
-                  transitionProperty: "background-color",
-                  transitionDuration: reduceMotion() ? 0 : 200,
-                }]}
-              >
-                <Icon
-                  name={iconOf(name())}
-                  size={20}
-                  color={active(name()) ? ink.accent : ink.secondary}
-                />
-              </View>
-              {p.flat ? null : (
-                <Text
-                  style={[type.label, {
-                    fontSize: 11,
-                    numberOfLines: 1,
-                    color: active(name()) ? ink.text : ink.muted,
-                  }]}
-                >
-                  {name() === "Search" ? t("Search") : said(name())}
-                </Text>
-              )}
-            </Tap>
-          )}
-        </Each>
-      </View>
-    </View>
-  );
-}
-const iconOf = (name: Screen): SymbolName =>
-  name === "Search" ? "search" : sectionIcons[name as Tab] ?? "grid";
 
 /** Takes a swipe from the left edge of the window, which pulls the menu in. */
 export function MenuEdge() {
@@ -351,10 +298,18 @@ function MenuHeading(p: { children: string }) {
   );
 }
 
-/** Pages without a section of their own, such as Home, offer the listener's music. */
+const places: Screen[] = [...tabs, "Search"];
+const placeName = (name: Screen) => name === "Search" ? t("Search") : said(name);
+
+/** Links that say too little outside of Music. */
+const own = new Set(["Home", "Create playlist"]);
+/** Pages without a section of their own, such as Home, offer the pages of Music. */
 const usual = {
   tab: "Music" as Tab,
-  groups: (): SideGroup[] => sections().filter((group) => group.links.length > 1).slice(-2),
+  groups: (): SideGroup[] =>
+    sections().filter((group) => !own.has(group.links[0].name)).map((group) =>
+      group.heading === "Library" ? { ...group, label: said("Music") } : group
+    ),
   active: () => "",
   select: musicLink,
 };
@@ -394,11 +349,11 @@ function MenuContent() {
         <View
           style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4 }}
         >
-          <Each of={tabs}>
+          <Each of={places}>
             {(tab) => (
               <Tap
                 id={"menu-" + tab()}
-                label={said(tab())}
+                label={placeName(tab())}
                 selected={active(tab())}
                 press={() => go(tab())}
                 style={[center, {
@@ -410,7 +365,7 @@ function MenuContent() {
                 }]}
               >
                 <Icon
-                  name={sectionIcons[tab()]}
+                  name={tab() === "Search" ? "search" : sectionIcons[tab() as Tab]}
                   size={21}
                   color={active(tab()) ? ink.accent : ink.secondary}
                 />
@@ -424,7 +379,7 @@ function MenuContent() {
                 >
                   {tab() === "Podcasts"
                     ? tx("in the narrow bar at the bottom of a phone", "Podcasts")
-                    : said(tab())}
+                    : placeName(tab())}
                 </Text>
                 <View style={{ position: "absolute", top: 4, right: 4 }}>
                   {tab() === "Podcasts" ? <NewBadge /> : null}
@@ -560,14 +515,3 @@ export function PhoneMenu() {
     </>
   );
 }
-
-/**
- * While a page scrolls down, the slim bar moves out and the page moves up into its room. The page
- * is always as tall as without the bar, so nothing is laid out again.
- */
-export const phoneShift = (bar = false): ViewStyle => ({
-  transform: `translateY(${barAway() ? -phoneBarHeight : 0}px)`,
-  transitionProperty: "transform, opacity",
-  transitionDuration: reduceMotion() ? 0 : 240,
-  ...(bar ? { opacity: barAway() ? 0 : 1 } : { marginBottom: -phoneBarHeight }),
-});

@@ -215,12 +215,21 @@ export async function openMusic(
         : playAnswer(catalog, r);
     }),
   });
-  await app.waitFor("id:tab-Music");
+  await app.waitUntil(() => app.shows("id:tab-Music") || app.shows("id:open-menu"));
   return app;
 }
 
 export async function openAlbum(app: App) {
   for (const step of ["tab-Music", "side-Artists", "artist-a1", "album-al1"]) {
+    // A phone has the sections and their pages in its menu.
+    if (/^(tab|side)-/.test(step) && app.shows("id:open-menu")) {
+      const id = "id:menu-" + step.replace("tab-", "");
+      await app.press("id:open-menu");
+      await app.waitFor(id);
+      await app.press(id);
+      await app.waitUntil(() => !app.shows("id:phone-menu"));
+      continue;
+    }
     // A narrow window shows the links of the side as chips.
     await app.waitUntil(() => app.shows("id:" + step) || app.shows("id:filter-Artists"));
     const id = app.shows("id:" + step) ? step : step.replace("side-", "filter-");

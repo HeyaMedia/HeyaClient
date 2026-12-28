@@ -296,7 +296,8 @@ export function Sidebar(p: {
   return (
     <View style={{ flex: 1, minHeight: 0, flexDirection: narrow() ? "column" : "row" }}>
       {narrow()
-        ? (
+        // On a phone the menu leads to the pages of Music.
+        ? handheld() && p.tab === "Music" ? null : (
           <View style={{ height: 52 }}>
             <FilterBar
               items={links().map(labelOf)}

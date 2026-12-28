@@ -49,7 +49,6 @@ import {
 } from "../store";
 import {
   center,
-  curve,
   fill,
   handheld,
   ink,
@@ -124,7 +123,7 @@ export function usePhonePlayer() {
   });
 }
 
-/** The small player above the tabs. A tap or a swipe up opens the full screen. */
+/** The small player at the bottom edge. A tap or a swipe up opens the full screen. */
 export function MiniPlayer() {
   return (
     <PlayingTone>
@@ -142,27 +141,23 @@ function Mini() {
     <View
       testID="mini-player"
       {...phonePlayer.puller}
-      style={{ paddingHorizontal: 8, paddingBottom: 4 }}
+      style={{
+        ...sideInsets(),
+        paddingBottom: "env(safe-area-inset-bottom)",
+        backgroundColor: ink.raised,
+        boxShadow: ink.floatShadow,
+      }}
     >
-      <View
-        style={{
-          height: 60,
-          borderRadius: 16,
-          borderCurve: curve(),
-          overflow: "hidden",
-          backgroundColor: ink.raised,
-          boxShadow: ink.floatShadow,
-        }}
-      >
-        <View style={[fill, { backgroundImage: tone().sheen, pointerEvents: "none" }]} />
-        <View style={[row, { flex: 1, paddingRight: 6 }]}>
+      <View style={[fill, { backgroundImage: tone().sheen, pointerEvents: "none" }]} />
+      <View>
+        <View style={[row, { height: 64, paddingRight: 8 }]}>
           <Tap
             id="open-now-playing"
             label={t("Open now playing")}
             about={line().title}
             press={phonePlayer.show}
             hover={{}}
-            style={[row, { flex: 1, minWidth: 0, height: "100%", gap: 11, paddingLeft: 8 }]}
+            style={[row, { flex: 1, minWidth: 0, height: "100%", gap: 12, paddingLeft: 12 }]}
           >
             <View style={{ width: 44, height: 44 }}>
               <ArtView
@@ -197,7 +192,7 @@ function Mini() {
               position: "absolute",
               left: 0,
               right: 0,
-              bottom: 0,
+              top: 0,
               height: 2.5,
               backgroundColor: ink.track,
               pointerEvents: "none",
