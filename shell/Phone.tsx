@@ -530,7 +530,7 @@ export function PhoneMenu() {
     <>
       {menu.mounted()
         ? (
-          <View style={[fill, { zIndex: 20 }]} {...menu.pusher}>
+          <View style={[fill, { zIndex: 20 }, menu.touch()]} {...menu.pusher}>
             <View
               testID="menu-backdrop"
               accessibilityLabel={t("Close menu")}

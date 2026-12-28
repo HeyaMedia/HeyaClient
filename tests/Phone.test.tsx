@@ -40,6 +40,20 @@ test("a phone has five places at the bottom and the rest in the menu", async () 
   expect(selected(app, "tab-Music")).toBe(true);
 });
 
+test("the menu lets touches through as soon as it is on its way out", async () => {
+  const app = await openMusic({ ...phone, reducedMotion: false }, household());
+  await app.press("id:open-menu");
+  await app.waitFor("id:phone-menu");
+  await app.clock!.runFor(2000);
+  await app.clock!.pause();
+  await app.drag("id:phone-menu", { x: -200 });
+  // The clock stands still, so the menu has not reached the end of its way yet.
+  expect(app.shows("id:phone-menu")).toBe(true);
+  expect(selected(app, "tab-Movies")).toBe(false);
+  await app.press("id:tab-Movies");
+  expect(selected(app, "tab-Movies")).toBe(true);
+});
+
 test("the small player opens the full screen, with the queue as a sheet", async () => {
   const app = await openMusic(phone);
   await playAlbum(app);

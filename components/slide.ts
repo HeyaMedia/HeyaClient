@@ -66,8 +66,11 @@ export function createSlide(from: "left" | "bottom", size: () => number) {
     onPanResponderTerminationRequest: () => false,
   }).panHandlers;
 
+  /** On its way out it lets touches through: the end of the spring is long and not seen. */
+  const touch = computed((): ViewStyle => ({ pointerEvents: open() ? "auto" : "none" }));
   /** The panel's place, and how much of the page behind it is dimmed. */
   const place = computed((): ViewStyle => ({
+    ...touch(),
     transform: from === "bottom" ? [{ translateY: at }] : [{ translateX: at }],
   }));
   const dim = computed(() =>
@@ -83,6 +86,7 @@ export function createSlide(from: "left" | "bottom", size: () => number) {
     puller,
     pusher,
     place,
+    touch,
     dim,
   };
 }
