@@ -6,7 +6,7 @@
  */
 export const deepShader = /* wgsl */ `
 struct Uniforms {
-  jellies: array<vec4f, 21>,
+  jellies: array<vec4f, 84>,
   melody: array<vec4f, 8>,
   now: vec4f,
   sound: vec4f,
@@ -174,130 +174,164 @@ struct Jelly { light: vec3f, veil: f32 };
 
 // One jellyfish. Up is the way that it swims, and one is the half of its width.
 fn jelly(i: i32, p: vec2f, px: f32) -> Jelly {
-  let a = uniforms.jellies[i * 3];
-  let b = uniforms.jellies[i * 3 + 1];
-  let c = uniforms.jellies[i * 3 + 2];
+  let base = i * 12;
+  let a = uniforms.jellies[base];
+  let b = uniforms.jellies[base + 1];
+  let c = uniforms.jellies[base + 2];
+  let e0 = uniforms.jellies[base + 3];
   var none: Jelly;
   none.light = vec3f(0.0);
   none.veil = 0.0;
   let size = a.z;
-  if (size <= 0.0) {
-    return none;
-  }
-  let d = p - place(a.xy);
-  if (length(d) > size * 6.6) {
+  let d = (p - place(a.xy)) / max(size, 0.0001);
+  if (size <= 0.0 || dot(d, d) > 40.0) {
     return none;
   }
   let co = cos(a.w);
   let si = sin(a.w);
-  var q = vec2f(d.x * co + d.y * si, -d.x * si + d.y * co) / size;
-  if (q.y > 1.5 || abs(q.x) > 2.6) {
-    return none;
-  }
-  let squeeze = b.x;
-  let phase = b.y;
-  let bend = b.z;
-  let glow = b.w;
+  var q = vec2f(d.x * co - d.y * si, d.x * si + d.y * co);
+  let top = b.x;
+  let phase = b.w;
   let seed = i32(c.x);
   let far = c.z;
+  let glow = c.w;
+  let bead = e0.x;
   let blur = px / size * 1.2 + 0.012 + far * 0.05;
   let mine = mix(vec3f(0.42, 0.78, 1.0), mix(uniforms.tint.rgb, uniforms.other.rgb, c.y), 0.86) * 1.15;
   let pale = mix(mine, vec3f(0.86, 0.96, 1.0), 0.24);
 
-  // The bell: narrow and tall as it pushes, wide and flat as it glides.
-  let wide = 1.02 - 0.27 * squeeze;
-  let tall = 0.76 + 0.17 * squeeze;
-  let hem = -0.24 - 0.1 * squeeze;
-  var half = wide * sqrt(max(1.0 - pow(max(q.y, 0.0) / tall, 2.0), 0.0));
-  let under = clamp(-q.y / -hem, 0.0, 1.0);
-  half = select(half, wide * (1.0 - (0.06 + 0.2 * squeeze) * under * under), q.y < 0.0);
+  // The soft bell. In a turn the whole of it bends, and the crown closes before the rim.
+  let tall = 0.74 + 0.2 * top;
+  let hem = -0.3 - 0.09 * top;
+  q.x += e0.y * (q.y - 0.1) * (q.y - 0.1);
+  let v = clamp((tall - q.y) / (tall - hem), 0.0, 1.0);
+  let side_of = clamp(q.x * 0.6 + 0.5, 0.0, 1.0);
+  let rim = mix(b.y, b.z, side_of * side_of * (3.0 - 2.0 * side_of));
+  let shut = mix(top, rim, smoothstep(0.15, 0.95, v));
+  let dome = min(v * 1.22, 1.0);
+  let v3 = v * v * v;
+  var half = 1.0 * sqrt(max(1.0 - (1.0 - dome) * (1.0 - dome), 0.0));
+  half *= (1.0 - 0.33 * shut) * (1.0 - (0.07 + 0.15 * rim) * v3 * v3);
+  let mouth_wide = (1.0 - 0.33 * rim) * (0.93 - 0.15 * rim);
   let turn = asin(clamp(q.x / max(half, 0.02), -1.0, 1.0));
   let lobes = 0.035 * abs(cos(turn * 7.0 + 0.4));
-  let bottom = hem + 0.07 * cos(turn) * -1.0 + lobes;
-  let side = abs(q.x) - half;
-  let edge = max(max(side, bottom - q.y), q.y - tall);
+  // A wave runs round the rim.
+  let ruffle = (0.022 + 0.05 * abs(rim - top)) * sin(turn * 3.0 - phase * 1.7) + 0.05 * (b.z - b.y) * sin(turn);
+  let bottom = hem - 0.07 * cos(turn) + lobes + ruffle;
+  let edge = max(max((abs(q.x) - half) * 0.9, bottom - q.y), q.y - tall);
   let bell = 1.0 - smoothstep(-blur, blur, edge);
   var light = vec3f(0.0);
   var veil = 0.0;
   if (bell > 0.001) {
     let out = clamp(abs(q.x) / max(half, 0.02), 0.0, 1.0);
-    let dome = clamp(q.y / tall, 0.0, 1.0);
+    let crownward = 1.0 - v;
     // A clear skin is brightest where one looks along it.
-    let skin = pow(max(out, dome), 5.0) * 0.75 + 0.1;
-    let ribs = pow(abs(cos(turn * 8.0)), 26.0) * (0.4 + 0.6 * (1.0 - dome)) * smoothstep(-0.25, 0.1, q.y + 0.2);
-    let spots = smoothstep(0.62, 0.8, noise(vec2f(turn * 6.0 + f32(seed), q.y * 9.0))) * 0.16;
-    // The light of the sun, or of the night above, on the crown.
-    let crown = exp(-dot(q - vec2f(-0.22, tall * 0.72), q - vec2f(-0.22, tall * 0.72)) * 9.0);
-    light += mine * (0.16 + 0.12 * dome) + pale * (skin + crown * 0.4) * 0.72 + mine * (ribs * 0.2 + spots);
+    let skin = pow(max(out, crownward), 5.0) * 0.75 + 0.1;
+    let ribs = pow(abs(cos(turn * 8.0)), 26.0) * (0.4 + 0.6 * v) * smoothstep(-0.05, 0.3, 1.0 - v);
+    let spots = smoothstep(0.62, 0.8, noise(vec2f(turn * 6.0 + f32(seed), v * 9.0))) * 0.16;
+    let shine = q - vec2f(-0.22 * (1.0 - 0.3 * top), tall * 0.72);
+    light += mine * (0.16 + 0.12 * crownward) + pale * (skin + exp(-dot(shine, shine) * 9.0) * 0.4) * 0.72 + mine * (ribs * 0.2 + spots);
     let seam = exp(-pow((q.y - bottom) / 0.045, 2.0));
     light += pale * seam * (0.55 + 0.9 * glow);
+    // The muscle: a band that lights up where the bell just closes.
+    let band = exp(-pow((v - 0.35 - 0.6 * clamp(1.0 - top, 0.0, 1.0)) * 4.0, 2.0)) * max(top, 0.0);
+    light += mine * band * 0.22;
     // Four rings inside, which light up with the bass.
     for (var j = 0; j < 4; j++) {
       let k = (f32(j) - 1.5);
-      let at = vec2f(k * 0.27 * wide, 0.24 + 0.07 * (1.5 - abs(k)) + 0.06 * squeeze);
-      let e = (q - at) * vec2f(1.0 / (0.19 - 0.035 * abs(k)), 6.2);
+      let sway = 0.03 * sin(phase * 0.8 + k * 1.3);
+      let at = vec2f(k * 0.27 * (1.0 - 0.3 * top) + sway, tall * (0.32 + 0.09 * (1.5 - abs(k))) + 0.5 * sway * k);
+      let e = (q - at) * vec2f(1.0 / ((0.19 - 0.035 * abs(k)) * (1.0 - 0.22 * top)), 6.2 - 1.0 * top);
       let ring = abs(length(e) - 0.72);
       light += mix(mine, vec3f(1.0, 0.82, 0.72), 0.22) * (exp(-ring * ring * 16.0) * 0.55 + exp(-dot(e, e) * 0.9) * 0.3) * (0.3 + 1.5 * glow);
     }
     // The inside at the hem, seen from a little below.
-    let mouth = length(vec2f(q.x / (wide * 0.86), (q.y - hem - 0.03) / 0.13));
+    let mouth = length(vec2f(q.x / (mouth_wide * 0.92), (q.y - hem - 0.03) / 0.13));
     light += mine * (1.0 - smoothstep(0.55, 1.0, mouth)) * 0.14;
     light *= bell;
     veil = bell * (0.34 + 0.3 * skin);
   }
 
-  // What trails: the water keeps it back, so a wave runs down each arm.
-  let s = (hem + 0.1 - q.y);
-  if (s > 0.0 && s < 5.4) {
-    let lag = bend * s * s * 0.055;
-    if (abs(q.x - lag) < 1.35 + s * 0.12) {
-      // Four frilled arms in the middle.
-      for (var j = 0; j < 4; j++) {
-        let h = rand(seed + j, 21);
-        let long = 2.2 + 1.1 * h;
-        if (s > long) {
-          continue;
-        }
-        let u = s / long;
-        let root = (f32(j) - 1.5) * 0.17 * wide;
-        let wave = 0.13 * u * sin(s * 2.1 - phase * 1.15 + h * 6.0) + 0.05 * u * sin(s * 4.7 - phase * 1.9 + h * 17.0);
-        let x = q.x - root * (1.0 - 0.45 * u) - lag - wave;
-        let frill = 0.6 + 0.4 * sin(s * 21.0 + 3.0 * sin(s * 6.0 + h * 9.0) - phase * 0.8 + x * 12.0);
-        let w = (0.135 * (1.0 - u) + 0.018) * (0.7 + 0.45 * frill);
-        let body = 1.0 - smoothstep(w * 0.35, w + blur, abs(x));
-        let rim = exp(-pow((abs(x) - w * 0.8) / (0.018 + blur), 2.0));
-        let fade = pow(1.0 - u, 0.7) * smoothstep(0.0, 0.12, s);
-        light += (mine * body * (0.12 + 0.2 * frill) + pale * rim * 0.24) * fade * (0.7 + 0.6 * glow) * (1.0 - bell * 0.6);
-        veil = max(veil, body * fade * 0.25);
+  // What trails hangs on a line that the water bends. Each point of the picture
+  // gets its place along that line (s) and beside it (x), softly over the joints.
+  var s = 0.0;
+  var beside = 0.0;
+  var wide = 0.0;
+  var all = 0.0;
+  var nearest = 100.0;
+  for (var k = 0; k < 7; k++) {
+    let m = uniforms.jellies[base + 4 + k];
+    let n = uniforms.jellies[base + 5 + k];
+    let way = n.xy - m.xy;
+    let long = max(length(way), 0.001);
+    let t = way / long;
+    let r = d - m.xy;
+    let lowest = select(0.0, -1.0, k == 0);
+    let along = dot(r, t) / long;
+    let u = clamp(along, lowest, 1.0);
+    let off = r - way * u;
+    let dd = dot(off, off) + 0.002;
+    let w = 1.0 / (dd * dd * dd);
+    nearest = min(nearest, dd);
+    s += w * (f32(k) + u) * 0.7;
+    beside += w * (-r.x * t.y + r.y * t.x);
+    wide += w * mix(m.z, n.z, clamp(u, 0.0, 1.0));
+    all += w;
+  }
+  s /= all;
+  beside /= all;
+  // How far open the bell was as the water here left it.
+  let open = wide / all;
+  if (nearest < 3.4 && s > -0.25) {
+    let hem_at = max(s, 0.0);
+    // Four frilled arms in the middle.
+    for (var j = 0; j < 4; j++) {
+      let h = rand(seed + j, 21);
+      let long = 2.3 + 1.2 * h;
+      if (s > long) {
+        continue;
       }
-      // Thin threads from the hem. A bead of light runs down each on a strong beat.
-      for (var j = 0; j < 13; j++) {
-        let h = rand(seed + j, 57);
-        let long = 3.0 + 2.3 * h;
-        if (s > long) {
-          continue;
-        }
-        let u = s / long;
-        let round = (f32(j) + 0.5) / 13.0 * 3.1416 - 1.5708;
-        let root = sin(round) * wide * 0.94;
-        let wave = (0.03 + 0.17 * u) * sin(s * 1.55 - phase * 1.05 + h * 6.3 + f32(j) * 0.35) + 0.06 * u * sin(s * 3.9 - phase * 1.7 + h * 21.0);
-        let x = q.x - root * (1.0 - 0.3 * u) - lag * (0.85 + 0.3 * h) - wave;
-        let w = 0.011 * (1.0 - 0.6 * u) + px / size * 0.55 + far * 0.02;
-        let thread = exp(-x * x / (w * w));
-        let bead = exp(-pow((s - c.w * (0.85 + 0.3 * h)) * 2.6, 2.0));
-        let knots = 0.75 + 0.25 * sin(s * 34.0 + h * 20.0);
-        let fade = pow(1.0 - u, 0.8);
-        light += mix(mine, pale, 0.3) * thread * fade * (0.34 * knots * (0.6 + 0.4 * cos(round)) + bead * 1.4) * (1.0 - bell * 0.75);
-        light += mine * exp(-abs(x) * 16.0) * bead * fade * 0.2;
+      let u = hem_at / long;
+      let root = (f32(j) - 1.5) * 0.17 * (0.75 + 0.3 * open);
+      let wave = 0.21 * u * sin(s * (1.7 + 0.5 * h) - phase * (0.8 + 0.3 * h) + h * 6.0) + 0.07 * u * sin(s * 4.3 - phase * 1.7 + h * 17.0);
+      let x = beside - root * (1.0 - 0.3 * u) - wave;
+      let frill = 0.6 + 0.4 * sin(s * 21.0 + 3.0 * sin(s * 6.0 + h * 9.0) - phase * 1.3 + x * 12.0);
+      let w = (0.14 * (1.0 - u) + 0.018) * (0.7 + 0.45 * frill) * (0.85 + 0.25 * sin(s * 2.4 - phase * 1.1 + h * 4.0));
+      let body = 1.0 - smoothstep(w * 0.35, w + blur, abs(x));
+      let line = exp(-pow((abs(x) - w * 0.8) / (0.018 + blur), 2.0));
+      let fade = pow(1.0 - u, 0.7) * smoothstep(-0.2, 0.05, s);
+      light += (mine * body * (0.12 + 0.2 * frill) + pale * line * 0.24) * fade * (0.7 + 0.6 * glow) * (1.0 - bell * 0.6);
+      veil = max(veil, body * fade * 0.25);
+    }
+    // Thin threads from the rim. They spread as it opens and draw together at a push.
+    for (var j = 0; j < 13; j++) {
+      let h = rand(seed + j, 57);
+      let g = rand(seed + j, 91);
+      let long = 3.1 + 1.7 * h;
+      if (s > long) {
+        continue;
       }
+      let u = hem_at / long;
+      let round = (f32(j) + 0.5) / 13.0 * 3.1416 - 1.5708;
+      let near_rim = exp(-hem_at * 1.6);
+      let root = sin(round) * mix(0.5 + 0.44 * open, mouth_wide, near_rim);
+      let wave = (0.02 + 0.3 * u) * sin(s * (1.0 + 0.6 * g) - phase * (0.7 + 0.45 * h) + h * 6.3 + f32(j) * 0.45) * (1.0 - near_rim) + 0.09 * u * sin(s * (3.1 + g) - phase * 1.6 + g * 21.0);
+      let x = beside - root * (1.0 - 0.35 * u) - wave;
+      let w = 0.011 * (1.0 - 0.6 * u) + px / size * 0.55 + far * 0.02;
+      let thread = exp(-x * x / (w * w));
+      let spot = exp(-pow((s - bead * (0.85 + 0.3 * h)) * 2.6, 2.0));
+      let knots = 0.75 + 0.25 * sin(s * 34.0 + h * 20.0);
+      let fade = pow(1.0 - u, 0.8) * smoothstep(-0.12, 0.02, s + 0.05 * cos(round));
+      light += mix(mine, pale, 0.3) * thread * fade * (0.34 * knots * (0.6 + 0.4 * cos(round)) + spot * 1.3) * (1.0 - bell * 0.8);
+      light += mine * exp(-abs(x) * 16.0) * spot * fade * 0.2;
     }
   }
   // Water between lies over what is far away.
   let clear = mix(1.0, 0.3, far);
   light *= clear * (0.62 + 0.5 * glow);
   // A soft light around the bell.
-  let room = (1.0 - smoothstep(0.75, 1.5, q.y)) * (1.0 - smoothstep(1.3, 2.6, abs(q.x))) * (1.0 - smoothstep(1.6, 4.5, -q.y));
-  light += mine * exp(-length(q - vec2f(0.0, 0.2)) * 1.7) * (0.05 + 0.2 * glow) * clear * room;
+  let halo = 1.0 - smoothstep(0.8, 2.3, length(d));
+  light += mine * exp(-length(q - vec2f(0.0, 0.2)) * 1.7) * (0.05 + 0.2 * glow) * clear * halo;
   var it: Jelly;
   it.light = light;
   it.veil = veil * clear;

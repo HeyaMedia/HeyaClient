@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Deep sea:** the jellyfish swim like real ones. The soft bell closes with a push and opens again, they turn in curves, come near and go far, and their threads trail behind the way that they took.
+
 ## 0.1.22 (2026-12-28)
 
 This version also brings what stands under 0.1.21, which was not published.
