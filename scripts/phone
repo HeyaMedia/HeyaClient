@@ -129,7 +129,7 @@ function build() {
   const to = path.join(out, String(Date.now()));
   const started = Date.now();
   return new Promise((done) => {
-    const run = spawn("nice", ["scripts/nsh", "package", "--target", "web", "--out", to], { cwd: root });
+    const run = spawn("nice", ["scripts/web-package", to], { cwd: root });
     let said = "";
     run.stdout.on("data", (d) => said += d);
     run.stderr.on("data", (d) => said += d);

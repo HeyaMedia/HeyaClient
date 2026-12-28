@@ -859,3 +859,12 @@ export function columns(size: number, ideal: number) {
 export function tileWidth(size: number, count: number) {
   return Math.floor((size - (count - 1) * gap()) / count);
 }
+
+/** Room at the sides, clear of the notch and round corners of a phone that lies on its side. */
+export const sideInsets = (room = 0): ViewStyle =>
+  handheld()
+    ? {
+      paddingLeft: `calc(env(safe-area-inset-left) + ${room}px)`,
+      paddingRight: `calc(env(safe-area-inset-right) + ${room}px)`,
+    }
+    : { paddingHorizontal: room };

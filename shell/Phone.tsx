@@ -373,6 +373,7 @@ function MenuContent() {
         flex: 1,
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",
+        paddingLeft: "env(safe-area-inset-left)",
       }}
     >
       <View style={[row, { gap: 10, height: 64, paddingLeft: 20, paddingRight: 8 }]}>

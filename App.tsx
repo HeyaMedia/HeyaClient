@@ -98,6 +98,7 @@ import {
   inset,
   low,
   phone,
+  sideInsets,
   stageWhile,
   standsBeside,
   type,
@@ -420,7 +421,7 @@ function Shell() {
           // Another language draws the pages again. What plays goes on: it lives below.
           <Each of={[shownLanguage()]} key={(language) => language}>
             {() => (
-              <View style={{ flex: 1, minHeight: 0 }}>
+              <View style={[{ flex: 1, minHeight: 0 }, sideInsets()]}>
                 <Backdrop />
                 {handheld()
                   ? (

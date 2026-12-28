@@ -63,6 +63,7 @@ import {
   ring,
   rounding,
   row,
+  sideInsets,
   slab,
   tv,
   type,
@@ -1536,7 +1537,9 @@ function VideoTitle(p: { item: Playable }) {
             </TitleBar>
           )
           : (
-            <View style={[row, { height: barHeight, backgroundColor: ink.darkGlass }]}>
+            <View
+              style={[row, { height: barHeight, backgroundColor: ink.darkGlass }, sideInsets()]}
+            >
               {heading}
             </View>
           )}
@@ -1766,7 +1769,7 @@ function VideoTitle(p: { item: Playable }) {
         : null}
       <View
         style={[chrome(), {
-          paddingHorizontal: inset(),
+          ...sideInsets(inset()),
           paddingBottom: handheld() ? low() ? 2 : 8 : 18,
         }]}
         // Clicks on the timeline and between the buttons must not reach the

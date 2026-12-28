@@ -57,6 +57,7 @@ import {
   reduceMotion,
   rounding,
   row,
+  sideInsets,
   type,
 } from "../theme";
 import { AutopilotWindow, choosingMode } from "./Autopilot";
@@ -487,6 +488,7 @@ function Full() {
         flex: 1,
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",
+        ...sideInsets(),
       }}
     >
       <View style={[center, { height: 14 }]}>
