@@ -6,6 +6,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - **Deep sea:** the jellyfish swim like real ones. The soft bell closes with a push and opens again, they turn in curves, come near and go far, and their threads trail behind the way that they took.
+- New visualizer: **Aquarium**. A shoal of neon fish turns on the beat, angelfish and fighters with long veils glide between the plants, and the drums send up bubbles. An eel lives in the small ruin and comes out only when the music is quiet.
 
 ## 0.1.22 (2026-12-28)
 

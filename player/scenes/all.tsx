@@ -1,5 +1,6 @@
 import type { JSX } from "nsh";
 import { t } from "../../i18n";
+import { Aquarium } from "../Aquarium";
 import { DeepSea } from "../DeepSea";
 import { Matsuri } from "../Matsuri";
 import type { SceneProps } from "./Scene";
@@ -8,6 +9,7 @@ import type { SceneProps } from "./Scene";
 export const scenes = [
   { id: "matsuri", label: () => t("Matsuri"), view: (p) => <Matsuri {...p} /> },
   { id: "deepsea", label: () => t("Deep sea"), view: (p) => <DeepSea {...p} /> },
+  { id: "aquarium", label: () => t("Aquarium"), view: (p) => <Aquarium {...p} /> },
 ] as const satisfies readonly {
   id: string;
   label: () => string;
