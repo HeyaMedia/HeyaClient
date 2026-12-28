@@ -1,7 +1,7 @@
 // Administration › Diagnostics › Traffic: how fast the server answers, which requests are
 // slow or fail, who is connected, and the sign-ins it refused.
 import { computed, signal, Text, View } from "nsh";
-import { capitals, plural, t } from "../../i18n";
+import { capitals, plural, t, tx } from "../../i18n";
 import * as admin from "../../api/admin";
 import { live, onNews } from "../../api/live";
 import type { Schema } from "../../api/client";
@@ -52,11 +52,15 @@ function Hour(p: { r: () => Report }) {
   );
   const failed = computed(points((m) => m.server_errors));
   return (
-    <Part id="traffic-hour" title={t("Requests")} note={capitals(t("Last hour"))}>
+    <Part
+      id="traffic-hour"
+      title={tx("calls that programs make to the server", "Requests")}
+      note={capitals(t("Last hour"))}
+    >
       <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
         <Trend
           id="traffic-requests"
-          title={t("Requests")}
+          title={tx("calls that programs make to the server", "Requests")}
           icon="activity"
           points={requests()}
           say={count}
@@ -189,7 +193,11 @@ function Routes(p: { r: () => Report }) {
               </View>
             ),
           },
-          { label: t("Requests"), figure: true, text: (r) => count(r.requests) },
+          {
+            label: tx("calls that programs make to the server", "Requests"),
+            figure: true,
+            text: (r) => count(r.requests),
+          },
           { label: t("Typical"), figure: true, text: (r) => time(r.median_ms) },
           {
             label: t("Slow"),
