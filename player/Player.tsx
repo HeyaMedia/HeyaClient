@@ -1,6 +1,7 @@
 import {
   cleanup,
   computed,
+  createAnimatedValue,
   effect,
   fontScale,
   List,
@@ -12,6 +13,8 @@ import {
   View,
   windowSize,
 } from "nsh";
+import { useScenes } from "../components/ArtistArt";
+import { useBackdrop } from "../components/Backdrop";
 import { PlayingTone } from "./PlayingTone";
 import { toneScope } from "../components/ArtTone";
 import { Slider } from "nsh/base";
@@ -970,6 +973,16 @@ export function NowPlayingView() {
 function PlayingPage() {
   const tone = toneScope();
   const p = () => now();
+  // The artist's backgrounds lie behind the page. Without any it keeps the wash of the cover.
+  const scene = useScenes(() => p().artist?.id, () => p().artist?.backdrop, () => !paused());
+  useBackdrop(() => scene() ?? p().image, {
+    art: scene,
+    y: createAnimatedValue(0),
+    end: () => windowSize().height,
+    position: "50% 30%",
+    shaded: true,
+    dimmed: true,
+  });
   const resolved = () => resolvedAudio(p());
   const trackRecord = () => latest(resolved()?.item ?? p().serverAudio);
   const lastPlayed = () => {

@@ -79,7 +79,7 @@ export function sized(path: Art | null | undefined, width: number) {
   const target = Math.min(width, 1920);
   const snapped = widths.reduce((a, b) => Math.abs(target - b) < Math.abs(target - a) ? b : a);
   return path.replace(
-    /(\/artwork\/(?:poster|backdrop|logo|still|cover|portrait)\?w=)\d+(?=&v=[a-f0-9]{12}(?:&pick=[a-f0-9]{12})?$|$)/,
+    /(\/artwork\/(?:poster|backdrop|logo|still|cover|portrait|cutout|clearart|banner)\?w=)\d+(?=&v=[a-f0-9]{12}(?:&pick=[a-f0-9]{12})?$|$)/,
     (_, prefix: string) => prefix + snapped,
   );
 }

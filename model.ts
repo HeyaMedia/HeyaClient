@@ -219,6 +219,8 @@ export interface Release {
 }
 
 export interface ArtistDetails {
+  /** Moods as a source names them, apart from what Heya hears itself. */
+  moods?: string[];
   category?: string;
   area?: string;
   begin?: string;
@@ -241,6 +243,11 @@ export interface Artist extends ArtistDetails {
   genres: string[];
   portrait?: Art;
   backdrop?: Art;
+  logo?: Art;
+  /** The figure alone, cut out of its picture. */
+  figure?: Art;
+  /** Where the pictures and the text come from, where a source wants to be named. */
+  sources?: { name: string; url?: string | null }[];
   albums: Album[];
 }
 

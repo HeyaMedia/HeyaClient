@@ -56,7 +56,9 @@ import {
 } from "../components/Editions";
 import { PlayBar, type PlayCell } from "../components/PlayBar";
 import { FilterBar } from "../components/Layout";
-import { CollapsingPage } from "../components/Hero";
+import { ArtistFigure, ArtistName, Moods, Sources, useScenes } from "../components/ArtistArt";
+import { CollapsingPage, pageScroll } from "../components/Hero";
+import { LongText } from "../components/LongText";
 import { Path, PathBar, type PathPart } from "../components/Path";
 import { MissingAlbums } from "../components/MissingAlbums";
 import { AlbumCredits, trackNotes, useMusicDetail } from "../components/MusicCredits";
@@ -384,6 +386,12 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
     return began ? (person ? t("Born {began}", { began }) : t("Formed {began}", { began })) : "";
   });
   const backdrop = computed(() => artist().backdrop ?? artist().portrait);
+  const y = pageScroll();
+  const atTop = signal(true);
+  const scene = useScenes(() => artist().id, backdrop, atTop);
+  const moods = computed(() => artist().moods ?? []);
+  const hasMoods = computed(() => moods().length > 0);
+  const named = computed(() => !!artist().sources?.length);
   const framed = computed(() => !!artist().portrait && !compact());
   const described = computed(() => !!(since() || artist().genres.length));
   const summary = computed(() => artist().summary);
@@ -436,6 +444,9 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
         at={360}
         tone={[artist().portrait, artist().backdrop]}
         art={backdrop}
+        scene={scene}
+        onHeader={(shown) => atTop.set(shown)}
+        y={y}
         position="50% 30%"
         bar={
           <>
@@ -457,12 +468,14 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
         }
       >
         <View style={{ minHeight: low() ? 0 : 360, justifyContent: "flex-end" }}>
+          <ArtistFigure art={artist().figure} y={y} />
           <View
             style={{
               paddingHorizontal: inset(),
               gap: 13,
               paddingBottom: low() ? 12 : 22,
-              paddingTop: low() ? 14 : 60,
+              // On a narrow window the figure stands above the text.
+              paddingTop: low() ? 14 : compact() && artist().figure ? 176 : 60,
             }}
           >
             {/* The portrait sits beside the name, as Hibiki shows it. */}
@@ -491,9 +504,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                     )}
                   </Text>
                 </View>
-                <Text role="header" style={headline(artist().title, type.page)}>
-                  {artist().title}
-                </Text>
+                <ArtistName artist={artist()} />
                 {described()
                   ? (
                     <Text style={type.label}>
@@ -503,11 +514,18 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                   : null}
                 {summary()
                   ? (
-                    <Text style={[type.body, { maxWidth: 540, numberOfLines: low() ? 1 : 3 }]}>
-                      {summary()}
-                    </Text>
+                    <View style={{ maxWidth: 540 }}>
+                      <LongText
+                        id="biography-more"
+                        text={summary()}
+                        lines={low() ? 1 : 3}
+                        letters={compact() ? 48 : 78}
+                      />
+                    </View>
                   )
                   : null}
+                {hasMoods() ? <Moods names={moods()} /> : null}
+                {named() ? <Sources from={artist().sources!} /> : null}
               </View>
             </View>
             <View style={[row, { gap: 10, flexWrap: "wrap" }]}>

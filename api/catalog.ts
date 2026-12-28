@@ -128,6 +128,16 @@ const posterOf = (r: ServerItem) => {
   return a?.poster ?? a?.cover ?? a?.portrait ?? undefined;
 };
 const backdropOf = (r: ServerItem) => r.artwork?.backdrop ?? r.artwork?.still ?? undefined;
+type Source = { name: string; url?: string | null };
+/** Each source once that wants to be named for a picture or the text. */
+function sourcesOf(r: ServerItem) {
+  const { artwork_sources, overview_source } = r as {
+    artwork_sources?: Record<string, Source>;
+    overview_source?: Source | null;
+  };
+  const all = [...Object.values(artwork_sources ?? {}), overview_source].filter((s) => !!s);
+  return all.filter((s, i) => all.findIndex((other) => other.name === s.name) === i);
+}
 function movieData(r: ServerItem) {
   const collection = r.details?.collection;
   return {
@@ -262,7 +272,10 @@ export function build(libs: Library[], rows: ServerItem[], page?: BrowsePage) {
         category: r.details?.category,
         begin: r.release_date ?? undefined,
         portrait: posterOf(r) ?? releases.find((a) => a.cover)?.cover,
-        backdrop: backdropOf(r),
+        backdrop: backdropOf(r) ?? r.artwork?.banner ?? undefined,
+        logo: r.artwork?.logo ?? undefined,
+        figure: r.artwork?.cutout ?? r.artwork?.clearart ?? undefined,
+        sources: sourcesOf(r),
         albums: releases,
       });
     }

@@ -17,7 +17,16 @@ import type { Art } from "../model";
 import { useArt } from "../api/artwork";
 import { signedIn } from "../api/client";
 import { ambient, backdropBlur, backdropShown, playing } from "../store";
-import { barHeight, compact, fill, ink, light, reduceTransparency, splitBar } from "../theme";
+import {
+  barHeight,
+  compact,
+  fill,
+  ink,
+  light,
+  reduceMotion,
+  reduceTransparency,
+  splitBar,
+} from "../theme";
 
 /** The picture under a page's header, sharp until the page scrolls. */
 export interface HeroPicture {
@@ -30,6 +39,8 @@ export interface HeroPicture {
   end: () => number;
   /** Darkens the picture under the text. Other pages bring shades of their own. */
   shaded?: boolean;
+  /** Darkens all of it, for a page with text everywhere. */
+  dimmed?: boolean;
 }
 interface Shown {
   id: number;
@@ -155,16 +166,51 @@ function Sharp(p: { hero: HeroPicture }) {
   const src = useArt(hero.art);
   return (
     <HeroLayer y={hero.y} end={hero.end}>
-      {src()
-        ? (
-          <Image
-            src={src()}
-            style={[fill, { objectFit: "cover", objectPosition: hero.position ?? "50% 50%" }]}
-          />
-        )
-        : null}
+      <Soft src={src()} position={hero.position ?? "50% 50%"} />
       {hero.shaded && src() ? <HeroShade /> : null}
+      {hero.dimmed && src()
+        ? <View style={[fill, { backgroundColor: ink.page, opacity: 0.45 }]} />
+        : null}
     </HeroLayer>
+  );
+}
+
+/** How long a new picture takes to cover the one before it. */
+const CHANGE = 1600;
+
+/** A picture that the next one covers softly. The first one is there at once. */
+function Soft(p: { src?: Art; position: string }) {
+  let now: Art | undefined;
+  let before: Art | undefined;
+  const layers = computed(() => {
+    const src = p.src;
+    if (src !== now) [before, now] = [now, src];
+    return now ? [before, now].filter((art) => !!art) as Art[] : [];
+  });
+  return (
+    <Each of={layers()} key={(src) => String(src)}>
+      {(src, i) => <Layer src={src()} position={p.position} soft={untracked(i) > 0} />}
+    </Each>
+  );
+}
+
+function Layer(p: { src: Art; position: string; soft: boolean }) {
+  const shown = signal(untracked(() => !p.soft || reduceMotion()));
+  // It has to be drawn once unseen, or it would not fade in.
+  const timer = untracked(shown) ? undefined : setTimeout(() => shown.set(true), 60);
+  cleanup(() => clearTimeout(timer));
+  return (
+    <Image
+      testID="backdrop-sharp"
+      src={p.src}
+      style={[fill, {
+        objectFit: "cover",
+        objectPosition: p.position,
+        opacity: shown() ? 1 : 0,
+        transitionProperty: "opacity",
+        transitionDuration: CHANGE,
+      }]}
+    />
   );
 }
 

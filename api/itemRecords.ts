@@ -28,7 +28,18 @@ export interface ServerItem extends
     >
   > {
   artwork?: Partial<
-    Record<"poster" | "cover" | "portrait" | "logo" | "backdrop" | "still", string>
+    Record<
+      | "poster"
+      | "cover"
+      | "portrait"
+      | "logo"
+      | "backdrop"
+      | "still"
+      | "banner"
+      | "cutout"
+      | "clearart",
+      string
+    >
   >;
   release_type?: "Album" | "EP" | "Single";
   quality?: string;

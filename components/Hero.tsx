@@ -117,6 +117,9 @@ export function collapseBar(p: { y: AnimatedValue; at: number; children: JSX.Ele
 }
 
 // A scrolling page whose hero collapses into a compact header.
+/** A value for how far the page scrolled, from where it was left. */
+export const pageScroll = () => createAnimatedValue(untracked(current).offsets.page ?? 0);
+
 export function CollapsingPage(p: {
   at: number;
   bar: JSX.Element;
@@ -128,16 +131,28 @@ export function CollapsingPage(p: {
   position?: string;
   /** The buttons take their color from these pictures. */
   tone?: readonly (Art | null | undefined)[];
+  /** The picture under the header alone, where it changes. The blurred one stays `art`. */
+  scene?: () => Art | undefined;
+  /** How far the page scrolled, for a page that moves something along. */
+  y?: AnimatedValue;
+  /** Whether the header is in sight, at each change. */
+  onHeader?: (shown: boolean) => void;
   children: JSX.Element;
 }) {
-  const y = createAnimatedValue(untracked(current).offsets.page ?? 0);
-  const { art, at, glow, position } = untracked(() => ({
+  const y = untracked(() => p.y) ?? pageScroll();
+  const { art, at, glow, position, scene } = untracked(() => ({
     art: p.art,
+    scene: p.scene,
     at: p.at,
     glow: p.glow,
     position: p.position,
   }));
-  if (art) useBackdrop(() => art() ?? glow?.(), { art, y, position, end: () => at, shaded: true });
+  if (art) {
+    useBackdrop(
+      () => art() ?? glow?.(),
+      { art: scene ?? art, y, position, end: () => at, shaded: true },
+    );
+  }
   const bar = collapseBar({
     y,
     at: p.at,
@@ -145,7 +160,14 @@ export function CollapsingPage(p: {
   });
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      <Page flush scrollValue={y} onOffset={bar.onOffset}>
+      <Page
+        flush
+        scrollValue={y}
+        onOffset={(offset) => {
+          bar.onOffset(offset);
+          p.onHeader?.(offset < at);
+        }}
+      >
         <ArtTone from={p.tone ?? []}>{p.children}</ArtTone>
       </Page>
       {bar.view}

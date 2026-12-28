@@ -1,0 +1,87 @@
+// The large pictures of an artist's page, and that a page without them stays as it was.
+import { expect, open, test } from "nsh/test";
+import type { ServerItem } from "../api/library";
+import { browseNetwork } from "../fixtures/browse";
+import { signedInStorage } from "../fixtures/server";
+
+const story = "Mira Vale wrote her first songs on the night ferry. ".repeat(12);
+const art = (id: string) => "http://pictures.test/" + id;
+const items = (extra: Partial<ServerItem>): ServerItem[] => [
+  {
+    id: "a1",
+    library_id: "records",
+    kind: "artist",
+    title: "Mira Vale",
+    overview: story,
+    children: 1,
+    ...extra,
+  },
+  { id: "al1", library_id: "records", kind: "album", title: "Tides", parent_id: "a1", children: 1 },
+  {
+    id: "t1",
+    library_id: "records",
+    kind: "track",
+    title: "Night Ferry",
+    parent_id: "al1",
+    number: 1,
+    children: 0,
+  },
+];
+async function artist(extra: Partial<ServerItem>, storage = {}) {
+  const app = await open("../App.tsx", {
+    width: 1360,
+    height: 860,
+    platform: "macos",
+    clock: {},
+    storage: { ...signedInStorage, ...storage },
+    network: browseNetwork(
+      {
+        libraries: [{ id: "records", name: "Records", kind: "music", roots: 1 }],
+        items: items(extra),
+      },
+      (r) =>
+        r.url.endsWith("/backdrops")
+          ? { body: { pictures: [art("one"), art("two")] } }
+          : r.url.endsWith("/v1/music/query")
+          ? { body: { ids: [], reason: "", approximate: false } }
+          : undefined,
+    ),
+  });
+  await app.press("text:Music");
+  await app.press("text:Artists >> nth=0");
+  await app.press("text:Mira Vale >> nth=0");
+  await app.waitFor("id:artist-name");
+  return app;
+}
+
+test("an artist shows a logo, a figure, moods and their source, and backgrounds change", async () => {
+  const app = await artist(
+    {
+      artwork: { backdrop: art("one"), logo: art("logo"), cutout: art("figure") },
+      details: { moods: ["Dreamy"] },
+      artwork_sources: { cutout: { name: "TheAudioDB", url: "https://www.theaudiodb.com/" } },
+    } as Partial<ServerItem>,
+  );
+  expect(app.accessibility("id:artist-name")?.label).toBe("Mira Vale");
+  await app.waitFor("id:artist-logo");
+  await app.waitFor("id:artist-figure");
+  await app.waitFor("text:Pictures and text: TheAudioDB");
+  await app.press("id:biography-more");
+  await app.waitFor("text:Show less");
+  // A mood asks for songs that sound like it.
+  await app.press("id:mood-Dreamy");
+  const asked = () => app.requests().find((r) => r.url.endsWith("/v1/music/query"));
+  await app.waitUntil(() => !!asked());
+  expect(JSON.parse(asked()!.body!)).toEqual({ text: "Dreamy" });
+  // The next background comes by itself, and its layer covers the one before it.
+  expect(app.count("id:backdrop-sharp")).toBe(1);
+  await app.clock!.runFor(25_000);
+  await app.waitUntil(() => app.count("id:backdrop-sharp") === 2);
+});
+
+test("an artist without them shows the name and nothing else", async () => {
+  const app = await artist({ artwork: { backdrop: art("one") } });
+  for (const id of ["artist-logo", "artist-figure", "artist-moods", "artist-sources"]) {
+    expect(app.count("id:" + id)).toBe(0);
+  }
+});

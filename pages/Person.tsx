@@ -1,4 +1,4 @@
-import { computed, openUrl, signal, Text, untracked, View } from "nsh";
+import { computed, openUrl, Text, untracked, View } from "nsh";
 import { capitals, inside, later, plural, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { creditsOf, person } from "../api/catalog";
@@ -25,6 +25,7 @@ import {
 import { Empty, Tap } from "../components/Controls";
 import { Enlarge } from "../components/Enlarge";
 import { KnownFor } from "../components/KnownFor";
+import { LongText } from "../components/LongText";
 import { Card } from "../components/Cards";
 import { Cinema } from "../components/Hero";
 import { Path, PathBar, sectionPart } from "../components/Path";
@@ -52,40 +53,6 @@ export function PersonPage(p: { id: string }) {
     </View>
   );
 }
-/** Text that starts at `lines` lines, with a button for the rest. */
-function LongText(p: { text: string; lines: number }) {
-  const open = signal(false);
-  const long = () => p.text.length > p.lines * 85;
-  return (
-    <View style={{ gap: 6, alignItems: "flex-start" }}>
-      <Text
-        style={[type.body, {
-          fontSize: 16,
-          lineHeight: 25,
-          color: ink.text,
-          opacity: 0.88,
-          numberOfLines: long() && !open() ? p.lines : undefined,
-        }]}
-      >
-        {p.text}
-      </Text>
-      {long()
-        ? (
-          <Tap
-            id="person-bio-more"
-            label={open() ? t("Show less") : t("Read more")}
-            press={() => open.update((v) => !v)}
-          >
-            <Text style={[type.label, { color: ink.accent }]}>
-              {open() ? t("Show less") : t("Read more")}
-            </Text>
-          </Tap>
-        )
-        : null}
-    </View>
-  );
-}
-
 function Credits(p: {
   id: string;
   titles?: ScreenTitle[];
@@ -205,13 +172,28 @@ function Credits(p: {
           <Text role="header" style={compact() ? type.page : type.display}>
             {base.name}
           </Text>
-          {bio() ? <LongText text={bio()} lines={5} /> : (
-            <Text style={type.body}>
-              {p.details?.waiting()
-                ? t("Looking up a biography…")
-                : t("There is no biography for {name}.", { name: base.name })}
-            </Text>
-          )}
+          {bio()
+            ? (
+              <LongText
+                id="person-bio-more"
+                text={bio()}
+                lines={5}
+                style={{
+                  ...type.body,
+                  fontSize: 16,
+                  lineHeight: 25,
+                  color: ink.text,
+                  opacity: 0.88,
+                }}
+              />
+            )
+            : (
+              <Text style={type.body}>
+                {p.details?.waiting()
+                  ? t("Looking up a biography…")
+                  : t("There is no biography for {name}.", { name: base.name })}
+              </Text>
+            )}
           {names()
             ? (
               <Text style={[type.meta, { numberOfLines: 2 }]}>
