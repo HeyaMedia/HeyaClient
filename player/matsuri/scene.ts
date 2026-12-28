@@ -163,12 +163,21 @@ fn sky(p: vec2f, aspect: f32, px: f32) -> vec3f {
   let at = (cell + 0.2 + 0.6 * vec2f(rand(i32(cell.x), i32(cell.y)), h)) / 46.0;
   let star = step(0.72, h) * exp(-distance(p, at) / (px * 0.7)) * (0.35 + 0.3 * sin(uniforms.now.x * (1.0 + h * 2.0) + h * 40.0));
   col += vec3f(0.7, 0.78, 1.0) * star * smoothstep(0.15, 0.6, up) * (1.0 - bad);
+  // What burned before hangs as smoke, and what burns now lights it.
+  let drift = vec2f(uniforms.now.x * 0.018, uniforms.now.x * -0.006);
+  let haze = clouds(p * vec2f(2.3, 3.6) + drift);
+  let body = smoothstep(0.38, 0.85, haze) * (0.12 + uniforms.sound.z) * smoothstep(0.02, 0.3, up);
   var moon = vec3f(0.0);
-  // The moon stands aside, and not in every sky.
+  // The moon stands aside, and not in every sky. Smoke covers it, and leaves a wider, softer light.
   if (uniforms.place.w > 0.0) {
     let m = p - vec2f(-0.34 * aspect, 0.56);
-    let disc = cover(length(m) - 0.026, px);
-    moon = vec3f(0.95, 0.9, 0.78) * (disc * (0.75 + 0.25 * noise(m * 90.0)) + 0.13 * exp(-length(m) * 11.0));
+    let away = length(m);
+    let veil = 1.0 - exp(-body * 2.6);
+    let disc = cover(away - 0.026, px * 1.3);
+    let seas = 0.8 + 0.2 * smoothstep(0.25, 0.75, clouds(m * 34.0 + 7.0));
+    let edge = max(away - 0.022, 0.0);
+    moon = vec3f(1.0, 0.93, 0.78) * disc * seas * 1.5 * (1.0 - veil)
+      + vec3f(0.95, 0.8, 0.58) * (0.3 * exp(-edge * 42.0) + 0.13 * exp(-edge * 9.0)) * (1.0 - 0.6 * veil);
   }
   var fire = vec3f(0.0);
   for (var i = 0; i < 12; i++) {
@@ -176,11 +185,7 @@ fn sky(p: vec2f, aspect: f32, px: f32) -> vec3f {
   }
   // Fire before the moon hides it, and a bright sky makes it pale.
   let bright = max(uniforms.light.r, max(uniforms.light.g, uniforms.light.b));
-  col += moon * 1.45 * exp(-dot(fire, vec3f(3.0))) * (1.0 - 0.6 * bright) * (1.0 - 0.55 * uniforms.sound.z);
-  // What burned before hangs as smoke, and what burns now lights it.
-  let drift = vec2f(uniforms.now.x * 0.018, uniforms.now.x * -0.006);
-  let haze = clouds(p * vec2f(2.3, 3.6) + drift);
-  let body = smoothstep(0.38, 0.85, haze) * (0.12 + uniforms.sound.z) * smoothstep(0.02, 0.3, up);
+  col += moon * 1.3 * exp(-dot(fire, vec3f(3.0))) * (1.0 - 0.35 * bright);
   let toward = exp(-abs(p.x - uniforms.light.w * aspect * 0.5) * 1.6);
   col += body * (uniforms.light.rgb * (0.1 + 0.32 * toward) + vec3f(0.012, 0.012, 0.02));
   return col + fire * (1.0 - body * 0.35);
@@ -445,6 +450,12 @@ fn ground(p: vec2f, eye: f32, px: f32) -> vec3f {
   return mix(col, vec3f(0.17, 0.078, 0.045) + uniforms.light.rgb * 0.1, mist * 0.8);
 }
 
+// Whether they hold an umbrella. Nobody does with a child on the shoulders.
+fn sheltered(id: i32, kind: f32) -> bool {
+  let rain = abs(uniforms.place.z - 1.0) < 0.5;
+  return select(kind > 0.62 && kind < 0.7, own(id, 45) < 0.62 && !(kind > 0.82 && id > 2 && id < 11), rain);
+}
+
 // Someone who walks past or stands and looks up, in meters from their feet.
 fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
   let kind = own(id, 41);
@@ -513,11 +524,7 @@ fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
     d = min(d, line(c, vec2f(0.17, -0.17), vec2f(0.15, -0.36)) - 0.03);
     d = min(d, line(c, vec2f(0.05, 0.25), vec2f(0.2, 0.36 + 0.05 * sin(uniforms.now.x * 2.2))) - 0.027);
   }
-  let rain = abs(uniforms.place.z - 1.0) < 0.5;
-  if (select(kind > 0.62 && kind < 0.7, own(id, 45) < 0.62, rain)) {
-    let c = p - vec2f(0.07, 1.74);
-    let roof = max(length(c * vec2f(1.0, 1.7)) - 0.55, -c.y - 0.0);
-    d = min(d, max(roof, -(length((c + vec2f(0.0, 0.05)) * vec2f(1.0, 1.75)) - 0.44)));
+  if (sheltered(id, kind)) {
     d = min(d, line(p, vec2f(0.07, 1.1), vec2f(0.07, 2.1)) - 0.012);
   }
   return d;
@@ -605,16 +612,19 @@ fn shade(uv: vec2f) -> vec4f {
       continue;
     }
     let stands = own(i, 33) < 0.34 && i < 11;
-    let half = min(WIDE - 0.3, aspect * 0.5 * scale + 0.9);
+    let half = min(WIDE - 0.55, aspect * 0.5 * scale + 0.9);
     let pace = (0.55 + 0.5 * own(i, 34)) * tall;
-    let way = select(-1.0, 1.0, own(i, 35) < 0.5);
+    var way = select(-1.0, 1.0, own(i, 35) < 0.5);
+    var broad = 1.0;
     var x = (own(i, 36) * 1.7 - 0.85) * min(WIDE, half * 0.8);
     if (!stands) {
-      x = (fract(own(i, 36) + t * pace / (2.0 * half)) * 2.0 - 1.0) * half * way;
+      // At the stalls, or outside the picture, they turn round and walk back.
+      let trip = fract(own(i, 36) + own(i, 35) + t * pace / (4.0 * half));
+      way = select(-1.0, 1.0, trip < 0.5);
+      x = (1.0 - abs(trip * 4.0 - 2.0)) * half;
+      broad = mix(0.3, 1.0, smoothstep(0.0, 0.22, half - abs(x)));
     }
-    // Before the stalls they come and go softly: nobody walks through a wall.
-    let here = select(1.0 - smoothstep(WIDE - 0.95, WIDE - 0.35, abs(x)), 1.0, stands);
-    var q = vec2f((p.x * scale + eye - x) * way / tall, y);
+    var q = vec2f((p.x * scale + eye - x) * way / tall / broad, y);
     if (abs(q.x) > 0.85) {
       continue;
     }
@@ -636,7 +646,7 @@ fn shade(uv: vec2f) -> vec4f {
       let lean = vec2f(f.x + f.y * 0.25, f.y);
       let leaf = length(lean * vec2f(0.95, 1.05)) - 0.115;
       let grip = line(lean, vec2f(0.0, -0.1), vec2f(0.0, -0.22)) - 0.01;
-      fan = cover(min(leaf, grip), blur) * here;
+      fan = cover(min(leaf, grip), blur);
       let from_grip = atan2(lean.x, lean.y + 0.13);
       let ribs = 0.82 + 0.18 * cos(from_grip * 26.0);
       let sun = smoothstep(0.052, 0.046, length(lean - vec2f(0.0, 0.015)));
@@ -644,10 +654,31 @@ fn shade(uv: vec2f) -> vec4f {
       paper = mix(vec3f(0.42, 0.28, 0.14), paper * ribs, step(leaf, 0.0));
       paper *= WARM * (0.42 + 0.4 * clamp(abs(x) / WIDE, 0.0, 1.0)) + vec3f(0.05) + flash * 0.8;
     }
-    let shape = cover(d, blur) * here;
-    if (shape <= 0.0 && fan <= 0.0) {
+    // An umbrella of oiled paper on bamboo ribs. The lanterns shine through it.
+    var roof = 0.0;
+    var oiled = vec3f(0.0);
+    if (sheltered(i, kind)) {
+      let c = q - vec2f(0.07, 1.74 + abs(cos(walk)) * 0.028 * select(1.0, 0.0, stands));
+      let high = clamp(c.y / 0.34, 0.0, 1.0);
+      let reach = 0.56 * sqrt(max(1.0 - high * high, 0.0004));
+      let turn = asin(clamp(c.x / reach, -1.0, 1.0)) * 4.5;
+      // Between two ribs the edge hangs in a small arc.
+      let edge = -0.012 - 0.022 * abs(cos(turn));
+      roof = cover(max((length(vec2f(c.x, max(c.y, 0.0) * 1.65)) - 0.56) * 0.8, edge - c.y), blur);
+      let rib = 1.0 - smoothstep(0.05, 0.05 + 0.12 + blur * 5.0, abs(cos(turn)));
+      let far = length(c * vec2f(1.0, 1.65)) / 0.56;
+      let dye = mix(vec3f(0.62, 0.07, 0.05), mix(uniforms.cloth.rgb * 0.8, vec3f(0.3, 0.1, 0.42), step(0.5, own(i, 48))), step(0.4, own(i, 47)));
+      // The pale ring that such umbrellas carry, and the dark cap on top.
+      let ring = smoothstep(0.5, 0.5 + 0.03 + blur, high) * (1.0 - smoothstep(0.74, 0.77 + blur, high));
+      oiled = mix(dye, vec3f(0.88, 0.76, 0.56), ring * 0.85);
+      oiled = mix(oiled, vec3f(0.07, 0.035, 0.025), max(rib * 0.6, smoothstep(0.93, 0.97, high)));
+      let through = clamp(0.35 + 0.65 * c.x * way * sign(x + 0.001) / 0.56, 0.0, 1.0) * clamp(abs(x) / WIDE, 0.25, 1.0);
+      oiled *= WARM * (0.3 + 0.9 * through + 0.35 * (1.0 - far)) * (0.85 + 0.25 * uniforms.sound.x) + vec3f(0.04) + flash * (0.5 + 0.8 * high);
+    }
+    let shape = cover(d, blur);
+    if (shape <= 0.0 && fan <= 0.0 && roof <= 0.0) {
       let under = length(vec2f(q.x * 1.6, (q.y + 0.01) * 7.0));
-      col *= 1.0 - 0.45 * here * exp(-under * under * 5.0) * step(p.y, 0.0);
+      col *= 1.0 - 0.45 * exp(-under * under * 5.0) * step(p.y, 0.0);
       continue;
     }
     let outer = clamp(abs(x) / WIDE, 0.0, 1.0);
@@ -672,6 +703,7 @@ fn shade(uv: vec2f) -> vec4f {
     skin += flash * (rim * above * 1.5 + robe * 2.6 + 0.014);
     skin = mix(skin, vec3f(0.17, 0.078, 0.045), (1.0 - exp(-z * 0.045)) * 0.7);
     col = mix(col, skin, shape);
+    col = mix(col, oiled, roof);
     col = mix(col, paper, fan);
   }
 
