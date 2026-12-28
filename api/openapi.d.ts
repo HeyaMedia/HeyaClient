@@ -3796,6 +3796,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/music-analysis/steps/{step}/songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the songs behind a number of a step of music analysis
+         * @description `step` is a `name` from `steps` of `GET /v1/admin/music-analysis`. The songs stand in a fixed order, not by name.
+         */
+        get: operations["adminMusicStepSongs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/network": {
         parameters: {
             query?: never;
@@ -8544,6 +8564,8 @@ export interface components {
             /** @description Whether it has a screen. */
             video: boolean;
         };
+        /** @enum {string} */
+        CastProtocol: "chromecast" | "airplay";
         Casting: {
             /**
              * @description Null: the address that the app uses when it is an IP address at home,
@@ -13108,6 +13130,8 @@ export interface components {
             models: components["schemas"]["Model"][];
             /** Format: uint */
             most_tracks_at_once: number;
+            /** @description How far each model and measurement is, in the order to show them. */
+            steps: components["schemas"]["MusicStep"][];
             /**
              * Format: uint
              * @description Tracks analyzed at once by each worker, from 1 to `most_tracks_at_once`.
@@ -13425,6 +13449,156 @@ export interface components {
         };
         /** @enum {string} */
         MusicSource: "similar" | "history" | "continue" | "stop";
+        /**
+         * @description How far one step is with the songs of all music libraries. The counts may be
+         *     a minute old.
+         */
+        MusicStep: {
+            /**
+             * Format: int64
+             * @description Songs that were looked at with the wanted version.
+             */
+            done: number;
+            /**
+             * @description Every song needs it. The others are for some songs only, so `missing`
+             *     is null.
+             */
+            every_song: boolean;
+            /**
+             * Format: int64
+             * @description Songs where it failed. It is tried again.
+             */
+            failed: number;
+            /**
+             * Format: int64
+             * @description Songs that were not looked at yet.
+             */
+            missing?: number | null;
+            /**
+             * @description `loudness`, `levels`, `fingerprint`, `styles`, `clap`, `edges`, `beats`
+             *     or `acoustid`. A later server can have more.
+             */
+            name: string;
+            /**
+             * Format: int64
+             * @description Of these, the songs where there was nothing to find, such as no steady
+             *     beat.
+             */
+            nothing: number;
+            /**
+             * Format: int64
+             * @description Songs that were looked at with another version only.
+             */
+            old: number;
+            /**
+             * Format: int64
+             * @description The pace of the last hour. Null when nothing was done in it.
+             */
+            per_hour?: number | null;
+            place: components["schemas"]["MusicStepPlace"];
+            /**
+             * Format: int64
+             * @description The time for the missing and old songs at this pace.
+             */
+            remaining_seconds?: number | null;
+            /**
+             * @description The name for people, in English. For a step that the client has no name
+             *     for.
+             */
+            title: string;
+            /**
+             * Format: int64
+             * @description Songs that are too short, silent or damaged for it.
+             */
+            unfit: number;
+            /**
+             * Format: int64
+             * @description Songs of which it is not known yet, while the list is made for the first
+             *     time.
+             */
+            unknown?: number | null;
+            /** @description The version that new songs get. */
+            version: string;
+            /**
+             * @description The version whose results are in use. Another one than `version` while
+             *     that is on its way through the songs.
+             */
+            version_in_use: string;
+            /**
+             * Format: int64
+             * @description Songs that wait for the answer of another server.
+             */
+            waiting: number;
+        };
+        MusicStepName: {
+            step: string;
+        };
+        /** @description Where a step runs. */
+        MusicStepPlace: "processor" | "graphics" | "network";
+        /** @description A song behind a number of a step. */
+        MusicStepSong: {
+            album?: string | null;
+            /** Format: uuid */
+            album_id?: string | null;
+            artist?: string | null;
+            /**
+             * Format: date-time
+             * @description When it was looked at last. Null when it lacks the step, or when that is
+             *     not known.
+             */
+            done_at?: string | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
+            /** Format: uuid */
+            file_id: string;
+            /** Format: uuid */
+            id?: string | null;
+            /** Format: uuid */
+            library_id: string;
+            /** @description The place of the file in its library folder. */
+            path: string;
+            /** @description Why it failed, in English. */
+            reason?: string | null;
+            /**
+             * Format: date-time
+             * @description When a failed step is tried again.
+             */
+            retry_at?: string | null;
+            title?: string | null;
+            /**
+             * Format: int32
+             * @description Attempts that failed.
+             */
+            tries: number;
+            /** @description The version that the song has. Null when it lacks the step. */
+            version?: string | null;
+        };
+        MusicStepSongs: {
+            /** @description There are songs behind the last one. */
+            more: boolean;
+            songs: components["schemas"]["MusicStepSong"][];
+        };
+        MusicStepSongsPage: {
+            /**
+             * Format: uuid
+             * @description Only the songs of this library.
+             */
+            library_id?: string | null;
+            /**
+             * Format: int64
+             * @description Defaults to 50. Maximum 200.
+             */
+            limit?: number | null;
+            /** Format: int64 */
+            offset?: number | null;
+            /**
+             * @description `done` lists the songs with a result. The songs without one, such as a
+             *     steady beat, are in `nothing`.
+             */
+            state: components["schemas"]["MusicStepState"];
+        };
+        /** @description Which songs of a step to list. */
+        MusicStepState: ("nothing" | "missing" | "old" | "unfit" | "failed" | "waiting") | "done";
         /** @description The shape of a title's trailers, with the same player link rules. */
         MusicVideoClip: {
             /** @description The artist appears on a recording credited to another first. */
@@ -13499,9 +13673,17 @@ export interface components {
             title: string;
         };
         Nearby: {
+            /**
+             * @description An open device picker may check recently seen receivers on this network.
+             * @default false
+             */
+            check_known?: boolean;
             /** @description At most 50. */
             devices: components["schemas"]["NearbyDevice"][];
-            /** @description The address of this server as the app uses it: scheme, host and port. */
+            /**
+             * @description The address of this server as the app uses it (kept for compatibility;
+             *     ignored by the server, which always chooses its own address).
+             */
             server: string;
         };
         NearbyDevice: {
@@ -14752,10 +14934,23 @@ export interface components {
         };
         /** @enum {string} */
         PlayerKind: "app" | "cast";
+        PlayerQuery: {
+            /**
+             * @description Include names and last sightings of casting devices this account may use.
+             * @default false
+             */
+            cast_history?: boolean;
+        };
         /** @description The file of a film on a device and the tracks that play. */
         PlayerView: {
             /** Format: int32 */
             audio_track?: number | null;
+            /**
+             * Format: uuid
+             * @description A second casting transport for the same receiver, available to this account.
+             */
+            cast_alternate?: string | null;
+            cast_protocol?: components["schemas"]["CastProtocol"] | null;
             /** @description Whether a device mixes songs by their beats. Absent for an app. */
             dj_mixing?: boolean | null;
             /** Format: uint64 */
@@ -14801,6 +14996,8 @@ export interface components {
             volume: number;
         };
         Players: {
+            /** @description Casting devices this account has seen or used, when requested. */
+            cast_history?: components["schemas"]["SeenCastDevice"][] | null;
             /**
              * @description The players that reported within the last 45 seconds, and the devices
              *     that an app of the account sees, by name.
@@ -15554,6 +15751,8 @@ export interface components {
         /** @enum {string} */
         QueuePurpose: "album_playback";
         QueueQuery: {
+            /** @description A music fact from the item list, such as `covers:owned`. */
+            fact?: string | null;
             /** Format: uint */
             limit?: number | null;
             mix: components["schemas"]["Mix"];
@@ -17165,6 +17364,11 @@ export interface components {
             songs: number;
             /** @description The seed has sonic analysis. Without it, its songs come from metadata. */
             sound: boolean;
+        };
+        SeenCastDevice: {
+            name: string;
+            /** Format: date-time */
+            seen_at: string;
         };
         SegmentPath: {
             /** Format: uuid */
@@ -25423,7 +25627,10 @@ export interface operations {
     };
     players: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Include names and last sightings of casting devices this account may use. */
+                cast_history?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -25436,6 +25643,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Players"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             401: {
@@ -36902,6 +37118,83 @@ export interface operations {
             };
         };
     };
+    adminMusicStepSongs: {
+        parameters: {
+            query: {
+                /** @description Only the songs of this library. */
+                library_id?: string;
+                /** @description Defaults to 50. Maximum 200. */
+                limit?: number;
+                offset?: number;
+                /**
+                 * @description `done` lists the songs with a result. The songs without one, such as a
+                 *     steady beat, are in `nothing`.
+                 */
+                state: components["schemas"]["MusicStepState"];
+            };
+            header?: never;
+            path: {
+                step: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicStepSongs"];
+                };
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminNetwork: {
         parameters: {
             query?: never;
@@ -43547,6 +43840,8 @@ export interface operations {
     musicQueue: {
         parameters: {
             query: {
+                /** @description A music fact from the item list, such as `covers:owned`. */
+                fact?: string;
                 limit?: number;
                 mix: components["schemas"]["Mix"];
                 /** @description The `id` of a listed mix. Required with `mix=made`. */
