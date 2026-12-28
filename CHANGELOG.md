@@ -5,18 +5,18 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- Start a radio from a music fact list, such as a songwriter, a studio, or the covers of songs you own.
-- The device picker names the casting protocols, shows receivers as they appear, and explains why a search found none.
+## 0.1.28 (2026-12-29)
 
-- Choose a compatible **AirPlay** receiver in the desktop player to watch a film or episode. It needs a server with AirPlay video support.
-
-- **Movies, series and people** show awards and nominations. Open an award to see the titles or people it names. Movie and series pages also show soundtracks, original works, locations and series order.
-- **Music** pages link to performers, bands, credits, studios and record labels. Song details show other recordings, samples, covers and remixes. Play a song in your library or open its album. On a phone, tap a row to see its details.
-
+- **The player bar** is calmer. Play stands in the middle at every width, and the buttons around it fold into the menu when there is less room. The song has the left side to itself: its title, artist and album open their pages, and its name in your letters stands small behind the title. Every button says what it does.
+- **Heya's AI** has a color of its own. The Autopilot button and **Ask Heya** wear it whatever plays, and the Autopilot button flows like Play while it is on.
+- **A busy computer** disturbs music less: the player hands sound to the speakers in larger pieces, so that it crackles less often.
+- **Devices** are in one place now, in the bar at the top. Each says whether it uses AirPlay or Chromecast and when it was last seen, and an empty list says why. The search goes on while the list is open. It needs server 0.1.43.
+- Choose a compatible **AirPlay** receiver in the desktop player to watch a film or episode. It needs server 0.1.43.
+- **Movies, series and people** show awards and nominations. Open an award to see the titles or people it names. Movie and series pages also show soundtracks, original works, locations and series order. It needs server 0.1.43.
+- **Music** pages link to performers, bands, credits, studios and record labels. Song details show other recordings, samples, covers and remixes. Play a song in your library or open its album, or start a radio from a songwriter, producer, label or studio. On a phone, tap a row to see its details. It needs server 0.1.43.
 - **Movies and series** can show clear art or a banner when there is no backdrop or logo. On a phone, the buttons to move or remove a song in the **queue** are larger.
-
 - **The trailer on Home** says that it plays only while its picture is on screen. One that draws no picture stops, and says so in the log.
-- Updated native D-Bus dependency (`zbus`) to pick up a security fix and added RustSec auditing to client checks.
+- A security fix in the D-Bus library, and every change is checked for known holes in Rust libraries.
 
 ## 0.1.27 (2026-12-28)
 
