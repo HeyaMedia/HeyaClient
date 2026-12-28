@@ -4,21 +4,16 @@
  * player, so a test can run a whole song through it.
  */
 
-/** What one frame of music says. All levels run from 0 to 1. */
-export type Heard = {
-  /** Seconds into the song. */
-  at: number;
-  /** Seconds that the song has in all, 0 while unknown. */
-  length: number;
-  bass: number;
-  mid: number;
-  high: number;
-};
-
-/** The steady beat that the server measured, in seconds. */
-export type Grid = { bar: number; beat: number };
-
-export type Rgb = readonly [number, number, number];
+import {
+  BeatClock,
+  dice,
+  Flashes,
+  follow,
+  type Grid,
+  type Heard,
+  plan,
+  type Rgb,
+} from "../scenes/music";
 
 /** 0 chrysanthemum, 1 peony, 2 willow, 3 crackle, 4 ring. */
 export type Kind = 0 | 1 | 2 | 3 | 4;
@@ -44,166 +39,8 @@ export type Shell = {
 export const SHELLS = 12;
 /** Seconds that a rocket rises. */
 export const RISE = 1.15;
-/** Whole-picture flashes stay under three a second. */
-const FLASH_GAP = 0.36;
 const GOLD: Rgb = [1, 0.72, 0.32];
 const SILVER: Rgb = [0.86, 0.91, 1];
-
-/** A repeatable row of numbers from 0 to 1. */
-export function dice(seed: number) {
-  let state = seed >>> 0 || 1;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let n = Math.imul(state ^ (state >>> 15), 1 | state);
-    n = (n + Math.imul(n ^ (n >>> 7), 61 | n)) ^ n;
-    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function seedOf(text: string) {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
-  return hash >>> 0;
-}
-
-/**
- * Where a song has its drops, in seconds, and how loud each moment is beside
- * its loudest. The waveform is known before the music gets there.
- */
-export function plan(peaks: readonly number[], length: number) {
-  const step = peaks.length ? length / peaks.length : 0;
-  if (!step || length < 20) return { drops: [] as number[], loud: () => undefined };
-  const sums = [0];
-  for (const peak of peaks) sums.push(sums[sums.length - 1] + peak * peak);
-  const mean = (from: number, to: number) => {
-    const a = Math.max(0, Math.min(peaks.length, Math.round(from / step)));
-    const b = Math.max(0, Math.min(peaks.length, Math.round(to / step)));
-    return b > a ? Math.sqrt((sums[b] - sums[a]) / (b - a)) : 0;
-  };
-  let most = 0;
-  for (let at = 0; at < length; at += 2) most = Math.max(most, mean(at, at + 4));
-  if (!most) return { drops: [] as number[], loud: () => undefined };
-  const rise = (at: number) => mean(at, at + 5) - mean(at - 5, at);
-  const drops: number[] = [];
-  for (let at = 8; at < length - 8; at += step) {
-    const here = rise(at);
-    if (here < most * 0.24 || mean(at, at + 5) < most * 0.72) continue;
-    const last = drops[drops.length - 1];
-    if (last === undefined || at - last > 12) drops.push(at);
-    else if (here > rise(last)) drops[drops.length - 1] = at;
-  }
-  const loud = (at: number): number | undefined => Math.min(1, mean(at - 1, at + 1.5) / most);
-  return { drops, loud };
-}
-
-/**
- * Follows the beat. The server's grid gives the tempo where it is known; the
- * live bass finds it otherwise, and always corrects the place of the beat.
- */
-export class BeatClock {
-  /** The sudden sounds of the last seconds: when each was loudest, and how much louder it got. */
-  private hits: { at: number; value: number }[] = [];
-  private last = 0;
-  private climb = 0;
-  private before = -1;
-  private since = 0;
-  private looked = -10;
-  private beat: number;
-  /** A moment on which a beat falls, and one on which a bar begins. */
-  private phase: number;
-  private bar: number;
-  /** How sure it is, from 0 to 1. */
-  sure: number;
-
-  constructor(private grid?: Grid) {
-    this.beat = grid?.beat ?? 0;
-    this.phase = grid?.bar ?? 0;
-    this.bar = grid?.bar ?? 0;
-    this.sure = grid ? 0.8 : 0;
-  }
-
-  hear(at: number, bass: number) {
-    // After a jump in the song the past says nothing.
-    if (this.before < 0 || at < this.before || at > this.before + 1) {
-      this.hits = [];
-      this.climb = 0;
-      this.since = at;
-    }
-    if (bass > this.last) this.climb += bass - this.last;
-    else {
-      if (this.climb > 0.05) this.hits.push({ at: this.before, value: this.climb });
-      this.climb = 0;
-    }
-    this.last = bass;
-    this.before = at;
-    while (this.hits.length && this.hits[0].at < at - 7) this.hits.shift();
-    if (Math.abs(at - this.looked) < 0.75 || at - this.since < 3 || this.hits.length < 4) return;
-    this.looked = at;
-    this.look();
-  }
-
-  /** How well beats at this pace and place fit what was heard. */
-  private fit(beat: number, phase: number) {
-    let hit = 0;
-    let all = 1e-6;
-    for (const one of this.hits) {
-      const beats = (one.at - phase) / beat;
-      const off = Math.abs(beats - Math.round(beats)) * beat;
-      all += one.value;
-      if (off < 0.05) hit += one.value * (1 - off / 0.05);
-    }
-    return hit / all;
-  }
-
-  private look() {
-    let best = { fit: 0, beat: this.beat, phase: this.phase };
-    // A beat falls on one of the strongest sounds. That leaves few places to try.
-    const places = [...this.hits].sort((a, b) => b.value - a.value).slice(0, 6);
-    const attempt = (beat: number) => {
-      for (const { at: phase } of places) {
-        // Slower paces hit fewer sounds by chance, so what they hit counts for more.
-        const fit = this.fit(beat, phase) * Math.sqrt(beat);
-        if (fit > best.fit) best = { fit, beat, phase };
-      }
-    };
-    if (this.grid) attempt(this.grid.beat);
-    else {
-      // Around the pace that music has most, 70 to 180 beats a minute, and then finer.
-      for (let bpm = 70; bpm <= 180; bpm += 2) attempt(60 / bpm);
-      const bpm = 60 / best.beat;
-      if (best.fit) { for (let by = -1.5; by <= 1.5; by += 0.5) attempt(60 / (bpm + by)); }
-    }
-    if (!best.fit) return;
-    const fit = best.fit / Math.sqrt(best.beat);
-    this.sure += (Math.min(1, fit * 1.5) - this.sure) * 0.4;
-    if (fit < 0.3) return;
-    const same = this.beat && Math.abs(best.beat - this.beat) < 0.012;
-    if (!same) {
-      this.beat = best.beat;
-      this.phase = best.phase;
-      this.bar = best.phase;
-      return;
-    }
-    // The same pace: move the place by a part, so that nothing jumps.
-    const off = best.phase - this.phase;
-    const by = (off - Math.round(off / this.beat) * this.beat) * 0.5;
-    this.phase += by;
-    this.bar += by;
-  }
-
-  /** The first beat after a moment, and its place in the bar. None is known: undefined. */
-  next(after: number): { at: number; place: number } | undefined {
-    if (!this.beat || this.sure < 0.25) return undefined;
-    const n = Math.floor((after - this.phase) / this.beat + 1e-6) + 1;
-    const at = this.phase + n * this.beat;
-    const place = ((Math.round((at - this.bar) / this.beat) % 4) + 4) % 4;
-    return { at, place };
-  }
-}
-
-/** Follows a level quickly up and slowly down. */
-const follow = (now: number, to: number, dt: number, up: number, down: number) =>
-  now + (to - now) * (1 - Math.exp(-dt * (to > now ? up : down)));
 
 export class Show {
   readonly shells: Shell[] = [];
@@ -226,7 +63,7 @@ export class Show {
   private asked = -1;
   /** Seconds that this show has run, whatever song plays. The flashes keep their distance by it. */
   private ran = 0;
-  private flashed = -1;
+  private flashes = new Flashes();
   private crackled = -1;
   private midMean = 0;
   private peak = 0.25;
@@ -374,11 +211,7 @@ export class Show {
       }
     }
     const y = at?.y ?? 0.52 + this.roll() * 0.3;
-    // Two that open together are one flash, and others wait for their turn.
-    const opens = this.ran + wait;
-    const together = Math.abs(opens - this.flashed) < 0.03;
-    const bright = together || opens - this.flashed >= FLASH_GAP;
-    if (bright) this.flashed = opens;
+    const bright = this.flashes.allows(this.ran + wait);
     const color = at?.color ?? (kind === 2 ? GOLD : this.color());
     this.shells.push({
       x,

@@ -1,0 +1,17 @@
+import type { JSX } from "nsh";
+import { t } from "../../i18n";
+import { Matsuri } from "../Matsuri";
+import type { SceneProps } from "./Scene";
+
+/** The scenes among the visualizers, in the order of the strip. Add a new one here, and nowhere else. */
+export const scenes = [
+  { id: "matsuri", label: () => t("Matsuri"), view: (p) => <Matsuri {...p} /> },
+] as const satisfies readonly {
+  id: string;
+  label: () => string;
+  view: (p: SceneProps) => JSX.Element;
+}[];
+
+export type SceneId = (typeof scenes)[number]["id"];
+
+export const sceneOf = (id: string) => scenes.find((scene) => scene.id === id);

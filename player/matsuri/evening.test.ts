@@ -1,6 +1,8 @@
 import { expect, test } from "nsh/test";
-import { Colors, Evening, STREET } from "./evening";
-import type { Rgb, Shell } from "./show";
+import { Colors } from "../scenes/colors";
+import type { Rgb } from "../scenes/music";
+import { Evening, STREET } from "./evening";
+import type { Shell } from "./show";
 import { uniformsOf } from "./uniforms";
 
 const RED: Rgb[] = [[0.9, 0.1, 0.1], [0.9, 0.6, 0.2]];
@@ -19,7 +21,7 @@ const clear = (evening: Evening) => {
 };
 
 test("a new song changes nothing in the picture, and the clock and the rockets go on", () => {
-  const evening = new Evening(7, 6, RED);
+  const evening = new Evening({ seed: 7, month: 6, colors: RED, calm: false });
   // Skipped by hand in the middle, with rockets in the air and on their way.
   for (let at = 0; at < 60 || evening.show.shells.length < 3; at += FRAME) {
     evening.step(FRAME, RED, heard(at));
@@ -52,7 +54,7 @@ test("the colors go over to the next cover within seconds, and burning rockets k
 });
 
 test("a song that is mixed into the next gives its last big one, and the next answers", () => {
-  const evening = new Evening(7, 6, RED);
+  const evening = new Evening({ seed: 7, month: 6, colors: RED, calm: false });
   for (let at = 150; at < 190; at += FRAME) evening.step(FRAME, RED, heard(at));
   evening.song();
   const big = evening.show.shells.find((s) => s.size === 1 && s.x === 0);
@@ -67,7 +69,7 @@ test("a song that is mixed into the next gives its last big one, and the next an
 });
 
 test("after a quarter of an hour the next song leads on, and the walk has no jump", () => {
-  const evening = clear(new Evening(7, 6, RED));
+  const evening = clear(new Evening({ seed: 7, month: 6, colors: RED, calm: false }));
   evening.walk();
   let last = evening.way;
   let most = 0;
@@ -81,7 +83,9 @@ test("after a quarter of an hour the next song leads on, and the walk has no jum
   // Slower than a stroll.
   expect(most / FRAME).toBeLessThan(1.4);
 
-  const evenings = [1, 2, 3, 4, 5, 6].map((seed) => new Evening(seed, 6, RED));
+  const evenings = [1, 2, 3, 4, 5, 6].map((seed) =>
+    new Evening({ seed: seed, month: 6, colors: RED, calm: false })
+  );
   for (const one of evenings) {
     const { way, weather } = one;
     for (let at = 0; at < 14 * 60; at += 0.5) one.step(0.5, RED);

@@ -1,5 +1,6 @@
 import { expect, test } from "nsh/test";
-import { type Heard, plan, RISE, Show } from "./show";
+import { type Heard, plan } from "../scenes/music";
+import { RISE, Show } from "./show";
 
 const BEAT = 60 / 124;
 const LENGTH = 100;

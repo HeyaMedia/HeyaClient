@@ -67,7 +67,7 @@ import { now, VolumeSlider } from "./controls";
 import { isMusic, nativeActive } from "./engine";
 import { awakeControls } from "./awake";
 import { Lyrics } from "./Lyrics";
-import { Matsuri } from "./Matsuri";
+import { sceneOf, scenes } from "./scenes/all";
 import { QueuePanel } from "./Queue";
 import { pictureShadow, RiseIn, Swirl, VisualizerStrip } from "./VisualizerStrip";
 import {
@@ -548,7 +548,7 @@ export const milkdropPresets = (): string[] => {
 };
 
 const allModes = () => ([
-  { id: "matsuri", label: t("Matsuri") },
+  ...scenes.map((scene) => ({ id: scene.id, label: scene.label() })),
   { id: "bars", label: t("Spectrum") },
   { id: "scope", label: t("Oscilloscope") },
   { id: "vu", label: "VU" },
@@ -739,7 +739,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
   const allPresets = computed<MilkdropPreset[]>(() => [...bundledList, ...userPresets()]);
   const modes = computed(() =>
     allModes().filter((m) =>
-      m.id === "matsuri"
+      sceneOf(m.id)
         ? shadersAvailable()
         : m.id !== "milkdrop" || (!inBrowser && allPresets().length > 0)
     )
@@ -1547,8 +1547,8 @@ export function VisualizerView(props: { close?: () => void } = {}) {
 
   const small = { flex: 1 } as const;
   const picture = (id: Mode) =>
-    id === "matsuri"
-      ? <Matsuri small peaks={peaks} style={small} />
+    sceneOf(id)
+      ? sceneOf(id)!.view({ small: true, peaks, style: small })
       : id === "milkdrop"
       ? <Swirl />
       : id === "scope"
@@ -1608,8 +1608,8 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             </View>
           )
       )
-      : shown() === "matsuri"
-      ? <Matsuri peaks={peaks} style={{ flex: 1 }} />
+      : sceneOf(shown())
+      ? sceneOf(shown())!.view({ peaks, style: { flex: 1 } })
       : shown() === "scope"
       ? <Scope style={{ flex: 1 }} />
       : shown() === "vu"

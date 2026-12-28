@@ -19,8 +19,8 @@ import { artPalette } from "../api/palettes";
 import { paused, playing } from "../store";
 import { ink, reduceMotion, type } from "../theme";
 import { isMusic, nativeActive } from "./engine";
-import { Colors } from "./matsuri/evening";
-import type { Rgb } from "./matsuri/show";
+import { Colors } from "./scenes/colors";
+import type { Rgb } from "./scenes/music";
 
 const FRAME_MS = 1000 / 60;
 const REDUCED_MS = 250;
@@ -105,7 +105,7 @@ export type VisualizerPalette = {
   mid: Shade;
   high: Shade;
   stars: string[];
-  /** The fireworks of Matsuri, as red, green and blue from 0 to 1. */
+  /** For the scenes such as Matsuri, as red, green and blue from 0 to 1. */
   fires: Rgb[];
 };
 
