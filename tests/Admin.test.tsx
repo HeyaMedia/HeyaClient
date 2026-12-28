@@ -1821,6 +1821,22 @@ test("people add a music app, see its password once and remove it", async () => 
   await app.waitUntil(() => !app.shows("id:app-" + made.id));
 });
 
+test("an administrator says what a device can play", async () => {
+  const { app, state } = await admin("Users");
+  await press(app, "users-tab-devices");
+  const device = state.sessions[0];
+  await press(app, "abilities-" + device.id);
+  await app.waitFor("id:ability-av1-no");
+  await press(app, "ability-av1-no");
+  await press(app, "ability-height-1080");
+  await press(app, "save-abilities");
+  await app.waitFor("text:Saved what Heya Desktop can play.");
+  expect(device.abilities.av1).toBe(false);
+  expect(device.abilities.max_height).toBe(1080);
+  // A sign-in without a name is no device that comes back.
+  expect(app.shows("id:abilities-" + state.sessions[1].id)).toBe(false);
+});
+
 test("a movie library offers to find credits", async () => {
   const { app, state } = await admin("Libraries");
   const films = state.libraries.find((library) => library.kind === "movies")!;

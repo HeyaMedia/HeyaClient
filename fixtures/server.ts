@@ -2174,6 +2174,13 @@ function upkeep(
     kind.window = span[1] === "PUT" ? body as unknown as Schema["DailyWindow"] : null;
     return { body: s.workWindows };
   }
+  const able = /^PUT admin\/sessions\/([^/]+)\/abilities$/.exec(route);
+  if (able) {
+    const device = s.sessions.find((x) => x.id === able[1]);
+    if (!device) return problem(404, "not_found");
+    device.abilities = body as Schema["Abilities"];
+    return { status: 204 };
+  }
   const ended = /^DELETE sessions\/([^/]+)$/.exec(route);
   if (ended && s.sessions.some((x) => x.id === ended[1])) {
     s.sessions = s.sessions.filter((x) => x.id !== ended[1]);
