@@ -16,10 +16,10 @@ import { t } from "../i18n";
 import type { AudioLevels } from "heya-native";
 import { Audio } from "./audio";
 import { artPalette } from "../api/palettes";
-import { shaderColor } from "../components/KindArt";
 import { paused, playing } from "../store";
 import { ink, reduceMotion, type } from "../theme";
 import { isMusic, nativeActive } from "./engine";
+import { Colors } from "./matsuri/evening";
 import type { Rgb } from "./matsuri/show";
 
 const FRAME_MS = 1000 / 60;
@@ -144,6 +144,11 @@ export function shadeOf([h, s, l]: Hsl): Shade {
   const rgb = [f(0), f(8), f(4)];
   const css = "#" + rgb.map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("");
   return { rgb: [...rgb, 1], css };
+}
+
+function rgbOf(hex: string): Rgb {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
 function lightOf(color: Hsl): Rgb {
@@ -590,6 +595,12 @@ export function Starfield(p: {
     tint: Math.random() * 0.75,
   }));
   const drawTick = signal(0);
+  // Another cover changes the colors by degrees. The stars stay where they are.
+  const wanted = () => {
+    const all = visualizerPalette().stars;
+    return Array.from({ length: 10 }, (_, i) => rgbOf(all[i % all.length]));
+  };
+  const tints = new Colors(untracked(wanted));
   let speed = 0;
   let bassAverage = 0;
   let beat = 0;
@@ -598,6 +609,7 @@ export function Starfield(p: {
   const gpu = shadersAvailable();
 
   visualizerFrames((elapsed, reduced) => {
+    tints.step(elapsed, wanted());
     if (reduced || !musicPlaying()) {
       drawTick.update((n) => n + 1);
       return false;
@@ -627,10 +639,9 @@ export function Starfield(p: {
   if (gpu) {
     const uniforms = () => {
       drawTick();
-      const colors = visualizerPalette().stars.slice(0, 10);
       return {
-        colors: Array.from({ length: 10 }, (_, i) => shaderColor(colors[i] ?? WHITE)),
-        count: colors.length,
+        colors: tints.now.map((color) => [...color, 1]),
+        count: tints.now.length,
         travel,
         // Trails about four frames long once the stars move fast enough.
         streak: speed > 2 ? speed * 4 : 0,
@@ -656,7 +667,9 @@ export function Starfield(p: {
       draw={(cx, { width, height }) => {
         drawTick();
         if (!width || !height) return;
-        const colors = visualizerPalette().stars;
+        const colors = tints.now.map((color) =>
+          `rgb(${color.map((c) => Math.round(c * 255)).join(",")})`
+        );
         const color = (index: number, trail = false) =>
           index < 0 ? (trail ? WHITE_TRAIL : WHITE) : colors[index];
         const midX = width / 2;

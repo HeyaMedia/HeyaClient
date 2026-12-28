@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Matsuri** is one evening that goes on from song to song. The colors go over to the next cover within seconds. After about a quarter of an hour, the way leads through the gate into the next street, or the weather changes. The colors of **Starfield** change softly too.
 - **Matsuri:** umbrellas are of oiled paper on ribs, and the lanterns shine through. People turn round at the stalls and no longer fade away. The moon glows, and smoke drifts over it.
 - **Chapters of podcast episodes:** marks on the time line, and a button beside the speed with the list. Press a chapter to jump there. This also works on a phone. It needs server 0.1.34.
 - **Request** albums too. Search for one, and choose **Search for titles to request** under the results. It needs server 0.1.33.

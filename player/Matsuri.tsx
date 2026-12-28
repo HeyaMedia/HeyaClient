@@ -5,8 +5,9 @@ import { length, paused, playing, position } from "../store";
 import { reduceMotion } from "../theme";
 import { isMusic, nativeActive } from "./engine";
 import { matsuriShader } from "./matsuri/scene";
-import { type Grid, seedOf, Show } from "./matsuri/show";
-import { place, uniformsOf } from "./matsuri/uniforms";
+import { Evening } from "./matsuri/evening";
+import { type Grid, seedOf } from "./matsuri/show";
+import { uniformsOf } from "./matsuri/uniforms";
 import { soundBands, visualizerFrames, visualizerPalette } from "./VisualizerModes";
 
 /** Points of the picture that are worked out for each frame at most. It is stretched from there. */
@@ -35,6 +36,24 @@ function heard() {
   };
 }
 
+const begin = () => {
+  // A night belongs to the day on which it began.
+  const day = new Date(Date.now() - 12 * 3_600_000);
+  return new Evening(
+    seedOf(day.toDateString()),
+    day.getMonth(),
+    visualizerPalette().fires,
+    reduceMotion(),
+  );
+};
+/** The evening goes on where it was when the visualizer opens again. */
+let evening: { day: string; it: Evening } | undefined;
+const tonight = () => {
+  const day = new Date(Date.now() - 12 * 3_600_000).toDateString();
+  if (evening?.day !== day) evening = { day, it: begin() };
+  return evening.it;
+};
+
 /** The festival: stalls, people and lanterns under fireworks that the music sets off. */
 export function Matsuri(p: {
   /** The loudness of the song from start to end, 0 to 1, once it is known. */
@@ -45,59 +64,47 @@ export function Matsuri(p: {
 }) {
   const tick = signal(0);
   const colors = () => visualizerPalette().fires;
-  const id = () => playing()?.id ?? "";
-  const fresh = () => {
-    const song = playing();
-    const start = song && activeAudio()?.item.id === song.serverAudio?.id
-      ? activeAudio()?.beats?.start
-      : undefined;
-    const grid: Grid | undefined = start?.beat_ms
-      ? { bar: start.bar_ms / 1000, beat: start.beat_ms / 1000 }
-      : undefined;
-    const seed = seedOf(song?.id ?? "heya");
-    return {
-      show: new Show(seed, () => untracked(colors), grid, reduceMotion()),
-      seed: seed % 997,
-      place: place(seed, new Date().getMonth()),
-      grid: !!grid,
-    };
-  };
-  let festival = untracked(fresh);
-  // The street goes on in its own time, also from one song to the next.
-  let time = 20 + Math.random() * 40;
+  const evening = p.small ? untracked(() => begin()) : untracked(tonight);
+  let song = untracked(() => playing()?.id);
+  let grid = false;
   let at = untracked(position);
   let scale = 1;
   let slow = 0;
 
   effect(() => {
-    id();
-    reduceMotion();
-    untracked(() => {
-      festival = fresh();
-      at = position();
-    });
+    evening.show.calm = reduceMotion();
   });
-  // The beats come with the answer of the server, a moment after the song.
+  // A song brings its beats and its waveform, a moment after it starts. The street goes on.
   effect(() => {
-    const beats = activeAudio()?.beats?.start;
-    if (beats && !festival.grid) untracked(() => (festival = fresh()));
+    const now = playing();
+    const start = now && activeAudio()?.item.id === now.serverAudio?.id
+      ? activeAudio()?.beats?.start
+      : undefined;
+    const beats: Grid | undefined = start?.beat_ms
+      ? { bar: start.bar_ms / 1000, beat: start.beat_ms / 1000 }
+      : undefined;
     const peaks = p.peaks();
     const seconds = length();
-    if (peaks.length && seconds) festival.show.know(peaks, seconds);
+    if (now?.id !== song) {
+      song = now?.id;
+      grid = false;
+      at = untracked(position);
+      evening.song(beats);
+    } else if (beats && !grid) evening.show.follow(beats);
+    grid ||= !!beats;
+    evening.show.know(peaks, seconds);
   });
 
   visualizerFrames((elapsed, reduced) => {
-    const { show } = festival;
     const sounds = isMusic(playing()) && !paused();
-    time += elapsed;
     if (sounds) {
       // The player tells its place a few times a second; between them this counts on.
       at += elapsed;
       const told = position();
       if (Math.abs(told - at) > 0.35) at = told;
       else at += (told - at) * 0.04;
-      show.step(elapsed, { at, length: length(), ...heard() });
-    } else show.rest(elapsed);
+      evening.step(elapsed, colors(), { at, length: length(), ...heard() });
+    } else evening.step(elapsed, colors());
     // A computer that cannot keep up gets fewer points, before it drops frames for long.
     if (!reduced) {
       slow = Math.max(0, slow + (elapsed > 0.024 ? 1 : -0.25));
@@ -120,13 +127,7 @@ export function Matsuri(p: {
   };
   const uniforms = () => {
     tick();
-    return uniformsOf(festival.show, {
-      time,
-      seed: festival.seed,
-      place: festival.place,
-      colors: colors(),
-      sway: reduceMotion() ? 0 : 0.42 * Math.sin(time * 0.05),
-    });
+    return uniformsOf(evening, reduceMotion() ? 0 : 0.42 * Math.sin(evening.time * 0.05));
   };
   return (
     <Shader

@@ -224,6 +224,8 @@ export class Show {
   private drops: number[] = [];
   private loud: (at: number) => number | undefined = () => undefined;
   private asked = -1;
+  /** Seconds that this show has run, whatever song plays. The flashes keep their distance by it. */
+  private ran = 0;
   private flashed = -1;
   private crackled = -1;
   private midMean = 0;
@@ -233,16 +235,46 @@ export class Show {
   private quietSince = 0;
   private willowed = -10;
   private ended = false;
+  /** When the last big one of a song went up, and whether the next song still has to answer it. */
+  private crowned = -100;
+  private answers = false;
+  private left = Infinity;
 
   constructor(
     seed: number,
     private colors: () => readonly Rgb[],
     grid?: Grid,
     /** Fewer and softer, without flashes. */
-    readonly calm = false,
+    public calm = false,
   ) {
     this.roll = dice(seed);
     this.clock = new BeatClock(grid);
+  }
+
+  /** The next song. The sky and the street stay as they are; only what this one told is forgotten. */
+  next(grid?: Grid) {
+    // Mixed into the next, a song gives its last big one now.
+    if (!this.ended && this.left < 15) this.crown();
+    this.answers = this.ran - this.crowned < 9;
+    this.clock = new BeatClock(grid);
+    this.drops = [];
+    this.loud = () => undefined;
+    this.asked = this.crackled = this.before = -1;
+    this.quietSince = 0;
+    this.willowed = -10;
+    this.ended = false;
+    this.left = Infinity;
+  }
+
+  /** The beats that the server measured, which come a moment after the song. */
+  follow(grid: Grid) {
+    this.clock = new BeatClock(grid);
+  }
+
+  private crown() {
+    this.ended = true;
+    this.crowned = this.ran;
+    this.send(RISE, 2, 1, { x: 0, y: 0.72 });
   }
 
   /** The waveform of the song, once it is there. */
@@ -267,11 +299,8 @@ export class Show {
       this.asked = heard.at;
       this.ended = false;
       this.willowed = -10;
-      // Rockets on their way were meant for beats that do not come.
-      for (let i = this.shells.length - 1; i >= 0; i--) {
-        if (this.shells[i].age < 0) this.shells.splice(i, 1);
-      }
     }
+    this.left = heard.length > 30 ? heard.length - heard.at : Infinity;
     this.before = heard.at;
     this.burn(dt);
     this.bass = follow(this.bass, heard.bass, dt, 28, 6);
@@ -293,6 +322,7 @@ export class Show {
   }
 
   private burn(dt: number) {
+    this.ran += dt;
     const light: [number, number, number] = [0, 0, 0];
     let side = 0;
     let all = 1e-4;
@@ -345,7 +375,7 @@ export class Show {
     }
     const y = at?.y ?? 0.52 + this.roll() * 0.3;
     // Two that open together are one flash, and others wait for their turn.
-    const opens = this.before + wait;
+    const opens = this.ran + wait;
     const together = Math.abs(opens - this.flashed) < 0.03;
     const bright = together || opens - this.flashed >= FLASH_GAP;
     if (bright) this.flashed = opens;
@@ -370,8 +400,7 @@ export class Show {
     // A last big one, which opens a moment before the song ends.
     if (length > 30 && at > length - 4.5) {
       if (!this.ended && at < length - 1) {
-        this.ended = true;
-        this.send(RISE, 2, 1, { x: 0, y: 0.72 });
+        this.crown();
       }
       return;
     }
@@ -392,6 +421,12 @@ export class Show {
     const first = next.place === 0;
     const roll = this.roll();
 
+    if (this.answers) {
+      // The first of this song opens in the smoke of the last one's end.
+      this.answers = false;
+      this.send(wait, 1, 0.6, { x: 0, y: 0.68, color: this.colors()[0] });
+      return;
+    }
     if (first || next.place === 2) this.bob = Math.max(this.bob, this.energy);
     if (drop !== undefined && next.at > drop - 0.12) {
       // The first beat of the drop: the whole sky at once.

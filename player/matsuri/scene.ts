@@ -21,6 +21,9 @@ const FOCAL = 0.95;
 const EYE = 1.42;
 const WIDE = 3.3;
 const TAU = 6.2831853;
+// Meters from gate to gate, as in evening.ts, and how far the first one is.
+const STREET = 37.4;
+const GATE = 27.0;
 const WARM = vec3f(1.0, 0.56, 0.22);
 
 // Two rounds of whole numbers: enough for the eye, and cheap for each point.
@@ -31,6 +34,16 @@ fn rand(a: i32, b: i32) -> f32 {
 }
 fn own(a: i32, b: i32) -> f32 {
   return rand(a + i32(uniforms.now.y) * 131, b);
+}
+// The way walked, in meters. It never starts anew: another street is farther along the same way.
+fn walked() -> f32 {
+  return uniforms.place.x;
+}
+fn raining() -> f32 {
+  return max(uniforms.place.z, 0.0);
+}
+fn falling() -> f32 {
+  return abs(uniforms.place.z);
 }
 fn noise(p: vec2f) -> f32 {
   let c = vec2i(floor(p));
@@ -157,7 +170,7 @@ fn sky(p: vec2f, aspect: f32, px: f32) -> vec3f {
   let up = clamp(p.y / HORIZON, 0.0, 1.0);
   var col = mix(vec3f(0.055, 0.042, 0.085), vec3f(0.006, 0.009, 0.03), pow(up, 0.55));
   col += vec3f(0.16, 0.065, 0.03) * exp(-up * 7.0) * (0.75 + 0.25 * uniforms.sound.x);
-  let bad = step(0.5, uniforms.place.z);
+  let bad = falling();
   let cell = floor(p * 46.0);
   let h = rand(i32(cell.x), i32(cell.y) + 900);
   let at = (cell + 0.2 + 0.6 * vec2f(rand(i32(cell.x), i32(cell.y)), h)) / 46.0;
@@ -176,8 +189,8 @@ fn sky(p: vec2f, aspect: f32, px: f32) -> vec3f {
     let disc = cover(away - 0.026, px * 1.3);
     let seas = 0.8 + 0.2 * smoothstep(0.25, 0.75, clouds(m * 34.0 + 7.0));
     let edge = max(away - 0.022, 0.0);
-    moon = vec3f(1.0, 0.93, 0.78) * disc * seas * 1.5 * (1.0 - veil)
-      + vec3f(0.95, 0.8, 0.58) * (0.3 * exp(-edge * 42.0) + 0.13 * exp(-edge * 9.0)) * (1.0 - 0.6 * veil);
+    moon = uniforms.place.w * (vec3f(1.0, 0.93, 0.78) * disc * seas * 1.5 * (1.0 - veil)
+      + vec3f(0.95, 0.8, 0.58) * (0.3 * exp(-edge * 42.0) + 0.13 * exp(-edge * 9.0)) * (1.0 - 0.6 * veil));
   }
   var fire = vec3f(0.0);
   for (var i = 0; i < 12; i++) {
@@ -208,12 +221,18 @@ fn far_away(p: vec2f, base: vec3f, px: f32) -> vec3f {
     let lamp = step(0.955, rand(i32(c.x) + i * 40, i32(c.y))) * step(p.y, top * 0.55) * k;
     col += WARM * lamp * 0.22 * near;
   }
-  let depth = 27.0;
-  let q = vec2f(p.x * depth / FOCAL + uniforms.other.w * 0.6, p.y * depth / FOCAL + EYE);
+  return col;
+}
+
+// A torii or a tower of roofs at the end of a street, this many meters away. The
+// last value tells how much it covers.
+fn gate(p: vec2f, number: i32, depth: f32, eye: f32, px: f32) -> vec4f {
+  let flash = uniforms.light.rgb;
+  let q = vec2f(p.x * depth / FOCAL + eye * mix(1.0, 0.6, smoothstep(8.0, GATE, depth)), p.y * depth / FOCAL + EYE);
   let blur = px * depth / FOCAL;
   var d = 100.0;
   var paint = vec3f(0.62, 0.085, 0.035);
-  if (uniforms.place.x < 0.5) {
+  if (own(number, 90) < 0.6) {
     let lean = 2.75 - q.y * 0.035;
     d = box(vec2f(abs(q.x) - lean, q.y - 3.2), vec2f(0.27, 3.2));
     let bow = q.x * q.x * 0.022;
@@ -231,7 +250,11 @@ fn far_away(p: vec2f, base: vec3f, px: f32) -> vec3f {
       let half = 3.3 - k * 0.52;
       let curl = pow(abs(q.x) / half, 3.0) * 0.38;
       let slope = max(abs(q.x) - half, max(y - 0.62 + abs(q.x) * 0.24 - curl, -(y - curl)));
-      let wall = box(vec2f(q.x, y + 0.75), vec2f(half * 0.55, 0.8));
+      var wall = box(vec2f(q.x, y + 0.75), vec2f(half * 0.55, 0.8));
+      if (i == 0) {
+        // The street goes through below.
+        wall = max(wall, -box(vec2f(q.x, q.y), vec2f(1.35, 2.05)));
+      }
       if (wall < 0.0 && slope > 0.0) {
         paint = vec3f(0.95, 0.42, 0.13) * (0.45 + 0.55 * step(0.28, fract(q.x * 1.6)));
       }
@@ -240,7 +263,9 @@ fn far_away(p: vec2f, base: vec3f, px: f32) -> vec3f {
     d = min(d, box(vec2f(q.x, q.y - 10.6), vec2f(0.07, 1.5)));
   }
   let lit = 0.95 * exp(-q.y * 0.17) + 0.12;
-  return mix(col, paint * (lit * (0.8 + 0.25 * uniforms.sound.x) + flash * 0.9) + vec3f(0.02, 0.012, 0.02), cover(d, blur));
+  let mist = vec3f(0.17, 0.078, 0.045);
+  let color = paint * (lit * (0.8 + 0.25 * uniforms.sound.x) + flash * 0.9) + vec3f(0.02, 0.012, 0.02);
+  return vec4f(mix(color, mist, smoothstep(GATE, GATE + 14.0, depth) * 0.8), cover(d, blur));
 }
 
 // The words on the signs, 32 by 32 points for each character, from the font Yuji Boku
@@ -337,7 +362,12 @@ fn stalls(p: vec2f, eye: f32, px: f32) -> Wall {
   let t = uniforms.now.x;
   let bass = uniforms.sound.x;
   let wide = 2.7;
-  let along = (z + uniforms.now.y * 0.37 + side * 0.9) / wide;
+  let along = (z + walked() + side * 0.9) / wide;
+  // No stall stands beside a gate.
+  let middle = (floor(along) + 0.5) * wide - side * 0.9 - GATE;
+  if (abs(middle - round(middle / STREET) * STREET) < 1.7) {
+    return out;
+  }
   let id = i32(floor(along)) * 2 + i32(side > 0.0);
   let u = fract(along);
   let grain = px * z / FOCAL;
@@ -433,27 +463,39 @@ fn ground(p: vec2f, eye: f32, px: f32) -> vec3f {
   let x = eye + p.x * z / FOCAL;
   let grain = px * z * z / (EYE * FOCAL);
   let detail = 1.0 - smoothstep(0.05, 0.4, grain);
-  let q = vec2f(x * 1.1, z * 0.9 + uniforms.now.y);
+  let q = vec2f(x * 1.1, (z + walked()) * 0.9);
   let row = floor(q.y);
   let tile = vec2f(fract(q.x + 0.5 * (row - 2.0 * floor(row * 0.5))), fract(q.y));
   let gap = smoothstep(0.0, 0.05, min(min(tile.x, 1.0 - tile.x), min(tile.y, 1.0 - tile.y)));
   let stone = 0.55 + 0.35 * noise(q * 5.0) * detail + 0.1 * rand(i32(floor(q.x + 0.5 * row)), i32(row));
   let near = exp(-(WIDE - min(abs(x), WIDE)) * 0.95);
-  let pool = 0.6 + 0.4 * sin((z + uniforms.now.y * 0.37) / 2.7 * TAU);
-  let wet = select(0.16, 0.75, abs(uniforms.place.z - 1.0) < 0.5);
+  let pool = 0.6 + 0.4 * sin((z + walked()) / 2.7 * TAU);
+  let wet = mix(0.16, 0.75, raining());
   var col = vec3f(0.15, 0.105, 0.09) * stone * mix(1.0, mix(0.55, 1.0, gap), detail);
   col *= WARM * (0.35 + 1.5 * near * (0.7 + 0.3 * pool)) * (0.85 + 0.25 * uniforms.sound.x) + vec3f(0.06, 0.07, 0.14) + lit_by() * 3.2;
-  let gleam = noise(vec2f(x * 7.0, z * 0.8 + uniforms.now.y)) * noise(vec2f(x * 1.7, z * 2.2));
+  let gleam = noise(vec2f(x * 7.0, (z + walked()) * 0.8)) * noise(vec2f(x * 1.7, (z + walked()) * 2.2));
   let streak = exp(-pow((x - uniforms.light.w * z * 0.28) * 0.5, 2.0));
   col += (0.12 + wet) * gleam * (lit_by() * (0.4 + 1.3 * streak) + WARM * near * 0.7);
   let mist = 1.0 - exp(-z * 0.045);
   return mix(col, vec3f(0.17, 0.078, 0.045) + uniforms.light.rgb * 0.1, mist * 0.8);
 }
 
-// Whether they hold an umbrella. Nobody does with a child on the shoulders.
-fn sheltered(id: i32, kind: f32) -> bool {
-  let rain = abs(uniforms.place.z - 1.0) < 0.5;
-  return select(kind > 0.62 && kind < 0.7, own(id, 45) < 0.62 && !(kind > 0.82 && id > 2 && id < 11), rain);
+// The place of a person among those in the street, 0 the farthest. Each street has its own people.
+fn slot(id: i32) -> i32 {
+  return id - (id / 15) * 15;
+}
+
+// How far their umbrella is open. Each opens at a time of its own as the rain comes.
+// Nobody has one with a child on the shoulders.
+fn sheltered(id: i32, kind: f32) -> f32 {
+  if (kind > 0.62 && kind < 0.7) {
+    return 1.0;
+  }
+  if (own(id, 45) > 0.62 || (kind > 0.82 && slot(id) > 2 && slot(id) < 11)) {
+    return 0.0;
+  }
+  let from_ = 0.2 + 0.6 * own(id, 49);
+  return smoothstep(from_, from_ + 0.1, raining());
 }
 
 // Someone who walks past or stands and looks up, in meters from their feet.
@@ -515,7 +557,7 @@ fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
   if (kind < 0.3) {
     d = min(d, length(p - head - vec2f(-0.075, 0.095)) - 0.062);
   }
-  if (kind > 0.82 && id > 2 && id < 11) {
+  if (kind > 0.82 && slot(id) > 2 && slot(id) < 11) {
     // A child on the shoulders, with a balloon now and then.
     let c = p - vec2f(-0.05, 1.47);
     d = soft(d, line(c, vec2f(0.0, 0.06), vec2f(0.03, 0.27)) - 0.085, 0.05);
@@ -524,8 +566,9 @@ fn someone(q: vec2f, id: i32, walk: f32, stands: bool) -> f32 {
     d = min(d, line(c, vec2f(0.17, -0.17), vec2f(0.15, -0.36)) - 0.03);
     d = min(d, line(c, vec2f(0.05, 0.25), vec2f(0.2, 0.36 + 0.05 * sin(uniforms.now.x * 2.2))) - 0.027);
   }
-  if (sheltered(id, kind)) {
-    d = min(d, line(p, vec2f(0.07, 1.1), vec2f(0.07, 2.1)) - 0.012);
+  let open = sheltered(id, kind);
+  if (open > 0.0) {
+    d = min(d, line(p, vec2f(0.07, 1.1), vec2f(0.07, 1.1 + open)) - 0.012);
   }
   return d;
 }
@@ -540,6 +583,9 @@ fn shade(uv: vec2f) -> vec4f {
   let flash = lit_by();
 
   let wall = stalls(p, eye, px);
+  // The gate ahead, and during the walk through it also the next one.
+  let number = i32(floor(walked() / STREET + 0.0001));
+  let ahead = f32(number) * STREET + GATE - walked();
   var col: vec3f;
   var depth = 60.0;
   if (p.y > 0.0) {
@@ -550,29 +596,56 @@ fn shade(uv: vec2f) -> vec4f {
   } else {
     col = ground(p, eye, px);
   }
+  var front = 60.0;
+  if (wall.solid < 0.999) {
+    if (ahead < GATE - 0.01) {
+      let next = gate(p, number + 1, ahead + STREET, eye, px);
+      col = mix(col, next.rgb, next.a * (1.0 - smoothstep(GATE - 12.0, GATE, ahead)));
+      front = select(front, ahead + STREET, next.a > 0.5);
+    }
+    if (ahead > 20.0) {
+      let end = gate(p, number, ahead, eye, px);
+      col = mix(col, end.rgb, end.a);
+      front = select(front, ahead, end.a > 0.5);
+    }
+  }
   col = mix(col, wall.color, wall.solid);
   if (wall.solid > 0.5) {
     depth = wall.depth;
   }
   col += wall.glow;
+  if (ahead <= 20.0 && ahead > 0.6 && ahead < depth) {
+    let end = gate(p, number, ahead, eye, px);
+    col = mix(col, end.rgb, end.a);
+    front = select(front, ahead, end.a > 0.5);
+  }
+  depth = min(depth, front);
   // The end of the street lies in the haze of all its lights.
   col += vec3f(0.23, 0.1, 0.045) * exp(-length(p * vec2f(1.3, 4.0)) * 5.0) * (0.8 + 0.35 * uniforms.sound.x);
 
   // Paper lanterns on strings across the street, from far to near.
-  for (var k = 4; k >= 0; k--) {
-    let z = 5.7 + f32(k) * 3.4;
+  let strings = walked() / 3.4;
+  for (var n_ = 5; n_ >= -1; n_--) {
+    let k = n_ + i32(floor(strings + 0.0001));
+    let z = 5.7 + f32(k) * 3.4 - walked();
+    if (z < 0.6 || z > front) {
+      continue;
+    }
+    // The farthest comes out of the dark, and the nearest goes up over the head.
+    let there = 1.0 - smoothstep(19.4, 22.4, z);
+    let lift = max(5.7 - z, 0.0) * 0.36;
     let q = vec2f(p.x * z / FOCAL + eye, p.y * z / FOCAL + EYE);
-    if (abs(q.x) > WIDE + 0.2 || q.y < 2.3 || q.y > 4.6) {
+    if (abs(q.x) > WIDE + 0.2 || q.y < 2.3 || q.y > 4.6 + lift) {
       continue;
     }
     let grain = px * z / FOCAL;
-    let sag = 3.75 + own(k, 80) * 0.35 - 0.55 * (1.0 - q.x * q.x / (WIDE * WIDE)) + 0.02 * sin(t * 0.8 + f32(k));
-    let rope = cover(abs(q.y - sag) - 0.008, grain) * 0.8;
+    let sag = 3.75 + lift + own(k, 80) * 0.35 - 0.55 * (1.0 - q.x * q.x / (WIDE * WIDE)) + 0.02 * sin(t * 0.8 + f32(k));
+    let rope = cover(abs(q.y - sag) - 0.008, grain) * 0.8 * there;
     col = mix(col, vec3f(0.02, 0.012, 0.015), rope);
     let every = 0.74;
     let n = floor(q.x / every + 0.5);
     let id = i32(n) + k * 37;
-    let hang = 3.75 + own(k, 80) * 0.35 - 0.55 * (1.0 - n * n * every * every / (WIDE * WIDE));
+    let hang = 3.75 + lift + own(k, 80) * 0.35 - 0.55 * (1.0 - n * n * every * every / (WIDE * WIDE));
     let sway = (0.07 + 0.1 * uniforms.sound.x) * sin(t * (0.9 + 0.4 * own(id, 81)) + own(id, 82) * TAU);
     var l = q - vec2f(n * every, hang);
     l = vec2f(l.x + l.y * sway, l.y + 0.235);
@@ -583,10 +656,10 @@ fn shade(uv: vec2f) -> vec4f {
     let ribs = 0.86 + 0.14 * cos(l.y * 120.0) * (1.0 - smoothstep(0.004, 0.02, grain));
     let inner = 0.5 + 1.9 * exp(-dot(l + vec2f(0.0, 0.03), l + vec2f(0.0, 0.03)) * 42.0);
     let lit = paper * inner * ribs * breathe * exp(-z * 0.025);
-    col += paper * exp(-max(shape, 0.0) * 11.0) * 0.17 * breathe * (1.0 - smoothstep(0.12, 0.36, abs(l.x))) * (1.0 - smoothstep(0.2, 0.5, abs(l.y)));
-    col = mix(col, lit, cover(shape, grain * 1.2));
+    col += there * paper * exp(-max(shape, 0.0) * 11.0) * 0.17 * breathe * (1.0 - smoothstep(0.12, 0.36, abs(l.x))) * (1.0 - smoothstep(0.2, 0.5, abs(l.y)));
+    col = mix(col, lit, cover(shape, grain * 1.2) * there);
     let caps = box(vec2f(l.x, abs(l.y) - 0.185), vec2f(0.07, 0.02));
-    col = mix(col, vec3f(0.03, 0.015, 0.015), cover(caps, grain));
+    col = mix(col, vec3f(0.03, 0.015, 0.015), cover(caps, grain) * there);
   }
 
   // Steam from the stalls that cook.
@@ -598,9 +671,24 @@ fn shade(uv: vec2f) -> vec4f {
   col += steam * where_ * (1.0 + 1.1 * (1.0 - smoothstep(0.1, 0.5, uniforms.now.w))) * (WARM * 0.6 + flash * 0.45);
 
   // The people, the far ones first. The nearest are out of focus.
-  for (var i = 0; i < 15; i++) {
-    let k = f32(i) / 14.0;
-    let z = 15.0 * exp(-1.952 * k) + own(i, 30) * 0.25;
+  // On the walk they pass by, and the people of the next street come from afar behind the others.
+  let street = i32(floor(walked() / STREET + 0.0001));
+  let gone = walked() - f32(street) * STREET;
+  var passed = 15;
+  if (gone > 0.01) {
+    for (var n = 14; n >= 0; n--) {
+      if (15.0 * exp(-1.952 * f32(n) / 14.0) + own(n + street * 15, 30) * 0.25 - gone >= 0.6) {
+        break;
+      }
+      passed = n;
+    }
+  }
+  for (var n = 0; n < 15; n++) {
+    let place_ = (passed + n) % 15;
+    let new_ = place_ >= passed;
+    let i = place_ + (street + select(0, 1, new_)) * 15;
+    let home = 15.0 * exp(-1.952 * f32(place_) / 14.0) + own(i, 30) * 0.25;
+    let z = home - gone + select(0.0, STREET, new_);
     // Nobody is over 2.5 m, umbrella and child included.
     if (z > depth || p.y * z > 1.1 * FOCAL || p.y * z < -1.75 * FOCAL) {
       continue;
@@ -611,8 +699,8 @@ fn shade(uv: vec2f) -> vec4f {
     if (y < -0.1 || y > 2.6) {
       continue;
     }
-    let stands = own(i, 33) < 0.34 && i < 11;
-    let half = min(WIDE - 0.55, aspect * 0.5 * scale + 0.9);
+    let stands = own(i, 33) < 0.34 && place_ < 11;
+    let half = min(WIDE - 0.55, aspect * 0.5 * home / FOCAL + 0.9);
     let pace = (0.55 + 0.5 * own(i, 34)) * tall;
     var way = select(-1.0, 1.0, own(i, 35) < 0.5);
     var broad = 1.0;
@@ -623,6 +711,10 @@ fn shade(uv: vec2f) -> vec4f {
       way = select(-1.0, 1.0, trip < 0.5);
       x = (1.0 - abs(trip * 4.0 - 2.0)) * half;
       broad = mix(0.3, 1.0, smoothstep(0.0, 0.22, half - abs(x)));
+    }
+    // Nobody is walked into: who is near steps aside.
+    if (gone > 0.01) {
+      x = mix(x, select(-2.0, 2.0, own(i, 50) < 0.5), 1.0 - smoothstep(0.9, 2.1, z));
     }
     var q = vec2f((p.x * scale + eye - x) * way / tall / broad, y);
     if (abs(q.x) > 0.85) {
@@ -657,14 +749,17 @@ fn shade(uv: vec2f) -> vec4f {
     // An umbrella of oiled paper on bamboo ribs. The lanterns shine through it.
     var roof = 0.0;
     var oiled = vec3f(0.0);
-    if (sheltered(i, kind)) {
-      let c = q - vec2f(0.07, 1.74 + abs(cos(walk)) * 0.028 * select(1.0, 0.0, stands));
+    let open = sheltered(i, kind);
+    if (open > 0.02) {
+      var c = q - vec2f(0.07, 1.74 + abs(cos(walk)) * 0.028 * select(1.0, 0.0, stands));
+      // It opens from the shaft outwards.
+      c = vec2f(c.x / open, c.y / mix(1.6, 1.0, open));
       let high = clamp(c.y / 0.34, 0.0, 1.0);
       let reach = 0.56 * sqrt(max(1.0 - high * high, 0.0004));
       let turn = asin(clamp(c.x / reach, -1.0, 1.0)) * 4.5;
       // Between two ribs the edge hangs in a small arc.
       let edge = -0.012 - 0.022 * abs(cos(turn));
-      roof = cover(max((length(vec2f(c.x, max(c.y, 0.0) * 1.65)) - 0.56) * 0.8, edge - c.y), blur);
+      roof = cover(max((length(vec2f(c.x, max(c.y, 0.0) * 1.65)) - 0.56) * 0.8, edge - c.y), blur) * min(1.0, open * 6.0);
       let rib = 1.0 - smoothstep(0.05, 0.05 + 0.12 + blur * 5.0, abs(cos(turn)));
       let far = length(c * vec2f(1.0, 1.65)) / 0.56;
       let dye = mix(vec3f(0.62, 0.07, 0.05), mix(uniforms.cloth.rgb * 0.8, vec3f(0.3, 0.1, 0.42), step(0.5, own(i, 48))), step(0.4, own(i, 47)));
@@ -675,7 +770,7 @@ fn shade(uv: vec2f) -> vec4f {
       let through = clamp(0.35 + 0.65 * c.x * way * sign(x + 0.001) / 0.56, 0.0, 1.0) * clamp(abs(x) / WIDE, 0.25, 1.0);
       oiled *= WARM * (0.3 + 0.9 * through + 0.35 * (1.0 - far)) * (0.85 + 0.25 * uniforms.sound.x) + vec3f(0.04) + flash * (0.5 + 0.8 * high);
     }
-    let shape = cover(d, blur);
+    let shape = cover(d, blur) * (1.0 - smoothstep(26.0, 32.0, z));
     if (shape <= 0.0 && fan <= 0.0 && roof <= 0.0) {
       let under = length(vec2f(q.x * 1.6, (q.y + 0.01) * 7.0));
       col *= 1.0 - 0.45 * exp(-under * under * 5.0) * step(p.y, 0.0);
@@ -709,18 +804,18 @@ fn shade(uv: vec2f) -> vec4f {
 
   // Fireflies when little happens.
   let still = 1.0 - smoothstep(0.1, 0.4, uniforms.now.w);
-  if (still > 0.0 && uniforms.place.z < 0.5) {
+  if (still > 0.0 && falling() < 0.9) {
     for (var i = 0; i < 20; i++) {
       let h = own(i, 60);
       let at = vec2f((own(i, 61) - 0.5) * aspect + 0.07 * sin(t * (0.21 + h * 0.2) + h * 30.0),
         0.26 * own(i, 62) - 0.06 + 0.05 * sin(t * (0.31 + h * 0.17) + h * 60.0));
       let blink = pow(0.5 + 0.5 * sin(t * (0.8 + h) + h * 90.0), 3.0);
-      col += vec3f(0.72, 1.0, 0.36) * still * blink * (exp(-distance(p, at) / (px * 2.6)) + 0.12 * exp(-distance(p, at) * 42.0));
+      col += vec3f(0.72, 1.0, 0.36) * still * blink * (1.0 - falling()) * (exp(-distance(p, at) / (px * 2.6)) + 0.12 * exp(-distance(p, at) * 42.0));
     }
   }
   // Rain, or snow in the winter.
-  if (uniforms.place.z > 0.5) {
-    let snow = uniforms.place.z > 1.5;
+  if (falling() > 0.01) {
+    let snow = uniforms.place.z < 0.0;
     for (var i = 0; i < 3; i++) {
       let k = f32(i);
       let grid = select(vec2f(52.0 - 12.0 * k, 5.0), vec2f(15.0 - 3.5 * k, 15.0 - 3.5 * k), snow);
@@ -732,7 +827,7 @@ fn shade(uv: vec2f) -> vec4f {
       let f = fract(q) - vec2f(0.2 + 0.6 * h, 0.5);
       let drop = select(exp(-abs(f.x) * 14.0) * smoothstep(0.42, 0.0, abs(f.y)) * 0.1,
         exp(-dot(f, f) * (120.0 - 26.0 * k)) * 0.5, snow);
-      col += step(0.52, rand(i32(c.y) + 7, i32(c.x) + i)) * drop * (vec3f(0.34, 0.36, 0.44) + flash * 1.1 + WARM * 0.35 * smoothstep(0.35, 0.0, p.y));
+      col += smoothstep(1.0 - 0.48 * falling() - 0.02, 1.0 - 0.48 * falling(), rand(i32(c.y) + 7, i32(c.x) + i)) * drop * (vec3f(0.34, 0.36, 0.44) + flash * 1.1 + WARM * 0.35 * smoothstep(0.35, 0.0, p.y));
     }
   }
 
