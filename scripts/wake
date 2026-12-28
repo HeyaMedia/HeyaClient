@@ -6,7 +6,7 @@
 # brings in all lost changes, so this touches every source file. Contents stay
 # as they are.
 cd "${1:-$(dirname "$0")/..}" || exit 1
-git -C "$(dirname "$0")/.." ls-files '*.ts' '*.tsx' | while IFS= read -r file; do
+git ls-files '*.ts' '*.tsx' | while IFS= read -r file; do
     case "$file" in *.test.ts|*.test.tsx|*.d.ts) continue ;; esac
     [ ! -f "$file" ] || printf '%s\0' "$file"
 done | xargs -0 touch -c

@@ -104,7 +104,7 @@ fi
 workspace=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd -P)
 if [ -n "${HEYA_EXPERIMENT_TARGET:-}" ]; then
     export CARGO_TARGET_DIR="$HEYA_EXPERIMENT_TARGET"
-elif [ -f "$workspace/dev/cleanup.rs" ]; then
+elif [ -z "${HEYA_CLEANUP_MANAGED:-}" ] && [ -f "$workspace/dev/cleanup.rs" ]; then
     case "${1:-}" in
         dev|run|build|test|check|package)
             if make -s --no-print-directory -C "$workspace" target/heya-cleanup >&2; then
@@ -113,6 +113,7 @@ elif [ -f "$workspace/dev/cleanup.rs" ]; then
                         (cd "$workspace" && exec ./target/heya-cleanup --auto --frontend --watch "$$") </dev/null >&2 &
                         ;;
                     *)
+                        (cd "$workspace" && ./target/heya-cleanup --auto --frontend) >&2 || :
                         trap '(cd "$workspace" && ./target/heya-cleanup --auto --frontend) >&2 || :' EXIT
                         "$runtime" "$@"
                         exit 0 ;;
