@@ -7,15 +7,17 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 - **Visualizers:** a heart on each small picture puts your favorites first in the row. The shuffle button beside the row brings another visualizer after every three songs, from your favorites when you have two or more. Only the pictures in sight move, so the computer stays cooler.
 - **Matsuri:** people turn round over their front, and no longer get thin for a moment.
+- Visualizers blend softly into each other when you change them, or when they change by themselves.
+- New visualizer: **Lo-fi room**. A desk by the window on a rainy evening, with a cat on the sill. Its tail goes with the beat. It looks out, washes itself, falls asleep to calm music and stretches afterwards. A record player shows the cover of the song.
+- **Night train:** the traveller has a new face and headphones, dreams at the window and now and then reads a page. The night has more light.
+
 ## 0.1.23 (2026-12-28)
 
 - **Share a song:** the menu of a song and the player have **Share**, with **Copy link**. The link opens a page on heya.media where anybody can see the song, play its video and find it elsewhere. It needs the next server.
-- Visualizers blend softly into each other when you change them, or when they change by themselves.
-- New visualizer: **Lo-fi room**. A desk by the window on a rainy evening, with a cat on the sill. Its tail goes with the beat. It looks out, washes itself, falls asleep to calm music and stretches afterwards. A record player shows the cover of the song.
 - New visualizer: **Neon drive**. A wet road through a city at night. The houses rise and light up with the sound, and the road bends with the melody. Before a drop the road goes into a tunnel, and it comes out on a bridge with the whole skyline.
 - New visualizer: **Vinyl**. A record player seen from near, with the cover of the song on the label and the sleeve. The grooves show the waveform of the song, and the needle stands where the song is.
 - New visualizer: **Main stage**. You stand in the crowd before a festival stage, with the cover of the song on its screens. Hands go up before the drop, then come flames and paper. In quiet songs phones light up.
-- New visualizer: **Night train**. A seat by the window with a lamp, a cup and somebody with headphones who dreams at the window and now and then reads a page. Outside, sea, woods, villages and towns pass by, through a whole day in 25 minutes and through the seasons. At night the strong beats send shooting stars, and the windows twinkle with the high notes.
+- New visualizer: **Night train**. A seat by the window with a lamp, a cup and somebody who reads. Outside, sea, woods, villages and towns pass by, through a whole day in 25 minutes and through the seasons. At night the strong beats send shooting stars, and the windows twinkle with the high notes.
 - **Deep sea:** the jellyfish swim like real ones. The soft bell closes with a push and opens again, they turn in curves, come near and go far, and their threads trail behind the way that they took.
 - New visualizer: **Aurora**. Northern lights over a frozen lake with a cabin, wide and slow for a piano, with quick rays when more goes on. The ice shows them a second time. Now and then a fox trots by, an elk stands on the other shore, or a star falls.
 - New visualizer: **Aquarium**. A shoal of neon fish turns on the beat, angelfish and fighters with long veils glide between the plants, and the drums send up bubbles. An eel lives in the small ruin and comes out only when the music is quiet.
