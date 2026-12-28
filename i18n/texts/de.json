@@ -2844,6 +2844,8 @@
   "Made for slow songs and long albums.": "Wie gemacht für langsame Songs und lange Alben.",
   "Made for you": "Für dich erstellt",
   "Made it": "Hat sie erstellt",
+  "Main stage": "Hauptbühne",
+  "Main stage visualizer": "Hauptbühne-Visualisierung",
   "Maintenance": "Wartung",
   "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).": "Wartungsaufträge lassen sich nicht erneut starten. Wähle im Zeitplan „Jetzt ausführen“ (HTTP 409).",
   "Maintenance jobs do not retry. Use Run now in Activity to repeat one.": "Wartungsaufträge lassen sich nicht erneut starten. Um sie zu wiederholen, wähle unter „Aktivität“ die Option „Jetzt ausführen“.",

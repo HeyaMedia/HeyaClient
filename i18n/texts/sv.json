@@ -2844,6 +2844,8 @@
   "Made for slow songs and long albums.": "Som gjorda för långsamma låtar och långa album.",
   "Made for you": "Skapat för dig",
   "Made it": "Ägare",
+  "Main stage": "Stora scenen",
+  "Main stage visualizer": "Stora scenen-visualisering",
   "Maintenance": "Underhåll",
   "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).": "Underhållsjobb kan inte göras om. Välj Kör nu i schemat (HTTP 409).",
   "Maintenance jobs do not retry. Use Run now in Activity to repeat one.": "Använd Kör nu under Aktivitet om du vill köra ett underhållsjobb igen.",

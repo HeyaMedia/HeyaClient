@@ -2934,6 +2934,8 @@
   "Made for slow songs and long albums.": "Час для повільних пісень і довгих альбомів.",
   "Made for you": "Для тебе",
   "Made it": "Власник",
+  "Main stage": "Головна сцена",
+  "Main stage visualizer": "Візуалізація «Головна сцена»",
   "Maintenance": "Обслуговування",
   "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).": "Операції обслуговування не можна повторити з черги. Натисни «Запустити» в розкладі (HTTP 409).",
   "Maintenance jobs do not retry. Use Run now in Activity to repeat one.": "Операції обслуговування не можна повторити з черги. Щоб запустити їх знову, натисни «Запустити» в розділі «Активність».",

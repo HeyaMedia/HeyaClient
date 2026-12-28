@@ -3,8 +3,8 @@ import { t } from "../../i18n";
 import { Aquarium } from "../Aquarium";
 import { Aurora } from "../Aurora";
 import { DeepSea } from "../DeepSea";
+import { MainStage } from "../MainStage";
 import { Matsuri } from "../Matsuri";
-import { Train } from "../Train";
 import type { SceneProps } from "./Scene";
 
 /** The scenes among the visualizers, in the order of the strip. Add a new one here, and nowhere else. */
@@ -13,7 +13,7 @@ export const scenes = [
   { id: "deepsea", label: () => t("Deep sea"), view: (p) => <DeepSea {...p} /> },
   { id: "aquarium", label: () => t("Aquarium"), view: (p) => <Aquarium {...p} /> },
   { id: "aurora", label: () => t("Aurora"), view: (p) => <Aurora {...p} /> },
-  { id: "train", label: () => t("Night train"), view: (p) => <Train {...p} /> },
+  { id: "mainstage", label: () => t("Main stage"), view: (p) => <MainStage {...p} /> },
 ] as const satisfies readonly {
   id: string;
   label: () => string;

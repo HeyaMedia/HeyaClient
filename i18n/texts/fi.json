@@ -2844,6 +2844,8 @@
   "Made for slow songs and long albums.": "Juuri sopiva aika hitaille kappaleille ja pitkille albumeille.",
   "Made for you": "Sinulle tehty",
   "Made it": "Omistaja",
+  "Main stage": "Päälava",
+  "Main stage visualizer": "Päälava-visualisointi",
   "Maintenance": "Ylläpito",
   "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).": "Ylläpitotyötä ei voi yrittää uudelleen. Valitse ajastuksesta Suorita heti (HTTP 409).",
   "Maintenance jobs do not retry. Use Run now in Activity to repeat one.": "Ylläpitotöitä ei voi yrittää automaattisesti uudelleen. Käynnistä työ uudelleen kohdassa Toiminta › Suorita heti.",

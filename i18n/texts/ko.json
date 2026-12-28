@@ -2799,6 +2799,8 @@
   "Made for slow songs and long albums.": "느린 곡과 긴 앨범에 어울리는 시간이에요.",
   "Made for you": "나를 위한 추천",
   "Made it": "만든 사람",
+  "Main stage": "메인 스테이지",
+  "Main stage visualizer": "메인 스테이지 비주얼라이저",
   "Maintenance": "유지 관리",
   "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).": "유지 관리 작업은 재시도할 수 없어요. 일정에서 ‘지금 실행’을 눌러 주세요(HTTP 409).",
   "Maintenance jobs do not retry. Use Run now in Activity to repeat one.": "유지 관리 작업은 재시도할 수 없어요. 다시 실행하려면 활동에서 ‘지금 실행’을 눌러 주세요.",

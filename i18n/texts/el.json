@@ -2844,6 +2844,8 @@
   "Made for slow songs and long albums.": "Ώρες για αργά τραγούδια και μεγάλα άλμπουμ.",
   "Made for you": "Για σένα",
   "Made it": "Δημιουργός",
+  "Main stage": "Κεντρική σκηνή",
+  "Main stage visualizer": "Οπτικοποίηση “Κεντρική σκηνή”",
   "Maintenance": "Συντήρηση",
   "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).": "Οι εργασίες συντήρησης δεν έχουν επιλογή επανάληψης. Πάτησε «Εκτέλεση» στο αντίστοιχο πρόγραμμα (HTTP 409).",
   "Maintenance jobs do not retry. Use Run now in Activity to repeat one.": "Για νέα εκτέλεση μιας εργασίας συντήρησης, πάτησε «Εκτέλεση» στη «Δραστηριότητα».",

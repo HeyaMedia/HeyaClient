@@ -2844,6 +2844,8 @@
   "Made for slow songs and long albums.": "Le moment des morceaux lents et des albums qui durent.",
   "Made for you": "Pour toi",
   "Made it": "A créé la playlist",
+  "Main stage": "Grande scène",
+  "Main stage visualizer": "Visualiseur “Grande scène”",
   "Maintenance": "Maintenance",
   "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).": "Les traitements de maintenance ne peuvent pas être relancés. Dans la planification, utilise le bouton « Lancer » (HTTP 409).",
   "Maintenance jobs do not retry. Use Run now in Activity to repeat one.": "Pour exécuter de nouveau un traitement de maintenance, utilise « Lancer » dans Activité.",

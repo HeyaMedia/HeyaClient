@@ -2934,6 +2934,8 @@
   "Made for slow songs and long albums.": "W sam raz na powolne utwory i długie albumy.",
   "Made for you": "Dla ciebie",
   "Made it": "Właściciel",
+  "Main stage": "Główna scena",
+  "Main stage visualizer": "Wizualizacja “Główna scena”",
   "Maintenance": "Konserwacja",
   "Maintenance jobs cannot be retried. Use Run now on the schedule instead (HTTP 409).": "Aby ponownie wykonać zadanie konserwacyjne, wybierz „Uruchom” w harmonogramie (HTTP 409).",
   "Maintenance jobs do not retry. Use Run now in Activity to repeat one.": "Aby ponownie wykonać zadanie konserwacyjne, wybierz „Uruchom” w sekcji „Aktywność”.",

@@ -260,14 +260,13 @@ fn elk(p0: vec2f, soft: f32) -> f32 {
 }
 
 // All that stands above the ice, which the ice shows once more.
-fn above(p: vec2f, wide: f32, px: f32, grain: f32, clear: f32) -> vec3f {
+fn above(p: vec2f, wide: f32, px: f32, glow: vec3f, clear: f32) -> vec3f {
   let e = clamp((p.y - SHORE) / 0.67, 0.0, 1.0);
   let light = uniforms.sky.y * (uniforms.low.rgb * 0.62 + uniforms.mid.rgb * 0.38);
   var col = mix(vec3f(0.024, 0.052, 0.105), vec3f(0.004, 0.008, 0.026), pow(e, 0.62));
   col += light * 0.05 * exp(-e * 3.0);
   let hill = p.y - SHORE - ridge(p.x / wide * 0.9);
   if (hill > -px) {
-    let glow = aurora(p, grain);
     col += stars(p, px) * clear * smoothstep(0.02, 0.3, e) / (1.0 + dot(glow, vec3f(2.4)));
     col += glow;
     // A star that falls.
@@ -376,25 +375,39 @@ fn shade(uv: vec2f) -> vec4f {
   let light = uniforms.sky.y * (uniforms.low.rgb * 0.62 + uniforms.mid.rgb * 0.38);
   var col: vec3f;
   if (p.y >= SHORE) {
-    col = above(p, wide, px, grain, 1.0);
+    // Behind the hills nobody needs the light.
+    let open = p.y - SHORE - ridge(p.x / wide * 0.9) > -px;
+    var glow = vec3f(0.0);
+    if (open) {
+      glow = aurora(p, grain);
+    }
+    col = above(p, wide, px, glow, 1.0);
   } else {
     // The ice. It shows what is above, a little drawn out, and near one it gets clearer.
     let deep = SHORE - p.y;
     let near = 1.0 / (0.03 + deep);
     let g = vec2f(p.x * near, near);
-    let rough = (noise(vec2f(p.x * 46.0, p.y * 210.0)) - 0.5) * 0.022 + (noise(g * vec2f(1.6, 0.8)) - 0.5) * 0.02;
-    let q = vec2f(p.x + rough * 0.55, SHORE + deep * 1.14 + rough * (0.3 + 1.8 * deep));
-    col = above(vec2f(q.x, max(q.y, SHORE + 0.0005)), wide, px * 2.0 + 0.0014 + 0.008 * deep, grain, 0.12) * (0.86 - 0.3 * deep);
-    col += vec3f(0.004, 0.011, 0.021) + light * 0.016;
+    // Ice does not move. It draws all that stands on the shore softly downwards.
+    let rough = (noise(g * vec2f(1.6, 0.8)) - 0.5) * 0.012;
+    let glow = aurora(vec2f(p.x + rough * 2.0, SHORE + 0.02 + deep * 2.35), grain);
+    let far = px * 2.0 + 0.0016 + 0.012 * deep;
+    for (var i = 0; i < 3; i++) {
+      let y = deep * (1.18 - 0.2 * f32(i)) + rough * deep;
+      col += above(vec2f(p.x + rough * deep * 2.0, SHORE + max(y, 0.0005)), wide, far * (1.0 + 0.5 * f32(i)), glow, 0.1) * (0.46 - 0.13 * f32(i));
+    }
+    // A little dull, and the light of the sky lies on all of it.
+    col = col * (0.8 - 0.35 * deep) + glow * 0.2 + vec3f(0.007, 0.016, 0.029) + light * 0.03;
     // Snow that the wind left on it, and cracks deep inside.
-    let drift = smoothstep(0.56, 0.78, cloud(g * vec2f(0.42, 0.66) + 3.0)) * smoothstep(0.012, 0.09, deep);
-    let snow = vec3f(0.06, 0.09, 0.16) + light * 0.3;
-    col = mix(col, snow * (0.7 + 0.4 * noise(p * 300.0)), drift * 0.5);
+    let field = cloud(g * vec2f(0.42, 0.66) + 3.0) + 0.05 * noise(g * 7.0);
+    let drift = smoothstep(0.55, 0.63, field) * smoothstep(0.008, 0.05, deep);
+    let snow = vec3f(0.05, 0.08, 0.145) + light * 0.34 + glow * 0.1;
+    col = mix(col, snow * (0.72 + 0.5 * smoothstep(0.55, 0.75, field)), drift * 0.72);
     let bend = vec2f(noise(g * 0.7), noise(g * 0.7 + 5.0)) * 1.6;
     let c1 = abs(noise(g * 0.36 + bend * 0.3) - 0.5);
     let c2 = abs(noise(g * 0.9 + bend * 0.4 + 9.0) - 0.5);
-    let crack = exp(-c1 * 120.0 * (0.4 + deep * 3.0)) + 0.45 * exp(-c2 * 110.0);
-    col += (vec3f(0.05, 0.085, 0.12) + light * 0.3) * crack * smoothstep(0.03, 0.16, deep) * (0.5 + 0.7 * uniforms.sound.x) * 0.55;
+    let c3 = abs(noise(g * 2.3 + bend + 17.0) - 0.5);
+    let crack = exp(-c1 * 95.0) + 0.55 * exp(-c2 * 90.0) + 0.25 * exp(-c3 * 60.0) + 0.16 * exp(-c1 * 14.0);
+    col += (vec3f(0.07, 0.115, 0.16) + light * 0.4) * crack * (1.0 - drift) * smoothstep(0.015, 0.09, deep) * (0.6 + 0.6 * uniforms.sound.x);
     // The far edge of the lake, with a breath of mist.
     col += (vec3f(0.03, 0.045, 0.075) + light * 0.1) * exp(-deep * 60.0) * 0.8;
     // Light from the window lies on the ice.
