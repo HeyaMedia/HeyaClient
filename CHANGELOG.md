@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Chapters of podcast episodes:** marks on the time line, and a button beside the speed with the list. Press a chapter to jump there. This also works on a phone. It needs server 0.1.34.
 - **Request** albums too. Search for one, and choose **Search for titles to request** under the results. It needs server 0.1.33.
 
 ## 0.1.20 (2026-12-28)

@@ -94,6 +94,17 @@ async function client(extra: Partial<Catalog> = {}, clock = false) {
     storage: signedInStorage,
     network: browseNetwork(catalog, (r) => {
       const path = new URL(r.url).pathname;
+      if (path.endsWith("/p-field-1/chapters")) {
+        return {
+          body: {
+            items: [
+              { start_ms: 0, title: "Intro" },
+              { start_ms: 60_000, title: "The harbor" },
+              { start_ms: 180_000, title: "Mail" },
+            ],
+          },
+        };
+      }
       if (r.method !== "GET" || !/^\/v1\/podcasts\/[^/]+$/.test(path)) return;
       const show = catalog.podcasts?.find((show) => show.id === path.split("/").at(-1));
       if (!show) return;
@@ -447,6 +458,23 @@ test("server podcasts: the server searches a show and all new episodes", async (
   await app.press("id:played-p-field-0");
   await app.waitFor("text:43 EPISODES");
   expect(app.shows("id:shelf-more")).toBe(false);
+});
+
+test("server podcasts: an episode has its chapters on the time line and in a list", async () => {
+  const { app } = await client({}, true);
+  await app.press("id:tab-Podcasts");
+  await app.waitFor("id:side-p-field");
+  await app.press("id:side-p-field");
+  await app.waitFor("id:episode-p-field-1");
+  await app.press("id:episode-p-field-1");
+  await app.waitFor("id:chapters");
+  expect(app.shows("id:chapter-marks")).toBe(true);
+  await app.press("id:chapters");
+  await app.waitFor("id:chapter-1");
+  expect(app.texts()).toContain("3 chapters");
+  await app.press("id:chapter-1");
+  await app.waitUntil(() => !app.shows("id:chapters-panel"));
+  await app.waitUntil(() => app.texts().includes("1:00"));
 });
 
 test("server podcasts: subscribe saves the subscription", async () => {

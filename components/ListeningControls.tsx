@@ -26,6 +26,7 @@ import { addAudioBookmark } from "../reading";
 import { center, compact, ink, popupGlass, radius, rounding, row, type } from "../theme";
 import { Circle, menuRing, Tap } from "./Controls";
 import { Icon } from "./Icon";
+import { ChaptersButton } from "./PodcastChapters";
 import { MenuRow, menuSurface } from "./Menu";
 import { notify } from "./Toast";
 import { soundStarted, startFailed } from "../starting";
@@ -287,6 +288,7 @@ function SpokenControls(p: { item: Playable }) {
       <Skip by={-15} />
       <SpeedMenu />
       <Skip by={30} />
+      <ChaptersButton />
       {!compact()
         ? (
           <>

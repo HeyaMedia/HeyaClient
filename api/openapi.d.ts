@@ -1801,6 +1801,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/podcasts/{id}/episodes/{episode_id}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the chapters of a podcast episode */
+        get: operations["listPodcastChapters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/hardware": {
         parameters: {
             query?: never;
@@ -7034,9 +7051,9 @@ export interface components {
             watch_status: components["schemas"]["WatchStatus"];
         };
         /**
-         * @description The oldest audience whose films and shows an account may see. Music and
-         *     books carry no rating, and the limit does not apply to them. Of podcasts it
-         *     closes the explicit ones.
+         * @description The oldest audience whose films and shows an account may see. Books carry no
+         *     rating, and the limit does not apply to them. Of podcasts it closes the
+         *     explicit ones, and below 18 the explicit songs: see `http::below_18`.
          */
         Age: {
             /**
@@ -14522,6 +14539,18 @@ export interface components {
          * @enum {string}
          */
         PodcastCategory: "arts" | "business" | "comedy" | "education" | "fiction" | "health" | "history" | "kids" | "leisure" | "music" | "news" | "religion" | "science" | "society" | "sports" | "technology" | "true_crime" | "tv_and_film";
+        PodcastChapter: {
+            /**
+             * Format: int32
+             * @description Where it starts. It ends where the next one starts.
+             */
+            start_ms: number;
+            title: string;
+        };
+        /** @description Empty when the episode has none. */
+        PodcastChapters: {
+            items: components["schemas"]["PodcastChapter"][];
+        };
         PodcastEpisode: {
             audio_url: string;
             /** Format: int32 */
@@ -26239,6 +26268,54 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    listPodcastChapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episode_id: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Empty when the episode has none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PodcastChapters"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

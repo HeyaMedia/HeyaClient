@@ -67,6 +67,7 @@ import { KeepSongs } from "./api/songStore";
 import { KeepWay } from "./api/way";
 import { StationSound, streamState } from "./components/ListeningControls";
 import { ServerListening } from "./api/podcasts";
+import { PodcastChapters } from "./api/podcastChapters";
 import { NewEpisodes } from "./api/newEpisodes";
 import { DiscordPresence } from "./player/Discord";
 import { MediaSession } from "./player/MediaSession";
@@ -482,6 +483,7 @@ function Shell() {
             {inParty() ? null : <RadioHost />}
             <RemoteControl />
             <ServerListening />
+            <PodcastChapters />
             <NewEpisodes />
             <StationSongs sounds={() => streamState() === "playing"} />
           </>

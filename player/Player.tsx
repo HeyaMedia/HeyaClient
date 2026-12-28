@@ -95,6 +95,8 @@ import { TrackRow } from "../components/Tracks";
 import { addSongs, love } from "../components/Cards";
 import { notify } from "../components/Toast";
 import { toggleMute as toggleAudioMute } from "../shell/menus";
+import { episodeChapters } from "../api/podcastChapters";
+import { ChapterMarks } from "../components/PodcastChapters";
 import { ListeningControls, stationAbout, stationSong } from "../components/ListeningControls";
 import { playsAlone, waitingAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
@@ -137,30 +139,33 @@ export function Timeline() {
   return (
     <View style={[row, { gap: 9, flexGrow: 1, flexShrink: 1, minWidth: 0, height: 42 }]}>
       <Text style={type.time}>{time(position())}</Text>
-      <Slider
-        accessibilityLabel={t("Playback position")}
-        testID="timeline"
-        style={{ flex: 1, height: 40 }}
-        min={0}
-        max={length()}
-        value={position()}
-        step={1}
-        onChange={(e) => {
-          if (typeof e.value === "number") seek(e.value);
-        }}
-        trackStyle={{ height: 40, justifyContent: "center" }}
-        indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
-        rangeStyle={{ backgroundColor: tone().accent, borderRadius: 2 }}
-        thumbStyle={{
-          boxShadow: ink.thumbShadow,
-          width: 12,
-          height: 12,
-          backgroundColor: ink.text,
-          borderRadius: 6,
-          borderCurve: curve(),
-        }}
-        thumbClass={thumbRing()}
-      />
+      <View style={{ flex: 1, height: 40 }}>
+        <Slider
+          accessibilityLabel={t("Playback position")}
+          testID="timeline"
+          style={{ height: 40 }}
+          min={0}
+          max={length()}
+          value={position()}
+          step={1}
+          onChange={(e) => {
+            if (typeof e.value === "number") seek(e.value);
+          }}
+          trackStyle={{ height: 40, justifyContent: "center" }}
+          indicatorStyle={{ height: 4, borderRadius: 2, backgroundColor: ink.track }}
+          rangeStyle={{ backgroundColor: tone().accent, borderRadius: 2 }}
+          thumbStyle={{
+            boxShadow: ink.thumbShadow,
+            width: 12,
+            height: 12,
+            backgroundColor: ink.text,
+            borderRadius: 6,
+            borderCurve: curve(),
+          }}
+          thumbClass={thumbRing()}
+        />
+        {episodeChapters().length > 0 ? <ChapterMarks /> : null}
+      </View>
       <Text style={type.time}>{time(length())}</Text>
     </View>
   );
