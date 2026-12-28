@@ -1344,6 +1344,7 @@
   "DZ @ country": "Αλγερία",
   "Daily": "Καθημερινά",
   "Daily mix": "Μιξ ημέρας",
+  "Damaged songs": "Κατεστραμμένα τραγούδια",
   "Danceable": "Χορευτικό",
   "Danish": "Δανικά",
   "Dark": "Σκούρο",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "Το Heya δεν βρήκε το άλμπουμ στο διαδίκτυο.",
   "Heya could not find these online. They play as they are.": "Το Heya δεν τα βρήκε στο διαδίκτυο. Παίζουν με τα στοιχεία που έχουν.",
   "Heya could not import this playlist. Try again.": "Το Heya δεν μπόρεσε να εισαγάγει τη λίστα αναπαραγωγής. Δοκίμασε ξανά.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Το Heya δεν μπόρεσε να μετρήσει τον ήχο αυτών των τραγουδιών, επειδή τα αρχεία τους είναι κατεστραμμένα. Μερικά παίζουν ακόμη εν μέρει. Ένα τραγούδι φεύγει από τη λίστα όταν αντικαταστήσεις το αρχείο του. Το Heya δεν αλλάζει αυτά τα αρχεία.",
   "Heya could not reach the SMB server.": "Το Heya δεν συνδέθηκε στον διακομιστή SMB.",
   "Heya could not reach the SMB server. Check the host and port.": "Το Heya δεν συνδέθηκε στον διακομιστή SMB. Έλεγξε τη διεύθυνση και τη θύρα.",
   "Heya could not read the NFO file.": "Το Heya δεν μπόρεσε να διαβάσει το αρχείο NFO.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "Διαβάστηκαν {read} από {total} αναπαραγωγές",
   "Read {read} playlists": "Λίστες αναπαραγωγής που διαβάστηκαν: {read}",
   "Read {read} plays": "Αναπαραγωγές που διαβάστηκαν: {read}",
+  "Readable": "Αναγνώσιμο",
   "Reader": "Αφηγητής",
   "Reader @ the pages that show books and comics": "Ανάγνωση",
   "Reading": "Ανάγνωση",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Εμφάνιση στατιστικών",
   "Show subtitles": "Εμφάνιση υποτίτλων",
   "Show the artist's backgrounds": "Εμφάνιση των φόντων του καλλιτέχνη",
+  "Show the damaged songs": "Εμφάνιση των κατεστραμμένων τραγουδιών",
   "Show the facts of {name}": "Εμφάνιση στοιχείων: {name}",
   "Show the files of {title}": "Εμφάνιση αρχείων: {title}",
   "Show the lyrics earlier": "Στίχοι νωρίτερα",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} τραγούδι δεν αναγνωρίζεται εκεί",
     "other": "{n} τραγούδια δεν αναγνωρίζονται εκεί"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "Δεν ήταν δυνατή η μέτρηση {n} τραγουδιού",
+    "other": "Δεν ήταν δυνατή η μέτρηση {n} τραγουδιών"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "Εδώ {n} τραγούδι, εκεί {songsThere}.",

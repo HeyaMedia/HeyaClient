@@ -1344,6 +1344,7 @@
   "DZ @ country": "Algeria",
   "Daily": "Päivittäin",
   "Daily mix": "Päivän mix",
+  "Damaged songs": "Vioittuneet kappaleet",
   "Danceable": "Tanssittava",
   "Danish": "Tanska",
   "Dark": "Tumma",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "Heya ei löytänyt albumia verkosta.",
   "Heya could not find these online. They play as they are.": "Heya ei löytänyt näitä verkosta. Ne voi toistaa sellaisenaan.",
   "Heya could not import this playlist. Try again.": "Heya ei pystynyt tuomaan soittolistaa. Yritä uudelleen.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya ei voinut mitata näiden kappaleiden ääntä, koska tiedostot ovat vioittuneet. Osa toistuu vielä osittain. Kappale poistuu listalta, kun korvaat sen tiedoston. Heya ei muuta näitä tiedostoja.",
   "Heya could not reach the SMB server.": "Heya ei saanut yhteyttä SMB-palvelimeen.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya ei saanut yhteyttä SMB-palvelimeen. Tarkista palvelimen osoite ja portti.",
   "Heya could not read the NFO file.": "Heya ei pystynyt lukemaan NFO-tiedostoa.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "Toistoja luettu {read}/{total}",
   "Read {read} playlists": "Soittolistoja luettu {read}",
   "Read {read} plays": "Toistoja luettu {read}",
+  "Readable": "Luettavissa",
   "Reader": "Lukija",
   "Reader @ the pages that show books and comics": "Lukunäkymä",
   "Reading": "Lukeminen",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Näytä tilastot",
   "Show subtitles": "Näytä tekstitys",
   "Show the artist's backgrounds": "Näytä artistin taustakuvat",
+  "Show the damaged songs": "Näytä vioittuneet kappaleet",
   "Show the facts of {name}": "Näytä tiedot: {name}",
   "Show the files of {title}": "Näytä tiedostot: {title}",
   "Show the lyrics earlier": "Näytä sanoitukset aiemmin",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} kappaletta ei voida tunnistaa siellä",
     "other": "{n} kappaletta ei voida tunnistaa siellä"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "{n} kappaletta ei voitu mitata",
+    "other": "{n} kappaletta ei voitu mitata"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "Täällä {n} kappale, tietueessa {songsThere}.",

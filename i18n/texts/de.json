@@ -1344,6 +1344,7 @@
   "DZ @ country": "Algerien",
   "Daily": "Täglich",
   "Daily mix": "Dein Tagesmix",
+  "Damaged songs": "Beschädigte Songs",
   "Danceable": "Tanzbar",
   "Danish": "Dänisch",
   "Dark": "Dunkel",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "Heya hat das zugehörige Album online nicht gefunden.",
   "Heya could not find these online. They play as they are.": "Heya hat diese Titel online nicht gefunden. Abspielen kannst du sie trotzdem.",
   "Heya could not import this playlist. Try again.": "Heya konnte diese Playlist nicht importieren. Versuch es erneut.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya konnte den Ton dieser Songs nicht messen, weil ihre Dateien beschädigt sind. Manche lassen sich noch teilweise abspielen. Ein Song verschwindet aus der Liste, wenn du seine Datei ersetzt. Heya ändert diese Dateien nicht.",
   "Heya could not reach the SMB server.": "Heya konnte den SMB-Server nicht erreichen.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya konnte den SMB-Server nicht erreichen. Prüf Host und Port.",
   "Heya could not read the NFO file.": "Heya konnte die NFO-Datei nicht lesen.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "{read} von {total} Wiedergaben gelesen",
   "Read {read} playlists": "{read} Playlists gelesen",
   "Read {read} plays": "{read} Wiedergaben gelesen",
+  "Readable": "Lesbar",
   "Reader": "Sprecher",
   "Reader @ the pages that show books and comics": "Lesemodus",
   "Reading": "Lesen",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Statistiken anzeigen",
   "Show subtitles": "Untertitel anzeigen",
   "Show the artist's backgrounds": "Hintergründe des Künstlers anzeigen",
+  "Show the damaged songs": "Beschädigte Songs anzeigen",
   "Show the facts of {name}": "Details zu „{name}“ anzeigen",
   "Show the files of {title}": "Dateien zu „{title}“ anzeigen",
   "Show the lyrics earlier": "Songtext früher anzeigen",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} Song lässt sich dort nicht identifizieren",
     "other": "{n} Songs lassen sich dort nicht identifizieren"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "{n} Song konnte nicht gemessen werden",
+    "other": "{n} Songs konnten nicht gemessen werden"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "Hier {n} Song, dort {songsThere}.",

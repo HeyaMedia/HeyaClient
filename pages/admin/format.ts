@@ -292,6 +292,7 @@ const kindNames: Record<string, string> = {
   artwork_warm: later("Prepare artwork"),
   track_fingerprint: later("Identify song by sound"),
   track_loudness: later("Measure loudness"),
+  unmeasured_songs: later("Damaged songs"),
   video_trickplay: "Trickplay",
   video_keyframes: later("Find keyframes"),
   library_process: later("Process library"),

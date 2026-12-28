@@ -97,6 +97,11 @@ export type ShortSongGroup = NonNullable<ShortSongQuery["group"]>;
 export const shortSongs = (id: string, query: ShortSongQuery) =>
   request("GET", "/v1/admin/libraries/{id}/short-songs", { path: { id }, query });
 export type ShortSong = Awaited<ReturnType<typeof shortSongs>>["songs"][number];
+/** Songs whose sound could not be measured because the file is damaged. */
+export const unmeasuredSongs = (
+  id: string,
+  query: NonNullable<operations["adminUnmeasuredSongs"]["parameters"]["query"]>,
+) => request("GET", "/v1/admin/libraries/{id}/unmeasured-songs", { path: { id }, query });
 /** Hides a song until its file is replaced, or shows it again. */
 export const hideShortSong = (id: string, file_id: string, on: boolean) =>
   request(on ? "PUT" : "DELETE", "/v1/admin/libraries/{id}/short-songs/{file_id}/hidden", {

@@ -1324,6 +1324,7 @@
   "DZ @ country": "アルジェリア",
   "Daily": "毎日",
   "Daily mix": "デイリーミックス",
+  "Damaged songs": "破損した曲",
   "Danceable": "踊りやすさ",
   "Danish": "デンマーク語",
   "Dark": "ダーク",
@@ -2080,6 +2081,7 @@
   "Heya could not find its album online.": "アルバムがオンラインで見つかりませんでした。",
   "Heya could not find these online. They play as they are.": "オンラインで情報が見つかりませんでした。そのまま再生できます。",
   "Heya could not import this playlist. Try again.": "プレイリストをインポートできませんでした。もう一度試してください。",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "ファイルが破損しているため、これらの曲の音を測定できませんでした。一部はまだ途中まで再生できます。ファイルを置き換えると、曲はリストから消えます。Heyaがこれらのファイルを変更することはありません。",
   "Heya could not reach the SMB server.": "HeyaがSMBサーバーに接続できませんでした。",
   "Heya could not reach the SMB server. Check the host and port.": "SMBサーバーに接続できませんでした。ホストとポートを確認してください。",
   "Heya could not read the NFO file.": "NFOファイルを読み込めませんでした。",
@@ -4107,6 +4109,7 @@
   "Read {read} of {total} plays": "{total}件中{read}件の再生記録を読み込みました",
   "Read {read} playlists": "プレイリストを{read}件読み込みました",
   "Read {read} plays": "再生記録を{read}件読み込みました",
+  "Readable": "読み取れる長さ",
   "Reader": "朗読",
   "Reader @ the pages that show books and comics": "リーダー",
   "Reading": "読書",
@@ -4744,6 +4747,7 @@
   "Show statistics": "統計情報を表示",
   "Show subtitles": "字幕を表示",
   "Show the artist's backgrounds": "アーティストの背景を表示",
+  "Show the damaged songs": "破損した曲を表示",
   "Show the facts of {name}": "ファイル情報を表示：{name}",
   "Show the files of {title}": "ファイルを表示：{title}",
   "Show the lyrics earlier": "歌詞の表示を早める",
@@ -7678,6 +7682,9 @@
   },
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "other": "連携先で特定できない曲：{n}曲"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "other": "{n}曲を測定できませんでした"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "other": "ライブラリに{n}曲、照合先に{songsThere}曲あります。"

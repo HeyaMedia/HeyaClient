@@ -1384,6 +1384,7 @@
   "DZ @ country": "Alžírsko",
   "Daily": "Denně",
   "Daily mix": "Denní mix",
+  "Damaged songs": "Poškozené skladby",
   "Danceable": "Taneční",
   "Danish": "Dánština",
   "Dark": "Tmavý",
@@ -2170,6 +2171,7 @@
   "Heya could not find its album online.": "Heya album této skladby online nenašla.",
   "Heya could not find these online. They play as they are.": "Heya tyto položky online nenašla. Přehrají se s údaji, které mají.",
   "Heya could not import this playlist. Try again.": "Playlist se nepodařilo importovat. Zkus to znovu.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya nemohla změřit zvuk těchto skladeb, protože jejich soubory jsou poškozené. Některé se ještě zčásti přehrají. Skladba ze seznamu zmizí, když její soubor nahradíš. Heya tyto soubory nemění.",
   "Heya could not reach the SMB server.": "Heya se nemohla připojit k serveru SMB.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya se nemohla připojit k serveru SMB. Zkontroluj adresu serveru a port.",
   "Heya could not read the NFO file.": "Heya nedokázala přečíst soubor NFO.",
@@ -4290,6 +4292,7 @@
   "Read {read} of {total} plays": "Načteno {read} z {total} přehrání",
   "Read {read} playlists": "Načtené playlisty: {read}",
   "Read {read} plays": "Načtená přehrání: {read}",
+  "Readable": "Čitelné",
   "Reader": "Předčítá",
   "Reader @ the pages that show books and comics": "Čtečka",
   "Reading": "Čtení",
@@ -4969,6 +4972,7 @@
   "Show statistics": "Zobrazit statistiky",
   "Show subtitles": "Zobrazit titulky",
   "Show the artist's backgrounds": "Zobrazit pozadí interpreta",
+  "Show the damaged songs": "Zobrazit poškozené skladby",
   "Show the facts of {name}": "Zobrazit údaje: {name}",
   "Show the files of {title}": "Zobrazit soubory: {title}",
   "Show the lyrics earlier": "Zobrazovat text skladby dřív",
@@ -8566,6 +8570,12 @@
     "few": "Služba nepoznala {n} skladby",
     "many": "Počet skladeb, které služba nepoznala: {n}",
     "other": "Služba nepoznala {n} skladeb"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "{n} skladbu nešlo změřit",
+    "few": "{n} skladby nešlo změřit",
+    "many": "{n} skladby nešlo změřit",
+    "other": "{n} skladeb nešlo změřit"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "V knihovně {n} skladba, v katalogu {songsThere}.",

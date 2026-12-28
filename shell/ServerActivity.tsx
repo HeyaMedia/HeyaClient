@@ -15,7 +15,7 @@ import { onEscape } from "../components/Escape";
 import { Icon } from "../components/Icon";
 import { PanelHead, panelSurface } from "../components/Panel";
 import { ago, count, named, span } from "../pages/admin/format";
-import { openSection } from "../store";
+import { openAdminLibrary, openSection } from "../store";
 import { center, eases, ink, popupGlass, radius, rounding, row, slab, type } from "../theme";
 import { enterPage, focusTarget } from "./focus";
 
@@ -91,18 +91,20 @@ const queued = computed(() =>
   adminActivity().filter((entry) => entry.state === "queued" && entry.kind !== "metadata_matching")
 );
 // A failed job that is queued or running again is being retried, so it is not a problem yet.
+// Jobs of one kind in one library are one notice, however many failed.
 const failures = computed(() => {
   const retried = new Set(adminActivity().map((entry) => `${entry.kind}:${entry.library_id}`));
-  return recentAdminActivity()
-    .filter((entry) =>
+  return grouped(
+    recentAdminActivity().filter((entry) =>
       entry.state === "failed" && !retried.has(`${entry.kind}:${entry.library_id}`)
-    )
-    .slice(0, 3);
+    ),
+  ).slice(0, 3);
 });
 interface Group {
   key: string;
   entry: AdminActivity;
   count: number;
+  ids: string[];
 }
 
 // Jobs of one kind in one library read as a single row or pill with a count.
@@ -112,9 +114,10 @@ function grouped(entries: readonly AdminActivity[]): Group[] {
   for (const entry of entries) {
     const key = `${entry.kind}:${entry.library_id ?? ""}`;
     const group = groups.get(key);
-    if (!group) groups.set(key, { key, entry, count: 1 });
+    if (!group) groups.set(key, { key, entry, count: 1, ids: [entry.id] });
     else {
       group.count += 1;
+      group.ids.push(entry.id);
       if (!group.entry.current && entry.current) group.entry = entry;
     }
   }
@@ -299,15 +302,56 @@ function CaughtUp() {
   );
 }
 
-function Failure(p: { entry: AdminActivity }) {
+const pillButton = {
+  minHeight: 30,
+  paddingHorizontal: 11,
+  gap: 6,
+  borderRadius: radius.round,
+  backgroundColor: ink.surface,
+};
+
+/** Damaged songs. Nothing here helps but another file, so it leads to their list. */
+function Damaged(p: { entry: AdminActivity; close: () => void }) {
+  const library = () => libraryOf(p.entry.library_id)?.name ?? "";
+  return (
+    <View style={[row, { gap: 10 }]}>
+      <Icon name="info" size={16} color={ink.fair} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[type.label, { fontSize: 13, numberOfLines: 2 }]}>
+          {plural(
+            p.entry.total ?? 1,
+            "{n} song could not be measured",
+            "{n} songs could not be measured",
+          )}
+        </Text>
+        <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{library()}</Text>
+      </View>
+      <Tap
+        depth="raised"
+        id="server-activity-damaged"
+        label={t("Show the damaged songs")}
+        press={() => {
+          p.close();
+          if (p.entry.library_id) openAdminLibrary(p.entry.library_id, "issues");
+        }}
+        style={[row, pillButton]}
+      >
+        <Text style={[type.meta, { fontSize: 12, color: ink.accent }]}>{t("Show")}</Text>
+      </Tap>
+    </View>
+  );
+}
+
+function Failure(p: { entry: AdminActivity; ids: readonly string[] }) {
   const state = signal<"idle" | "busy" | "sent" | "failed">("idle");
   // Only River jobs can be retried. Task history entries have UUID ids.
-  const retryable = () => /^\d+$/.test(p.entry.id);
+  const jobs = () => p.ids.filter((id) => /^\d+$/.test(id));
+  const retryable = () => jobs().length > 0;
   const at = () => p.entry.finished_at ? ago(Date.parse(p.entry.finished_at)) : "";
   const retry = async () => {
     state.set("busy");
     try {
-      await jobAction(Number(p.entry.id), "retry");
+      for (const id of jobs()) await jobAction(Number(id), "retry");
       state.set("sent");
     } catch {
       state.set("failed");
@@ -322,7 +366,8 @@ function Failure(p: { entry: AdminActivity }) {
       <Icon name="info" size={16} color={ink.poor} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[type.label, { fontSize: 13, numberOfLines: 1 }]}>
-          {t("{entry} failed", { entry: shortName(p.entry) })}
+          {t("{entry} failed", { entry: shortName(p.entry) }) +
+            (p.ids.length > 1 ? ` ×${count(p.ids.length)}` : "")}
         </Text>
         {at() ? <Text style={[type.meta, { fontSize: 12 }]}>{at()}</Text> : null}
       </View>
@@ -334,13 +379,7 @@ function Failure(p: { entry: AdminActivity }) {
             label={t("Retry {entry}", { entry: shortName(p.entry) })}
             press={() => void retry()}
             disabled={state() === "busy" || state() === "sent"}
-            style={[row, {
-              minHeight: 30,
-              paddingHorizontal: 11,
-              gap: 6,
-              borderRadius: radius.round,
-              backgroundColor: ink.surface,
-            }]}
+            style={[row, pillButton]}
           >
             <Icon name="restart" size={13} color={state() === "failed" ? ink.poor : ink.accent} />
             <Text
@@ -434,8 +473,11 @@ function ActivityPanel(p: {
                 ? (
                   <View style={{ gap: 10 }}>
                     <Rule label={capitals(t("Needs attention"))} color={ink.poor} />
-                    <Each of={failures()} key={(entry) => entry.id}>
-                      {(entry) => <Failure entry={entry()} />}
+                    <Each of={failures()} key={(group) => group.key}>
+                      {(group) =>
+                        group().entry.kind === "unmeasured_songs"
+                          ? <Damaged entry={group().entry} close={p.close} />
+                          : <Failure entry={group().entry} ids={group().ids} />}
                     </Each>
                   </View>
                 )

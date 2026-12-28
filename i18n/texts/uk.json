@@ -1384,6 +1384,7 @@
   "DZ @ country": "Алжир",
   "Daily": "Щодня",
   "Daily mix": "Щоденний мікс",
+  "Damaged songs": "Пошкоджені пісні",
   "Danceable": "Танцювальна",
   "Danish": "Данська",
   "Dark": "Темна",
@@ -2170,6 +2171,7 @@
   "Heya could not find its album online.": "Heya не знайшла цей альбом в інтернеті.",
   "Heya could not find these online. They play as they are.": "Heya не знайшла ці матеріали в інтернеті. Їх можна відтворювати як є.",
   "Heya could not import this playlist. Try again.": "Heya не змогла імпортувати цей плейліст. Спробуй ще раз.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya не вдалося виміряти звук цих пісень, бо їхні файли пошкоджені. Деякі ще частково відтворюються. Пісня зникне зі списку, коли ти заміниш її файл. Heya не змінює ці файли.",
   "Heya could not reach the SMB server.": "Heya не змогла під’єднатися до сервера SMB.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya не змогла під’єднатися до SMB-сервера. Перевір хост і порт.",
   "Heya could not read the NFO file.": "Heya не змогла прочитати файл NFO.",
@@ -4290,6 +4292,7 @@
   "Read {read} of {total} plays": "Зчитано відтворень: {read} із {total}",
   "Read {read} playlists": "Зчитано плейлістів: {read}",
   "Read {read} plays": "Зчитано відтворень: {read}",
+  "Readable": "Читається",
   "Reader": "Читець",
   "Reader @ the pages that show books and comics": "Читання",
   "Reading": "Читання",
@@ -4969,6 +4972,7 @@
   "Show statistics": "Показати статистику",
   "Show subtitles": "Показувати субтитри",
   "Show the artist's backgrounds": "Показати фони виконавця",
+  "Show the damaged songs": "Показати пошкоджені пісні",
   "Show the facts of {name}": "Показати подробиці: {name}",
   "Show the files of {title}": "Показати файли: {title}",
   "Show the lyrics earlier": "Показувати текст раніше",
@@ -8566,6 +8570,12 @@
     "few": "Там не вдалося розпізнати {n} пісні",
     "many": "Там не вдалося розпізнати {n} пісень",
     "other": "Нерозпізнаних пісень: {n}"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "Не вдалося виміряти {n} пісню",
+    "few": "Не вдалося виміряти {n} пісні",
+    "many": "Не вдалося виміряти {n} пісень",
+    "other": "Не вдалося виміряти {n} пісні"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "Пісень тут: {n}, у джерелі: {songsThere}.",

@@ -1324,6 +1324,7 @@
   "DZ @ country": "알제리",
   "Daily": "매일",
   "Daily mix": "데일리 믹스",
+  "Damaged songs": "손상된 곡",
   "Danceable": "춤추기 좋은 정도",
   "Danish": "덴마크어",
   "Dark": "어둡게",
@@ -2080,6 +2081,7 @@
   "Heya could not find its album online.": "Heya에서 온라인으로 앨범을 찾지 못했어요.",
   "Heya could not find these online. They play as they are.": "온라인에서 이 항목을 찾지 못했어요. 파일은 그대로 재생할 수 있어요.",
   "Heya could not import this playlist. Try again.": "Heya에서 플레이리스트를 가져오지 못했어요. 다시 시도해 주세요.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "파일이 손상되어 이 곡들의 소리를 측정할 수 없었어요. 일부는 아직 부분적으로 재생돼요. 파일을 교체하면 목록에서 사라져요. Heya는 이 파일들을 변경하지 않아요.",
   "Heya could not reach the SMB server.": "Heya에서 SMB 서버에 연결하지 못했어요.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya에서 SMB 서버에 연결하지 못했어요. 호스트와 포트를 확인해 주세요.",
   "Heya could not read the NFO file.": "Heya에서 NFO 파일을 읽지 못했어요.",
@@ -4107,6 +4109,7 @@
   "Read {read} of {total} plays": "재생 기록 {read}/{total}개 확인",
   "Read {read} playlists": "플레이리스트 {read}개 확인",
   "Read {read} plays": "재생 기록 {read}개 확인",
+  "Readable": "읽을 수 있는 길이",
   "Reader": "낭독자",
   "Reader @ the pages that show books and comics": "리더",
   "Reading": "읽기",
@@ -4744,6 +4747,7 @@
   "Show statistics": "통계 보기",
   "Show subtitles": "자막 표시",
   "Show the artist's backgrounds": "아티스트 배경 표시",
+  "Show the damaged songs": "손상된 곡 보기",
   "Show the facts of {name}": "상세 정보 보기: {name}",
   "Show the files of {title}": "파일 보기: {title}",
   "Show the lyrics earlier": "가사 앞당기기",
@@ -7678,6 +7682,9 @@
   },
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "other": "해당 서비스에서 식별할 수 없는 곡 {n}개"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "other": "{n}곡을 측정할 수 없었어요"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "other": "내 라이브러리 {n}곡, 후보 {songsThere}곡."

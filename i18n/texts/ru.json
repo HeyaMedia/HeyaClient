@@ -1384,6 +1384,7 @@
   "DZ @ country": "Алжир",
   "Daily": "Каждый день",
   "Daily mix": "Микс дня",
+  "Damaged songs": "Повреждённые песни",
   "Danceable": "Танцевальность",
   "Danish": "Датский",
   "Dark": "Тёмная",
@@ -2170,6 +2171,7 @@
   "Heya could not find its album online.": "Heya не нашла альбом в интернете.",
   "Heya could not find these online. They play as they are.": "Heya не нашла эти материалы в интернете. Их можно воспроизводить как есть.",
   "Heya could not import this playlist. Try again.": "Heya не смогла импортировать плейлист. Попробуй снова.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya не удалось измерить звук этих песен, потому что их файлы повреждены. Некоторые ещё частично воспроизводятся. Песня исчезнет из списка, когда ты заменишь её файл. Heya не меняет эти файлы.",
   "Heya could not reach the SMB server.": "Heya не смогла подключиться к серверу SMB.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya не смогла подключиться к серверу SMB. Проверь имя хоста и порт.",
   "Heya could not read the NFO file.": "Heya не смогла прочитать файл NFO.",
@@ -4290,6 +4292,7 @@
   "Read {read} of {total} plays": "Получено записей истории: {read} из {total}",
   "Read {read} playlists": "Получено плейлистов: {read}",
   "Read {read} plays": "Получено записей истории: {read}",
+  "Readable": "Читается",
   "Reader": "Чтец",
   "Reader @ the pages that show books and comics": "Читалка",
   "Reading": "Чтение",
@@ -4969,6 +4972,7 @@
   "Show statistics": "Показать статистику",
   "Show subtitles": "Показывать субтитры",
   "Show the artist's backgrounds": "Показать фоны исполнителя",
+  "Show the damaged songs": "Показать повреждённые песни",
   "Show the facts of {name}": "Показать сведения: {name}",
   "Show the files of {title}": "Показать файлы: {title}",
   "Show the lyrics earlier": "Показывать текст раньше",
@@ -8566,6 +8570,12 @@
     "few": "Песен, которые сервис не распознал: {n}",
     "many": "Песен, которые сервис не распознал: {n}",
     "other": "Песен, которые сервис не распознал: {n}"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "Не удалось измерить {n} песню",
+    "few": "Не удалось измерить {n} песни",
+    "many": "Не удалось измерить {n} песен",
+    "other": "Не удалось измерить {n} песни"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "Песен здесь: {n}. В каталоге: {songsThere}.",

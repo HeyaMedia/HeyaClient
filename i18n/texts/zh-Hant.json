@@ -1324,6 +1324,7 @@
   "DZ @ country": "阿爾及利亞",
   "Daily": "每天",
   "Daily mix": "每日精選",
+  "Damaged songs": "損壞的歌曲",
   "Danceable": "舞動感",
   "Danish": "丹麥文",
   "Dark": "深色",
@@ -2080,6 +2081,7 @@
   "Heya could not find its album online.": "Heya 在線上找不到所屬專輯。",
   "Heya could not find these online. They play as they are.": "Heya 在線上找不到這些項目。仍可播放原始檔案。",
   "Heya could not import this playlist. Try again.": "Heya 無法匯入這份播放清單。再試一次。",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "這些歌曲的檔案已損壞，Heya 無法測量其聲音。有些仍能播放一部分。替換檔案後，歌曲會從清單中消失。Heya 不會變更這些檔案。",
   "Heya could not reach the SMB server.": "Heya 無法連上 SMB 伺服器。",
   "Heya could not reach the SMB server. Check the host and port.": "Heya 無法連上 SMB 伺服器。檢查主機和通訊埠。",
   "Heya could not read the NFO file.": "Heya 無法讀取 NFO 檔。",
@@ -4107,6 +4109,7 @@
   "Read {read} of {total} plays": "已讀取 {read}／{total} 筆播放記錄",
   "Read {read} playlists": "已讀取 {read} 份播放清單",
   "Read {read} plays": "已讀取 {read} 筆播放記錄",
+  "Readable": "可讀取",
   "Reader": "朗讀者",
   "Reader @ the pages that show books and comics": "閱讀器",
   "Reading": "閱讀",
@@ -4744,6 +4747,7 @@
   "Show statistics": "顯示統計",
   "Show subtitles": "顯示字幕",
   "Show the artist's backgrounds": "顯示藝人背景",
+  "Show the damaged songs": "顯示損壞的歌曲",
   "Show the facts of {name}": "顯示「{name}」的詳細資料",
   "Show the files of {title}": "顯示「{title}」的檔案",
   "Show the lyrics earlier": "提早顯示歌詞",
@@ -7678,6 +7682,9 @@
   },
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "other": "{n} 首歌曲無法在該服務辨識"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "other": "{n} 首歌曲無法測量"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "other": "媒體庫有 {n} 首歌曲，比對資料有 {songsThere} 首。"

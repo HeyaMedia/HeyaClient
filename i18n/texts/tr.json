@@ -1344,6 +1344,7 @@
   "DZ @ country": "Cezayir",
   "Daily": "Günlük",
   "Daily mix": "Günlük miks",
+  "Damaged songs": "Bozuk şarkılar",
   "Danceable": "Dansa uygun",
   "Danish": "Danca",
   "Dark": "Koyu",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "Heya albümünü internette bulamadı.",
   "Heya could not find these online. They play as they are.": "Heya bunları internette bulamadı. Oldukları gibi oynatılırlar.",
   "Heya could not import this playlist. Try again.": "Heya bu çalma listesini içe aktaramadı. Tekrar dene.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Dosyaları bozuk olduğu için Heya bu şarkıların sesini ölçemedi. Bazıları hâlâ kısmen çalıyor. Dosyasını değiştirdiğinde şarkı listeden çıkar. Heya bu dosyaları değiştirmez.",
   "Heya could not reach the SMB server.": "Heya, SMB sunucusuna ulaşamadı.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya, SMB sunucusuna ulaşamadı. Sunucu adresini ve bağlantı noktasını kontrol et.",
   "Heya could not read the NFO file.": "Heya NFO dosyasını okuyamadı.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "Okunan oynatma kayıtları: {read}/{total}",
   "Read {read} playlists": "{read} çalma listesi okundu",
   "Read {read} plays": "{read} oynatma kaydı okundu",
+  "Readable": "Okunabilen",
   "Reader": "Seslendiren",
   "Reader @ the pages that show books and comics": "Okuyucu",
   "Reading": "Okuma",
@@ -4819,6 +4822,7 @@
   "Show statistics": "İstatistikleri göster",
   "Show subtitles": "Altyazıyı göster",
   "Show the artist's backgrounds": "Sanatçının arka planlarını göster",
+  "Show the damaged songs": "Bozuk şarkıları göster",
   "Show the facts of {name}": "Bilgileri göster: {name}",
   "Show the files of {title}": "Dosyaları göster: {title}",
   "Show the lyrics earlier": "Şarkı sözlerini daha erken göster",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} şarkı orada tanınamadı",
     "other": "{n} şarkı orada tanınamadı"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "{n} şarkı ölçülemedi",
+    "other": "{n} şarkı ölçülemedi"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "Burada {n}, kayıtta {songsThere} şarkı var.",

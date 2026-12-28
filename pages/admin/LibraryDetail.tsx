@@ -24,6 +24,7 @@ import { LibraryReview } from "./Metadata";
 import { MatchDialogs } from "./FixMatch";
 import { MatchQueue } from "./MatchQueue";
 import type { ReviewRow } from "../../api/libraryReview";
+import { DamagedSongs } from "./DamagedSongs";
 import { ShortSongs } from "./ShortSongs";
 import {
   onServer,
@@ -1122,6 +1123,7 @@ function IssuesTab(p: { library: () => AdminLibrary }) {
       >
         <LibraryReview library={libraryId} />
       </Fold>
+      {untracked(p.library).kind === "music" ? <DamagedSongs library={libraryId} /> : null}
       {untracked(p.library).kind === "music" ? <ShortSongs library={libraryId} /> : null}
       <Part id="issues-part" title={t("File issues")}>
         <Choices

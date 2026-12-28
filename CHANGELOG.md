@@ -12,6 +12,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 - The artist's **backgrounds** also lie behind the full screen player on the phone. In the visualizer a button puts them behind Spectrum, Mirror, Oscilloscope and VU.
 - **Administration, Users, Signed-in devices:** press **Can play** at a device to say what it can and cannot play, such as AV1, HDR or more than 1080p. The server then converts films for it, whatever its app says. Use it when films stutter or stay black on a television. It needs server 0.1.38.
 - **Now playing** in the administration names the format of the file beside the one that is sent, such as "AV1 → H264 1080p", and why.
+- The page of a music library lists **damaged songs** under **Issues**, with how much of each can still be read, so that you can replace them.
+- The activity menu shows **one notice for all songs that could not be measured**, and one for failed jobs of the same kind.
+- **MP3 songs inside a WAV file** play.
 
 ## 0.1.26 (2026-12-28)
 

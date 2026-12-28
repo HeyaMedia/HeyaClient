@@ -1344,6 +1344,7 @@
   "DZ @ country": "Algeria",
   "Daily": "Ogni giorno",
   "Daily mix": "Mix del giorno",
+  "Damaged songs": "Brani danneggiati",
   "Danceable": "Ballabilità",
   "Danish": "Danese",
   "Dark": "Scuro",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "Heya non ha trovato l’album online.",
   "Heya could not find these online. They play as they are.": "Heya non li ha trovati online. Puoi comunque riprodurli.",
   "Heya could not import this playlist. Try again.": "Heya non è riuscita a importare la playlist. Riprova.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya non è riuscita a misurare il suono di questi brani perché i file sono danneggiati. Alcuni si riproducono ancora in parte. Un brano esce dall’elenco quando sostituisci il file. Heya non modifica questi file.",
   "Heya could not reach the SMB server.": "Heya non è riuscita a raggiungere il server SMB.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya non è riuscita a raggiungere il server SMB. Controlla host e porta.",
   "Heya could not read the NFO file.": "Heya non è riuscita a leggere il file NFO.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "Riproduzioni lette: {read} su {total}",
   "Read {read} playlists": "Playlist lette: {read}",
   "Read {read} plays": "Riproduzioni lette: {read}",
+  "Readable": "Leggibile",
   "Reader": "Voce narrante",
   "Reader @ the pages that show books and comics": "Lettore",
   "Reading": "Lettura",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Mostra statistiche",
   "Show subtitles": "Mostra sottotitoli",
   "Show the artist's backgrounds": "Mostra gli sfondi dell'artista",
+  "Show the damaged songs": "Mostra i brani danneggiati",
   "Show the facts of {name}": "Mostra i dettagli di {name}",
   "Show the files of {title}": "Mostra i file di {title}",
   "Show the lyrics earlier": "Anticipa il testo",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} brano non identificabile sul servizio",
     "other": "{n} brani non identificabili sul servizio"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "Impossibile misurare {n} brano",
+    "other": "Impossibile misurare {n} brani"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "{n} brano qui, {songsThere} nella proposta.",

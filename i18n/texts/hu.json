@@ -1344,6 +1344,7 @@
   "DZ @ country": "Algéria",
   "Daily": "Naponta",
   "Daily mix": "Napi mix",
+  "Damaged songs": "Sérült dalok",
   "Danceable": "Táncolható",
   "Danish": "Dán",
   "Dark": "Sötét",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "A Heya nem találta meg az albumát az interneten.",
   "Heya could not find these online. They play as they are.": "A Heya nem találta meg őket az interneten. Ettől még lejátszhatók.",
   "Heya could not import this playlist. Try again.": "A Heya nem tudta importálni a lejátszási listát. Próbáld újra.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "A Heya nem tudta megmérni ezeknek a daloknak a hangját, mert a fájljaik sérültek. Néhány részben még lejátszható. A dal lekerül a listáról, ha kicseréled a fájlját. A Heya nem módosítja ezeket a fájlokat.",
   "Heya could not reach the SMB server.": "A Heya nem érte el az SMB-szervert.",
   "Heya could not reach the SMB server. Check the host and port.": "A Heya nem érte el az SMB-szervert. Ellenőrizd a gépnevet és a portot.",
   "Heya could not read the NFO file.": "A Heya nem tudta beolvasni az NFO-fájlt.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "{read}/{total} lejátszás beolvasva",
   "Read {read} playlists": "{read} lejátszási lista beolvasva",
   "Read {read} plays": "{read} lejátszás beolvasva",
+  "Readable": "Olvasható",
   "Reader": "Felolvasó",
   "Reader @ the pages that show books and comics": "Olvasó",
   "Reading": "Olvasás",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Statisztika megjelenítése",
   "Show subtitles": "Felirat megjelenítése",
   "Show the artist's backgrounds": "Az előadó háttereinek megjelenítése",
+  "Show the damaged songs": "Sérült dalok megjelenítése",
   "Show the facts of {name}": "Adatok megjelenítése: {name}",
   "Show the files of {title}": "Fájlok megjelenítése: {title}",
   "Show the lyrics earlier": "Dalszöveg mutatása korábban",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} dal ott nem azonosítható",
     "other": "{n} dal ott nem azonosítható"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "{n} dalt nem sikerült megmérni",
+    "other": "{n} dalt nem sikerült megmérni"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "Itt {n} dal, a találatnál {songsThere}.",

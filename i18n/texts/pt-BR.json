@@ -1344,6 +1344,7 @@
   "DZ @ country": "Argélia",
   "Daily": "Todo dia",
   "Daily mix": "Mix diário",
+  "Damaged songs": "Músicas danificadas",
   "Danceable": "Dançante",
   "Danish": "Dinamarquês",
   "Dark": "Escuro",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "O Heya não encontrou o álbum online.",
   "Heya could not find these online. They play as they are.": "O Heya não encontrou estes itens online. Você pode reproduzir como estão.",
   "Heya could not import this playlist. Try again.": "O Heya não conseguiu importar esta playlist. Tente de novo.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "O Heya não conseguiu medir o som destas músicas porque os arquivos estão danificados. Algumas ainda tocam em parte. Uma música sai da lista quando você substitui o arquivo. O Heya não altera esses arquivos.",
   "Heya could not reach the SMB server.": "O Heya não conseguiu se conectar ao servidor SMB.",
   "Heya could not reach the SMB server. Check the host and port.": "O Heya não conseguiu se conectar ao servidor SMB. Confira o host e a porta.",
   "Heya could not read the NFO file.": "O Heya não conseguiu ler o arquivo NFO.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "{read} de {total} reproduções lidas",
   "Read {read} playlists": "Playlists lidas: {read}",
   "Read {read} plays": "Reproduções lidas: {read}",
+  "Readable": "Legível",
   "Reader": "Narração",
   "Reader @ the pages that show books and comics": "Leitor",
   "Reading": "Leitura",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Mostrar estatísticas",
   "Show subtitles": "Exibir legendas",
   "Show the artist's backgrounds": "Mostrar os fundos do artista",
+  "Show the damaged songs": "Mostrar as músicas danificadas",
   "Show the facts of {name}": "Mostrar detalhes: {name}",
   "Show the files of {title}": "Mostrar arquivos: {title}",
   "Show the lyrics earlier": "Adiantar letra",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} música não pôde ser identificada lá",
     "other": "{n} músicas não puderam ser identificadas lá"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "Não foi possível medir {n} música",
+    "other": "Não foi possível medir {n} músicas"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "{n} música aqui e {songsThere} no catálogo.",

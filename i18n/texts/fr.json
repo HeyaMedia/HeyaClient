@@ -1344,6 +1344,7 @@
   "DZ @ country": "Algérie",
   "Daily": "Chaque jour",
   "Daily mix": "Mix du jour",
+  "Damaged songs": "Morceaux endommagés",
   "Danceable": "Dansant",
   "Danish": "Danois",
   "Dark": "Sombre",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "Heya n’a pas trouvé son album en ligne.",
   "Heya could not find these online. They play as they are.": "Heya n’a pas trouvé ces éléments en ligne. Tu peux les lire tels quels.",
   "Heya could not import this playlist. Try again.": "Heya n’a pas pu importer cette playlist. Réessaie.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya n’a pas pu mesurer le son de ces morceaux, car leurs fichiers sont endommagés. Certains se lisent encore en partie. Un morceau quitte la liste quand tu remplaces son fichier. Heya ne modifie pas ces fichiers.",
   "Heya could not reach the SMB server.": "Heya n’a pas pu joindre le serveur SMB.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya n’a pas pu joindre le serveur SMB. Vérifie l’hôte et le port.",
   "Heya could not read the NFO file.": "Heya n’a pas pu lire le fichier NFO.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "Lectures récupérées : {read} sur {total}",
   "Read {read} playlists": "Playlists lues : {read}",
   "Read {read} plays": "Lectures récupérées : {read}",
+  "Readable": "Lisible",
   "Reader": "Narration",
   "Reader @ the pages that show books and comics": "Lecteur de livres et de BD",
   "Reading": "Lecture de livres",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Afficher les statistiques",
   "Show subtitles": "Afficher les sous-titres",
   "Show the artist's backgrounds": "Afficher les arrière-plans de l'artiste",
+  "Show the damaged songs": "Afficher les morceaux endommagés",
   "Show the facts of {name}": "Afficher les détails de {name}",
   "Show the files of {title}": "Afficher les fichiers de {title}",
   "Show the lyrics earlier": "Afficher les paroles plus tôt",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} morceau ne peut pas y être identifié",
     "other": "{n} morceaux ne peuvent pas y être identifiés"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "{n} morceau n’a pas pu être mesuré",
+    "other": "{n} morceaux n’ont pas pu être mesurés"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "{n} morceau ici, {songsThere} sur la fiche.",

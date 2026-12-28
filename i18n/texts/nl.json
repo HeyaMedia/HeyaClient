@@ -1344,6 +1344,7 @@
   "DZ @ country": "Algerije",
   "Daily": "Dagelijks",
   "Daily mix": "Dagelijkse mix",
+  "Damaged songs": "Beschadigde nummers",
   "Danceable": "Dansbaar",
   "Danish": "Deens",
   "Dark": "Donker",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "Heya kon het bijbehorende album niet online vinden.",
   "Heya could not find these online. They play as they are.": "Heya kon deze items niet online vinden. Je kunt ze gewoon afspelen.",
   "Heya could not import this playlist. Try again.": "Heya kon deze afspeellijst niet importeren. Probeer het opnieuw.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya kon het geluid van deze nummers niet meten, omdat de bestanden beschadigd zijn. Sommige zijn nog deels af te spelen. Een nummer verdwijnt uit de lijst als je het bestand vervangt. Heya wijzigt deze bestanden niet.",
   "Heya could not reach the SMB server.": "Heya kon de SMB-server niet bereiken.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya kon de SMB-server niet bereiken. Controleer de host en poort.",
   "Heya could not read the NFO file.": "Heya kon het NFO-bestand niet lezen.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "{read} van {total} afspeelbeurten gelezen",
   "Read {read} playlists": "{read} afspeellijsten gelezen",
   "Read {read} plays": "{read} afspeelbeurten gelezen",
+  "Readable": "Leesbaar",
   "Reader": "Voorlezer",
   "Reader @ the pages that show books and comics": "Lezen",
   "Reading": "Lezen",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Statistieken tonen",
   "Show subtitles": "Ondertiteling tonen",
   "Show the artist's backgrounds": "Achtergronden van de artiest tonen",
+  "Show the damaged songs": "Beschadigde nummers tonen",
   "Show the facts of {name}": "Toon details van {name}",
   "Show the files of {title}": "Toon de bestanden van {title}",
   "Show the lyrics earlier": "Songtekst eerder tonen",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} nummer kan daar niet worden herkend",
     "other": "{n} nummers kunnen daar niet worden herkend"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "{n} nummer kon niet worden gemeten",
+    "other": "{n} nummers konden niet worden gemeten"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "Hier {n} nummer, daar {songsThere}.",

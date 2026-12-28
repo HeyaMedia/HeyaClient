@@ -1344,6 +1344,7 @@
   "DZ @ country": "Algeriet",
   "Daily": "Varje dag",
   "Daily mix": "Dagens mix",
+  "Damaged songs": "Skadade låtar",
   "Danceable": "Dansvänlig",
   "Danish": "Danska",
   "Dark": "Mörkt",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "Heya hittade inte albumet på nätet.",
   "Heya could not find these online. They play as they are.": "Heya hittade dem inte på nätet. De spelas upp som de är.",
   "Heya could not import this playlist. Try again.": "Heya kunde inte importera spellistan. Försök igen.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya kunde inte mäta ljudet i de här låtarna, eftersom filerna är skadade. Vissa går fortfarande att spela delvis. En låt försvinner från listan när du byter ut filen. Heya ändrar inte filerna.",
   "Heya could not reach the SMB server.": "Heya kunde inte nå SMB-servern.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya kunde inte nå SMB-servern. Kontrollera värd och port.",
   "Heya could not read the NFO file.": "Heya kunde inte läsa NFO-filen.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "Läst in {read} av {total} spelningar",
   "Read {read} playlists": "Läst in {read} spellistor",
   "Read {read} plays": "Läst in {read} spelningar",
+  "Readable": "Läsbart",
   "Reader": "Uppläsare",
   "Reader @ the pages that show books and comics": "Läsare",
   "Reading": "Läsning",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Visa statistik",
   "Show subtitles": "Visa undertexter",
   "Show the artist's backgrounds": "Visa artistens bakgrunder",
+  "Show the damaged songs": "Visa de skadade låtarna",
   "Show the facts of {name}": "Visa uppgifter för {name}",
   "Show the files of {title}": "Visa filer för {title}",
   "Show the lyrics earlier": "Visa låttexten tidigare",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} låt går inte att identifiera där",
     "other": "{n} låtar går inte att identifiera där"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "{n} låt kunde inte mätas",
+    "other": "{n} låtar kunde inte mätas"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "{n} låt här, {songsThere} i katalogen.",

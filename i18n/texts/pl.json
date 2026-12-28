@@ -1384,6 +1384,7 @@
   "DZ @ country": "Algieria",
   "Daily": "Codziennie",
   "Daily mix": "Codzienny miks",
+  "Damaged songs": "Uszkodzone utwory",
   "Danceable": "Taneczne",
   "Danish": "Duński",
   "Dark": "Ciemny",
@@ -2170,6 +2171,7 @@
   "Heya could not find its album online.": "Heya nie znalazła tego albumu w internecie.",
   "Heya could not find these online. They play as they are.": "Heya nie znalazła tych pozycji w internecie. Nadal możesz je odtwarzać.",
   "Heya could not import this playlist. Try again.": "Nie udało się zaimportować playlisty do Heya. Spróbuj ponownie.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya nie mogła zmierzyć dźwięku tych utworów, bo ich pliki są uszkodzone. Niektóre nadal częściowo się odtwarzają. Utwór znika z listy, gdy zastąpisz jego plik. Heya nie zmienia tych plików.",
   "Heya could not reach the SMB server.": "Heya nie mogła połączyć się z serwerem SMB.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya nie mogła połączyć się z serwerem SMB. Sprawdź adres hosta i port.",
   "Heya could not read the NFO file.": "Heya nie mogła odczytać pliku NFO.",
@@ -4290,6 +4292,7 @@
   "Read {read} of {total} plays": "Odczytano odtworzenia: {read} z {total}",
   "Read {read} playlists": "Odczytane playlisty: {read}",
   "Read {read} plays": "Odczytane odtworzenia: {read}",
+  "Readable": "Do odczytu",
   "Reader": "Lektor",
   "Reader @ the pages that show books and comics": "Czytnik",
   "Reading": "Czytanie",
@@ -4969,6 +4972,7 @@
   "Show statistics": "Pokaż statystyki",
   "Show subtitles": "Wyświetlaj napisy",
   "Show the artist's backgrounds": "Pokaż tła wykonawcy",
+  "Show the damaged songs": "Pokaż uszkodzone utwory",
   "Show the facts of {name}": "Pokaż szczegóły: {name}",
   "Show the files of {title}": "Pokaż pliki: {title}",
   "Show the lyrics earlier": "Wyświetlaj tekst wcześniej",
@@ -8566,6 +8570,12 @@
     "few": "Nie można tam rozpoznać {n} utworów",
     "many": "Nie można tam rozpoznać {n} utworów",
     "other": "Utwory, których nie można tam rozpoznać: {n}"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "Nie udało się zmierzyć {n} utworu",
+    "few": "Nie udało się zmierzyć {n} utworów",
+    "many": "Nie udało się zmierzyć {n} utworów",
+    "other": "Nie udało się zmierzyć {n} utworu"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "Liczba utworów tutaj: {n}, w katalogu: {songsThere}.",

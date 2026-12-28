@@ -1344,6 +1344,7 @@
   "DZ @ country": "Algerie",
   "Daily": "Daglig",
   "Daily mix": "Dagsmiks",
+  "Damaged songs": "Skadede låter",
   "Danceable": "Dansbar",
   "Danish": "Dansk",
   "Dark": "Mørk",
@@ -2110,6 +2111,7 @@
   "Heya could not find its album online.": "Heya fant ikke albumet på nettet.",
   "Heya could not find these online. They play as they are.": "Heya fant ikke disse på nettet. De kan spilles av som de er.",
   "Heya could not import this playlist. Try again.": "Heya kunne ikke importere spillelisten. Prøv igjen.",
+  "Heya could not measure the sound of these songs, because their files are damaged. Some still play in part. A song leaves the list when you replace its file. Heya does not change these files.": "Heya kunne ikke måle lyden i disse låtene, fordi filene er skadet. Noen kan fortsatt spilles delvis. En låt forsvinner fra listen når du bytter ut filen. Heya endrer ikke filene.",
   "Heya could not reach the SMB server.": "Heya fikk ikke kontakt med SMB-serveren.",
   "Heya could not reach the SMB server. Check the host and port.": "Heya fikk ikke kontakt med SMB-serveren. Sjekk vertsnavn og port.",
   "Heya could not read the NFO file.": "Heya kunne ikke lese NFO-filen.",
@@ -4168,6 +4170,7 @@
   "Read {read} of {total} plays": "Leste {read} av {total} avspillinger",
   "Read {read} playlists": "Leste {read} spillelister",
   "Read {read} plays": "Leste {read} avspillinger",
+  "Readable": "Kan leses",
   "Reader": "Innleser",
   "Reader @ the pages that show books and comics": "Leser",
   "Reading": "Lesing",
@@ -4819,6 +4822,7 @@
   "Show statistics": "Vis statistikk",
   "Show subtitles": "Vis undertekster",
   "Show the artist's backgrounds": "Vis artistens bakgrunner",
+  "Show the damaged songs": "Vis de skadede låtene",
   "Show the facts of {name}": "Vis opplysninger om {name}",
   "Show the files of {title}": "Vis filene for {title}",
   "Show the lyrics earlier": "Vis sangteksten tidligere",
@@ -7974,6 +7978,10 @@
   "{n} song can't be identified there | {n} songs can't be identified there": {
     "one": "{n} låt kan ikke identifiseres der",
     "other": "{n} låter kan ikke identifiseres der"
+  },
+  "{n} song could not be measured | {n} songs could not be measured": {
+    "one": "{n} låt kunne ikke måles",
+    "other": "{n} låter kunne ikke måles"
   },
   "{n} song here, {songsThere} there. | {n} songs here, {songsThere} there.": {
     "one": "{n} låt her, {songsThere} der.",
