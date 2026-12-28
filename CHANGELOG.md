@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- New visualizer: **Vinyl**. A record player seen from near, with the cover of the song on the label and the sleeve. The grooves show the waveform of the song, and the needle stands where the song is.
 - New visualizer: **Main stage**. You stand in the crowd before a festival stage, with the cover of the song on its screens. Hands go up before the drop, then come flames and paper. In quiet songs phones light up.
 - New visualizer: **Night train**. A seat by the window with a lamp, a cup and somebody who reads. Outside, sea, woods, villages and towns pass by, through a whole day in 25 minutes and through the seasons. At night the strong beats send shooting stars, and the windows twinkle with the high notes.
 - **Deep sea:** the jellyfish swim like real ones. The soft bell closes with a push and opens again, they turn in curves, come near and go far, and their threads trail behind the way that they took.
