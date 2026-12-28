@@ -72,23 +72,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/music/playlists/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Make a playlist from the text of an M3U or M3U8 file */
-        post: operations["importPlaylist"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/profile/plays": {
         parameters: {
             query?: never;
@@ -1681,23 +1664,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/podcasts/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the podcast categories with the account's shows in each */
-        get: operations["listPodcastCategories"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/podcasts/episodes": {
         parameters: {
             query?: never;
@@ -2130,24 +2096,6 @@ export interface paths {
         head?: never;
         /** Change the number of workers of job queues */
         patch: operations["adminSetWorkers"];
-        trace?: never;
-    };
-    "/v1/admin/runtime-limits": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read how long one run of each background task may take */
-        get: operations["adminRuntimeLimits"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Change how long background tasks may take */
-        patch: operations["adminSetRuntimeLimits"];
         trace?: never;
     };
     "/v1/admin/previews": {
@@ -2735,24 +2683,6 @@ export interface paths {
         post?: never;
         /** Remove completed, cancelled and failed jobs */
         delete: operations["adminRemoveFinishedJobs"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/jobs/waiting/{kind}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Count the waiting jobs of one kind and say what clearing them loses */
-        get: operations["adminWaitingJobs"];
-        put?: never;
-        post?: never;
-        /** Remove the waiting jobs of one kind, never running ones */
-        delete: operations["adminClearWaitingJobs"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8613,7 +8543,6 @@ export interface components {
             /** Format: uint64 */
             tmdb_id: number;
         };
-        Comeback: "lost" | "by_itself" | "next_run" | "partly" | "refused";
         Command: {
             /** @constant */
             command: "play";
@@ -10381,17 +10310,6 @@ export interface components {
              */
             target?: components["schemas"]["ImportTarget"] | null;
         };
-        Imported: {
-            /** Format: uint */
-            entries: number;
-            /** Format: uint */
-            matched_by_path: number;
-            /** Format: uint */
-            matched_by_tags: number;
-            /** @description The new playlist. Null when no entry matched. */
-            playlist_id?: string | null;
-            unmatched: components["schemas"]["Unmatched"][];
-        };
         ImportedPlaylist: {
             /** Format: uuid */
             playlist_id: string;
@@ -11012,9 +10930,6 @@ export interface components {
         JobId: {
             /** Format: int64 */
             id: number;
-        };
-        JobKind: {
-            kind: string;
         };
         JobKindPath: {
             kind: string;
@@ -14412,15 +14327,6 @@ export interface components {
          * @enum {string}
          */
         PodcastCategory: "arts" | "business" | "comedy" | "education" | "fiction" | "health" | "history" | "kids" | "leisure" | "music" | "news" | "religion" | "science" | "society" | "sports" | "technology" | "true_crime" | "tv_and_film";
-        PodcastCategoryCount: {
-            id: components["schemas"]["PodcastCategory"];
-            name: string;
-            /**
-             * Format: int64
-             * @description The account's shows in it.
-             */
-            podcasts: number;
-        };
         PodcastEpisode: {
             audio_url: string;
             /** Format: int32 */
@@ -16102,17 +16008,6 @@ export interface components {
             total?: number | null;
             username: string;
         };
-        RuntimeLimit: {
-            /** Format: uint64 */
-            default_seconds?: number | null;
-            /** @description A job kind, or `cleanup` or `vacuum`. */
-            kind: string;
-            /**
-             * Format: uint64
-             * @description The longest one run may take. Null has no limit.
-             */
-            seconds?: number | null;
-        };
         Sample: {
             /** Format: uint64 */
             expires_in_seconds: number;
@@ -16845,15 +16740,6 @@ export interface components {
              * @description 443, or from 1024 to 65535.
              */
             outside_port: number;
-        };
-        SetRuntimeLimits: {
-            /**
-             * @description Kinds with their new limit in seconds, from 10 to 604800. Null returns
-             *     to the default, and kinds that are not named keep their limit.
-             */
-            limits: {
-                [key: string]: number | null;
-            };
         };
         SetSecureConnections: {
             secure: components["schemas"]["Secure"];
@@ -18287,19 +18173,6 @@ export interface components {
             /** @description Items that wait for a choice again, as they did before. */
             restored: string[];
         };
-        /** @description An entry in the uploader's own words. */
-        Unmatched: {
-            /**
-             * Format: uint
-             * @description The line of the file that holds the path.
-             */
-            line: number;
-            path: string;
-            /** Format: int64 */
-            seconds?: number | null;
-            /** @description The text after the comma of `#EXTINF`. */
-            title?: string | null;
-        };
         UnreadPath: {
             path: string;
             /**
@@ -18347,17 +18220,6 @@ export interface components {
             coming: components["schemas"]["Airing"][];
             /** @description Episodes of the last 14 days that are not on the server, newest first. */
             missing: components["schemas"]["Airing"][];
-        };
-        Upload: {
-            /** @description The text of the file. */
-            content: string;
-            /** @description The new playlist's name. */
-            name: string;
-            /**
-             * Format: uuid
-             * @description One ID for each import. A retry with the same ID makes no second playlist.
-             */
-            op_id: string;
         };
         User: {
             admin: boolean;
@@ -18556,14 +18418,6 @@ export interface components {
             expires_at: string;
             /** @description Whether that is a home network of the server. */
             home: boolean;
-        };
-        WaitingJobs: {
-            comeback: components["schemas"]["Comeback"];
-            /**
-             * Format: int64
-             * @description Jobs that have not started, or wait for another attempt.
-             */
-            waiting: number;
         };
         WatchStatus: {
             /**
@@ -18999,70 +18853,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    importPlaylist: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Upload"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Imported"];
-                };
-            };
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Request body too large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": string;
                 };
             };
         };
@@ -25665,41 +25455,6 @@ export interface operations {
             };
         };
     };
-    listPodcastCategories: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PodcastCategoryCount"][];
-                };
-            };
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     listAllPodcastEpisodes: {
         parameters: {
             query?: {
@@ -27562,129 +27317,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueueWorkers"][];
-                };
-            };
-            /** @description Problem codes include invalid_input. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include invalid_session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include admin_required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Request body too large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": string;
-                };
-            };
-            /** @description Problem codes include service_unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    adminRuntimeLimits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RuntimeLimit"][];
-                };
-            };
-            /** @description Problem codes include invalid_input. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include invalid_session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include admin_required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include service_unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    adminSetRuntimeLimits: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetRuntimeLimits"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RuntimeLimit"][];
                 };
             };
             /** @description Problem codes include invalid_input. */
@@ -30985,147 +30617,6 @@ export interface operations {
             };
             /** @description Problem codes include admin_required. */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include service_unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    adminWaitingJobs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                kind: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WaitingJobs"];
-                };
-            };
-            /** @description Problem codes include invalid_input. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include invalid_session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include admin_required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include service_unavailable. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    adminClearWaitingJobs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                kind: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RemovedJobs"];
-                };
-            };
-            /** @description Problem codes include invalid_input. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include invalid_session. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include admin_required. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include not_found. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Problem codes include not_clearable. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
