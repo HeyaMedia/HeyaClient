@@ -167,6 +167,7 @@ test("a new title reads only the rows of its kind again", async () => {
   network["GET " + origin + "/*"] = (r) => {
     const url = new URL(r.url);
     const part = url.searchParams.get("part");
+    if (url.pathname === "/v1/browse/revision") return { body: { content: "1", grants: "1" } };
     const answer = get(r);
     if (url.pathname !== "/v1/browse" || !part || url.searchParams.get("view") !== "home") {
       return answer;
@@ -186,21 +187,15 @@ test("a new title reads only the rows of its kind again", async () => {
     return { ...answer, body: { ...(answer.body as object), shelves, home } };
   };
   const app = await open("./support/SocketApp.tsx", {
+    clock: {},
     width: 1360,
     height: 800,
     platform: "macos",
     storage: signedInStorage,
     network,
   });
-  const settle = async () => {
-    for (let seen = -1; seen !== asked.length;) {
-      seen = asked.length;
-      await app.wait(1500);
-    }
-  };
-  said.push(JSON.stringify({ type: "resync", reason: "connected" }));
-  await app.waitUntil(() => ids.every((id) => asked.includes(id)));
-  await settle();
+  await app.clock!.runFor(3000);
+  expect(ids.every((id) => asked.includes(id))).toBe(true);
   asked.length = 0;
   const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
   const added = (kind: string, section: string) =>
@@ -216,23 +211,13 @@ test("a new title reads only the rows of its kind again", async () => {
         previous_parent_id: null,
       }],
     }));
-  // What arrives waits, so that no row moves under the pointer. The next visit reads it.
-  const visit = async () => {
-    await app.wait(1500);
-    expect(asked).toEqual([]);
-    await app.press("id:tab-Movies");
-    await app.wait(300);
-    await app.press("id:tab-Home");
-  };
   added("album", "music");
-  await visit();
-  await app.waitUntil(() => asked.includes("albums"));
-  await settle();
+  await app.clock!.runFor(1500);
   expect(asked.sort()).toEqual(["albums", "artists", "shell"]);
   asked.length = 0;
   added("movie", "movies");
-  await visit();
-  await app.waitUntil(() => asked.includes("movies"));
-  await settle();
+  await app.clock!.runFor(1500);
+  expect(asked).toEqual([]);
+  await app.clock!.runFor(15000);
   expect(asked.sort()).toEqual(["banner", "for-you", "movies", "shell", "top-rated"]);
 }, 40000);

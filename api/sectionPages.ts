@@ -86,25 +86,16 @@ export function useSectionPages<T>(p: SectionPagesOptions<T>) {
     failures: 0,
   });
 
-  // Rows keep their places while the page is open. Items that join in front
-  // of them wait for the next visit, and later pages still join at the end.
+  // Keep the order when only the facts of these titles changed. A new title
+  // can displace the last one on a full rail, so trust the server's new head.
   let order: { key: string; rows: readonly T[] } | undefined;
   function steady(key: string, next: readonly T[]) {
     const before = order?.key === key ? order.rows : [];
     let result = next;
-    if (before.length && !untracked(() => p.live?.())) {
-      const known = new Set(before.map(p.key));
-      const end = next.findLastIndex((row) => known.has(p.key(row)));
-      if (end >= 0) {
-        const fresh = new Map(next.map((row) => [p.key(row), row]));
-        // As many rows as joined can have moved past the end of the list.
-        const joined = next.slice(0, end).filter((row) => !known.has(p.key(row))).length;
-        result = [
-          ...before.flatMap((row, i) =>
-            fresh.get(p.key(row)) ?? (i >= before.length - joined ? row : [])
-          ),
-          ...next.slice(end + 1),
-        ];
+    if (before.length && before.length === next.length && !untracked(() => p.live?.())) {
+      const fresh = new Map(next.map((row) => [p.key(row), row]));
+      if (before.every((row) => fresh.has(p.key(row)))) {
+        result = before.map((row) => fresh.get(p.key(row))!);
       }
     }
     order = { key, rows: result };

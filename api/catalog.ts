@@ -500,8 +500,7 @@ export function onGrantsChange(listener: () => void) {
     grantListeners.delete(listener);
   };
 }
-// What a scan or the matcher changed while a page was open. The page stays as
-// it is, and the next page someone opens shows the changes.
+// Changes that can wait for navigation, such as a match on another title.
 let held: BrowseEvent[] = [];
 let heldAll = false;
 function holdAll() {
@@ -1307,17 +1306,22 @@ export function watchCatalog(
   // A page under the video player is not on the screen. It counts as opened when the player closes.
   const covered = () => !!untracked(place).covered;
   const key = computed(() => place().key + (place().covered ? " covered" : ""));
-  homeShown = () => !!untracked(place).home && !covered();
-  // Changes of the open record, and the first titles of a kind, show at once.
-  const shows = (event: BrowseEvent) => {
-    if (event.type === "watch") return !covered() && !onlyPlaying(event);
-    if (editedLately()) return true;
-    const id = untracked(place).id;
-    const totals = untracked(data).page?.totals;
-    return event.changes.some((row) =>
-      id && [row.id, row.parent_id, row.previous_parent_id].includes(id) ||
-      totals?.[row.kind === "series" ? "tv" : row.kind] === 0
-    );
+  homeShown = () => {
+    const page = untracked(place);
+    return !!page.home && !page.id && !page.covered;
+  };
+  type Row = Extract<BrowseEvent, { type: "catalog" }>["changes"][number];
+  // Episodes name their season, not the series on screen. Songs can name an album.
+  const belongs = (id: string, row: Row) => {
+    if ([row.id, row.parent_id, row.previous_parent_id].includes(id)) return true;
+    if (row.kind !== "episode" && row.kind !== "track") return false;
+    const query = { view: "detail", id } as const;
+    const detail = rememberedPage(query) ??
+      rememberedPage({ ...query, library_id: row.library_id });
+    return !detail ||
+      detail.model.page?.items.some((item) =>
+        item.parent_id === id && (item.id === row.parent_id || item.id === row.previous_parent_id)
+      );
   };
   const played = (events: BrowseEvent[]) => {
     const rows = homeRowsOf(events);
@@ -1348,6 +1352,11 @@ export function watchCatalog(
       const verify = checkScope || !pending || full;
       const notices = changes;
       changes = [];
+      if (covered() && notices.length && !full) {
+        holdAll();
+        pending = checkScope = false;
+        return;
+      }
       checking = true;
       pending = resync = checkScope = false;
       try {
@@ -1359,6 +1368,10 @@ export function watchCatalog(
         if (latest) verified = Date.now();
         const current = untracked(data).page?.revision ?? previous;
         const discard = !!latest && grants !== undefined && grants !== latest.grants;
+        if (!discard && covered()) {
+          if (full || notices.length || (latest && latest.content !== current?.content)) holdAll();
+          return;
+        }
         const unknownContent = latest && current?.content !== latest.content &&
           !notices.some((event) => event.type === "catalog") &&
           browseClock.catalog === untracked(visibleClock).catalog;
@@ -1398,9 +1411,57 @@ export function watchCatalog(
         }
       }
     };
+    const schedule = () => {
+      if (pending) return;
+      pending = true;
+      if (checking) return;
+      clearTimeout(timer);
+      timer = setTimeout(tick, 150);
+    };
+    // Keep only the scopes that the clock and Home need, even during a long scan.
+    const arrivals = new Map<string, Row>();
+    const recent = new Map<string, number>();
+    let nextRead = 0;
+    let delivery: ReturnType<typeof setTimeout> | undefined;
+    const deliver = () => {
+      delivery = undefined;
+      if (!valid() || covered() || !arrivals.size) return;
+      changes.push({ type: "catalog", changes: [...arrivals.values()] });
+      arrivals.clear();
+      nextRead = Date.now() + 15_000;
+      checkScope = true;
+      schedule();
+    };
+    const arriving = (rows: Row[]) => {
+      const now = Date.now();
+      const id = untracked(place).id;
+      const later: Row[] = [];
+      for (const row of rows) {
+        // A new title often gets its poster and other details in a second message.
+        if (row.op === "add") {
+          recent.set(row.id, now + 300_000);
+          if (recent.size > 512) recent.delete(recent.keys().next().value!);
+        } else if (row.op === "remove") recent.delete(row.id);
+        if (id ? !belongs(id, row) : row.op === "update" && (recent.get(row.id) ?? 0) <= now) {
+          later.push(row);
+          continue;
+        }
+        arrivals.set([row.library_id, row.kind, row.op, ...row.sections].join("/"), row);
+      }
+      if (later.length && !heldAll) {
+        if (held.length >= 64) holdAll();
+        else held.push({ type: "catalog", changes: later });
+      }
+      if (arrivals.size && !covered() && delivery === undefined) {
+        delivery = setTimeout(deliver, Math.max(0, nextRead - now));
+      }
+    };
     const unsubscribe = onRevision(({ library, added, browse, scope, gap }) => {
       if ((!library && !added.length && !browse && !scope && !gap) || !valid()) return;
-      if (!scope && !(browse && shows(browse)) && !editedLately()) {
+      const urgent = library || gap || (editedLately() &&
+        (browse?.type !== "catalog" || browse.changes.every((row) => row.op === "update")));
+      if (!scope && !urgent && browse?.type === "catalog") return arriving(browse.changes);
+      if (!scope && (covered() || (!urgent && (!browse || onlyPlaying(browse))))) {
         // A playing song tells of itself every few seconds, and says the same each time.
         if (browse?.type === "watch" && onlyPlaying(browse)) {
           const known = new Set(
@@ -1412,14 +1473,15 @@ export function watchCatalog(
         else held.push(browse);
         return;
       }
-      resync ||= !!(gap || scope) || changes.length >= 64;
+      resync ||= !!(gap || scope || library) || changes.length >= 64;
+      if (resync) {
+        arrivals.clear();
+        clearTimeout(delivery);
+        delivery = undefined;
+      }
       if (browse && !resync) changes.push(browse);
       checkScope ||= !!(scope || gap || library || added.length || browse?.type === "catalog");
-      if (pending) return;
-      pending = true;
-      if (checking) return;
-      clearTimeout(timer);
-      timer = setTimeout(tick, 150);
+      schedule();
     });
     timer = setTimeout(tick, 30000);
     effect(() => {
@@ -1430,6 +1492,14 @@ export function watchCatalog(
       const next = key();
       if (next === opened) return;
       opened = next;
+      if (covered()) return;
+      clearTimeout(delivery);
+      delivery = undefined;
+      nextRead = 0;
+      if (arrivals.size && !heldAll) {
+        held.push({ type: "catalog", changes: [...arrivals.values()] });
+      }
+      arrivals.clear();
       const waiting = heldAll || held.length > 0;
       // The stream does not tell of everything, such as a new name of a library.
       const stale = verified > 0 && Date.now() - verified > 300_000;
@@ -1453,7 +1523,9 @@ export function watchCatalog(
     });
     return () => {
       unsubscribe();
+      if (valid() && (arrivals.size || changes.length || resync)) holdAll();
       active = false;
+      clearTimeout(delivery);
       clearTimeout(timer);
     };
   });

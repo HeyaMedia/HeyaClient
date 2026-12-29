@@ -800,22 +800,26 @@ export function keepEvents() {
     let caughtUp = 0;
     let catching: ReturnType<typeof setTimeout> | undefined;
     let titlesOnly = true;
-    /** Reads again what the server could not tell of: at once, and then twice a minute at most. */
+    /** A scan can report a catalog gap every two seconds. Wait for a quiet interval.
+     * Other gaps still catch up at once and then twice a minute at most. */
     function missed(titles: boolean) {
+      if (titlesOnly) {
+        clearTimeout(catching);
+        catching = undefined;
+      }
       titlesOnly &&= titles;
       catching ??= setTimeout(() => {
         catching = undefined;
         if (!valid()) return;
+        if (titlesOnly) return emit({ library: true });
         caughtUp = Date.now();
-        const all = !titlesOnly;
         titlesOnly = true;
-        if (!all) return emit({ library: true });
         podcastSync.update((n) => n + 1);
         emit({ gap: true, profile: true });
         tellRooms("missed");
         tellAssistant("missed");
         doubt();
-      }, Math.max(0, caughtUp + CATCH_UP - Date.now()));
+      }, titlesOnly ? 3000 : Math.max(0, caughtUp + CATCH_UP - Date.now()));
     }
     function connectSocket() {
       if (!valid()) return;

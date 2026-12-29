@@ -2,6 +2,7 @@ import {
   batch,
   cleanup,
   computed,
+  effect,
   type InputRef,
   keymap,
   List,
@@ -78,9 +79,11 @@ import { LetterRail, railWidth } from "../components/LetterRail";
 import { LibraryToolbar } from "../components/LibraryToolbar";
 import { useEndKeys } from "../components/listKeys";
 import {
+  DETAILS_ROW_HEIGHT,
   DetailsTable,
   posterGeometry,
   rowHeight,
+  rowKey,
   TileSkeleton,
   TitleRow,
   useSlot,
@@ -191,6 +194,42 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
     return at;
   });
   let list: ListRef | undefined;
+  const posterGap = 26;
+  // Keep a visible title at the same height when new rows sort ahead of it.
+  // A new first letter can also change the available width and hence every poster's height.
+  const position = () => {
+    const posters = mode() === "posters";
+    return {
+      rows: server.rows(),
+      query: settings.query(),
+      columns: posters ? grid().columns : 1,
+      height: posters
+        ? grid().rowHeight + posterGap
+        : mode() === "list"
+        ? rowHeight()
+        : DETAILS_ROW_HEIGHT,
+    };
+  };
+  let previous = untracked(position);
+  effect(() => {
+    const before = previous;
+    const now = previous = position();
+    const top = untracked(shown);
+    if (!list || !top || before.query !== now.query || before.rows === now.rows) return;
+    // The middle poster stays in its row when one title moves across a row boundary.
+    const at = top + Math.floor(before.columns / 2);
+    const anchor = before.rows.at(at);
+    if (!anchor) return;
+    const index = now.rows.at(at)?.id === anchor.id
+      ? at
+      : now.rows.find((row) => row.id === anchor.id);
+    if (index === undefined) return;
+    const delta = Math.floor(index / now.columns) * now.height -
+      Math.floor(at / before.columns) * before.height;
+    if (delta) {
+      list.scrollToOffset({ offset: (page.offsets.results ?? 0) + delta, animated: false });
+    }
+  });
   function seen(tokens: readonly ViewToken<Title | undefined>[]) {
     if (!tokens.length) return;
     let top = Infinity;
@@ -370,7 +409,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
                 <List
                   {...listProps}
                   each={rows()}
-                  keyExtractor={(_, i) => String(i)}
+                  keyExtractor={rowKey}
                   estimatedItemSize={rowHeight()}
                   footer={footer}
                   style={{ flex: 1, minHeight: 0 }}
@@ -390,7 +429,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
                 <List
                   {...listProps}
                   each={rows()}
-                  keyExtractor={(_, i) => String(i)}
+                  keyExtractor={rowKey}
                   numColumns={grid().columns}
                   estimatedItemSize={grid().rowHeight}
                   footer={footer}
@@ -401,7 +440,7 @@ function LibraryGrid(p: { name: string; items?: Title[]; available?: number; ord
                     paddingTop: 21,
                     paddingBottom: 46,
                     columnGap: grid().gap,
-                    rowGap: 26,
+                    rowGap: posterGap,
                   }}
                 >
                   {(item, index) => {

@@ -1048,7 +1048,7 @@ export function VideoDetail(p: { item: ScreenTitle; context?: PageModel }) {
                     )
                     : (
                       <>
-                        {title.kind !== "movie" ? <Seasons series={title} /> : null}
+                        {title.kind !== "movie" ? <Seasons series={p.item as Series} /> : null}
                         {title.cast?.length ? <Cast item={title} /> : null}
                         {title.clips?.length
                           ? <ClipGroups clips={title.clips} accent={accent()} />
