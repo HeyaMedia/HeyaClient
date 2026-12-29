@@ -31,6 +31,7 @@ import { bitrate, type Playable, time } from "../library";
 import {
   autoplay,
   endRevokedStream,
+  openPerson,
   paused,
   playing,
   position,
@@ -80,7 +81,7 @@ import { Icon } from "../components/Icon";
 import { notify } from "../components/Toast";
 import { nudgeVolume } from "../shell/menus";
 import { type Direction, moveFocus } from "../shell/focus";
-import { describe, type SourceState, sourceState } from "../api/client";
+import { describe, sessionVersion, type SourceState, sourceState } from "../api/client";
 import {
   chapterAt,
   followStore,
@@ -108,6 +109,11 @@ import { Play, Skip, speedLabel, VolumeSlider } from "./controls";
 import { phoneTaps, PhoneTransport } from "./PhoneVideo";
 import { PhoneChoices } from "../components/PhoneMenu";
 import { PhoneSheet } from "../components/PhoneSheet";
+import { accountAi } from "../api/ai";
+import { live } from "../api/live";
+import { type WatchPerson } from "../api/assistant";
+import { AssistantMark } from "../shell/AssistantMark";
+import { pauseWhileAsking, readWatchPause, WatchAssistant } from "./WatchAssistant";
 
 function Option(p: {
   id: string;
@@ -802,12 +808,35 @@ function ServerSubtitleTracks(p: { remote: ServerPlayback; close: () => void }) 
 
 export function VideoPlayer() {
   const win = isAvailable ? currentWindow() : null;
+  const savedPeople = signal<WatchPerson[]>([]);
+  const saved = (id: string) => savedPeople().some((person) => person.id === id);
+  const save = (person: WatchPerson) => {
+    if (!untracked(() => saved(person.id))) savedPeople.update((list) => [...list, person]);
+  };
+  const accountVersion = untracked(sessionVersion);
   cleanup(() => {
     if (win?.state()?.mode === "fullScreen") win.setMode("normal");
+    const list = untracked(savedPeople);
+    const offer = (at: number) => {
+      const person = list[at];
+      if (
+        !person || untracked(sessionVersion) !== accountVersion || untracked(playing)?.serverVideo
+      ) return;
+      notify(t("Look at {name} later", { name: person.name }), {
+        action: {
+          label: t("Open"),
+          run: () => {
+            openPerson(person.id, null);
+            queueMicrotask(() => offer(at + 1));
+          },
+        },
+      });
+    };
+    if (list.length) queueMicrotask(() => offer(0));
   });
   return (
     <Each of={playing()?.serverVideo ? [playing()] : []} key={(item) => item.id}>
-      {(item) => <VideoTitle item={item()} />}
+      {(item) => <VideoTitle item={item()} later={save} saved={saved} />}
     </Each>
   );
 }
@@ -1022,7 +1051,9 @@ function followVideo(
   };
 }
 
-function VideoTitle(p: { item: Playable }) {
+function VideoTitle(
+  p: { item: Playable; later: (person: WatchPerson) => void; saved: (id: string) => boolean },
+) {
   const remote = p.item.serverVideo!;
   const browser = platform.os === "web";
   const web = browser ? webSession(remote) : null;
@@ -1232,7 +1263,33 @@ function VideoTitle(p: { item: Playable }) {
   // The party's menu and its field for a message, both over the picture.
   const partyOpen = signal(false);
   const writing = signal(false);
-  const held = () => paused() || !!menu() || partyOpen() || hasKeyboardFocus() || !!error?.();
+  const watchOffered = live(() => accountAi());
+  const activePlayback = computed(() => remote.source().playback.id);
+  const watchPlayback = linkedSignal<string | undefined>(() => {
+    activePlayback();
+    return undefined;
+  });
+  const watchOpen = () => watchPlayback() === activePlayback();
+  let watchButton: ViewRef | undefined;
+  let pausedForWatch: string | undefined;
+  readWatchPause();
+  function watchPause(on: boolean) {
+    const id = untracked(() => remote.source().playback.id);
+    if (on && !untracked(paused)) {
+      pausedForWatch = id;
+      togglePause();
+    } else if (!on && pausedForWatch === id) {
+      pausedForWatch = undefined;
+      if (untracked(paused)) togglePause();
+    }
+  }
+  function closeWatch() {
+    watchPause(false);
+    watchPlayback.set(undefined);
+    queueMicrotask(() => watchButton && returnFocus(watchButton));
+  }
+  const held = () =>
+    paused() || !!menu() || partyOpen() || watchOpen() || hasKeyboardFocus() || !!error?.();
   // Pause, menu and keyboard focus changes start a fresh idle interval.
   const idle = linkedSignal(() => {
     held();
@@ -1352,6 +1409,7 @@ function VideoTitle(p: { item: Playable }) {
     jump: (seconds) => go(position() + seconds),
   });
   const pressPicture = (event?: PressEvent) => {
+    if (untracked(watchOpen)) return closeWatch();
     stage?.focus();
     if (untracked(menu)) return closeMenu();
     if (event?.clickCount && untracked(handheld)) return taps.tap(event.position.x);
@@ -1385,9 +1443,11 @@ function VideoTitle(p: { item: Playable }) {
   };
   const shortcut = (action: () => void) => () => {
     activity();
-    if (!menu()) action();
+    if (!menu() && !watchOpen()) action();
   };
-  onEscape(() => (menu() ? closeMenu() : full() ? toggleFull() : stop()));
+  onEscape(
+    () => (watchOpen() ? closeWatch() : menu() ? closeMenu() : full() ? toggleFull() : stop()),
+  );
   // A button that was clicked leaves Space to this, as in the music player.
   keymap.bind("space", shortcut(togglePause), { when: "notEditing", overFocused: "pointer" });
   keymap.bind(
@@ -1938,6 +1998,28 @@ function VideoTitle(p: { item: Playable }) {
               }}
               press={() => menu.set("captions")}
             />
+            {watchOffered.data()?.watch
+              ? (
+                <Tap
+                  id="video-ask-heya"
+                  label={t("Ask Heya")}
+                  tip
+                  selected={watchOpen()}
+                  node={(node) => watchButton = node}
+                  style={[center, { width: 44, height: 44, borderRadius: radius.round }]}
+                  press={() => {
+                    if (untracked(watchOpen)) return closeWatch();
+                    menu.set(null);
+                    castShown.set(false);
+                    stats.set(false);
+                    watchPlayback.set(untracked(() => remote.source().playback.id));
+                    watchPause(untracked(pauseWhileAsking));
+                  }}
+                >
+                  <AssistantMark id="video-assistant-flow" moves={watchOpen()} />
+                </Tap>
+              )
+              : null}
             <PartyButton place={() => position() * 1000} opened={partyOpen.set} />
             {win
               ? (
@@ -1961,6 +2043,21 @@ function VideoTitle(p: { item: Playable }) {
         write={writing.set}
         back={() => stage?.focus()}
       />
+      {watchOpen() && watchOffered.data()?.watch
+        ? (
+          <WatchAssistant
+            playback={watchPlayback()!}
+            position={position}
+            height={height()}
+            sheet={handheld()}
+            above={footerHeight() + (captioned() ? 82 : 14)}
+            close={closeWatch}
+            pause={watchPause}
+            later={p.later}
+            saved={p.saved}
+          />
+        )
+        : null}
       {castShown() && chromeVisible()
         ? (
           <OnScreenPanel

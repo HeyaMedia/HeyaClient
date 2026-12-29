@@ -29,7 +29,7 @@ import {
 import { signedIn } from "../api/client";
 import type { AssistantPart } from "../api/events";
 import { saveSongs } from "../components/Cards";
-import { AiTone, aiTone } from "../components/ArtTone";
+import { aiTone } from "../components/ArtTone";
 import { Button, Circle, iconTip, menuRing, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { PanelHead, panelSurface } from "../components/Panel";
@@ -48,7 +48,7 @@ import {
   slab,
   type,
 } from "../theme";
-import { LiquidDisc } from "../player/LiquidButton";
+import { AssistantMark } from "./AssistantMark";
 import { Found, found } from "./AssistantHits";
 import { Line } from "./AssistantLine";
 import { FindTitle } from "./AssistantTitles";
@@ -217,15 +217,7 @@ function Panel(p: { tabs: typeof tabs }) {
           onMouseEnter={() => over.set(true)}
           onMouseLeave={() => over.set(false)}
         >
-          <AiTone>
-            <LiquidDisc
-              id="assistant-flow"
-              inset={5}
-              size={34}
-              moves={over() || assistantOpen() || !!running()}
-            />
-          </AiTone>
-          <Icon name="autopilot" size={18} color={aiTone().onPrimary} />
+          <AssistantMark id="assistant-flow" moves={over() || assistantOpen() || !!running()} />
         </View>
       }
     >

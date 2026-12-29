@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- Open **Ask Heya** while watching to find out who is in the scene, read a line you missed, or ask about the title without spoilers.
+
 - **Album colors** and covers now fade together when the song changes. Heya prepares the next covers in the queue and follows the length of a DJ mix for up to four seconds. With reduced motion or power saving on, colors change at once.
 
 ## 0.1.28 (2026-12-29)

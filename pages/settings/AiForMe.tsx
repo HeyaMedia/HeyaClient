@@ -29,8 +29,11 @@ function OpenServerAi(p: { label: string }) {
 
 export function AiForMePanel() {
   const state = live(() => accountAi());
-  // Without a key nothing works, so it counts as off.
-  const off = computed(() => !!state.data() && ["off", "no_key"].includes(state.data()!.state));
+  // The video assistant can give local answers without a provider key.
+  const off = computed(() => {
+    const ai = state.data();
+    return !!ai && (ai.state === "off" || ai.state === "no_key" && !ai.watch);
+  });
   const offered = computed(() => !!state.data() && !off() && state.data()!.state !== "not_allowed");
   const refused = computed(() => !!state.data() && !offered());
   const admin = computed(() => !!rights()?.admin);

@@ -1,7 +1,7 @@
 // The conversation with the assistant. A question goes out as a request; its answer comes in
 // numbered parts over the open connection (api/events.ts). Nothing of it is stored on this
 // device, and the server forgets it after an hour.
-import { linkedSignal, signal, untracked } from "nsh";
+import { computed, linkedSignal, signal, untracked } from "nsh";
 import { failure, request, type Schema, sessionVersion } from "./client";
 import { type AssistantEvent, type AssistantPart, onAssistant } from "./events";
 
@@ -9,6 +9,7 @@ import { type AssistantEvent, type AssistantPart, onAssistant } from "./events";
 export interface Turn {
   id: number;
   question: string;
+  playback?: string;
   /** The server's ID of the answer, once it took the question. */
   answer?: string;
   /** In order and without gaps. */
@@ -18,13 +19,26 @@ export interface Turn {
   code?: string;
 }
 export type TitleIdea = Schema["FoundTitle"];
+type WatchContext = Schema["WatchContext"];
+export type WatchAnswer = Schema["WatchAnswer"];
+export type WatchPerson = Schema["WatchPerson"];
+export type WatchIntent = Schema["WatchQuestion"];
+export const watchOptions = (id: string) =>
+  request("GET", "/v1/assistant/watch/{id}", { path: { id } });
 
 /** The questions of this conversation, oldest first. Another account starts with none. */
-export const turns = linkedSignal<Turn[]>(() => {
+const allTurns = linkedSignal<Turn[]>(() => {
   sessionVersion();
   return [];
 });
-export const running = () => turns().find((turn) => turn.state === "running");
+export const turns = computed(() => allTurns().filter((turn) => !turn.playback));
+export const watchTurns = (playback: string) =>
+  allTurns().filter((turn) => turn.playback === playback);
+export const running = () => allTurns().find((turn) => turn.state === "running");
+const watching = linkedSignal<{ playback: string; id: string } | undefined>(() => {
+  sessionVersion();
+  return undefined;
+});
 const conversation = linkedSignal<string | undefined>(() => {
   sessionVersion();
   return undefined;
@@ -35,11 +49,11 @@ const heard = new Map<string, Map<number, AssistantPart>>();
 let lost: ReturnType<typeof setTimeout> | undefined;
 
 const change = (id: number, part: Partial<Turn>) =>
-  turns.set(untracked(turns).map((turn) => turn.id === id ? { ...turn, ...part } : turn));
+  allTurns.set(untracked(allTurns).map((turn) => turn.id === id ? { ...turn, ...part } : turn));
 
 /** Shows what arrived of an answer, up to the first gap. */
 function settle(answer: string) {
-  const turn = untracked(turns).find((one) => one.answer === answer);
+  const turn = untracked(allTurns).find((one) => one.answer === answer);
   const known = heard.get(answer);
   if (!turn || !known || turn.state !== "running") return;
   const parts: AssistantPart[] = [];
@@ -86,26 +100,36 @@ onAssistant((event: AssistantEvent | "missed") => {
 });
 
 /** Asks a question. One at a time: the server refuses a second one. */
-export async function question(text: string) {
+export async function question(text: string, watch?: WatchContext) {
   const said = text.trim();
   if (!said || untracked(running)) return;
   const session = untracked(sessionVersion);
   const id = ++count;
   heard.clear();
-  turns.set([...untracked(turns), { id, question: said, parts: [], state: "running" }]);
+  const playback = watch?.playback_id;
+  const previous = untracked(allTurns).filter((turn) =>
+    !turn.playback || turn.playback === playback
+  );
+  allTurns.set([...previous, { id, question: said, playback, parts: [], state: "running" }]);
+  const conversationId = () => {
+    if (!playback) return untracked(conversation);
+    const active = untracked(watching);
+    return active?.playback === playback ? active.id : undefined;
+  };
   const send = () =>
     request("POST", "/v1/assistant/answers", {
-      body: { question: said, conversation_id: untracked(conversation) },
+      body: { question: said, conversation_id: conversationId(), watch },
     });
   try {
     const told = await send().catch((e) => {
       // The server forgot the conversation. The question starts a new one.
       if (failure(e).code !== "conversation_gone") throw e;
-      conversation.set(undefined);
+      if (playback) watching.set(undefined);
+      else conversation.set(undefined);
       return send();
     });
     if (session !== untracked(sessionVersion)) return;
-    const turn = untracked(turns).find((one) => one.id === id);
+    const turn = untracked(allTurns).find((one) => one.id === id);
     // Stopped, or cleared, before the server had answered.
     if (turn?.state !== "running") {
       return void request("DELETE", "/v1/assistant/answers/{id}", { path: { id: told.answer_id } })
@@ -113,7 +137,8 @@ export async function question(text: string) {
           () => {},
         );
     }
-    conversation.set(told.conversation_id);
+    if (playback) watching.set({ playback, id: told.conversation_id });
+    else conversation.set(told.conversation_id);
     change(id, { answer: told.answer_id });
     settle(told.answer_id);
   } catch (e) {
@@ -137,8 +162,8 @@ export function stopAnswer() {
 
 /** Forgets the conversation and starts a new one. */
 export function newConversation() {
-  stopAnswer();
-  turns.set([]);
+  if (!untracked(running)?.playback) stopAnswer();
+  allTurns.set(untracked(allTurns).filter((turn) => turn.playback));
   conversation.set(undefined);
 }
 

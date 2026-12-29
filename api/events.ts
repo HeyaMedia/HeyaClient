@@ -365,6 +365,7 @@ export type AssistantPart =
   | { kind: "looking"; tool: string }
   | { kind: "found"; items: AssistantItem[] }
   | { kind: "proposal"; name: string; song_ids: string[]; why: string }
+  | { kind: "watch"; result: Schema["WatchAnswer"] }
   | { kind: "finished" }
   | { kind: "stopped" }
   | { kind: "failed"; code: string };
@@ -505,9 +506,26 @@ function roomEvent(value: Record<string, unknown>): boolean {
   return false;
 }
 /** A part, or undefined for one that this app does not know yet. */
+const watchCredit = (row: unknown): row is Schema["WatchCredit"] =>
+  record(row) && typeof row.id === "string" && typeof row.title === "string";
+const watchPerson = (row: unknown): row is Schema["WatchPerson"] =>
+  record(row) && typeof row.id === "string" && typeof row.name === "string" &&
+  (row.role === undefined || nullableText(row.role)) &&
+  (row.photo === undefined || nullableText(row.photo)) &&
+  (row.titles === undefined || Array.isArray(row.titles) && row.titles.every(watchCredit));
+const watchResult = (row: unknown): row is Schema["WatchAnswer"] =>
+  record(row) && typeof row.status === "string" &&
+  (row.title === undefined || nullableText(row.title)) &&
+  (row.year === undefined || row.year === null || whole(row.year)) &&
+  (row.lines === undefined || Array.isArray(row.lines) &&
+      row.lines.every((line) => typeof line === "string")) &&
+  (row.people === undefined || Array.isArray(row.people) && row.people.every(watchPerson));
+
 function assistantPart(part: unknown): AssistantPart | undefined {
   if (!record(part)) return undefined;
   switch (part.kind) {
+    case "watch":
+      return watchResult(part.result) ? { kind: "watch", result: part.result } : undefined;
     case "text":
       return typeof part.text === "string" ? { kind: "text", text: part.text } : undefined;
     case "looking":
