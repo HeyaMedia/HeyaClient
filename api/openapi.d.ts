@@ -13132,6 +13132,8 @@ export interface components {
             top_genre?: string | null;
         };
         MusicAnalysis: {
+            /** @description Songs with a running analysis job, and whether library analysis is paused. */
+            batch: components["schemas"]["MusicBatch"];
             /** @description The beats and the tempo of all music, which follow the analysis. */
             beats: components["schemas"]["BeatsProgress"];
             /**
@@ -13144,6 +13146,13 @@ export interface components {
              * @description Without a setting: one for each processor core.
              */
             default_tracks_at_once: number;
+            /**
+             * Format: int64
+             * @description Different eligible songs with at least one failed current measurement.
+             */
+            failed_songs: number;
+            /** @description Songs and successful steps in the last 24 hours, oldest hour first. */
+            hours: components["schemas"]["MusicHour"][];
             libraries: components["schemas"]["TextCoverage"][];
             /**
              * Format: uint64
@@ -13154,6 +13163,11 @@ export interface components {
             models: components["schemas"]["Model"][];
             /** Format: uint */
             most_tracks_at_once: number;
+            /**
+             * Format: int64
+             * @description Different songs that finished at least one measurement in the last day.
+             */
+            songs_last_day: number;
             /** @description How far each model and measurement is, in the order to show them. */
             steps: components["schemas"]["MusicStep"][];
             /**
@@ -13161,6 +13175,12 @@ export interface components {
              * @description Tracks analyzed at once by each worker, from 1 to `most_tracks_at_once`.
              */
             tracks_at_once: number;
+        };
+        /** @description Count the current batch without counting a dispatcher or model download. */
+        MusicBatch: {
+            paused: boolean;
+            /** Format: int64 */
+            songs: number;
         };
         MusicBlend: {
             /** Format: uuid */
@@ -13312,6 +13332,16 @@ export interface components {
             /** @description Keyed by local track ID, including the requested track on track pages. */
             tracks: {
                 [key: string]: components["schemas"]["TrackCredits"];
+            };
+        };
+        /** @description Each row covers an hour. One song can finish several steps in that hour. */
+        MusicHour: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            songs: number;
+            steps: {
+                [key: string]: number;
             };
         };
         /** @enum {string} */
@@ -18234,6 +18264,8 @@ export interface components {
         SonicLibrary: {
             /** Format: int64 */
             analyzed: number;
+            /** @description The first count is incomplete. Do not display coverage yet. */
+            counting: boolean;
             /** Format: int64 */
             eligible: number;
             /** Format: int64 */
