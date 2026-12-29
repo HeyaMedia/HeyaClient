@@ -10,6 +10,7 @@ export interface Turn {
   id: number;
   question: string;
   playback?: string;
+  watch?: Pick<WatchContext, "position_ms" | "intent">;
   /** The server's ID of the answer, once it took the question. */
   answer?: string;
   /** In order and without gaps. */
@@ -110,7 +111,17 @@ export async function question(text: string, watch?: WatchContext) {
   const previous = untracked(allTurns).filter((turn) =>
     !turn.playback || turn.playback === playback
   );
-  allTurns.set([...previous, { id, question: said, playback, parts: [], state: "running" }]);
+  allTurns.set([
+    ...previous,
+    {
+      id,
+      question: said,
+      playback,
+      watch: watch && { position_ms: watch.position_ms, intent: watch.intent },
+      parts: [],
+      state: "running",
+    },
+  ]);
   const conversationId = () => {
     if (!playback) return untracked(conversation);
     const active = untracked(watching);

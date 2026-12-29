@@ -30,12 +30,25 @@ import { PhoneSheet } from "../components/PhoneSheet";
 import { Knob } from "../pages/settings/controls";
 import { Line } from "../shell/AssistantLine";
 import { focusTarget } from "../shell/focus";
-import { center, ink, inset, pane, ring, rounding, row, tv, type } from "../theme";
+import {
+  center,
+  handheld,
+  ink,
+  inset,
+  pane,
+  radius,
+  ring,
+  rounding,
+  row,
+  tv,
+  type,
+} from "../theme";
 
 const pauseKey = "heya.video.pause-while-asking";
 export const pauseWhileAsking = signal(false);
 let readingPause = false;
 let changedPause = false;
+const dialogueChoice = signal<{ playback: string; allowed: boolean } | undefined>();
 
 export function readWatchPause() {
   if (readingPause) return;
@@ -93,30 +106,31 @@ export function WatchAssistant(p: {
   saved: (id: string) => boolean;
 }) {
   const options = live(() => watchOptions(p.playback));
-  const allow = signal(false);
+  const settings = signal(false);
+  const choice = () => {
+    const saved = dialogueChoice();
+    return saved?.playback === p.playback ? saved.allowed : undefined;
+  };
+  const chooseDialogue = (allowed: boolean) =>
+    dialogueChoice.set({ playback: p.playback, allowed });
   const text = signal("");
   let field: ViewRef | undefined;
   const title = () => {
     const data = options.data();
-    return [data?.series, data?.title].filter(Boolean).join(" · ");
-  };
-  const tracks = () => {
-    const data = options.data();
     const episode = data?.season != null && data.episode != null
       ? t("Season {season}, Episode {episode}", { season: data.season, episode: data.episode })
       : undefined;
-    return [
-      episode,
-      data?.audio ? t("Audio: {language}", { language: fromServer(data.audio) }) : undefined,
-      data?.subtitles
-        ? t("Subtitles: {language}", { language: fromServer(data.subtitles) })
-        : undefined,
-    ].filter(Boolean).join(" · ");
+    return [data?.series, data?.title, episode].filter(Boolean).join(" · ");
   };
   const busy = computed(() => running()?.playback === p.playback);
   const latest = computed(() => watchTurns(p.playback).at(-1));
   const answer = computed(() => latest()?.parts.find((part) => part.kind === "watch")?.result);
-  const ask = (said: string, choice?: WatchIntent, confirm?: string) => {
+  const ask = (
+    said: string,
+    choice?: WatchIntent,
+    confirm?: string,
+    position = Math.max(0, Math.floor(p.position() * 1000)),
+  ) => {
     if (!said.trim() || untracked(running)) return;
     const understood = choice ??
       (Object.keys(labels) as WatchIntent[]).find((key) =>
@@ -126,96 +140,169 @@ export function WatchAssistant(p: {
     text.set("");
     void question(said, {
       playback_id: p.playback,
-      position_ms: Math.max(0, Math.floor(p.position() * 1000)),
+      position_ms: position,
       intent: understood,
-      share_dialogue: untracked(allow),
+      share_dialogue: untracked(choice) === true,
       confirm_ending: confirm,
     });
   };
-  onEscape(p.close);
+  const permission = () =>
+    answer()?.status === "recap_permission" ||
+    answer()?.status === "dialogue_permission";
+  const privacy = () =>
+    t("The AI provider can read your question and up to five minutes of earlier subtitles.");
+  const allowAndRetry = () => {
+    if (untracked(running)) return;
+    const retry = untracked(latest);
+    chooseDialogue(true);
+    if (retry?.watch) {
+      ask(retry.question, retry.watch.intent ?? undefined, undefined, retry.watch.position_ms);
+    }
+  };
+  const gear = (
+    <Circle
+      id="watch-settings"
+      label={t("Settings")}
+      icon="settings"
+      size={16}
+      selected={settings()}
+      press={() => settings.update((open) => !open)}
+    />
+  );
+  onEscape(() => settings() ? settings.set(false) : p.close());
   cleanup(() => {
     if (untracked(running)?.playback === p.playback) stopAnswer();
   });
-  const stuff = (
-    <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14, gap: 10 }}>
+  const hasSubtitles = () => options.data()?.questions.includes("catch_up");
+  const choices = () => (
+    <Each of={options.data()?.questions ?? []} key={(key) => key}>
+      {(key) => (
+        <Tap
+          id={"watch-question-" + key()}
+          label={labels[key()]()}
+          disabled={!!running()}
+          press={() => ask(labels[key()](), key())}
+          style={[center, {
+            minHeight: handheld() || tv() ? 44 : 36,
+            paddingHorizontal: 12,
+            flexShrink: 0,
+            borderRadius: radius.round,
+            backgroundColor: ink.glass,
+          }]}
+        >
+          <Text style={type.label}>{labels[key()]()}</Text>
+        </Tap>
+      )}
+    </Each>
+  );
+  const cards = (
+    <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, gap: 7 }}>
       {p.sheet && title() ? <Text style={type.label}>{title()}</Text> : null}
-      {tracks() ? <Text style={[type.meta, { numberOfLines: 2 }]}>{tracks()}</Text> : null}
-      {options.error()
-        ? <Text style={type.meta}>{t("Could not load this video’s questions.")}</Text>
-        : null}
-      {options.data()
+      {settings()
         ? (
-          <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
-            <Each of={options.data()?.questions ?? []} key={(key) => key}>
-              {(key) => (
-                <Button
-                  small
-                  quiet
-                  id={"watch-question-" + key()}
-                  label={labels[key()]()}
-                  disabled={!!running()}
-                  press={() => ask(labels[key()](), key())}
-                />
-              )}
-            </Each>
-          </View>
-        )
-        : !options.error()
-        ? <Text style={type.meta}>{t("Loading…")}</Text>
-        : null}
-      {latest()?.question
-        ? (
-          <View
-            testID="watch-answer"
-            style={{ gap: 7, ...rounding.button, backgroundColor: ink.ghost, padding: 12 }}
-          >
-            <Text style={type.label}>{latest()?.question}</Text>
-            {answer()
-              ? (
-                <Result
-                  value={answer()!}
-                  later={p.later}
-                  saved={p.saved}
-                  confirm={() => ask(labels.ending(), "ending", latest()?.answer)}
-                />
-              )
-              : (
-                <Text style={type.meta}>
-                  {latest()?.state === "failed"
-                    ? t("Could not answer this question.")
-                    : latest()?.state === "stopped"
-                    ? t("Stopped")
-                    : t("Looking…")}
-                </Text>
-              )}
-          </View>
-        )
-        : null}
-      <SwitchRow
-        id="watch-pause"
-        name={t("Pause while I ask")}
-        on={pauseWhileAsking()}
-        change={() => {
-          const on = !untracked(pauseWhileAsking);
-          keepWatchPause(on);
-          p.pause(on);
-        }}
-      />
-      {options.data()?.questions.includes("catch_up")
-        ? (
-          <View style={{ gap: 3 }}>
+          <>
             <SwitchRow
-              id="watch-share"
-              name={t("Share dialogue for recaps")}
-              on={allow()}
-              change={() => allow.update((on) => !on)}
+              id="watch-pause"
+              name={t("Pause while I ask")}
+              on={pauseWhileAsking()}
+              change={() => {
+                const on = !untracked(pauseWhileAsking);
+                keepWatchPause(on);
+                p.pause(on);
+              }}
             />
-            <Text style={type.meta}>
-              {t("The AI provider can read up to five minutes of earlier subtitles for a recap.")}
-            </Text>
-          </View>
+            {hasSubtitles()
+              ? (
+                <View style={{ gap: 3 }}>
+                  <SwitchRow
+                    id="watch-share"
+                    name={t("Share subtitles for answers")}
+                    on={choice() === true}
+                    change={() => chooseDialogue(untracked(choice) !== true)}
+                  />
+                  <Text style={type.meta}>{privacy()}</Text>
+                </View>
+              )
+              : null}
+          </>
         )
-        : null}
+        : (
+          <>
+            {latest()?.question
+              ? (
+                <View
+                  testID="watch-answer"
+                  style={{ gap: 7, ...rounding.button, backgroundColor: ink.ghost, padding: 12 }}
+                >
+                  <Text style={type.label}>{latest()?.question}</Text>
+                  {answer()
+                    ? (
+                      <Result
+                        value={answer()!}
+                        later={p.later}
+                        saved={p.saved}
+                        confirm={() => ask(labels.ending(), "ending", latest()?.answer)}
+                      />
+                    )
+                    : (
+                      <Text style={type.meta}>
+                        {latest()?.state === "failed"
+                          ? t("Could not answer this question.")
+                          : latest()?.state === "stopped"
+                          ? t("Stopped")
+                          : t("Looking…")}
+                      </Text>
+                    )}
+                  {permission() && choice() === undefined
+                    ? (
+                      <View style={{ gap: 4 }}>
+                        <Text style={type.meta}>{privacy()}</Text>
+                        <View style={[row, { gap: 6, flexWrap: "wrap" }]}>
+                          <Button
+                            id="watch-share-allow"
+                            small
+                            label={t("Allow")}
+                            disabled={busy()}
+                            press={allowAndRetry}
+                          />
+                          <Button
+                            id="watch-share-dismiss"
+                            small
+                            quiet
+                            label={t("Not now")}
+                            press={() => chooseDialogue(false)}
+                          />
+                        </View>
+                      </View>
+                    )
+                    : answer()?.status === "dialogue_permission"
+                    ? <Text style={type.meta}>{t("Share subtitles for answers")}</Text>
+                    : null}
+                </View>
+              )
+              : null}
+            {options.error()
+              ? <Text style={type.meta}>{t("Could not load this video’s questions.")}</Text>
+              : null}
+            {options.data()
+              ? latest()
+                ? (
+                  <Scroll
+                    testID="watch-question-row"
+                    horizontal
+                    scrollbar={false}
+                    style={{ flexShrink: 0 }}
+                    contentStyle={{ flexDirection: "row", gap: 5 }}
+                  >
+                    {choices()}
+                  </Scroll>
+                )
+                : <View style={[row, { gap: 4, flexWrap: "wrap" }]}>{choices()}</View>
+              : !options.error()
+              ? <Text style={type.meta}>{t("Loading…")}</Text>
+              : null}
+          </>
+        )}
     </View>
   );
   const input = (
@@ -242,10 +329,12 @@ export function WatchAssistant(p: {
         title={t("Ask Heya")}
         closeId="watch-close"
         close={p.close}
-        scroll
+        actions={gear}
       >
-        {stuff}
-        {input}
+        <Scroll style={{ flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+          {cards}
+        </Scroll>
+        {!settings() ? input : null}
       </PhoneSheet>
     );
   }
@@ -265,6 +354,7 @@ export function WatchAssistant(p: {
       ]}
     >
       <PanelHead title={t("Ask Heya")} line={title() || undefined}>
+        {gear}
         <Circle
           id="watch-close"
           icon="close"
@@ -281,9 +371,9 @@ export function WatchAssistant(p: {
         contentStyle={{ flexGrow: 0 }}
         keyboardShouldPersistTaps="handled"
       >
-        {stuff}
+        {cards}
       </Scroll>
-      {input}
+      {!settings() ? input : null}
     </View>
   );
 }
@@ -296,10 +386,22 @@ function Result(p: {
 }) {
   const message = () => {
     switch (p.value.status) {
+      case "scene_learning":
+        return t("Heya is still learning the faces.");
       case "scene_unknown":
         return p.value.people?.length
           ? t("Heya hasn’t recognized anyone in this scene yet. Here’s the cast.")
           : t("Heya hasn’t recognized anyone in this scene yet.");
+      case "role_unknown":
+        return t("Heya doesn’t know who plays that role.");
+      case "book":
+        return t("Based on");
+      case "book_unknown":
+        return t("Heya doesn’t know what book this is based on.");
+      case "dialogue_insufficient":
+        return t("The dialogue so far doesn’t answer this question.");
+      case "answer_unavailable":
+        return t("Could not answer this question.");
       case "dialogue_unknown":
         return t("There are no readable subtitles for this part.");
       case "locations_unknown":
@@ -310,6 +412,7 @@ function Result(p: {
         return t("This description may reveal the ending.");
       case "confirm_ending":
         return t("Show information that may reveal the ending?");
+      case "recap_permission":
       case "catch_up":
         return t("From the last five minutes of dialogue");
       case "topics":
@@ -333,6 +436,9 @@ function Result(p: {
         : null}
       {p.value.status === "confirm_ending"
         ? <Button id="watch-confirm-ending" small label={t("Show the ending")} press={p.confirm} />
+        : null}
+      {p.value.status === "scene_learning" && p.value.people?.length
+        ? <Text style={type.label}>{t("Cast")}</Text>
         : null}
       <Each of={p.value.people ?? []} key={(one) => one.id}>
         {(one) => (

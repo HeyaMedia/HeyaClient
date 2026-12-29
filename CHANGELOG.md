@@ -5,7 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-- Open **Ask Heya** while watching to find out who is in the scene, read a line you missed, or ask about the title without spoilers.
+- Open **Ask Heya** while watching to find out who is in the scene, read a line you missed, or type a question about the scene. The panel keeps settings out of the way and asks before sharing earlier subtitles.
 
 - **Album colors** and covers now fade together when the song changes. Heya prepares the next covers in the queue and follows the length of a DJ mix for up to four seconds. With reduced motion or power saving on, colors change at once.
 

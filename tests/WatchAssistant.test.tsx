@@ -130,12 +130,15 @@ test("the phone opens the sheet and remembers the pause switch on reopening", as
   const { app } = await launch(390, 844, { phone: true });
   await app.waitFor("id:video-ask-heya");
   await app.press("id:video-ask-heya");
+  expect(app.shows("id:watch-pause")).toBe(false);
+  await app.press("id:watch-settings");
   await app.waitFor("id:watch-pause");
   await app.press("id:watch-pause");
   expect(app.accessibility("id:watch-pause")?.checked).toBe("true");
   await app.waitUntil(() => app.storage()["heya.video.pause-while-asking"] === "1");
   await app.press("id:watch-close");
   await app.press("id:video-ask-heya");
+  await app.press("id:watch-settings");
   await app.waitFor("id:watch-pause");
   expect(app.accessibility("id:watch-pause")?.checked).toBe("true");
 });
@@ -154,4 +157,27 @@ test("the TV remote can ask a suggested question without opening the keyboard", 
   expect(["scene", "about", "known_from", "dialogue", "catch_up"]).toContain(
     asks()[0].watch.intent,
   );
+});
+
+test("recap consent is in the answer and retries the original point only after permission", async () => {
+  const { app, replyTo, asks } = await launch(1280, 720);
+  await app.waitFor("id:video-ask-heya");
+  await app.press("id:video-ask-heya");
+  await app.waitFor("id:watch-question-catch_up");
+  await app.press("id:watch-question-catch_up");
+  await app.waitUntil(() => asks().length === 1);
+  expect(asks()[0].watch.share_dialogue).toBe(false);
+  replyTo({ status: "recap_permission", lines: ["Open the gate."] });
+  await app.waitFor("id:watch-share-allow");
+  expect(app.shows("id:watch-question-row")).toBe(true);
+  await app.press("id:watch-share-allow");
+  await app.waitUntil(() => asks().length === 2);
+  expect(asks()[1].watch).toMatchObject({
+    intent: "catch_up",
+    share_dialogue: true,
+    position_ms: 5000,
+  });
+  replyTo({ status: "catch_up", lines: ["Open the gate."] });
+  await app.waitFor("text:Open the gate.");
+  expect(app.shows("id:watch-share-allow")).toBe(false);
 });
