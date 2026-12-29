@@ -1,6 +1,7 @@
 # Heya client: rules for contributors
 
 These rules apply to people and AI agents who change the client.
+If your change would break the shared build, follow [Worktrees and cleaning up](../AGENTS.md#worktrees-and-cleaning-up).
 The client is written in TSX for Native Shell (NSH) 0.10.1, with a Rust extension in `ext/heya-native`.
 
 ## Before you edit

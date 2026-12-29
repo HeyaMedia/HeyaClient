@@ -5,7 +5,12 @@ version=0.10.1
 cache=${XDG_CACHE_HOME:-"$HOME/.cache"}/heya
 prefix="$cache/nsh-$version"
 export NSH_HOME="$prefix/nsh"
-export CARGO_TARGET_DIR="$cache/target-nsh-$version"
+workspace=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
+if [ -f "$workspace/.heya-worktree" ]; then
+    export CARGO_TARGET_DIR="$workspace/target"
+else
+    export CARGO_TARGET_DIR="$cache/target-nsh-$version"
+fi
 export CARGO_PROFILE_DEV_DEBUG=0
 # Compilers give way to everything else, or a build makes the music stutter.
 # Not on Windows: the nice of Git Bash breaks the quotes in what cargo passes on.
