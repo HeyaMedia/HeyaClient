@@ -78,7 +78,7 @@ serverTest(
     await app.waitUntil(() => shows(app, "Created list “Weekend”"), slow);
     const [id] = (await named(app, "Weekend"))!;
     expect(id).toMatch(/^list-/);
-    expect(app.shows("id:list-card-" + id)).toBe(true);
+    await app.waitFor("id:list-card-" + id, slow);
     const create = sent(app)[0];
     expect([create.op, create.name, create.items]).toEqual(["create", "  Weekend ", []]);
     expect(create.op_id).toMatch(uuidv7);
@@ -122,8 +122,11 @@ serverTest(
       second,
     ]]);
     await app.press("id:profile");
-    await app.waitFor("id:profile-list-" + id, slow);
-    expect(app.accessibility("id:profile-list-" + id)?.name).toBe("Weekend, 2 titles");
+    // The server can confirm both edits before the profile menu refreshes its count.
+    await app.waitUntil(
+      () => app.accessibility("id:profile-list-" + id)?.name === "Weekend, 2 titles",
+      slow,
+    );
     await app.press("id:profile-list-" + id);
     await app.waitFor("id:result-" + second, slow);
     expect(app.shows("id:result-" + first)).toBe(true);
@@ -308,6 +311,7 @@ serverTest(
     await createInDialog(app, "Rainy day");
     await app.waitUntil(() => shows(app, "Created list “Rainy day”"), slow);
     const [id] = (await named(app, "Rainy day"))!;
+    await app.waitFor("id:list-card-" + id, slow);
     await app.press("id:list-card-" + id);
     await app.waitFor("text:This list is empty", slow);
     await app.press("text:Browse movies");

@@ -43,6 +43,9 @@ serverTest(
   async () => {
     const app = await serverApp();
     await movies(app);
+    // The title page can render before the separate totals and letters arrive.
+    await wait(app, "library-count");
+    await wait(app, "letter-Z");
     const first = requests(app, "library")[0];
     expect([first.get("group"), first.get("sort"), first.get("order"), first.get("limit")])
       .toEqual(["movies", "title", "asc", "60"]);

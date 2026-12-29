@@ -783,9 +783,12 @@ isolatedServerTest(
   "an administrator finds another match from the menu of a movie, an ordinary account cannot",
   async () => {
     const menu = async (app: App) => {
-      await press(app, "tab-Movies");
-      await app.waitFor("text:Blade Runner >> nth=0", { timeout: 15_000 });
-      await app.press("text:Blade Runner >> nth=0");
+      // The administrator also sees the paging library. Open the same title
+      // for both accounts, regardless of which shelves Home loads first.
+      await press(app, "search");
+      await waitFor(app, "query");
+      await app.type("id:query", "Blade Runner");
+      await press(app, "result-" + seededItem("blade-runner"));
       await press(app, "movie-more");
     };
     const viewer = await serverApp("./App.tsx", wide);
@@ -794,6 +797,7 @@ isolatedServerTest(
     expect(shown(viewer, "Fix match")).toBe(false);
     const app = await serverApp("./App.tsx", { ...wide, account: "admin" });
     await menu(app);
+    await app.waitFor("text:Fix match", { timeout: 10000 });
     await app.press("text:Fix match");
     await waitFor(app, "review-find");
     expect(app.shows("id:review-entity")).toBe(false);

@@ -88,6 +88,7 @@ serverTest(
     await app.press("id:queue-remove-0");
     await eventually(async () => (await upcoming(app))[0] === c.id);
     expect(ops(app, "remove")[0]).toMatchObject({ item: b.id });
+    await app.waitUntil(() => shows(app, "Removed " + b.title + " from the queue"), slow);
     await app.waitFor("label:Undo", slow);
     await app.press("label:Undo");
     await eventually(async () => (await upcoming(app))[0] === b.id);
@@ -114,6 +115,10 @@ serverTest(
       return q.items[q.index] === d.id;
     });
     expect(ops(app, "select").at(-1)).toMatchObject({ item: d.id });
+    // The server can accept the selection while the previous song is still
+    // in the player. Shuffle must apply to the newly opened track.
+    await app.waitFor("id:bar-title >> text:" + d.title, slow);
+    await app.waitFor("label:Pause", slow);
 
     // The server shuffles what follows; turning shuffle off restores the order.
     const before = await upcoming(app);
@@ -124,11 +129,13 @@ serverTest(
     await app.waitUntil(() => app.accessibility("id:shuffle")?.selected === true, slow);
     await app.press("id:shuffle");
     await eventually(async () => (await upcoming(app)).join() === before.join());
+    await app.waitUntil(() => app.accessibility("id:shuffle")?.selected === false, slow);
 
     // Clear upcoming, then Undo.
     await app.press("id:clear-upcoming");
     await eventually(async () => (await upcoming(app)).length === 0);
     expect(ops(app, "clear_upcoming")[0]).toMatchObject({ expected_current: d.id });
+    await app.waitUntil(() => shows(app, "Removed " + before.length + " items from Up next"), slow);
     await app.waitFor("label:Undo", slow);
     await app.press("label:Undo");
     await eventually(async () => (await upcoming(app)).join() === before.join());

@@ -53,23 +53,24 @@ serverTest("the genre, year and certification filters use server facet values", 
 serverTest("collection and actor facets filter by the stable server identifiers", async () => {
   const app = await movieLibrary();
   const all = count(app);
+  // The totals request can arrive before or after the title page. Check the
+  // filter on the page itself and wait for both rows before changing it.
+  const page = () => browseCalls(app).filter((query) => !query.has("part")).at(-1);
   const collection = "tmdb:collection:422837";
   await facet(app, "collection", collection);
-  await app.waitUntil(() =>
-    browseCalls(app).at(-1)?.get("collection") === collection && count(app) === "2 results"
-  );
-  expect(app.shows(movieRow("blade-runner"))).toBe(true);
-  expect(app.shows(movieRow("blade-runner-2049"))).toBe(true);
+  await app.waitUntil(() => page()?.get("collection") === collection && count(app) === "2 results");
+  await app.waitFor(movieRow("blade-runner"));
+  await app.waitFor(movieRow("blade-runner-2049"));
   await app.press("id:library-filter-clear");
+  // Clearing can restore the cached page without making another request.
   await app.waitUntil(() => count(app) === all);
+  await waitFor(app, "letter-Z");
   // The server makes the ID of a person from the provider's one, always the same.
   const ford = "11e17536-cc74-59d4-8a0a-26d153a44e2a";
   await facet(app, "actor", ford);
-  await app.waitUntil(() =>
-    browseCalls(app).at(-1)?.get("person") === ford && count(app) === "2 results"
-  );
-  expect(browseCalls(app).at(-1)?.get("role")).toBe("actor");
-  expect(browseCalls(app).at(-1)?.has("collection")).toBe(false);
+  await app.waitUntil(() => page()?.get("person") === ford && count(app) === "2 results");
+  expect(page()?.get("role")).toBe("actor");
+  expect(page()?.has("collection")).toBe(false);
   await app.waitFor(movieRow("blade-runner-2049"));
 });
 

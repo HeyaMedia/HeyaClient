@@ -16,12 +16,18 @@ serverTest("the server gives the colors of many covers at once", async () => {
   const home = JSON.stringify(
     (await serverRequest<BrowsePage>("GET", "/v1/browse?view=home", token)).data,
   );
-  const arts = [
-    ...new Set(
-      [...home.matchAll(/\/v1\/items\/([0-9a-f-]{36})\/artwork\/(poster|cover|backdrop)/g)]
-        .map(([, id, role]) => id + " " + role),
-    ),
-  ].slice(0, 12).map((line) => ({ id: line.split(" ")[0], role: line.split(" ")[1] }));
+  const homeArt = [
+    ...home.matchAll(/\/v1\/items\/([0-9a-f-]{36})\/artwork\/(poster|cover|backdrop)/g),
+  ]
+    .map(([, id, role]) => id + " " + role);
+  // The first Home items may all be albums without embedded covers. Include
+  // the generated poster even when it appears later in the response.
+  const poster = seededItem("zebra") + " poster";
+  expect(homeArt).toContain(poster);
+  const arts = [...new Set([poster, ...homeArt])].slice(0, 12).map((line) => ({
+    id: line.split(" ")[0],
+    role: line.split(" ")[1],
+  }));
   expect(arts.length).toBeGreaterThan(1);
 
   const missing = { id: "00000000-0000-4000-8000-00000000dead", role: "poster" };
@@ -34,7 +40,7 @@ serverTest("the server gives the colors of many covers at once", async () => {
     answer = await ask([missing, ...arts]);
   }
   expect(answer.filter((entry) => entry.later)).toEqual([]);
-  expect(answer.some((entry) => entry.colors?.length)).toBe(true);
+  expect(answer[1].colors?.length ?? 0).toBeGreaterThan(0);
   // The same as one at a time, in the same order.
   for (const [i, { id, role }] of arts.entries()) {
     const { data } = await serverRequest<Schema["ArtworkPalette"]>(
