@@ -70,7 +70,14 @@ function Offered() {
   const state = live(() => accountAi());
   const tasks = computed(() => {
     const now = state.data();
-    return now?.on && now.state === "ready" ? now.tasks ?? [] : [];
+    if (!now?.on) return [];
+    if (now.state === "ready") return now.tasks ?? [];
+    // A provider is optional for the title search. The account and task
+    // switches still apply, and all other features need a working provider.
+    return (now.state === "off" || now.state === "no_key") &&
+        now.tasks?.includes("titles")
+      ? ["titles"]
+      : [];
   });
   // Other pages offer their own parts by this.
   effect(() => {
@@ -81,10 +88,14 @@ function Offered() {
   const some = computed(() => offered().length > 0);
   // Not a fragment: the condition around it would then build this anew after each answer, which
   // asks again, without end.
-  return <View>{some() ? <Panel tabs={offered()} /> : null}</View>;
+  return (
+    <View>
+      {some() ? <Panel tabs={offered()} local={state.data()?.state !== "ready"} /> : null}
+    </View>
+  );
 }
 
-function Panel(p: { tabs: typeof tabs }) {
+function Panel(p: { tabs: typeof tabs; local: boolean }) {
   const tip = iconTip(() => t("Ask Heya"));
   const over = signal(false);
   const focus = menuRing();
@@ -153,7 +164,13 @@ function Panel(p: { tabs: typeof tabs }) {
           )
           : null}
         {chosen() === "titles"
-          ? <FindTitle leave={leave} node={(node) => (field = node)} />
+          ? (
+            <FindTitle
+              local={p.local}
+              leave={leave}
+              node={(node) => (field = node)}
+            />
+          )
           : chosen() === "tonight"
           ? <Tonight leave={leave} node={(node) => (field = node)} />
           : <Conversation leave={leave} node={(node) => (field = node)} />}

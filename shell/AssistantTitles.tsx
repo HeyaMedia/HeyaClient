@@ -10,7 +10,11 @@ import { found, HitRow, openHit } from "./AssistantHits";
 import { facts } from "../pages/SearchResults";
 
 export function FindTitle(
-  p: { leave: (open: () => void) => void; node: (node: ViewRef) => void },
+  p: {
+    local: boolean;
+    leave: (open: () => void) => void;
+    node: (node: ViewRef) => void;
+  },
 ) {
   const text = signal("");
   const { busy, answer: ideas, problem, run, stop } = asking(
@@ -63,9 +67,11 @@ export function FindTitle(
         stop={busy() ? stop : undefined}
         node={p.node}
       />
-      <Text style={[type.meta, { fontSize: 11.5, color: ink.muted }]}>
-        {t("Only your description goes to the AI provider of this server.")}
-      </Text>
+      {p.local ? null : (
+        <Text style={[type.meta, { fontSize: 11.5, color: ink.muted }]}>
+          {t("Only your description goes to the AI provider of this server.")}
+        </Text>
+      )}
     </>
   );
 }

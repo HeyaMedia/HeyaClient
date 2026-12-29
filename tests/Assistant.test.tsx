@@ -270,6 +270,24 @@ test("a show that was left for weeks offers its story so far", async () => {
   expect(app.texts().some((text) => text.startsWith("Up to season 1, episode 1."))).toBe(true);
 });
 
+test("local title search stays available without an AI provider", async () => {
+  const { app, sent } = await launch({
+    on: true,
+    may_use_history: false,
+    state: "off",
+    tasks: ["assistant", "titles", "tonight"],
+  });
+  await app.waitFor("id:assistant", slow);
+  await app.press("id:assistant-button");
+  await app.waitFor("id:titles-text");
+  expect(app.shows("id:assistant-tab-tonight")).toBe(false);
+  expect(app.texts().some((text) => text.includes("AI provider"))).toBe(false);
+  await app.type("id:titles-text", "the lighthouse on the hill");
+  await app.press("id:titles-text-send");
+  await app.waitUntil(() => sent("POST", "/v1/assistant/titles").length === 1);
+  expect(sent("POST", "/v1/assistant/answers")).toEqual([]);
+});
+
 test("without AI there is no button", async () => {
   const { app } = await launch({ on: true, may_use_history: false, state: "off", tasks: [] });
   await app.wait(400);
