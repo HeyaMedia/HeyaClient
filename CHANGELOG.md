@@ -5,14 +5,13 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
-### Changed
+## 0.1.29 (2026-12-29)
 
-- Server settings group related pages. Music and Matches show progress first, with separate tabs for work that needs you. Online services holds accounts and keys.
-- **Which movie was it?** can search the stories in your library even when the server has no AI provider.
-
+- **Server settings** group related pages. Music and Matches show progress first, with separate tabs for work that needs you. Online services holds accounts and keys.
 - Open **Ask Heya** while watching to find out who is in the scene, read a line you missed, or type a question about the scene. The panel keeps settings out of the way and asks before sharing earlier subtitles.
-
+- **Which movie was it?** can search the stories in your library even when the server has no AI provider.
 - **Album colors** and covers now fade together when the song changes. Heya prepares the next covers in the queue and follows the length of a DJ mix for up to four seconds. With reduced motion or power saving on, colors change at once.
+- Everything in 0.1.28, which did not come out as a download.
 
 ## 0.1.28 (2026-12-29)
 
