@@ -666,8 +666,10 @@ isolatedServerTest(
     await app.press("id:tab-Home");
     await app.setViewport(420, 860);
     await press(app, "settings");
+    await press(app, "settings-index");
     expect(app.shows("id:settings-Appearance")).toBe(true);
-    await press(app, "settings-Activity");
+    await press(app, "settings-Dashboard");
+    await press(app, "area-Activity");
     await press(app, "activity-jobs");
     // The list draws only the rows in view, and a narrow window has the queues above it.
     await waitFor(app, "job-table");
