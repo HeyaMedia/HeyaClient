@@ -2450,6 +2450,7 @@
   "Interrupted": "Avbruten",
   "Interview": "Intervju",
   "Intros and credits": "Intron och eftertexter",
+  "Intros and credits found": "Hittade intron och eftertexter",
   "Invalid playback response": "Servern gav ett ogiltigt svar vid uppspelning",
   "Invitations": "Inbjudningar",
   "Invite": "Bjud in",
@@ -7142,6 +7143,10 @@
   "of all listening work": "av musikanalysen",
   "of media": "medier",
   "of {memoryTotal}": "av {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "av {n} video",
+    "other": "av {n} videor"
+  },
   "older than 30 days": "äldre än 30 dagar",
   "on this server": "på den här servern",
   "online lookups": "sökningarna på nätet",

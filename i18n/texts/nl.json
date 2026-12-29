@@ -2450,6 +2450,7 @@
   "Interrupted": "Onderbroken",
   "Interview": "Interview",
   "Intros and credits": "Intro’s en aftitelingen",
+  "Intros and credits found": "Intro’s en aftitelingen gevonden",
   "Invalid playback response": "Ongeldig antwoord bij het afspelen",
   "Invitations": "Uitnodigingen",
   "Invite": "Uitnodigen",
@@ -7142,6 +7143,10 @@
   "of all listening work": "van de muziekanalyse",
   "of media": "aan media",
   "of {memoryTotal}": "van {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "van {n} video",
+    "other": "van {n} video’s"
+  },
   "older than 30 days": "ouder dan 30 dagen",
   "on this server": "op deze server",
   "online lookups": "online zoekopdrachten",

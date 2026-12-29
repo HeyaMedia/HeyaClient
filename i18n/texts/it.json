@@ -2450,6 +2450,7 @@
   "Interrupted": "Interrotto",
   "Interview": "Intervista",
   "Intros and credits": "Sigle e titoli di coda",
+  "Intros and credits found": "Sigle e titoli di coda trovati",
   "Invalid playback response": "Il server ha fornito dati di riproduzione non validi",
   "Invitations": "Inviti",
   "Invite": "Invita",
@@ -7142,6 +7143,10 @@
   "of all listening work": "dell’analisi musicale",
   "of media": "di contenuti",
   "of {memoryTotal}": "su {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "su {n} video",
+    "other": "su {n} video"
+  },
   "older than 30 days": "da oltre 30 giorni",
   "on this server": "su questo server",
   "online lookups": "le ricerche online",

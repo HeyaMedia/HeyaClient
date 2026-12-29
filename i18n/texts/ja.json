@@ -2410,6 +2410,7 @@
   "Interrupted": "中断",
   "Interview": "インタビュー",
   "Intros and credits": "イントロとクレジット",
+  "Intros and credits found": "イントロとエンドロールを検出",
   "Invalid playback response": "再生リクエストへの応答が無効です。",
   "Invitations": "招待",
   "Invite": "招待",
@@ -7009,6 +7010,9 @@
   "of all listening work": "音楽解析全体のうち",
   "of media": "メディアの容量",
   "of {memoryTotal}": "全{memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "other": "全{n}本の動画のうち"
+  },
   "older than 30 days": "ごみ箱に入れてから30日超",
   "on this server": "このサーバーにあります",
   "online lookups": "オンライン検索",

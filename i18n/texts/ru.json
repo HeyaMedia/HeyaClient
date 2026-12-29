@@ -2530,6 +2530,7 @@
   "Interrupted": "Прервано",
   "Interview": "Интервью",
   "Intros and credits": "Заставки и титры",
+  "Intros and credits found": "Найдены заставки и титры",
   "Invalid playback response": "Некорректный ответ при запуске воспроизведения",
   "Invitations": "Приглашения",
   "Invite": "Пригласить",
@@ -7408,6 +7409,12 @@
   "of all listening work": "всего анализа музыки",
   "of media": "медиафайлов",
   "of {memoryTotal}": "из {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "из {n} видео",
+    "few": "из {n} видео",
+    "many": "из {n} видео",
+    "other": "из {n} видео"
+  },
   "older than 30 days": "старше 30 дней",
   "on this server": "на этом сервере",
   "online lookups": "поиск в интернете",

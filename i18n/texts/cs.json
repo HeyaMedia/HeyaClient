@@ -2530,6 +2530,7 @@
   "Interrupted": "Přerušeno",
   "Interview": "Rozhovor",
   "Intros and credits": "Úvody a závěrečné titulky",
+  "Intros and credits found": "Nalezené úvody a závěrečné titulky",
   "Invalid playback response": "Server poslal neplatné údaje pro přehrávání",
   "Invitations": "Pozvánky",
   "Invite": "Pozvat",
@@ -7408,6 +7409,12 @@
   "of all listening work": "analýzy hudby",
   "of media": "médií",
   "of {memoryTotal}": "z {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "z {n} videa",
+    "few": "ze {n} videí",
+    "many": "z {n} videa",
+    "other": "z {n} videí"
+  },
   "older than 30 days": "starší než 30 dní",
   "on this server": "na tomto serveru",
   "online lookups": "vyhledávání online",

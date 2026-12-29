@@ -19,7 +19,12 @@ export function VideoDashboard() {
   const markers = live(admin.markers, onNews);
   const queues = live(admin.queues, onNews);
   const libraries = () => markers.data()?.libraries;
-  const videos = () => libraries()?.reduce((n, l) => n + l.videos, 0);
+  const videos = computed(() => {
+    const total = libraries()?.reduce((n, l) => n + l.videos, 0);
+    return total == null
+      ? undefined
+      : plural([total, count(total)], "of {n} video", "of {n} videos");
+  });
   const found = () => libraries()?.reduce((n, l) => n + known(l), 0);
   const work = computed(() => (queues.data() ?? []).filter((q) => video.includes(q.name)));
   const jobs = (key: "running" | "waiting") =>
@@ -62,15 +67,17 @@ export function VideoDashboard() {
             <Pending live={queues} id="video-jobs" what={t("background work")} />
             <Freshness live={queues} id="video-jobs" />
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-              <Tile title={t("Videos")} value={count(videos())} press={times} />
               <Tile
-                title={t("Videos with times")}
+                id="video-times-found"
+                title={t("Intros and credits found")}
                 value={count(found())}
-                note={t("Skip intros and credits")}
+                note={videos()}
                 press={times}
               />
-              <Tile title={t("Running")} value={jobs("running")} press={activity} />
-              <Tile title={t("Waiting")} value={jobs("waiting")} press={activity} />
+              <View style={{ flexDirection: "row", flexGrow: 2, flexBasis: 252, gap: 12 }}>
+                <Tile title={t("Running")} value={jobs("running")} press={activity} />
+                <Tile title={t("Waiting")} value={jobs("waiting")} press={activity} />
+              </View>
             </View>
             <View style={{ flexDirection: "row", gap: 16, flexWrap: "wrap" }}>
               <QueueHistory id="video-hours" queues={video} />

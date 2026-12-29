@@ -2410,6 +2410,7 @@
   "Interrupted": "중단됨",
   "Interview": "인터뷰",
   "Intros and credits": "오프닝 및 크레딧",
+  "Intros and credits found": "인트로 및 엔딩 크레딧 감지",
   "Invalid playback response": "잘못된 재생 응답",
   "Invitations": "초대",
   "Invite": "초대",
@@ -7009,6 +7010,9 @@
   "of all listening work": "전체 음악 분석 중",
   "of media": "미디어 용량",
   "of {memoryTotal}": "전체 {memoryTotal} 중",
+  "of {n} video | of {n} videos": {
+    "other": "전체 동영상 {n}개 중"
+  },
   "older than 30 days": "30일 초과",
   "on this server": "이 서버에 있음",
   "online lookups": "온라인 조회",

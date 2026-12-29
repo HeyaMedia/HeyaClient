@@ -2450,6 +2450,7 @@
   "Interrupted": "Διακόπηκε",
   "Interview": "Συνέντευξη",
   "Intros and credits": "Εισαγωγές και τίτλοι τέλους",
+  "Intros and credits found": "Βρέθηκαν εισαγωγές και τίτλοι τέλους",
   "Invalid playback response": "Μη έγκυρη απάντηση για την αναπαραγωγή",
   "Invitations": "Προσκλήσεις",
   "Invite": "Πρόσκληση",
@@ -7142,6 +7143,10 @@
   "of all listening work": "της ανάλυσης μουσικής",
   "of media": "πολυμέσων",
   "of {memoryTotal}": "από {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "από {n} βίντεο",
+    "other": "από {n} βίντεο"
+  },
   "older than 30 days": "παλαιότερα από 30 ημέρες",
   "on this server": "σε αυτόν τον διακομιστή",
   "online lookups": "οι αναζητήσεις στο διαδίκτυο",

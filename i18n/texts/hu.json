@@ -2450,6 +2450,7 @@
   "Interrupted": "Félbeszakadt",
   "Interview": "Interjú",
   "Intros and credits": "Intrók és stáblisták",
+  "Intros and credits found": "Felismert főcímek és stáblisták",
   "Invalid playback response": "Érvénytelen válasz a lejátszási kérésre",
   "Invitations": "Meghívók",
   "Invite": "Meghívás",
@@ -7142,6 +7143,10 @@
   "of all listening work": "a zeneelemzésből",
   "of media": "média",
   "of {memoryTotal}": "összesen {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "{n} videóból",
+    "other": "{n} videóból"
+  },
   "older than 30 days": "30 napnál régebbi",
   "on this server": "ezen a szerveren",
   "online lookups": "az internetes keresések",

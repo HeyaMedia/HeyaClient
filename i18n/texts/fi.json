@@ -2450,6 +2450,7 @@
   "Interrupted": "Keskeytyi",
   "Interview": "Haastattelu",
   "Intros and credits": "Introt ja lopputekstit",
+  "Intros and credits found": "Tunnistetut alkutunnukset ja lopputekstit",
   "Invalid playback response": "Palvelin palautti virheelliset toistotiedot.",
   "Invitations": "Kutsut",
   "Invite": "Kutsu",
@@ -7142,6 +7143,10 @@
   "of all listening work": "musiikkianalyysistä",
   "of media": "mediaa",
   "of {memoryTotal}": "/ {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "yhteensä {n} video",
+    "other": "yhteensä {n} videota"
+  },
   "older than 30 days": "yli 30 päivää vanhat",
   "on this server": "tällä palvelimella",
   "online lookups": "verkkohaut",

@@ -51,12 +51,17 @@ test("video work counts only video jobs and opens Activity without planning prev
   const app = await films("work");
   await app.waitFor("id:video-hours-plot");
   await app.waitFor("id:need-video-markers");
+  expect(app.texts()).toContain("Intros and credits found");
+  expect(app.texts()).toContain("of 3,196 videos");
+  expect(app.texts()).toContain("2,346");
   expect(app.texts()).toContain("3 jobs failed.");
   expect(app.texts()).toContain("9");
   expect(app.shows("id:need-video-video_preparation")).toBe(true);
   expect(app.shows("id:need-video-library")).toBe(false);
   expect(app.requests().some((r) => r.url.includes("/admin/previews"))).toBe(false);
   await app.setViewport(360, 844);
+  const found = app.layout("id:video-times-found")!;
+  expect(found.width).toBeGreaterThan(300);
   const plot = app.layout("id:video-hours-plot")!;
   expect(plot.x + plot.width).toBeLessThan(360);
   await app.press("id:need-video-markers");

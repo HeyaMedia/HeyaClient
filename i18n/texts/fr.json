@@ -2450,6 +2450,7 @@
   "Interrupted": "Interrompu",
   "Interview": "Interview",
   "Intros and credits": "Intros et génériques",
+  "Intros and credits found": "Intros et génériques détectés",
   "Invalid playback response": "Réponse de lecture invalide",
   "Invitations": "Invitations",
   "Invite": "Inviter",
@@ -7142,6 +7143,10 @@
   "of all listening work": "de l’analyse musicale",
   "of media": "de médias",
   "of {memoryTotal}": "sur {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "sur {n} vidéo",
+    "other": "sur {n} vidéos"
+  },
   "older than 30 days": "de plus de 30 jours",
   "on this server": "sur ce serveur",
   "online lookups": "les recherches en ligne",

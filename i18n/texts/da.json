@@ -2450,6 +2450,7 @@
   "Interrupted": "Afbrudt",
   "Interview": "Interview",
   "Intros and credits": "Introer og rulletekster",
+  "Intros and credits found": "Introer og rulletekster fundet",
   "Invalid playback response": "Ugyldigt svar om afspilning",
   "Invitations": "Invitationer",
   "Invite": "Invitér",
@@ -7142,6 +7143,10 @@
   "of all listening work": "af musikanalysen",
   "of media": "medier",
   "of {memoryTotal}": "af {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "af {n} video",
+    "other": "af {n} videoer"
+  },
   "older than 30 days": "ældre end 30 dage",
   "on this server": "på denne server",
   "online lookups": "onlineopslag",

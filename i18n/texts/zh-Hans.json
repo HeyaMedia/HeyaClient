@@ -2410,6 +2410,7 @@
   "Interrupted": "已中断",
   "Interview": "访谈",
   "Intros and credits": "片头和片尾",
+  "Intros and credits found": "已识别片头和片尾",
   "Invalid playback response": "服务器返回了无效的播放信息",
   "Invitations": "邀请",
   "Invite": "邀请",
@@ -7009,6 +7010,9 @@
   "of all listening work": "全部音乐分析",
   "of media": "媒体占用",
   "of {memoryTotal}": "总量 {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "other": "共 {n} 个视频"
+  },
   "older than 30 days": "超过 30 天",
   "on this server": "此服务器已收录",
   "online lookups": "在线查询",

@@ -2410,6 +2410,7 @@
   "Interrupted": "已中斷",
   "Interview": "訪談",
   "Intros and credits": "片頭與片尾",
+  "Intros and credits found": "已辨識片頭和片尾",
   "Invalid playback response": "播放回應無效",
   "Invitations": "邀請",
   "Invite": "邀請",
@@ -7009,6 +7010,9 @@
   "of all listening work": "所有音樂分析",
   "of media": "媒體容量",
   "of {memoryTotal}": "共 {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "other": "共 {n} 部影片"
+  },
   "older than 30 days": "移入已超過 30 天",
   "on this server": "在此伺服器上",
   "online lookups": "線上查詢",

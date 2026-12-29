@@ -2450,6 +2450,7 @@
   "Interrupted": "Yarıda kaldı",
   "Interview": "Röportaj",
   "Intros and credits": "İntrolar ve jenerikler",
+  "Intros and credits found": "Bulunan girişler ve jenerikler",
   "Invalid playback response": "Oynatma yanıtı geçersiz",
   "Invitations": "Davetler",
   "Invite": "Davet et",
@@ -7142,6 +7143,10 @@
   "of all listening work": "tüm müzik analizinin",
   "of media": "medya",
   "of {memoryTotal}": "toplam {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "toplam {n} video",
+    "other": "toplam {n} video"
+  },
   "older than 30 days": "30 günden eski",
   "on this server": "bu sunucuda",
   "online lookups": "çevrimiçi aramalar",

@@ -2530,6 +2530,7 @@
   "Interrupted": "Przerwano",
   "Interview": "Wywiad",
   "Intros and credits": "Czołówki i napisy końcowe",
+  "Intros and credits found": "Wykryte czołówki i napisy końcowe",
   "Invalid playback response": "Nieprawidłowa odpowiedź przy uruchamianiu odtwarzania",
   "Invitations": "Zaproszenia",
   "Invite": "Zaproś",
@@ -7408,6 +7409,12 @@
   "of all listening work": "analizy muzyki",
   "of media": "multimediów",
   "of {memoryTotal}": "z {memoryTotal}",
+  "of {n} video | of {n} videos": {
+    "one": "z {n} filmu",
+    "few": "z {n} filmów",
+    "many": "z {n} filmów",
+    "other": "z {n} filmu"
+  },
   "older than 30 days": "starsze niż 30 dni",
   "on this server": "na tym serwerze",
   "online lookups": "wyszukiwanie w internecie",
