@@ -5,7 +5,15 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.30 (2026-12-29)
+
+- **Settings** open on the overview of your server if you manage it. Figures stand on cards on every page, and a card names what needs you. The menu shows how many people are playing something right now.
+- **An artist's page** gives the music the full width. **Show details** opens facts, people credited together and places to listen on the right, as on a film's page.
+- **Playback:** films and series with their own language choice have a window of their own. Change them there, or return to the library's choice for one or all.
+- **Music** in the server settings keeps its graph still while you point at it. The songs with a steady beat and the time left moved to its Settings tab.
+- **Films and TV** shows how many videos have times for intros and credits.
 - **Users** lets you scroll to Reset password and Delete account on smaller screens. Open Signed-in devices to see recent sign-ins and sign out a device.
+- **Requests** no longer says that you may not ask for titles when no request service is connected.
 
 ## 0.1.29 (2026-12-29)
 
