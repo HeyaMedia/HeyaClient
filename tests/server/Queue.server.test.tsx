@@ -3,7 +3,7 @@
 // server asks, and another session resumes it at its current song.
 import { expect } from "nsh/test";
 import { opId } from "../../api/profile";
-import { serverApp, serverRequest, serverTest, setFaults } from "../support/server";
+import { musicOutput, serverApp, serverRequest, serverTest, setFaults } from "../support/server";
 
 type App = Awaited<ReturnType<typeof serverApp>>;
 type Item = { id: string; kind: string; title: string; parent_id?: string };
@@ -64,12 +64,15 @@ async function playAll(app: App, list: Song[]) {
   // A Play before the first read of the queue is refused once and sent again.
   await app.waitUntil(() => ops(app, "replace").length > 0, slow);
   await eventually(async () => (await queue(app)).count === list.length);
+  // The server can finish the replace before the app opens its first track.
+  await app.waitFor("label:Pause", slow);
+  await app.waitFor("id:open-queue", slow);
 }
 
 serverTest(
   "playing replaces the account's queue, and queue edits and Undo are operations",
   async () => {
-    const app = await serverApp();
+    const app = await serverApp("./App.tsx", musicOutput());
     const list = await songs(app);
     const [a, b, c, d, e] = list;
     await playAll(app, list);
@@ -85,6 +88,7 @@ serverTest(
     await app.press("id:queue-remove-0");
     await eventually(async () => (await upcoming(app))[0] === c.id);
     expect(ops(app, "remove")[0]).toMatchObject({ item: b.id });
+    await app.waitFor("label:Undo", slow);
     await app.press("label:Undo");
     await eventually(async () => (await upcoming(app))[0] === b.id);
     expect(ops(app, "append").at(-1)).toMatchObject({ items: [b.id] });
@@ -125,6 +129,7 @@ serverTest(
     await app.press("id:clear-upcoming");
     await eventually(async () => (await upcoming(app)).length === 0);
     expect(ops(app, "clear_upcoming")[0]).toMatchObject({ expected_current: d.id });
+    await app.waitFor("label:Undo", slow);
     await app.press("label:Undo");
     await eventually(async () => (await upcoming(app)).join() === before.join());
     await app.waitFor("id:queue-row-0", slow);
@@ -133,7 +138,7 @@ serverTest(
 );
 
 serverTest("Save queue as playlist asks for a name and shows the server's refusal", async () => {
-  const app = await serverApp();
+  const app = await serverApp("./App.tsx", musicOutput());
   const list = await songs(app);
   await api(app, "POST", "/v1/profile/playlists/ops", {
     op_id: opId(),
@@ -165,7 +170,7 @@ serverTest("Save queue as playlist asks for a name and shows the server's refusa
 serverTest(
   "a guarded queue edit after another session moved on is reviewed, and a new session resumes",
   async () => {
-    const app = await serverApp();
+    const app = await serverApp("./App.tsx", musicOutput());
     const list = await songs(app);
     const [a, , c] = list;
     await playAll(app, list);
@@ -188,7 +193,7 @@ serverTest(
     // This device keeps playing its song; the server's queue shows again.
     await app.waitFor("id:queue-row-0", slow);
 
-    const other = await serverApp();
+    const other = await serverApp("./App.tsx", musicOutput());
     await other.waitFor("id:tab-Music", slow);
     await other.press("id:tab-Music");
     await other.waitFor("id:play-pause", slow);
@@ -204,7 +209,7 @@ serverTest(
 serverTest(
   "shuffle off after a track change restores the server's order and keeps another device's song",
   async () => {
-    const app = await serverApp();
+    const app = await serverApp("./App.tsx", musicOutput());
     const list = await songs(app);
     const [a, b, c, d] = list;
     await playAll(app, list);
@@ -246,7 +251,7 @@ serverTest(
 serverTest(
   "queue edits are announced once applied; a refused edit is rolled back and announced",
   async () => {
-    const app = await serverApp();
+    const app = await serverApp("./App.tsx", musicOutput());
     const list = await songs(app);
     const [, b, c] = list;
     await playAll(app, list);
@@ -282,7 +287,7 @@ serverTest(
 serverTest(
   "after a conflict, Play next follows the server's current song and a new queue is sent again",
   async () => {
-    const app = await serverApp();
+    const app = await serverApp("./App.tsx", musicOutput());
     const list = await songs(app);
     const [a, , c, , , f] = list;
     await playAll(app, list);
@@ -331,7 +336,7 @@ serverTest(
 serverTest(
   "Undo puts a removed song back before the song that followed it while another device edits",
   async () => {
-    const app = await serverApp();
+    const app = await serverApp("./App.tsx", musicOutput());
     const list = await songs(app);
     const [, b, c, , , , g] = list;
     await playAll(app, list);
@@ -341,6 +346,7 @@ serverTest(
     await app.waitUntil(() => shows(app, "Removed " + b.title + " from the queue"), slow);
     // Another device moves a later song to play next, ahead of c.
     await elsewhere(app, { op: "move", item: g.id, before: c.id });
+    await app.waitFor("label:Undo", slow);
     await app.press("label:Undo");
     await eventually(async () => {
       const next = await upcoming(app);

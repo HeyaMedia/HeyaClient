@@ -2,7 +2,7 @@
 // episodes, the server's progress and next episode, watched writes with
 // Undo, stale observations, playback refusals and a failed catalog.
 import { expect } from "nsh/test";
-import { seededItem, serverApp, serverTest, setFaults } from "../support/server";
+import { openSockets, seededItem, serverApp, serverTest, setFaults } from "../support/server";
 import {
   type App,
   device,
@@ -24,7 +24,9 @@ const views = (app: App, view: string) =>
     .requests()
     .map((r) => new URL(r.url))
     .filter((u) => u.pathname === "/v1/browse" && u.searchParams.get("view") === view)
-    .map((u) => u.searchParams);
+    .map((u) => u.searchParams)
+    // Totals and filters carry an offset but don't load another page of titles.
+    .filter((query) => view !== "library" || !query.has("part"));
 // The player asks the server to play the item (POST /v1/play), which picks the file.
 const opened = (app: App) =>
   app.requests().filter((r) => r.method === "POST" && new URL(r.url).pathname === "/v1/play").map((
@@ -218,6 +220,8 @@ serverTest(
   async () => {
     const phone = await device();
     await phone.watched(id("severance"), false);
+    // A watch change on another device invalidates the cached series through events.
+    await openSockets();
     const first = await serverApp();
     const second = await serverApp();
     await showsLibrary(second);

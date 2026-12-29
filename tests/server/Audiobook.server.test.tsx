@@ -96,7 +96,7 @@ serverTest(
       intent: "resume",
       member: chapter.id,
     });
-    expect(reopened.shows("text:CHAPTER 2 OF 3")).toBe(true);
+    await reopened.waitFor("text:CHAPTER 2 OF 3", { timeout: 10000 });
     if (serverTarget() === "macos") {
       await reopened.waitFor("id:audio-opening", { state: "gone" });
       if (reopened.shows("text:Audio playback needs a desktop audio output.")) {

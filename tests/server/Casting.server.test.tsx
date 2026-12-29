@@ -6,6 +6,7 @@ import {
   openSockets,
   seededItem,
   serverApp,
+  serverFixture,
   serverRequest,
   serverTarget,
   serverTest,
@@ -33,9 +34,11 @@ serverTest(
       },
     );
     const device = { kind: "cast", key: "den", name: "Den", model: "A television" };
+    const address = serverFixture("receiver");
+    const port = address === "127.0.0.1" ? 9 : 8009;
     const told = await serverRequest("PUT", "/v1/players/nearby", other.token, {
-      server: "http://192.168.1.2:3070",
-      devices: [{ ...device, address: "127.0.0.1", port: 9, video: true }],
+      server: "http://127.0.0.1",
+      devices: [{ ...device, address, port, video: true }],
     });
     expect(told.status).toBe(204);
     const players = async () =>

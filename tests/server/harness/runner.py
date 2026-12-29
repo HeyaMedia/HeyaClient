@@ -426,7 +426,7 @@ def seed(Service, base, sql, root, log, extra=None, files=None):
     sql(f"CREATE DATABASE {SEED}")
     service = Service("heya", f"{base}/{SEED}", HEYA_LIBRARY_ROOTS=str(root), HEYA_DATA_DIR=str(root / "data"))
     with log.open("w") as stream:
-        stream.write(service.cli("migrate"))
+        stream.write(service.cli("migrate", timeout=90))
         try:
             verify_migrations(sql)
         except RuntimeError as error:
@@ -442,9 +442,13 @@ def seed(Service, base, sql, root, log, extra=None, files=None):
     sp.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", "color=s=320x180:r=1",
             "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", "3600", "-c:v", "libx264",
             "-preset", "ultrafast", "-c:a", "aac", clip], check=True, timeout=60)
+    # The generated server videos last two minutes. These tests resume after
+    # four to thirty minutes, even when every short sample has been generated.
+    long_titles = {"Blade Runner (1982)", "Blade Runner 2049 (2017)", "Breaking Bad (2008)", "Severance (2022)"}
     for folder in ("movies", "tv", "anime"):
         for path in (root / "library" / folder).rglob("*.mkv"):
-            if path.stat().st_size == 8 and path.read_bytes() == b"fixture\n":
+            title = path.relative_to(root / "library" / folder).parts[0]
+            if title in long_titles or (path.stat().st_size == 8 and path.read_bytes() == b"fixture\n"):
                 path.unlink()
                 path.symlink_to(os.path.relpath(clip, path.parent))
     seed_reader_books(root / "library")
@@ -457,6 +461,10 @@ def seed(Service, base, sql, root, log, extra=None, files=None):
     source = "../../media/video/res/test-480p.mp4"
     for title in [*(f"Page Sample {n:02d}" for n in range(1, 61)), "Zebra Crossing"]:
         (movies / f"{title} (2020).mp4").symlink_to(source)
+
+    # A release build cannot redirect an artwork provider to the test server.
+    # Give the first Home card a real local poster for the palette requests.
+    shutil.copyfile(DATA / "art/heya-zebra-poster.png", movies / "Zebra Crossing (2020)-poster.png")
 
     # Keep deep paging in an admin-only library so the viewer corpus still spans two pages.
     paging = root / "library/movies-paging"
@@ -1010,6 +1018,15 @@ def with_clone(Service, base, sql, index, root, stamps, items, accounts, provide
             fixtures = {}
             actions = {}
             feeds, podcast_audio = [], {}
+            if test_file and test_file.name == "Casting.server.test.tsx":
+                # Only a debug server accepts a loopback stand-in. The Linux job
+                # blocks all external traffic, so its synthetic receiver on the
+                # standard Cast port is guaranteed to be unreachable.
+                if os.environ.get("GITHUB_ACTIONS") and os.environ.get("SERVER_IMAGE_ROOT"):
+                    fixtures["receiver"] = f"fd{secrets.token_hex(1)}:{secrets.token_hex(2)}:{secrets.token_hex(2)}::1"
+                else:
+                    service.env["HEYA_TEST_CAST_STANDIN"] = "1"
+                    fixtures["receiver"] = "127.0.0.1"
             if test_file and test_file.name == "ServerListening.server.test.tsx":
                 feeds, podcast_audio = stack.enter_context(podcast_server(loopback, quiet_log))
                 seed_podcasts(sql, literal, name, feeds, accounts["viewer"]["username"])
