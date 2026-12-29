@@ -800,16 +800,22 @@ export function keepEvents() {
     let caughtUp = 0;
     let catching: ReturnType<typeof setTimeout> | undefined;
     let titlesOnly = true;
-    /** A scan can report a catalog gap every two seconds. Wait for a quiet interval.
+    let titlesSince = 0;
+    /** A scan can report a catalog gap every two seconds. Wait for a quiet interval, but not for
+     * the end of a scan that takes hours.
      * Other gaps still catch up at once and then twice a minute at most. */
     function missed(titles: boolean) {
       if (titlesOnly) {
+        titlesSince ||= Date.now();
         clearTimeout(catching);
         catching = undefined;
       }
       titlesOnly &&= titles;
+      const quiet = Math.min(3000, titlesSince + CATCH_UP - Date.now());
+      const wait = titlesOnly ? quiet : caughtUp + CATCH_UP - Date.now();
       catching ??= setTimeout(() => {
         catching = undefined;
+        titlesSince = 0;
         if (!valid()) return;
         if (titlesOnly) return emit({ library: true });
         caughtUp = Date.now();
@@ -819,7 +825,7 @@ export function keepEvents() {
         tellRooms("missed");
         tellAssistant("missed");
         doubt();
-      }, titlesOnly ? 3000 : Math.max(0, caughtUp + CATCH_UP - Date.now()));
+      }, Math.max(0, wait));
     }
     function connectSocket() {
       if (!valid()) return;

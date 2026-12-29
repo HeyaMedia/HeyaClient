@@ -237,6 +237,18 @@ test("a catalog gap refreshes once after the scan settles", async () => {
   app.dispose();
 });
 
+test("a scan without a quiet moment still refreshes the open list", async () => {
+  const { app, catalog, lines, pass, reads, tv } = await launch();
+  await tv(true);
+  for (let n = 3; n < 21; n++) {
+    catalog.items.push(show(n));
+    lines.push(JSON.stringify({ type: "resync", reason: "gap", only: ["catalog"] }));
+    await pass(2000);
+  }
+  expect(reads.filter((read) => read === "library")).toEqual(["library"]);
+  app.dispose();
+}, 60000);
+
 test("a scan batches 200 additions while the TV list stays open", async () => {
   const { app, catalog, change, pass, reads, tv } = await launch();
   await tv(true);
