@@ -1,4 +1,4 @@
-import { Text, untracked, View } from "nsh";
+import { signal, Text, untracked, View } from "nsh";
 import { eases, ink, inset, mainWidth, rounding, row, slab, type } from "../theme";
 import { capitals } from "../i18n";
 import { Tap, Tip } from "./Controls";
@@ -67,9 +67,13 @@ export function MediaFacts(p: { cells: Cell[]; id?: string }) {
 }
 
 /** A figure with its unit or comparison. */
-export function NumberTile(p: { cell: Cell; press?: () => void; tip?: string }) {
+export function NumberTile(p: { cell: Cell; press?: () => void; tip?: string; width?: number }) {
   const narrow = () => mainWidth() - inset() * 2 < 680;
-  const size = () => ({ flexGrow: 1, flexBasis: narrow() ? 120 : 155, minWidth: 0 });
+  const size = () => ({
+    flexGrow: p.width ? 0 : 1,
+    flexBasis: p.width ?? (narrow() ? 120 : 155),
+    minWidth: 0,
+  });
   const box = () => ({
     gap: 4,
     padding: 16,
@@ -120,11 +124,24 @@ export function NumberTile(p: { cell: Cell; press?: () => void; tip?: string }) 
 }
 
 export function Tiles(p: { cells: Cell[]; inside?: boolean; id?: string }) {
+  const width = signal(0);
+  const gap = 12;
+  // The last row keeps the same column widths even when it has only one figure.
+  const column = () => {
+    if (!width()) return;
+    const minimum = width() < 680 ? 132 : 155;
+    const fit = Math.floor((width() + gap) / (minimum + gap));
+    const columns = Math.max(1, Math.min(p.cells.length, fit));
+    return Math.floor((width() + gap) / columns) - gap;
+  };
   return (
     <View testID={p.id} style={{ paddingHorizontal: p.inside ? 0 : inset() }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, maxWidth: 1280 }}>
-        <Each of={p.cells} key={(c) => c.label + (c.items ? "-menu" : "")}>
-          {(cell) => <NumberTile cell={cell()} />}
+      <View
+        onLayout={(e) => width.set(e.bounds.size.width)}
+        style={{ flexDirection: "row", flexWrap: "wrap", gap, maxWidth: 1280 }}
+      >
+        <Each of={p.cells} key={(c) => c.label}>
+          {(cell) => <NumberTile cell={cell()} width={column()} />}
         </Each>
       </View>
     </View>
