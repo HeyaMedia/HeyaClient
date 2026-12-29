@@ -8,9 +8,10 @@ export NSH_HOME="$prefix/nsh"
 export CARGO_TARGET_DIR="$cache/target-nsh-$version"
 export CARGO_PROFILE_DEV_DEBUG=0
 # Compilers give way to everything else, or a build makes the music stutter.
-if [ -z "${RUSTC_WRAPPER:-}" ] && command -v nice >/dev/null 2>&1; then
-    export RUSTC_WRAPPER=nice
-fi
+# Not on Windows: the nice of Git Bash breaks the quotes in what cargo passes on.
+case "$(uname -s)" in
+    Darwin | Linux) [ -n "${CI:-}${RUSTC_WRAPPER:-}" ] || export RUSTC_WRAPPER=nice ;;
+esac
 
 sha256_check() {
     if command -v shasum >/dev/null 2>&1; then
