@@ -7,8 +7,8 @@ from pathlib import PurePosixPath
 import re
 
 LIMIT = 4
-# This file took 65 seconds on its own. Keep it when it is edited or with --all.
-SLOW = {"tests/ServerMusic.test.tsx"}
+# These files took more than a minute each. Keep them when edited or with --all.
+SLOW = {"tests/Admin.test.tsx", "tests/ServerMusic.test.tsx"}
 SHARED = {"App.tsx", "store.ts", "theme.ts", "api/client.ts", "nsh.json", "nsh.lock"}
 SMOKE = ("tests/Opening.test.tsx", "tests/Appearance.test.tsx", "tests/Queue.test.tsx")
 API_TYPES = "api/openapi.d.ts"
