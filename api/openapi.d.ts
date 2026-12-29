@@ -6141,6 +6141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assistant/watch/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Questions available about the playing video */
+        get: operations["watchAssistant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/assistant/answers": {
         parameters: {
             query?: never;
@@ -7072,6 +7089,8 @@ export interface components {
              *     off each one.
              */
             tasks: string[];
+            /** @description Whether this account can ask about its playing video. Local answers need no provider. */
+            watch: boolean;
         };
         AccountAiChange: {
             may_use_history: boolean;
@@ -7799,6 +7818,10 @@ export interface components {
             why?: string | null;
         } | {
             /** @constant */
+            kind: "watch";
+            result: components["schemas"]["WatchAnswer"];
+        } | {
+            /** @constant */
             kind: "finished";
         } | {
             /** @constant */
@@ -7829,6 +7852,7 @@ export interface components {
              */
             conversation_id?: string | null;
             question: string;
+            watch?: components["schemas"]["WatchContext"] | null;
         };
         AssistantStarted: {
             /** Format: uuid */
@@ -19507,6 +19531,54 @@ export interface components {
             /** @description Whether that is a home network of the server. */
             home: boolean;
         };
+        WatchAnswer: {
+            lines: string[];
+            people: components["schemas"]["WatchPerson"][];
+            status: string;
+            title?: string | null;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        WatchContext: {
+            /**
+             * Format: uuid
+             * @description The preceding answer ID, after pressing the ending confirmation.
+             */
+            confirm_ending?: string | null;
+            intent?: components["schemas"]["WatchQuestion"] | null;
+            /** Format: uuid */
+            playback_id: string;
+            /** Format: uint64 */
+            position_ms: number;
+            /** @default false */
+            share_dialogue?: boolean;
+        };
+        WatchCredit: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        WatchOptions: {
+            audio?: string | null;
+            /** Format: int32 */
+            episode?: number | null;
+            questions: components["schemas"]["WatchQuestion"][];
+            /** Format: int32 */
+            season?: number | null;
+            series?: string | null;
+            subtitles?: string | null;
+            title: string;
+        };
+        WatchPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            photo?: string | null;
+            role?: string | null;
+            titles: components["schemas"]["WatchCredit"][];
+        };
+        /** @enum {string} */
+        WatchQuestion: "scene" | "about" | "dialogue" | "catch_up" | "known_from" | "locations" | "ending";
         WatchStatus: {
             /**
              * @description Set when the state is failed.
@@ -46827,6 +46899,52 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+        };
+    };
+    watchAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOptions"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
