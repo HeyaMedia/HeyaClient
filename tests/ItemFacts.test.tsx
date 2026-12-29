@@ -158,6 +158,9 @@ test("phone facts open one line at a time and song details link back to the arti
   await app.press("id:fact-covers");
   await app.waitFor("id:fact-covers-0-0-play");
   await app.press("id:fact-covers-0-0-by-0");
+  await app.waitFor("id:artist-details");
+  expect(app.shows("id:fact-members")).toBe(false);
+  await app.press("id:artist-details");
   await app.waitFor("id:fact-members");
   expect(app.shows("id:track-details-close")).toBe(false);
   await app.press("id:fact-members");
@@ -208,6 +211,9 @@ test("a link in song information leaves both sheets of the phone player", async 
   await app.waitFor("id:fact-credit-performer");
   await app.press("id:fact-credit-performer");
   await app.press("id:fact-credit-performer-0-0");
+  await app.waitFor("id:artist-details");
+  expect(app.shows("id:fact-members")).toBe(false);
+  await app.press("id:artist-details");
   await app.waitFor("id:fact-members");
   await app.waitUntil(() => !app.shows("id:phone-player"));
   expect(app.shows("id:track-info-panel")).toBe(false);
