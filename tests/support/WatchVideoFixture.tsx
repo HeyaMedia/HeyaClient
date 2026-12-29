@@ -1,5 +1,4 @@
-// The real video controls on a stand-in frame, without opening a native media
-// device. The playback context and assistant still use the usual API client.
+// Use the real controls and API client with a stand-in playback session.
 import "./fakeSocket";
 import { keymap, mount, signal, View } from "nsh";
 import { restore } from "../../api/client";
@@ -19,17 +18,13 @@ mount(() => {
     closeTopmost();
   });
   void restore().then(async () => {
-    const [remote, art] = await Promise.all([
-      openPlay({ item: "harbor", intent: "resume" }, webPlaybackProfile()),
-      fetch("http://socket.test/frame").then((response) => response.text()),
-    ]);
+    const remote = await openPlay({ item: "harbor", intent: "resume" }, webPlaybackProfile());
     const source = remote.source();
     start([{
       id: "fixture-watch",
       title: source.item.title,
       subtitle: "",
       duration: source.duration,
-      image: art || undefined,
       serverVideo: remote,
     }]);
     opening.set(false);
