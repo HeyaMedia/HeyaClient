@@ -1,7 +1,7 @@
 // The banner on Home follows the account's choice of what it shows.
 import { expect } from "nsh/test";
 import { device, shown } from "../support/progress";
-import { seededItem, serverApp, serverTest } from "../support/server";
+import { musicOutput, seededItem, serverApp, serverTest } from "../support/server";
 
 const slow = { timeout: 15000 };
 
@@ -10,7 +10,7 @@ async function home(homeBanner: string) {
   const path = "/v1/profile/preferences";
   const { revision } = await phone.call<{ revision: string }>("GET", path);
   await phone.call("PATCH", path, { revision, set: { homeBanner } });
-  const app = await serverApp();
+  const app = await serverApp("./App.tsx", musicOutput());
   await app.waitFor("id:home-hero", slow);
   return app;
 }
@@ -38,6 +38,8 @@ serverTest(
     await app.press("id:area-Home");
     await app.waitFor("id:banner-height-Tall", slow);
     expect(shown(app, "Tonight")).toBe(true);
+    expect(app.accessibility("id:banner-trailer")?.checked).toBe("true");
+    await app.press("id:banner-trailer");
     expect(app.accessibility("id:banner-trailer")?.checked).toBe("false");
     await app.press("id:home-banner-Music");
     expect(app.shows("id:banner-trailer")).toBe(false);

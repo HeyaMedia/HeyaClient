@@ -41,7 +41,7 @@ export async function movieLibrary(
 ) {
   const account = name === "Paging" ? "admin" : "viewer";
   const id = name === "Library" ? undefined : await libraryId(name, account);
-  const app = await serverApp("../App.tsx", { ...options, account });
+  const app = await serverApp("./App.tsx", { ...options, account });
   await waitFor(app, "tab-Movies");
   await app.press("id:tab-Movies");
   if (id) {

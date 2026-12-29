@@ -65,7 +65,8 @@ serverTest(
     await press(app, "season-" + season);
     await app.waitUntil(() => app.accessibility("id:season-play")?.name === "Resume at 0:12");
     expect(app.shows("id:episode-" + episode)).toBe(false);
-    expect(shown(app, "205 episodes")).toBe(true);
+    // The heading keeps numbers and their units together with nonbreaking spaces.
+    expect(app.texts().some((s) => /205\s+episodes/.test(s))).toBe(true);
     expect(app.shows("id:previous-season")).toBe(false);
     expect(app.shows("id:next-season")).toBe(false);
     await press(app, "season-play");
@@ -80,7 +81,7 @@ serverTest(
 
     const laterPages = () => browseCalls(app, "detail").filter((q) => Number(q.get("offset")) > 0);
     expect(laterPages()).toHaveLength(0);
-    await scrollPage(app, 27_000);
+    await scrollPage(app, 100_000);
     await app.waitUntil(() => laterPages().length > 0, { timeout: 10000 });
     await scrollPage(app, 1_100);
     await press(app, "episode-" + episode);
@@ -141,7 +142,7 @@ serverTest("detail and next-page failures can retry without losing the season", 
       query: { view: "detail", id: season, offset: "200" },
       status: 500,
     });
-    await scrollPage(app, 27_000);
+    await scrollPage(app, 100_000);
     await app.waitFor("id:list-retry", { timeout: 10000 });
     await app.waitFor(lastOnPage, { timeout: 10000 });
     expect(app.shows("id:episode-" + episode)).toBe(false);

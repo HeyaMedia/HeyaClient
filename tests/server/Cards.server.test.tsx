@@ -3,8 +3,7 @@
 import { expect } from "nsh/test";
 import type { BrowsePage } from "../../api/catalog";
 import { type App, device, eventually, shown } from "../support/progress";
-import { seededItem, serverApp, serverTarget, serverTest } from "../support/server";
-import { ink } from "../../theme";
+import { musicOutput, seededItem, serverApp, serverTarget, serverTest } from "../support/server";
 
 const slow = { timeout: 15000 };
 type Item = BrowsePage["items"][number];
@@ -78,7 +77,7 @@ async function music() {
 }
 
 async function openMusic(shelf: "Albums" | "Artists") {
-  const app = await serverApp();
+  const app = await serverApp("./App.tsx", musicOutput());
   await app.waitFor("id:tab-Music", slow);
   await app.press("id:tab-Music");
   await app.waitFor("id:side-" + shelf, slow);
@@ -145,12 +144,16 @@ serverTest("a song row's Play next puts the song after the current one", async (
   expect(app.shows("id:action-Go to album")).toBe(false);
   await app.press("id:action-Play next");
   await app.waitUntil(() => shown(app, "Queued to play next"), slow);
+  // The cover sets the album's accent. The highlight must move to the queued song.
+  const color = (song: Item) =>
+    app.spanStyle("id:track-" + row(song) + " >> text:" + song.title).color;
+  const current = songs.find((song) => app.shows("id:bar-title >> text:" + song.title))!;
+  expect(current.id).not.toBe(last.id);
+  const normal = color(last);
+  await app.waitUntil(() => color(current) !== normal, slow);
   await app.press("id:next-item");
-  await app.waitUntil(
-    () =>
-      app.spanStyle("id:track-" + row(last) + " >> text:" + last.title).color === ink.accent + "ff",
-    slow,
-  );
+  await app.waitFor("id:bar-title >> text:" + last.title, slow);
+  await app.waitUntil(() => color(last) !== normal && color(current) === normal, slow);
 
   // The More button opens the same actions.
   await app.press("id:track-more-" + row(songs[1]));

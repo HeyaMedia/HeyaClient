@@ -417,6 +417,7 @@ isolatedServerTest(
       if (serverTarget() === "macos") await api(app, path, "PATCH", { password: overlong }, 400);
       await press(app, "edit-user-" + viewer.username);
       await press(app, "user-tab-account");
+      await app.scroll("id:user-scroll", 1200);
       await press(app, "user-password");
       await waitFor(app, "reset-password");
       if (serverTarget() === null) {
@@ -706,6 +707,7 @@ isolatedServerTest(
     });
     const added = (await library(app)).paths.find((folder) => folder.path === empty);
     if (!added) throw new Error("Missing added folder " + empty);
+    await app.waitUntil(() => calls(app, "POST", path + "/scans").length === 1);
     const folderRoute = path + "/paths/" + added.id;
     await press(app, "edit-path-" + added.id);
     await app.clear("id:library-path-folder");
@@ -719,11 +721,13 @@ isolatedServerTest(
     const moved = await api<LibraryPath>(app, folderRoute);
     expect(moved.id).toBe(added.id);
     expect(moved.path).toBe(root);
-    expect(calls(app, "POST", path + "/scans").length).toBe(0);
+    // Adding a folder starts one scan. Moving it must not start another.
+    expect(calls(app, "POST", path + "/scans").length).toBe(1);
 
     await press(app, "library-tab-overview");
     await press(app, "detail-scan");
     await app.waitUntil(() => shown(app, "The scan starts soon."));
+    expect(calls(app, "POST", path + "/scans").length).toBe(2);
     const job = await latestJob(app, "library_scan", lib.id);
     await serverAction("start_worker");
     expect((await waitForJob<Job>(job.id, token(app), 35)).state).toBe("completed");
@@ -758,11 +762,12 @@ isolatedServerTest(
     const ask = async () => {
       await press(app, trigger);
       await press(app, "user-tab-account");
+      await app.scroll("id:user-scroll", 1200);
       await press(app, "user-delete");
     };
     await ask();
     await waitFor(app, "confirm-cancel");
-    expect(shown(app, "saved progress")).toBe(true);
+    expect(shown(app, "watch progress, history and lists")).toBe(true);
     await press(app, "confirm-cancel");
     expect(calls(app, "DELETE", path).length).toBe(0);
     await ask();

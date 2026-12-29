@@ -174,6 +174,13 @@ export function tell(text: string) {
 }
 export const controlUrl = () => connection().url + connection().control;
 
+/** Headless tests have no sound device. Keep the queue, playback requests and UI live. */
+export function musicOutput() {
+  return serverTarget() ? {} : {
+    modules: { "heya-native": { "Audio.available": true, "Audio.milkdropPresets": [] } },
+  };
+}
+
 /** Open Heya with a new API session. Paths are relative to the frontend directory. */
 export async function serverApp(
   path = "./App.tsx",

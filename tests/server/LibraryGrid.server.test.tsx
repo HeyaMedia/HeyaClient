@@ -2,7 +2,9 @@ import { type App, expect } from "nsh/test";
 import { browseCalls, libraryId, movieLibrary, movieRow, waitFor } from "../support/library";
 import { serverApp, serverTarget, serverTest, setFaults } from "../support/server";
 
-const pages = (app: App) => browseCalls(app).filter((query) => query.has("library_id"));
+// Counts and filters share the page's offset, but return no titles.
+const pages = (app: App) =>
+  browseCalls(app).filter((query) => query.has("library_id") && !query.has("part"));
 const offsets = (app: App) => pages(app).map((query) => Number(query.get("offset")));
 const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
 
@@ -117,7 +119,10 @@ serverTest("a server library keeps its own sort across a fresh app session", asy
   expect(JSON.parse(stored[key!]).query.sort).toBe("year");
   app.dispose();
 
-  const again = await movieLibrary("Paging", { storage: stored });
+  // Restoring the session opens the library. Manually navigating there would open it twice.
+  const again = await serverApp("./App.tsx", { account: "admin", storage: stored });
+  await waitFor(again, "library-count");
+  expect(pages(again)[0].get("library_id")).toBe(library);
   expect(pages(again).map((query) => query.get("sort"))).toEqual(["year"]);
   expect(pages(again)[0].get("order")).toBe("desc");
   expect(again.shows("id:letter-rail")).toBe(false);
