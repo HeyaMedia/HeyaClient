@@ -232,7 +232,7 @@ export function BesideFacts(
   return (
     <View
       style={{
-        flexDirection: split() ? "row" : "column",
+        flexDirection: split() ? "row" : p.aside ? "column-reverse" : "column",
         gap: visible() ? 22 : 0,
         alignItems: "flex-start",
       }}

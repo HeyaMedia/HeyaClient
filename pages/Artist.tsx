@@ -49,7 +49,7 @@ import {
 import { Button, Circle, Second, Tap } from "../components/Controls";
 import { Icon } from "../components/Icon";
 import { Enlarge } from "../components/Enlarge";
-import { type Cell, LinkChip, Section, Tiles } from "../components/Details";
+import { type Cell, Facts, LinkChip, Section } from "../components/Details";
 import {
   type AlbumEdition,
   editionCell,
@@ -319,6 +319,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
   // The page stays while new copies of the artist arrive.
   const artist = computed(() => p.artist);
   const matched = useCatalog(untracked(artist).id);
+  const details = signal(false);
   const facts = useFacts(() => artist().server?.id);
   // Older servers only have the separate membership route.
   const legacyBand = computed(() => {
@@ -388,7 +389,10 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
         ),
       });
     }
-    return cells;
+    return cells.map((c): [string, string] => [
+      c.label,
+      [c.value, c.note].filter(Boolean).join(" · "),
+    ]);
   });
   const since = computed(() => {
     const person = artist().category === "Person";
@@ -602,16 +606,25 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                 : null}
               {love()}
               <Rate id={artist().id} what="artist" />
+              <Second
+                id="artist-details"
+                icon="info"
+                label={details() ? t("Hide details") : t("Show details")}
+                press={() => details.update((shown) => !shown)}
+              />
               {menu()}
             </View>
           </View>
         </View>
         <View style={{ gap: 30, paddingTop: 26 }}>
           <BesideFacts
-            answer={facts()}
-            aside={
+            answer={details() ? facts() : null}
+            aside={details() && (
               <View testID="artist-facts" style={{ gap: 24 }}>
-                <Tiles inside cells={cells()} />
+                <View style={{ gap: 16 }}>
+                  <Text style={[type.mono, { color: ink.accent }]}>{capitals(t("Artist"))}</Text>
+                  <Facts rows={cells()} />
+                </View>
                 <Connections id={artist().id} name={artist().title} />
                 {linked()
                   ? (
@@ -628,7 +641,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
                   )
                   : null}
               </View>
-            }
+            )}
           >
             <View style={{ gap: 30 }}>
               <TopSongs artist={artist()} from={matched} />

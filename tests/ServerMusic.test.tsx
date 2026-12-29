@@ -292,6 +292,24 @@ async function client(
   return { app, shown, asked, bounded, browses, resolved, queueOps, catalog };
 }
 
+test("artist details start closed, open beside releases and stack above them on phones", async () => {
+  const { app } = await client();
+  await app.setViewport(1640, 1100);
+  await app.press("id:tab-Music");
+  await app.waitFor("id:artist-a1");
+  await app.press("id:artist-a1");
+  await app.waitFor("id:album-al1");
+  const facts = "id:artist-facts";
+  expect(app.shows(facts)).toBe(false);
+  await app.press("id:artist-details");
+  await app.waitFor(facts);
+  expect(app.layout(facts)!.x > app.layout("id:album-al1")!.x).toBe(true);
+  await app.setViewport(390, 844);
+  expect(app.layout(facts)!.y < app.layout("id:album-al1")!.y).toBe(true);
+  await app.press("id:artist-details");
+  expect(app.shows(facts)).toBe(false);
+});
+
 test("Music, an artist and an album come from the server, and a track plays", async () => {
   const { app, shown, asked, bounded } = await client();
   await app.press("id:tab-Music");
