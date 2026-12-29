@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.32 (2026-12-29)
+
 - **Settings > Appearance** has limits for the brightness of the background picture. A bright cover no longer turns a dark page gray, and a dark one can be lifted. The colors stay.
 
 ## 0.1.31 (2026-12-29)
