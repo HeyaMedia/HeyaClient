@@ -282,7 +282,11 @@ export function AccountsPanel() {
             },
           ]}
           active={tab()}
-          open={(id) => tab.set(id)}
+          open={(id) => {
+            tab.set(id);
+            // A device can sign in while the accounts table is open.
+            if (id === "devices") void sessions.refresh();
+          }}
         />
         <SettingsTiles inside cells={totals()} />
       </Panel>

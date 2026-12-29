@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Users** lets you scroll to Reset password and Delete account on smaller screens. Open Signed-in devices to see recent sign-ins and sign out a device.
+
 ## 0.1.29 (2026-12-29)
 
 - **Server settings** group related pages. Music and Matches show progress first, with separate tabs for work that needs you. Online services holds accounts and keys.

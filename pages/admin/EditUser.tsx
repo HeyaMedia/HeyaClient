@@ -3,7 +3,7 @@
 import type { OutsideLimits } from "../../api/outside";
 import { musicBitrates, pictureLimits } from "../../preferences";
 import { bitrate } from "../../library";
-import { computed, signal, Text, untracked, View } from "nsh";
+import { computed, Scroll, signal, Text, untracked, View } from "nsh";
 import { listed, plural, sentences, t, tx } from "../../i18n";
 import * as admin from "../../api/admin";
 import type { AdminLibrary } from "../../api/admin";
@@ -302,6 +302,7 @@ export function EditUser(p: {
   return (
     <Modal
       form
+      tall
       label={t("Edit {username}", { username: user.username })}
       title={user.username}
       closeId="close-user"
@@ -318,7 +319,7 @@ export function EditUser(p: {
         />
       }
     >
-      <View style={{ gap: 14 }}>
+      <Scroll testID="user-scroll" style={{ flex: 1 }} contentStyle={{ gap: 14, padding: 20 }}>
         <Choices
           id="user-tab"
           items={[
@@ -674,7 +675,7 @@ export function EditUser(p: {
             </View>
           )}
         {error() ? <Notice id="user-error" tone="poor" text={error()} /> : null}
-      </View>
+      </Scroll>
       {confirm.view()}
     </Modal>
   );
