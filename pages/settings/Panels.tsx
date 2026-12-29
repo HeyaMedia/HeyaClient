@@ -1,7 +1,17 @@
 // The settings pages for this app: appearance, Home rows, playback and
 // music, reading defaults, keyboard shortcuts, and this device. Each one
 // changes a signal the app reads; `prefs.ts` keeps them across launches.
-import { cleanup, computed, platform, type Signal, signal, Text, untracked, View } from "nsh";
+import {
+  batch,
+  cleanup,
+  computed,
+  platform,
+  type Signal,
+  signal,
+  Text,
+  untracked,
+  View,
+} from "nsh";
 import { Slider } from "nsh/base";
 import { BookFile, SongStore, Video } from "heya-native";
 import { Audio, inBrowser } from "../../player/audio";
@@ -11,7 +21,9 @@ import {
   audioLanguage,
   autoplay,
   backdropBlur,
+  backdropDarkest,
   backdropDefaults,
+  backdropLightest,
   backdropShown,
   bannerHeight,
   bannerHeights,
@@ -67,6 +79,7 @@ import {
   hueOf,
   ink,
   inset,
+  light,
   motion,
   pane,
   paper,
@@ -415,7 +428,17 @@ function BackdropSlider(p: {
   ends: [string, string];
   state: Signal<number>;
   usual: number;
+  /** The other limit, which moves along when this one passes it. */
+  pushes?: { state: Signal<number>; up: boolean };
 }) {
+  const set = (value: number) =>
+    batch(() => {
+      p.state.set(value);
+      const other = p.pushes;
+      if (other && (other.up ? other.state() < value : other.state() > value)) {
+        other.state.set(value);
+      }
+    });
   return (
     <View style={[divided, { paddingHorizontal: 18, paddingVertical: 16, gap: 10 }]}>
       <View style={[row, { gap: 12, maxWidth: 560 }]}>
@@ -430,7 +453,7 @@ function BackdropSlider(p: {
               id={p.id + "-reset"}
               label={t("Reset")}
               about={p.name}
-              press={() => p.state.set(p.usual)}
+              press={() => set(p.usual)}
             />
           )
           : null}
@@ -444,7 +467,7 @@ function BackdropSlider(p: {
         step={5}
         value={p.state()}
         onChange={(e) => {
-          if (typeof e.value === "number") p.state.set(e.value);
+          if (typeof e.value === "number") set(e.value);
         }}
         trackStyle={{ height: 32, justifyContent: "center" }}
         indicatorStyle={{ height: 5, borderRadius: 3, backgroundColor: ink.track }}
@@ -588,6 +611,38 @@ export function AppearanceSettings() {
                 state={backdropShown}
                 usual={backdropDefaults.shown}
               />
+              {light() ? null : (
+                <>
+                  <BackdropSlider
+                    id="backdrop-lightest"
+                    name={t("Lightest background")}
+                    description={t(
+                      "No part of the background gets lighter than this, however bright the picture is.",
+                    )}
+                    ends={[
+                      tx("the darkest background", "Black"),
+                      tx("the lightest background", "White"),
+                    ]}
+                    state={backdropLightest}
+                    usual={backdropDefaults.lightest}
+                    pushes={{ state: backdropDarkest, up: false }}
+                  />
+                  <BackdropSlider
+                    id="backdrop-darkest"
+                    name={t("Darkest background")}
+                    description={t(
+                      "Lifts dark pictures, so that they do not disappear into the page.",
+                    )}
+                    ends={[
+                      tx("the darkest background", "Black"),
+                      tx("the lightest background", "White"),
+                    ]}
+                    state={backdropDarkest}
+                    usual={backdropDefaults.darkest}
+                    pushes={{ state: backdropLightest, up: true }}
+                  />
+                </>
+              )}
             </>
           )
           : null}

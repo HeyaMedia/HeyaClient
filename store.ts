@@ -171,10 +171,19 @@ export const activeSection = computed(() => {
 });
 export const compactGrid = signal(false);
 export const ambient = signal(true);
-/** How soft the picture behind the pages is, and how much of it shows, from 0 to 100. */
-export const backdropDefaults = { blur: 55, shown: 50 };
+/** How soft the picture behind the pages is, and how much of it shows, from 0 to 100.
+ * On dark themes no part of it is darker or lighter than the two limits, from black (0) to white (100). */
+export const backdropDefaults = { blur: 55, shown: 50, darkest: 0, lightest: 30 };
 export const backdropBlur = signal(backdropDefaults.blur);
 export const backdropShown = signal(backdropDefaults.shown);
+export const backdropDarkest = signal(backdropDefaults.darkest);
+export const backdropLightest = signal(backdropDefaults.lightest);
+/** How much smaller the picture is drawn before it is enlarged. A blurred one loses nothing,
+ * and at the size of the window its shader would take longer than a frame. */
+export const backdropShrink = computed(() => {
+  const radius = backdropBlur() * 0.5;
+  return radius >= 12 ? 6 : radius >= 5 ? 4 : 1;
+});
 export const bannerHeights = ["low", "normal", "tall"] as const;
 /** Play a local trailer in the banner on Home, without sound at first. */
 export const bannerTrailer = signal(true);

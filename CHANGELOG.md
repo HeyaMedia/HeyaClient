@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Settings > Appearance** has limits for the brightness of the background picture. A bright cover no longer turns a dark page gray, and a dark one can be lifted. The colors stay.
+
 ## 0.1.31 (2026-12-29)
 
 - **Undo** puts a removed song back before the song that followed it, even if another device rearranged the queue.

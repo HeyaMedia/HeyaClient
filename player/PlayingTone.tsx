@@ -3,7 +3,7 @@ import { useArt } from "../api/artwork";
 import { toneScope } from "../components/ArtTone";
 import { ArtView } from "../components/Controls";
 import type { Art } from "../model";
-import { ambient, backdropBlur, backdropShown } from "../store";
+import { ambient, backdropBlur, backdropShown, backdropShrink } from "../store";
 import { compact, fill, handheld, ink, reduceTransparency, width } from "../theme";
 import { coverLayers, followPlayingArt, nearbyPictures, playingTone, slots } from "./playingArt";
 
@@ -32,7 +32,9 @@ const phoneWash = {
   filter: "brightness(0.62) saturate(1.5)",
 } as const;
 
-export function CoverWash(p: { art: Art; phone?: boolean; position?: string }) {
+export function CoverWash(
+  p: { art: Art; phone?: boolean; position?: string; loaded?: () => void },
+) {
   const src = useArt(() => p.art);
   return (
     <>
@@ -40,7 +42,8 @@ export function CoverWash(p: { art: Art; phone?: boolean; position?: string }) {
         ? (
           <Image
             src={src()}
-            blurRadius={p.phone ? 44 : Math.round(backdropBlur() * 0.5)}
+            onLoadEnd={() => p.loaded?.()}
+            blurRadius={p.phone ? 44 : backdropBlur() * 0.5 / backdropShrink()}
             style={[
               fill,
               { objectFit: "cover" },

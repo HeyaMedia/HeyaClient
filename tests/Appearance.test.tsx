@@ -99,3 +99,23 @@ test("Transparency is kept on this device, and an account's older choice stays s
   await app.waitUntil(() => JSON.parse(app.storage()["heya.device"] ?? "{}").transparency === 50);
   expect("transparency" in (catalog.profile?.preferences ?? {})).toBe(false);
 });
+
+test("The limits of the background push each other and stay on this device", async () => {
+  const app = await open(account({}));
+  await app.press("id:settings");
+  const kept = () => JSON.parse(app.storage()["heya.device"] ?? "{}").backdrop;
+  const darkest = () => Number(app.accessibility("id:backdrop-darkest")?.children[0]?.value);
+  // Only sliders listen to this key, so the first one that moves the value has the focus.
+  for (let i = 0; i < 90 && !darkest(); i++) {
+    await app.keyboard.press("tab");
+    await app.keyboard.press("pageup");
+  }
+  for (let i = 0; i < 12; i++) await app.keyboard.press("pageup");
+  await app.waitUntil(() => kept()?.darkest === 100);
+  expect(kept().lightest).toBe(100);
+  await app.press("id:backdrop-lightest-reset");
+  await app.waitUntil(() => kept()?.lightest === 30);
+  expect(kept().darkest).toBe(30);
+  await app.press("id:surface-Light");
+  expect(app.count("id:backdrop-lightest")).toBe(0);
+});

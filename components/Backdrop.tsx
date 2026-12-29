@@ -8,6 +8,8 @@ import {
   computed,
   Image,
   type JSX,
+  ShaderEffect,
+  shadersAvailable,
   signal,
   untracked,
   View,
@@ -17,9 +19,18 @@ import { CoverBlend, CoverWash } from "../player/PlayingTone";
 import type { Art } from "../model";
 import { useArt } from "../api/artwork";
 import { signedIn } from "../api/client";
-import { ambient, backdropBlur, backdropShown, playing } from "../store";
+import {
+  ambient,
+  backdropBlur,
+  backdropDarkest,
+  backdropLightest,
+  backdropShown,
+  backdropShrink,
+  playing,
+} from "../store";
 import {
   barHeight,
+  channels,
   compact,
   fill,
   ink,
@@ -65,7 +76,80 @@ export function useBackdrop(art: () => Art | undefined, hero?: HeroPicture) {
 }
 
 /** The page's color over the blurred picture: 1 hides it. Dark art would turn light pages gray. */
-const veil = () => 1 - backdropShown() / 100 * (light() ? 0.5 : 1);
+const veil = () => {
+  const usual = 1 - backdropShown() / 100 * (light() ? 0.5 : 1);
+  // Without the shader, cover the picture until even a white one stays below the limit.
+  return light() || shaded() ? usual : Math.max(usual, 1 - backdropLightest() / 100 / WHITE);
+};
+/** A sharp picture has to be drawn in full size, where the shader is too slow. */
+const shaded = () => shadersAvailable() && backdropShrink() > 1;
+/** What is left of white after `ink.backdropTone`. */
+const WHITE = 0.6;
+
+/** Bends the brightness into the limits and keeps the colors. Near the upper one it flattens out
+ * softly, so that a bright part has no hard edge. */
+const limitShader = /* wgsl */ `
+struct Uniforms { page: vec4f, veil: f32, darkest: f32, lightest: f32 };
+fn shade(uv: vec2f) -> vec4f {
+  let c = vec4f(mix(sample_content(uv).rgb, uniforms.page.rgb, uniforms.veil), 1.0);
+  let high = max(uniforms.lightest, 0.001);
+  let low = min(uniforms.darkest, high);
+  let was = dot(c.rgb, vec3f(0.299, 0.587, 0.114));
+  let knee = high * 0.6;
+  var now = was;
+  if (high < 0.999 && was > knee) {
+    now = knee + (high - knee) * (1.0 - exp((knee - was) / (high - knee)));
+  }
+  let rgb = c.rgb * now / max(was, 0.001) * (high - low) / high + vec3f(low);
+  return vec4f(clamp(rgb, vec3f(0.0), vec3f(1.0)), c.a);
+}`;
+
+/** Keeps the blurred picture between the darkest and the lightest that someone chose. */
+function Limited(p: { children: (loaded: () => void) => JSX.Element }) {
+  // At rest the shader does not notice a picture that arrives. A trace of opacity makes it look again.
+  const nudged = signal(false);
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const loaded = () => {
+    for (const wait of [30, 300]) {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        nudged.update((on) => !on);
+      }, wait);
+      timers.add(timer);
+    }
+  };
+  cleanup(() => timers.forEach(clearTimeout));
+  const bounded = computed(() =>
+    !light() && shaded() && (backdropDarkest() > 0 || backdropLightest() < 100)
+  );
+  return (
+    <ShaderEffect
+      testID="backdrop-limits"
+      source={bounded() ? limitShader : undefined}
+      // The veil is a number here too: a change of the content makes the shader take a new picture of it.
+      uniforms={{
+        page: [...channels(ink.page).map((c) => c / 255), 1],
+        veil: veil(),
+        darkest: backdropDarkest() / 100,
+        lightest: backdropLightest() / 100,
+      }}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: windowSize().width / backdropShrink(),
+        height: windowSize().height / backdropShrink(),
+        transformOrigin: "0% 0%",
+        transform: [{ scale: backdropShrink() }],
+      }}
+    >
+      <View style={[fill, { backgroundColor: ink.page }]}>
+        <View style={[fill, { opacity: nudged() ? 0.998 : 1 }]}>{p.children(loaded)}</View>
+        {bounded() ? null : <View style={[fill, { backgroundColor: ink.page, opacity: veil() }]} />}
+      </View>
+    </ShaderEffect>
+  );
+}
 
 export function Backdrop() {
   const top = computed(() => pages()[pages().length - 1]);
@@ -85,32 +169,39 @@ export function Backdrop() {
     <View testID="backdrop" style={[fill, { overflow: "hidden", pointerEvents: "none" }]}>
       {quiet()
         ? (
-          <>
-            {cover()
-              ? (
-                <CoverBlend>
-                  {(art) => <CoverWash art={art} position={top()?.hero?.position} />}
-                </CoverBlend>
-              )
-              : (
-                <Image
-                  src={src()}
-                  blurRadius={Math.round(backdropBlur() * 0.5)}
-                  style={[fill, {
-                    objectFit: "cover",
-                    // The same crop as the sharp picture, so the two meet.
-                    objectPosition: top()?.hero?.position ?? "50% 50%",
-                    filter: ink.backdropTone,
-                  }]}
-                />
-              )}
-            <View style={[fill, { backgroundColor: ink.page, opacity: veil() }]} />
-          </>
+          <Limited>
+            {(loaded) =>
+              cover()
+                ? (
+                  <CoverBlend>
+                    {(art) => (
+                      <CoverWash art={art} position={top()?.hero?.position} loaded={loaded} />
+                    )}
+                  </CoverBlend>
+                )
+                : (
+                  <Image
+                    src={src()}
+                    onLoadEnd={loaded}
+                    blurRadius={backdropBlur() * 0.5 / backdropShrink()}
+                    style={[fill, {
+                      objectFit: "cover",
+                      // The same crop as the sharp picture, so the two meet.
+                      objectPosition: top()?.hero?.position ?? "50% 50%",
+                      filter: ink.backdropTone,
+                    }]}
+                  />
+                )}
+          </Limited>
         )
         : reduceTransparency()
         ? null
         : <View style={[fill, { backgroundImage: ink.glow }]} />}
-      <Each of={top()?.hero ? [top()!] : []} key={(page) => page.id}>
+      <Each
+        of={top()?.hero ? [top()!] : []}
+        key={(page) =>
+          page.id}
+      >
         {(page) => <Sharp hero={page().hero!} />}
       </Each>
     </View>

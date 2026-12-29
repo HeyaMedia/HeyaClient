@@ -86,6 +86,14 @@ const pages: Record<string, Entry[]> = {
       later("Background strength"),
       later("backdrop picture visible", "other words people search for"),
     ],
+    [
+      later("Lightest background"),
+      later("brightness maximum backdrop picture", "other words people search for"),
+    ],
+    [
+      later("Darkest background"),
+      later("brightness minimum backdrop picture", "other words people search for"),
+    ],
     [later("Compact grid"), later("posters size", "other words people search for")],
     [later("TV layout"), later("television remote couch", "other words people search for")],
     [later("Text size"), later("font accessibility zoom", "other words people search for")],

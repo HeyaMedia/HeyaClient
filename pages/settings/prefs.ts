@@ -24,7 +24,9 @@ import {
   audioLanguage,
   autoplay,
   backdropBlur,
+  backdropDarkest,
   backdropDefaults,
+  backdropLightest,
   backdropShown,
   bannerHeight,
   bannerHeights,
@@ -256,6 +258,8 @@ export function resetSettings() {
     squircles.set(true);
     backdropBlur.set(backdropDefaults.blur);
     backdropShown.set(backdropDefaults.shown);
+    backdropDarkest.set(backdropDefaults.darkest);
+    backdropLightest.set(backdropDefaults.lightest);
     turnDiscord(false);
     quietShows.set([]);
     outputProfiles.set({});
@@ -336,9 +340,13 @@ export function SettingsKeeper() {
         if (saved?.transparency >= 0 && saved.transparency <= 100) {
           transparency.set(saved.transparency);
         }
-        const { blur, shown } = saved?.backdrop ?? {};
+        const { blur, shown, darkest, lightest } = saved?.backdrop ?? {};
         if (blur >= 0 && blur <= 100) backdropBlur.set(blur);
         if (shown >= 0 && shown <= 100) backdropShown.set(shown);
+        if (darkest >= 0 && darkest <= lightest && lightest <= 100) {
+          backdropDarkest.set(darkest);
+          backdropLightest.set(lightest);
+        }
         if (Array.isArray(saved?.quietShows)) {
           quietShows.set(saved.quietShows.filter((id: unknown) => typeof id === "string"));
         }
@@ -364,9 +372,18 @@ export function SettingsKeeper() {
       ...(discord().account || discord().app ? { discord: discord() } : {}),
       squircles: squircles(),
       ...(transparency() === undefined ? {} : { transparency: transparency() }),
-      ...(backdropBlur() === backdropDefaults.blur && backdropShown() === backdropDefaults.shown
+      ...(backdropBlur() === backdropDefaults.blur && backdropShown() === backdropDefaults.shown &&
+          backdropDarkest() === backdropDefaults.darkest &&
+          backdropLightest() === backdropDefaults.lightest
         ? {}
-        : { backdrop: { blur: backdropBlur(), shown: backdropShown() } }),
+        : {
+          backdrop: {
+            blur: backdropBlur(),
+            shown: backdropShown(),
+            darkest: backdropDarkest(),
+            lightest: backdropLightest(),
+          },
+        }),
       ...(quietShows().length ? { quietShows: quietShows() } : {}),
       songsAhead: songsAhead(),
       songSpace: songSpace(),
