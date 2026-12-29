@@ -87,10 +87,16 @@ import { Button, Circle, Progress } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { Compare, SoundControls } from "../../components/Sound";
-import { server } from "../../api/client";
+import { describe, server, sessionVersion } from "../../api/client";
 import { preferenceCode } from "../../api/play";
-import { languageRules, loadLanguageRules, videoLibraries } from "../../api/languages";
-import { Pick } from "../admin/parts";
+import {
+  languageRules,
+  loadLanguageRules,
+  type RuleTarget,
+  setLanguageRule,
+  videoLibraries,
+} from "../../api/languages";
+import { confirmation, Pick } from "../admin/parts";
 import { LanguagePicks, useLanguageChoices } from "../../components/LanguagePicks";
 import {
   Choice,
@@ -780,15 +786,56 @@ function preferSubtitles(place: number, label: string) {
 /** Languages that differ by library or by series. */
 function OwnLanguages() {
   void loadLanguageRules();
-  const titles = () => (languageRules() ?? []).filter((r) => r.kind !== "library");
+  const titles = computed(() => (languageRules() ?? []).filter((r) => r.kind !== "library"));
+  const open = signal(false);
+  const busy = signal(false);
+  const error = signal("");
+  const confirm = confirmation();
+  const title = () => t("Titles with their own choice");
+  const reset = (rule: RuleTarget) =>
+    setLanguageRule(rule, {
+      audio: null,
+      subtitles: null,
+      subtitles_foreign_only: null,
+      commentary: null,
+    });
+  async function one(rule: RuleTarget) {
+    busy.set(true);
+    error.set("");
+    try {
+      await reset(rule);
+    } catch (e) {
+      error.set(describe(e));
+    } finally {
+      busy.set(false);
+    }
+  }
+  function all() {
+    const session = untracked(sessionVersion);
+    confirm.ask({
+      title: t("Use each library's choice for all titles?"),
+      text: t(
+        "This clears the audio and subtitle choices you made for individual films and series.",
+      ),
+      action: t("Use library choices"),
+      run: async () => {
+        error.set("");
+        // Each save rolls back its own snapshot on failure. Save in order.
+        for (const rule of untracked(titles)) {
+          if (session !== untracked(sessionVersion)) return;
+          await reset(rule);
+        }
+      },
+    });
+  }
   return (
     <>
-      {languageRules() && videoLibraries().length
+      {languageRules() && (videoLibraries().length || titles().length)
         ? (
           <Group
             title={t("Languages by library")}
             footer={t(
-              "Series and films keep the tracks you choose in the player. They are listed here, and you can change them on their page too.",
+              "Films and series remember the tracks you choose in the player. You can also change the choice on the title's page.",
             )}
           >
             <Each of={videoLibraries()} key={(l) => l.id}>
@@ -801,14 +848,67 @@ function OwnLanguages() {
                 </Row>
               )}
             </Each>
-            <Each of={titles()} key={(r) => r.id}>
-              {(r) => (
-                <Row name={r().title} description={r().kind === "movie" ? t("Film") : t("Series")}>
-                  <LanguagePicks target={r()} wider={t("As the library")} />
-                </Row>
-              )}
-            </Each>
+            <Row name={title()}>
+              <Button
+                small
+                quiet
+                id="title-languages"
+                icon="right"
+                label={plural(titles().length, "{n} title", "{n} titles")}
+                press={() => open.set(true)}
+              />
+            </Row>
           </Group>
+        )
+        : null}
+      {open()
+        ? (
+          <Modal
+            label={title()}
+            title={title()}
+            closeId="title-languages-close"
+            close={() => open.set(false)}
+            width={760}
+          >
+            <View style={{ gap: 16 }}>
+              {error() ? <Text style={[type.meta, { color: ink.poor }]}>{error()}</Text> : null}
+              {titles().length
+                ? (
+                  <View style={row}>
+                    <Button
+                      small
+                      id="title-reset-all"
+                      label={t("Use the library's choice for all titles")}
+                      disabled={busy()}
+                      press={all}
+                    />
+                  </View>
+                )
+                : <Text style={type.meta}>{t("All titles use their library's choice.")}</Text>}
+              <Each of={titles()} key={(r) => r.id}>
+                {(r) => (
+                  <View style={[divided, { gap: 12, paddingTop: 16 }]}>
+                    <View style={[row, { flexWrap: "wrap", gap: 10 }]}>
+                      <Label
+                        name={r().title}
+                        description={r().kind === "movie" ? t("Film") : t("Series")}
+                      />
+                      <Button
+                        small
+                        quiet
+                        id={"title-reset-" + r().id}
+                        label={t("Use the library's choice")}
+                        disabled={busy()}
+                        press={() => void one(r())}
+                      />
+                    </View>
+                    <LanguagePicks target={r()} wider={t("As the library")} />
+                  </View>
+                )}
+              </Each>
+              {confirm.view()}
+            </View>
+          </Modal>
         )
         : null}
     </>
