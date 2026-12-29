@@ -1,0 +1,42 @@
+name: Nightly server tests
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nightly-server-tests
+  cancel-in-progress: false
+jobs:
+  server:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: 0
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-cache
+        with:
+          name: tests
+      - name: Install build tools and fixture encoders
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev cmake pkg-config libgtk-4-dev libwebkitgtk-6.0-dev \
+            libasound2-dev libmpv2 ffmpeg imagemagick fonts-dejavu-core vorbis-tools zip
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+      - name: Fetch the latest server release and matching fixtures
+        run: bash tests/server/harness/release.sh "$RUNNER_TEMP/release"
+      - name: Warm up Native Shell before going offline
+        run: scripts/nsh test tests/Discord.test.tsx
+      - name: Generate media and run all server cases on loopback
+        run: |
+          sudo systemd-run --quiet --pipe --wait --collect --uid="$(id -un)" --working-directory="$PWD" \
+            -p IPAddressDeny=any -p IPAddressAllow=localhost \
+            --setenv="HOME=$HOME" --setenv="PATH=$PATH" --setenv="RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN" \
+            --setenv=CARGO_INCREMENTAL=0 --setenv=CARGO_NET_OFFLINE=true --setenv=GITHUB_ACTIONS=true \
+            /bin/bash tests/server/harness/linux.sh "$RUNNER_TEMP/release"
