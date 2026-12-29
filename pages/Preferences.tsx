@@ -25,7 +25,7 @@ import { Sidebar, type SideGroup, type SideLink } from "../components/Sidebar";
 import { link, server, signedIn } from "../api/client";
 import { rights } from "../api/rights";
 import { ServerPanel } from "./admin/Server";
-import { OverviewPanel } from "./admin/Overview";
+import { OverviewBadges, OverviewPanel } from "./admin/Overview";
 import { LibrariesPanel } from "./admin/Libraries";
 import { ActivityPanel } from "./admin/Activity";
 import { MetadataEditorPanel } from "./admin/MetadataEditor";
@@ -294,8 +294,7 @@ function SettingsSearch() {
   );
 }
 
-// On a phone the sidebar becomes an index: Settings opens on a grouped list
-// of its pages, and each page leads back to it.
+// On a phone the Settings breadcrumb opens the grouped list in place of a sidebar.
 function Index(p: { groups: SideGroup[] }) {
   return (
     <Page flush>
@@ -408,7 +407,13 @@ export const settingsFor = (query: string): SideLink[] => findSettings(query, ev
 export function Preferences(p: { profile: boolean }) {
   useRequests();
   const page = untracked(current);
-  const requested = p.profile ? "Profile" : moved[page.area] ?? (page.area || "Appearance");
+  const first = untracked(rights)?.admin ? later("Dashboard") : later("Appearance");
+  const index = page.area === "settings-index";
+  const requested = p.profile
+    ? "Profile"
+    : index
+    ? first
+    : moved[page.area] ?? (page.area || first);
   const home = serverPages.find((x) => x.name === requested && requested !== "AI");
   const active = home ? areaOf(home) : requested;
   const parent = serverPage(active);
@@ -534,7 +539,12 @@ export function Preferences(p: { profile: boolean }) {
     );
   return (
     <>
-      {compact() && !p.profile && !page.area ? <Index groups={listed()} /> : compact()
+      {rights()?.admin && (active !== "Dashboard" || (compact() && index))
+        ? <OverviewBadges />
+        : null}
+      {compact() && !p.profile && (index || (!page.area && !admin))
+        ? <Index groups={listed()} />
+        : compact()
         ? (
           body()
         )

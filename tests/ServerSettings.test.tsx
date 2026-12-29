@@ -3,6 +3,124 @@ import { expect, open, test } from "nsh/test";
 import { network, serverState, signedInStorage } from "../fixtures/server";
 import { openArea } from "./support/settings";
 
+test("admins start at Overview and the same badges follow them to account settings", async () => {
+  const state = serverState();
+  state.playback.push({ ...state.playback[0], id: "second-device" });
+  const app = await open("../App.tsx", {
+    width: 1440,
+    height: 1000,
+    platform: "macos",
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await app.press("id:settings");
+  await app.waitFor("id:now-playing");
+  expect(app.accessibility("id:side-Dashboard")?.selected).toBe(true);
+  await app.press("id:side-Playback");
+  // Two people on three devices and one match to review. Check the actual sidebar rows.
+  for (const [area, count] of [["Dashboard", "2"], ["Metadata", "1"]]) {
+    const link = app.layout("id:side-" + area)!;
+    await app.waitUntil(() => {
+      const badge = app.layout("text:" + count);
+      return !!badge && badge.y >= link.y && badge.y < link.y + link.height;
+    });
+  }
+  await app.press("id:side-Dashboard");
+  await app.press("id:need-jobs");
+  expect(app.accessibility("id:area-Activity")?.selected).toBe(true);
+});
+
+test("phone admins can return to the menu and an idle server has no playback badge", async () => {
+  const state = serverState();
+  state.playback.length = 0;
+  const app = await open("../App.tsx", {
+    width: 1440,
+    height: 1000,
+    platform: "macos",
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await app.setViewport(390, 844);
+  await app.press("id:settings");
+  await app.waitFor("text:Nobody is playing anything.");
+  await app.press("id:settings-index");
+  await app.waitFor("id:settings-Dashboard");
+  expect(app.shows("id:settings-Dashboard >> text:0")).toBe(false);
+  await app.press("id:settings-Playback");
+  await app.waitFor("id:settings-index");
+  expect(app.shows("id:settings-Dashboard")).toBe(false);
+});
+
+test("other accounts still open Appearance without reading admin data", async () => {
+  const answers = network(serverState());
+  const app = await open("../App.tsx", {
+    width: 1440,
+    height: 1000,
+    platform: "macos",
+    network: Object.fromEntries(
+      Object.entries(answers).map(([key, answer]) => [key, (r: Parameters<typeof answer>[0]) => {
+        if (r.url.endsWith("/v1/sessions/current")) {
+          return { body: { id: "me", username: "guest", admin: false } };
+        }
+        return answer(r);
+      }]),
+    ),
+    storage: signedInStorage,
+  });
+  await app.press("id:settings");
+  await app.waitUntil(() => !app.shows("id:side-Dashboard"));
+  expect(app.accessibility("id:side-Appearance")?.selected).toBe(true);
+  expect(app.requests().some((r) => r.url.includes("/v1/admin/playback"))).toBe(false);
+});
+
+test("the hourly plot stays put when a long reading wraps", async () => {
+  const state = serverState();
+  const steps = ["loudness", "levels", "beats", "styles", "clap", "fingerprint"].map((name) => ({
+    name,
+    done: 99000,
+    missing: 1000,
+    old: 0,
+    waiting: 0,
+    failed: 0,
+    unknown: 0,
+    nothing: 0,
+    unfit: 0,
+  }));
+  Object.assign(state.engine.analysis, {
+    steps,
+    songs_last_day: 240000,
+    failed_songs: 0,
+    hours: Array.from({ length: 24 }, (_, i) => ({
+      at: new Date(Date.now() - (24 - i) * 3600000).toISOString(),
+      songs: 10000,
+      steps: Object.fromEntries(steps.map((s) => [s.name, 10000])),
+    })),
+  });
+  const app = await open("../App.tsx", {
+    width: 1440,
+    height: 1040,
+    platform: "macos",
+    network: network(state),
+    storage: signedInStorage,
+  });
+  await app.press("id:settings");
+  await openArea(app, "Music analysis");
+  const plot = "id:music-hours-plot";
+  await app.waitFor(plot);
+  expect(app.shows("id:description-search")).toBe(false);
+  for (const width of [1440, 390]) {
+    await app.hover("id:area-Music analysis");
+    if (width === 390) {
+      await app.setViewport(width, 844);
+      await app.scroll(plot, 215);
+    }
+    const before = app.layout(plot);
+    await app.hover(plot);
+    await app.waitFor("id:music-hours-value");
+    expect(app.layout(plot)).toEqual(before);
+  }
+});
+
 // Each group of controls in the inventory has a menu route and at least one search term.
 // Searching uses the real sidebar, including the distinction between personal and server AI.
 const routes: [string, string, string[]][] = [

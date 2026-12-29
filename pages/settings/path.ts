@@ -8,7 +8,7 @@ const go = (area: string) => () => enterPage(() => openSection("Settings", area)
 
 /** Settings > Administration > the page that holds this one, when there is such a page. */
 export const settingsPath = (area: string, admin: boolean, under?: string): PathPart[] => [
-  { id: "settings-index", label: t("Settings"), open: go("") },
+  { id: "settings-index", label: t("Settings"), open: go("settings-index") },
   ...(admin
     ? [{
       id: "settings-administration",

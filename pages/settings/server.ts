@@ -145,8 +145,10 @@ export const serverGroup = (heading?: string) =>
   sections.some((section) => section.heading === heading);
 
 // The sidebar uses what the panels have already read. Never carry counts to another session.
-const known = signal<{ session: number; music?: number; matches?: number }>({ session: -1 });
-function publish(key: "music" | "matches", n: number) {
+const known = signal<{ session: number; music?: number; matches?: number; playing?: number }>({
+  session: -1,
+});
+function publish(key: "music" | "matches" | "playing", n: number) {
   const session = untracked(sessionVersion);
   const old = untracked(known);
   if (old.session !== session || old[key] !== n) {
@@ -160,8 +162,12 @@ export function matchAttention(data: Overview) {
   const counts = data.metadata.lookup_counts;
   if (counts) publish("matches", (counts.needs_review ?? 0) + (counts.needs_selection ?? 0));
 }
+export function playingNow(users: string[]) {
+  publish("playing", new Set(users).size);
+}
 export function attention(area: string) {
   if (known().session !== sessionVersion()) return;
+  if (area === "Dashboard") return known().playing || undefined;
   const n = area === "Metadata" || area === "Match choices"
     ? known().matches
     : area === "Music analysis" || area === "Music to do"

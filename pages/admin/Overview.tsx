@@ -1,10 +1,10 @@
 // Administration › Dashboard: what needs an administrator, who plays what, the
 // host's load, and the server's work. Work and players come as they change while it
 // shows; a failed refresh keeps the last data with its time.
-import { matchAttention, serverPage } from "../settings/server";
+import { matchAttention, playingNow, serverPage } from "../settings/server";
 import { computed, effect, Text, untracked, View } from "nsh";
 import { capitals, later, plural, said, t, tx } from "../../i18n";
-import { ink, rounding, row, slab, tint, type } from "../../theme";
+import { ink, row, tint, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
 import { Icon } from "../../components/Icon";
 import { notify } from "../../components/Toast";
@@ -179,18 +179,10 @@ function certificateNeed(ends: string): Need {
 }
 
 function Attention(p: { needs: () => Need[] }) {
+  const destination = (name: string) =>
+    name === "Activity" ? t("Activity") : said(serverPage(name)?.name ?? name);
   return (
-    <View
-      testID="attention"
-      style={{
-        ...rounding.card,
-        backgroundColor: ink.surface,
-        ...slab(),
-        borderWidth: 1,
-        borderColor: ink.rule,
-        overflow: "hidden",
-      }}
-    >
+    <Card id="attention" title={t("Needs you")} icon="activity">
       {p.needs().length
         ? (
           <Each of={p.needs()} key={(n) => n.id}>
@@ -199,13 +191,13 @@ function Attention(p: { needs: () => Need[] }) {
                 id={"need-" + n().id}
                 label={t("{text} Open {page}", {
                   text: n().text,
-                  page: said(serverPage(n().page)?.name ?? n().page),
+                  page: destination(n().page),
                 })}
                 press={() => openSection("Settings", n().page)}
                 style={[row, {
                   gap: 12,
                   minHeight: 46,
-                  paddingHorizontal: 16,
+                  paddingVertical: 8,
                   borderBottomWidth: 1,
                   borderColor: ink.rule,
                 }]}
@@ -218,24 +210,24 @@ function Attention(p: { needs: () => Need[] }) {
                     backgroundColor: n().tone === "poor" ? ink.poor : ink.fair,
                   }}
                 />
-                <Text style={[type.label, { flex: 1, fontWeight: 540 }]}>{n().text}</Text>
-                <Text style={[type.meta, { fontSize: 12.5 }]}>
-                  {said(serverPage(n().page)?.name ?? n().page)}
-                </Text>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[type.label, { fontWeight: 540 }]}>{n().text}</Text>
+                  <Text style={[type.meta, { fontSize: 12.5 }]}>{destination(n().page)}</Text>
+                </View>
                 <Icon name="right" size={13} color={ink.muted} />
               </Tap>
             )}
           </Each>
         )
         : (
-          <View style={[row, { gap: 12, minHeight: 50, paddingHorizontal: 16 }]}>
+          <View style={[row, { gap: 12, minHeight: 50 }]}>
             <Icon name="check" size={17} color={ink.good} />
-            <Text style={[type.label, { fontWeight: 540 }]}>
+            <Text style={[type.label, { flex: 1, fontWeight: 540 }]}>
               {t("Everything runs as it should. Nothing needs you.")}
             </Text>
           </View>
         )}
-    </View>
+    </Card>
   );
 }
 
@@ -385,6 +377,7 @@ function Queues(p: { o: () => Overview }) {
   return (
     <Card
       id="card-queues"
+      basis={340}
       title={t("Background work")}
       icon="queue"
       tone={q().some((x) => x.discarded) ? "fair" : undefined}
@@ -422,10 +415,8 @@ function Queues(p: { o: () => Overview }) {
                 { name: named(x().name), running: x().running, discarded: x().discarded },
               )}
             >
-              <View style={[row, { flex: 1, minWidth: 0, gap: 6 }]}>
-                <Text style={[type.label, { fontSize: 13, numberOfLines: 1, flexShrink: 1 }]}>
-                  {named(x().name)}
-                </Text>
+              <View style={{ flex: 1, minWidth: 0, gap: 4, alignItems: "flex-start" }}>
+                <Text style={[type.label, { fontSize: 13 }]}>{named(x().name)}</Text>
                 {x().paused ? <Badge label={t("Paused")} tone="quiet" /> : null}
               </View>
               <Text
@@ -793,14 +784,29 @@ function Activity(p: { recent: () => Event[] | undefined }) {
   );
 }
 
-export function OverviewPanel() {
-  const overview = live(admin.overview, whileWork(30_000));
-  const libraries = live(admin.libraries);
-  const sessions = live(admin.playback, () => 5000);
-  const sonic = live(admin.sonic, whileWork(60_000));
+// Both addresses support pushed updates. Only the dashboard needs timed refreshes.
+function useOverview(dashboard: boolean) {
+  const pushed = () => Infinity;
+  const overview = live(admin.overview, dashboard ? whileWork(30_000) : pushed);
+  const sessions = live(admin.playback, dashboard ? () => 5000 : pushed);
   effect(() => {
-    if (overview.data()) matchAttention(overview.data()!);
+    const o = overview.data();
+    if (o) matchAttention(o);
+    const playing = sessions.data();
+    if (playing) playingNow(playing.map((s) => s.username));
   });
+  return { overview, sessions };
+}
+
+export function OverviewBadges() {
+  useOverview(false);
+  return null;
+}
+
+export function OverviewPanel() {
+  const { overview, sessions } = useOverview(true);
+  const libraries = live(admin.libraries);
+  const sonic = live(admin.sonic, whileWork(60_000));
   const samples = live(admin.load, onNews);
   const storage = live(admin.storage, onNews);
   const questions = live(cleanUpQuestions, onNews);
@@ -811,9 +817,6 @@ export function OverviewPanel() {
       <Freshness live={overview} id="overview" observed={observed} />
       <Pending live={overview} id="overview" what={t("the dashboard")} />
       {say.view("dashboard-outcome")}
-      <If when={overview.data()}>
-        {(o) => <Attention needs={() => needs(o(), storage.data(), questions.data())} />}
-      </If>
       <Part
         id="now-playing"
         title={t("Playing now")}
@@ -830,6 +833,7 @@ export function OverviewPanel() {
       <If when={overview.data()}>
         {(o) => (
           <View style={[row, { flexWrap: "wrap", gap: 14, alignItems: "stretch" }]}>
+            <Attention needs={() => needs(o(), storage.data(), questions.data())} />
             <LibraryTotals o={o} storage={storage} />
             <Queues o={o} />
             <Metadata o={o} />
