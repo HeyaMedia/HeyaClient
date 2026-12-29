@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Check this checkout against origin/main. The full suites still run on GitHub."""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+# Keep normal runs from leaving bytecode in the checkout.
+sys.dont_write_bytecode = True
+from test_selection import select
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = "origin/main"
+
+
+def git(*args):
+    return subprocess.check_output(("git", *args), cwd=ROOT)
+
+
+def names(*args):
+    return {os.fsdecode(name) for name in git(*args).split(b"\0") if name}
+
+
+def changes():
+    diff = ("diff", "--name-only", "--no-renames", "-z")
+    # Keep staged changes even when a later edit restores the upstream contents.
+    return (names(*diff, BASE, "HEAD", "--") | names(*diff, "--cached", "--")
+            | names(*diff, "--") | names("ls-files", "--others", "--exclude-standard", "-z"))
+
+
+def files():
+    paths = names("ls-files", "--cached", "--others", "--exclude-standard", "-z")
+    return {path for path in paths if not (ROOT / path).is_symlink() and (ROOT / path).is_file()}
+
+
+def report(plan, listing=False):
+    if plan.shared:
+        print(f"Shared changes touch much of the app: {', '.join(plan.shared)}. "
+              "Use --all to run every local file.")
+    if listing:
+        for path in plan.local:
+            print(path)
+        checks = ["./scripts/nsh check", "make fmt-check", "git diff --check"]
+        if plan.native:
+            checks.append("cargo test --locked --manifest-path ext/heya-native/Cargo.toml")
+        if plan.texts:
+            checks.append("scripts/texts check")
+        if plan.picker:
+            checks.append("Python picker tests")
+        checks.extend(plan.harness)
+        print(f"Checks: {', '.join(checks)}")
+    if plan.nightly:
+        print(f"Selected for GitHub's nightly server tests ({len(plan.nightly)}): "
+              + ", ".join(plan.nightly))
+    if plan.omitted:
+        print(f"Left to GitHub's client tests ({len(plan.omitted)} more matches): "
+              + ", ".join(plan.omitted))
+    if plan.other_nightly:
+        print(f"Left to GitHub's nightly server tests ({len(plan.other_nightly)} more matches): "
+              + ", ".join(plan.other_nightly))
+    if plan.removed:
+        print("Removed test files: " + ", ".join(plan.removed))
+
+
+def run(label, *command, env=None):
+    start = time.monotonic()
+    try:
+        result = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, errors="replace", env=env)
+        output = result.stdout
+        passed = result.returncode == 0
+    except OSError as error:
+        passed, output = False, str(error)
+    return label, passed, time.monotonic() - start, output
+
+
+def native_env(env, version):
+    cache = Path(env.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "heya"
+    workspace = ROOT.parent
+    target = cache / f"target-nsh-{version}"
+    if (workspace / ".heya-worktree").is_file():
+        target = workspace / "target"
+    return dict(env, CARGO_TARGET_DIR=env.get("HEYA_EXPERIMENT_TARGET") or str(target),
+                CARGO_PROFILE_DEV_DEBUG="0")
+
+
+def test_files(paths, target, env):
+    command = ("./scripts/nsh", "test", "--headless", "--jobs", "1")
+    if target:
+        command += ("--target", target)
+    with ThreadPoolExecutor(max_workers=1 if target else 2) as pool:
+        pending = [pool.submit(run, path, *command, path, env=env) for path in paths]
+        for job in as_completed(pending):
+            yield job.result()
+
+
+def execute(plan, target):
+    # The runner always uses fixtures, even in a shell that opts in to native playback.
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("HEYA_NATIVE_AUDIO_TESTS", "HEYA_NATIVE_VIDEO_TESTS")}
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    checks = [("format", "make", "fmt-check"), ("whitespace", "git", "diff", "--check", BASE, "--")]
+    if plan.texts:
+        checks.append(("texts", "scripts/texts", "check"))
+    if plan.picker:
+        checks.append(("picker tests", sys.executable, "-m", "unittest", "discover", "-s", "scripts",
+                       "-p", "test_selection_test.py"))
+    for path in plan.harness:
+        checks.append((path, sys.executable, "-m", "unittest", "discover", "-s", str(Path(path).parent),
+                       "-p", Path(path).name))
+    with ThreadPoolExecutor(max_workers=len(checks) + 2) as pool:
+        pending = [pool.submit(run, *command, env=env) for command in checks]
+        # Prime the pinned runtime once so a cold cache has only one installer.
+        ready = run("Native Shell runtime", "./scripts/nsh", "--version", env=env)
+        if ready[1]:
+            pending.append(pool.submit(run, "types", "./scripts/nsh", "check", env=env))
+        else:
+            yield ready
+        if plan.native and ready[1]:
+            version = next(line.split()[1] for line in ready[3].splitlines() if line.startswith("nsh "))
+            pending.append(pool.submit(run, "native Rust tests", "cargo", "test", "--locked",
+                                       "--manifest-path", "ext/heya-native/Cargo.toml",
+                                       env=native_env(env, version)))
+        if ready[1]:
+            yield from test_files(plan.local, target, env)
+        for job in as_completed(pending):
+            yield job.result()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--list", action="store_true", help="show the chosen tests without running them")
+    parser.add_argument("--all", action="store_true", help="run all local tests")
+    parser.add_argument("--target", choices=("web", "macos"), help="use this headless host for client tests")
+    args = parser.parse_args()
+    start = time.monotonic()
+    plan = select(changes(), files(), lambda path: (ROOT / path).read_text(encoding="utf-8"), args.all)
+    report(plan, args.list)
+    github = (f"GitHub runs all {plan.local_total} headless test files on main and "
+              f"{plan.nightly_total} server test files nightly.")
+    if args.list:
+        print(f"Selected {len(plan.local)} local client test files in {time.monotonic() - start:.2f}s. {github}")
+        return 0
+    failed = 0
+    ran = 0
+    checks = 0
+    for label, passed, elapsed, output in execute(plan, args.target):
+        ran += label in plan.local
+        checks += label not in plan.local
+        failed += not passed
+        print(f"{'Passed' if passed else 'FAILED'} {label} ({elapsed:.1f}s)", flush=True)
+        if not passed and output:
+            print(output.rstrip(), file=sys.stderr, flush=True)
+    status = f"Failed ({failed} failed) after running" if failed else "Passed"
+    print(f"{status} {ran} client test files and {checks} checks in {time.monotonic() - start:.1f}s. {github}")
+    return int(bool(failed))
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        sys.exit(f"test-changed failed: {error}")

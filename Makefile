@@ -36,10 +36,13 @@ api api-check:
 		if [ "$@" = api ]; then cp "$$tmp/types" api/openapi.d.ts; \
 		else diff -u api/openapi.d.ts "$$tmp/types"; fi
 
+# An unstaged deletion still appears in the index.
+existing-files = xargs -0 -r sh -c 'for path do if [ -f "$$path" ]; then printf "%s\0" "$$path"; fi; done' sh
+
 fmt-check:
-	@git ls-files -z --cached --others --exclude-standard -- '*.rs' | xargs -0 -r rustfmt --edition 2024 --check
+	@git ls-files -z --cached --others --exclude-standard -- '*.rs' | $(existing-files) | xargs -0 -r rustfmt --edition 2024 --check
 	@git ls-files -z --cached --others --exclude-standard -- '*.ts' '*.tsx' ':(exclude)api/openapi.d.ts' ':(exclude)ext/heya-presets/presets.ts' ':(exclude)api/vendor/**' | \
-		xargs -0 -r deno fmt --check --no-config --no-editorconfig --line-width=100
+		$(existing-files) | xargs -0 -r deno fmt --check --no-config --no-editorconfig --line-width=100
 
 frontend-check: fmt-check
 	@./scripts/nsh check

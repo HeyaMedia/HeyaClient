@@ -59,7 +59,7 @@ Save a new file before you import it, and run `scripts/wake` after a set of save
 
 ## Before you commit
 
-1. Run `make fmt`, `make check`, `scripts/texts check` and the tests that concern your change.
+1. Run `scripts/test-changed` to check formatting, types, and tests for your changes. Add `--list` to see the plan. Add `--all` to run every local test file. GitHub runs server tests with a disposable server.
 2. Go through the [verification steps](docs/design.md#verification) for a change of a screen.
 3. For a change of playback, check pause, seek, resume, the end, closing and opening again on a real system.
 4. Add an entry under **Unreleased** in `CHANGELOG.md` for what a user notices.
