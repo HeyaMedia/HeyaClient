@@ -45,8 +45,10 @@ serverTest("the genre, year and certification filters use server facet values", 
     );
     await app.waitFor(movieRow("blade-runner"));
     expect(browseCalls(app, "facets").some((query) => query.get("field") === field)).toBe(true);
+    expect(app.accessibility("id:library-filter")?.expanded).toBe(false);
     await app.press("id:library-filter-clear");
     await app.waitUntil(() => count(app) === all);
+    expect(app.shows("id:library-quick-all")).toBe(false);
   }
 });
 

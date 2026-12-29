@@ -555,13 +555,16 @@ export function LibraryToolbar(p: ToolbarProps) {
   const quickLabel = (id: QuickFilter) =>
     (p.music && said(musicFilters[id])) || said(filterLabels[id]);
   const sortLabel = (id: SortField) => (p.music && said(musicSorts[id])) || said(sortLabels[id]);
-  const selectQuick = (quick: QuickFilter) => p.setQuery({ ...p.query(), quick, field: undefined });
-  const selectFacet = (field: FacetField, value: FacetValue) =>
-    p.setQuery({
-      ...p.query(),
-      quick: "all",
-      field: { field, value: value.id, label: value.label },
+  // Changing the query can replace the menu before the submenu reports
+  // dismissal. Close the controlled menu in the same update as the filter.
+  const applyFilter = (quick: QuickFilter, field?: LibraryQuery["field"]) =>
+    batch(() => {
+      filterOpen.set(false);
+      p.setQuery({ ...p.query(), quick, field });
     });
+  const selectQuick = (quick: QuickFilter) => applyFilter(quick);
+  const selectFacet = (field: FacetField, value: FacetValue) =>
+    applyFilter("all", { field, value: value.id, label: value.label });
   const isSelected = (field: FacetField, value: string) =>
     p.query().field?.field === field && p.query().field?.value === value;
   const closePicker = () => {

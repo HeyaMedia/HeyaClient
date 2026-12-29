@@ -3,7 +3,14 @@
 // server asks, and another session resumes it at its current song.
 import { expect } from "nsh/test";
 import { opId } from "../../api/profile";
-import { musicOutput, serverApp, serverRequest, serverTest, setFaults } from "../support/server";
+import {
+  musicOutput,
+  openSockets,
+  serverApp,
+  serverRequest,
+  serverTest,
+  setFaults,
+} from "../support/server";
 
 type App = Awaited<ReturnType<typeof serverApp>>;
 type Item = { id: string; kind: string; title: string; parent_id?: string };
@@ -343,6 +350,7 @@ serverTest(
 serverTest(
   "Undo puts a removed song back before the song that followed it while another device edits",
   async () => {
+    await openSockets();
     const app = await serverApp("./App.tsx", musicOutput());
     const list = await songs(app);
     const [, b, c, , , , g] = list;
@@ -353,6 +361,12 @@ serverTest(
     await app.waitUntil(() => shows(app, "Removed " + b.title + " from the queue"), slow);
     // Another device moves a later song to play next, ahead of c.
     await elsewhere(app, { op: "move", item: g.id, before: c.id });
+    // Undo must still find c after the change feed replaces the queue objects.
+    await app.waitUntil(
+      () =>
+        app.accessibility("id:queue-remove-0")?.label === "Remove " + g.title + " from the queue",
+      slow,
+    );
     await app.waitFor("label:Undo", slow);
     await app.press("label:Undo");
     await eventually(async () => {

@@ -113,6 +113,8 @@ serverTest("a server library keeps its own sort across a fresh app session", asy
   await app.waitUntil(() => pages(app).some((query) => query.get("sort") === "year"));
   expect(pages(app).at(-1)?.get("order")).toBe("desc");
   const stored = app.storage();
+  // Reopening now must not restore an older sort over the library preference.
+  expect(JSON.parse(stored["heya.place"]).section.library.sort).toBe("year");
   // The name holds the server, the account, the library and its group.
   const library = pages(app)[0].get("library_id")!;
   const key = Object.keys(stored).find((k) => k.startsWith("heya.library:") && k.includes(library));

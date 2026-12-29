@@ -1,4 +1,4 @@
-import { type App, expect, open } from "nsh/test";
+import { type App, expect } from "nsh/test";
 import type {
   AdminLibrary,
   Attempt,
@@ -19,6 +19,7 @@ import { waitFor } from "../support/library";
 import {
   accounts,
   isolatedServerTest,
+  openClient,
   seededItem,
   serverAction,
   serverApp,
@@ -115,7 +116,7 @@ isolatedServerTest(
   "sign in through the real API, display grants, and revoke the session on sign-out",
   async () => {
     const { viewer } = await accounts();
-    const app = await open("../../App.tsx", { ...wide, network: "live" });
+    const app = await openClient("../../App.tsx", { ...wide, network: "live" });
     await settings(app, "Server");
     await app.clear("id:server-address");
     await app.type("id:server-address", serverUrl());
@@ -144,7 +145,7 @@ isolatedServerTest(
   "wrong credentials, a dropped connection, and plain HTTP have separate messages",
   async () => {
     const { viewer } = await accounts();
-    const app = await open("../../App.tsx", { ...wide, network: "live" });
+    const app = await openClient("../../App.tsx", { ...wide, network: "live" });
     await settings(app, "Server");
     await app.clear("id:server-address");
     await app.type("id:server-address", "http://192.0.2.1:8080");
@@ -793,7 +794,8 @@ isolatedServerTest(
     };
     const viewer = await serverApp("./App.tsx", wide);
     await menu(viewer);
-    await viewer.waitFor("text:Pictures");
+    // A movie always offers subtitles. Pictures needs more than one backdrop.
+    await viewer.waitFor("id:action-Subtitles");
     expect(shown(viewer, "Fix match")).toBe(false);
     const app = await serverApp("./App.tsx", { ...wide, account: "admin" });
     await menu(app);

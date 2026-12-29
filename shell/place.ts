@@ -4,6 +4,7 @@
 import { batch, cleanup, computed, effect, signal, Storage, untracked } from "nsh";
 import { hydrate } from "../api/catalog";
 import { restored, server, sessionVersion, signedIn, username } from "../api/client";
+import { onLibraryQuerySaved } from "../api/librarySettings";
 import { openRecent, type RecentHit } from "../pages/search/recent";
 import { musicPanelShown, showMusicPanelHere } from "../player/Player";
 import {
@@ -193,6 +194,9 @@ export function keepPlace() {
     written = text;
     void (text ? Storage.setItem(key, text) : Storage.removeItem(key)).catch(() => {});
   }
+  // The restored page takes precedence over the library's stored query.
+  // Save both on an explicit edit, even if the app closes before the timer.
+  onLibraryQuerySaved(write);
   const changed = computed(() => JSON.stringify(now() ?? null));
   effect(() => {
     changed();

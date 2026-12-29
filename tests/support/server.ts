@@ -1,4 +1,4 @@
-import { open, type OpenOptions, test } from "nsh/test";
+import { type App, open, type OpenOptions, test } from "nsh/test";
 
 type Role = "admin" | "viewer";
 type Credentials = { username: string; password: string };
@@ -10,6 +10,7 @@ type Config = {
   items: Record<string, string>;
   target: "web" | "macos" | null;
   case: string | null;
+  diagnostics?: boolean;
   fixtures: Record<string, string>;
   podcasts: PodcastFeed[];
 };
@@ -28,9 +29,45 @@ export function configureServerTests(value: Config) {
   config = value;
 }
 
+// Keep layout and test IDs, never typed values, storage or screen text.
+const clients: App[] = [];
+
+/** Include sign-in screens as well as clients opened with a test session. */
+export async function openClient(path: string, options: OpenOptions) {
+  const app = await open(path, options);
+  if (config?.diagnostics) clients.push(app);
+  return app;
+}
+
+function reportFailure(name: string, body: () => Promise<void>) {
+  if (!config?.diagnostics) return body;
+  return async () => {
+    try {
+      await body();
+    } catch (error) {
+      const trees = clients.map((app) => {
+        try {
+          return app.layoutTree();
+        } catch {
+          return null; // A previous session may already be disposed.
+        }
+      });
+      const reason = String(error).split(/; on screen:|\n/)[0];
+      try {
+        await control({ action: "failure", name, reason, trees });
+      } catch {
+        console.log("Could not capture the failed test's layout.");
+      }
+      throw error;
+    } finally {
+      clients.length = 0;
+    }
+  };
+}
+
 /** Register only when the runner has provisioned a server for this file. */
 export function serverTest(name: string, body: () => Promise<void>, timeout = 30000) {
-  if (config) test(name, body, timeout);
+  if (config) test(name, reportFailure(name, body), timeout);
 }
 
 /** Register only the case assigned to this disposable clone. */
@@ -40,7 +77,7 @@ export function isolatedServerTest(
   body: () => Promise<void>,
   timeout = 60000,
 ) {
-  if (config?.case === key) test(name, body, timeout);
+  if (config?.case === key) test(name, reportFailure(name, body), timeout);
 }
 
 function connection() {
@@ -191,7 +228,7 @@ export async function serverApp(
     action: "login",
     account,
   });
-  return open("../../" + path, {
+  return openClient("../../" + path, {
     width: 1440,
     height: 900,
     platform: "macos",

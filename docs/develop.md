@@ -82,6 +82,8 @@ Port 3092 answers only on your own computer. It refuses every request that chang
 
 [Nightly server tests](../.github/workflows/server-tests.yml) runs on Linux at 01:23 UTC and on request from **Actions** on `main`. It uses the newest released Heya Server image, generated media and a fresh database for each file or isolated case. Pushes and releases run separately.
 
+If a server test fails, download `server-failures` for that run attempt from **Actions** within two days. Each failed file or isolated case has a filtered server log. In `failures.json`, look for the test name, the visible layout of each open app and the last 100 requests with their status and timing. A crash before the app opens may leave only the log. Set `HEYA_TEST_FAILURES` to an empty folder outside the checkout to collect the same reports locally.
+
 To repeat a case locally, install Docker, FFmpeg and OpenSSL. Set `HEYA_TEST_SERVER_SOURCE` to the matching server checkout with its [synthetic media](https://github.com/HeyaMedia/HeyaServer/tree/main/testdata/media) generated. In the client folder, run `python3 tests/server/harness/runner.py --binary /path/to/heya --case password Admin.server.test.tsx`. Replace `--case password Admin.server.test.tsx` with `--all` for the whole suite. The workspace command `python3 tests/frontend_server.py` uses the same runner.
 
 Tests draw no video and play no sound. Set `HEYA_NATIVE_VIDEO_TESTS=1` or `HEYA_NATIVE_AUDIO_TESTS=1` to allow it in a test with a native `--target`.

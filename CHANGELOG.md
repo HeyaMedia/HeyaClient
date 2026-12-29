@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Undo** puts a removed song back before the song that followed it, even if another device rearranged the queue.
+- **Libraries** remember your sort order even if you close Heya right after changing it. The filter menu closes when you make a choice.
+
 ## 0.1.30 (2026-12-29)
 
 - **Settings** open on the overview of your server if you manage it. Figures stand on cards on every page, and a card names what needs you. The menu shows how many people are playing something right now.

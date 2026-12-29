@@ -2144,7 +2144,9 @@ export async function restoreToQueue(
   if (!playing() || !items.length) return null;
   const list = queue();
   const back = items.filter((i) => !list.some((q) => trackId(q) === trackId(i)));
-  const spot = before ? list.indexOf(before) : -1;
+  // A change from another device rebuilds the queue with new objects.
+  // Match the following song by the same identity used by the move operation.
+  const spot = before ? list.findIndex((item) => trackId(item) === trackId(before)) : -1;
   const at = spot > queueIndex() ? spot : list.length;
   const next = [...list.slice(0, at), ...back, ...list.slice(at)];
   if (!mirrors() || !back.every(queueable)) return local(() => showLocalQueue(next));

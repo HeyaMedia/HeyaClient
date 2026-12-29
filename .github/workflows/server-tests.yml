@@ -39,4 +39,13 @@ jobs:
             -p IPAddressDeny=any -p IPAddressAllow=localhost \
             --setenv="HOME=$HOME" --setenv="PATH=$PATH" --setenv="RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN" \
             --setenv=CARGO_INCREMENTAL=0 --setenv=CARGO_NET_OFFLINE=true --setenv=GITHUB_ACTIONS=true \
+            --setenv="HEYA_TEST_FAILURES=$RUNNER_TEMP/server-failures" \
             /bin/bash tests/server/harness/linux.sh "$RUNNER_TEMP/release"
+      - name: Save diagnostics for failed server cases
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-failures-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/server-failures
+          retention-days: 2
+          if-no-files-found: ignore

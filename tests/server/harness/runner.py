@@ -29,6 +29,7 @@ from time import monotonic, sleep
 from urllib.parse import parse_qs, urlsplit
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
+from diagnostics import Trace, publish
 from frontend_playback import seed_playback_media, verify_play_intent
 from frontend_podcasts import localize_audio, podcast_server, seed_podcasts
 from frontend_readers import READER_BOOKS, seed_reader_books
@@ -583,9 +584,15 @@ def quiet_log(self, *_):
     pass
 
 
+class FixtureServer(ThreadingHTTPServer):
+    # Python 3.12 and 3.13 queue just five connections. A screenful of art
+    # can fill that backlog before a queue edit reaches the proxy.
+    request_queue_size = socket.SOMAXCONN
+
+
 @contextmanager
 def loopback(handler, tls=None, port=0):
-    with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
+    with FixtureServer(("127.0.0.1", port), handler) as server:
         scheme = "https" if tls else "http"
         url = f"{scheme}://127.0.0.1:{server.server_port}"
         local_port(url)
@@ -680,12 +687,21 @@ def proxy(upstream, accounts, actions=None, *, podcast_audio=None, listen=0):
     # Web sockets get through only for a test that asks for them.
     sockets = Event()
     rules, told = [], []
+    trace = Trace()
+    save_trace = actions.pop("save_trace", None) if actions else None
     # How films and songs arrive: "rate" in bytes a second, 0 to freeze them, or
     # "gone" for a server that cannot reach its files.
     media = {"rate": None, "gone": False}
 
     def api(path, method="GET", token=None, body=None):
-        return api_request(port, path, method, token, body)
+        finish = trace.start(method, path, "test")
+        try:
+            reply = api_request(port, path, method, token, body)
+        except Exception:
+            finish("disconnected")
+            raise
+        finish(reply["status"])
+        return reply
 
     def wait_for_job(job_id, token, timeout):
         path = f"/v1/admin/jobs/{int(job_id)}"
@@ -755,6 +771,9 @@ def proxy(upstream, accounts, actions=None, *, podcast_audio=None, listen=0):
 
         def handle_control(self, body):
             command = json.loads(body)
+            if command["action"] == "failure":
+                trace.capture(command)
+                return self.reply(200, None)
             if command["action"] == "accounts":
                 return self.reply(200, accounts)
             if command["action"] == "faults":
@@ -795,7 +814,21 @@ def proxy(upstream, accounts, actions=None, *, podcast_audio=None, listen=0):
                 return self.reply(200, actions[command["action"]]())
             self.reply(400, {"code": "unknown_test_command"})
 
+        def send_response(self, code, message=None):
+            self.status = code
+            super().send_response(code, message)
+
         def forward(self):
+            if self.path == control:
+                return self.dispatch()
+            finish = trace.start(self.command, self.path, "app")
+            self.status = "disconnected"
+            try:
+                return self.dispatch()
+            finally:
+                finish(self.status)
+
+        def dispatch(self):
             route = urlsplit(self.path)
             if route.netloc or not route.path.startswith("/"):
                 self.send_error(400)
@@ -915,6 +948,8 @@ def proxy(upstream, accounts, actions=None, *, podcast_audio=None, listen=0):
             yield url, control
         finally:
             closing.set()
+            if save_trace:
+                save_trace(trace)
 
 
 def run_nsh(path, target, headless, log, stop=None):
@@ -1048,6 +1083,8 @@ def with_clone(Service, base, sql, index, root, stamps, items, accounts, provide
                 again.__enter__()
                 running.append(again)
 
+            if os.environ.get("HEYA_TEST_FAILURES"):
+                actions["save_trace"] = lambda trace: trace.save(logs, index)
             actions["restart_server"] = restart_server
             actions["accept_albums"] = lambda: accept_albums(sql, name)
             actions["empty_server"] = lambda: sql("UPDATE libraries SET removed_at = now() WHERE removed_at IS NULL", name)
@@ -1065,6 +1102,7 @@ def with_clone(Service, base, sql, index, root, stamps, items, accounts, provide
                 stage = Path(temporary)
                 (stage / "server.json").write_text(json.dumps(dict(url=url, control=control, items=items,
                                                                  target=args.target, case=case, fixtures=fixtures,
+                                                                 diagnostics=bool(os.environ.get("HEYA_TEST_FAILURES")),
                                                                  podcasts=[feed.config() for feed in feeds])))
                 (stage / "configure.ts").write_text('import config from "./server.json";\n'
                     'import { configureServerTests } from "../../tests/support/server";\nconfigureServerTests(config);\n')
@@ -1165,7 +1203,7 @@ def main():
             pending = [pool.submit(with_clone, Service, base, sql, index, root, stamps, items, accounts,
                                    provider, run, args, logs, stop) for index, run in enumerate(runs, 1)]
             try:
-                for (file, case), result in zip(runs, pending):
+                for index, ((file, case), result) in enumerate(zip(runs, pending), 1):
                     label = file.name if file else "Playback self-test"
                     if case:
                         label += f" [{case}]"
@@ -1180,6 +1218,8 @@ def main():
                         failures += 1
                         prefix = "::error::" if os.environ.get("GITHUB_ACTIONS") else ""
                         print(f"{prefix}{label} failed", flush=True)
+                        if directory := os.environ.get("HEYA_TEST_FAILURES"):
+                            publish(directory, logs, index, label)
             finally:
                 stop.set()
             elapsed(f"{len(runs)} test runs (up to {jobs} concurrent)", start)

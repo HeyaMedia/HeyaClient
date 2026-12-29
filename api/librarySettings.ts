@@ -17,6 +17,13 @@ import {
 // Each library remembers its filters, order and look on this device. A
 // history entry keeps its own, so Back returns to the same results.
 const settingsKey = (library: string) => "heya.library:" + library;
+const queryListeners = new Set<() => void>();
+
+/** A section's query is a plain history field, so changing it does not signal navigation. */
+export function onLibraryQuerySaved(listener: () => void) {
+  queryListeners.add(listener);
+  cleanup(() => queryListeners.delete(listener));
+}
 const remembered = new Map<string, { query?: LibraryQuery; look?: LibraryLook }>();
 const own = (record: object, key: unknown) => typeof key === "string" && Object.hasOwn(record, key);
 function readSettings(raw: string | null): { query?: LibraryQuery; look?: LibraryLook } {
@@ -106,6 +113,9 @@ export function useLibrarySettings(
       page.library = q;
       query.set(q);
       save();
+      if (page === untracked(current)) {
+        for (const listener of queryListeners) listener();
+      }
     },
     setLook(next: LibraryLook) {
       if (next.mode !== untracked(look).mode) {
