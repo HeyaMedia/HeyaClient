@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.34 (2026-12-29)
+
 - The open page updates when Heya adds or removes a title. During a scan, Heya groups changes to keep your place.
 
 ## 0.1.33 (2026-12-29)
