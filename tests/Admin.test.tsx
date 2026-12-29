@@ -507,15 +507,15 @@ test("the dashboard names what needs attention and stops a stream after a confir
   expect(shown(app, "4 jobs failed")).toBe(true);
   expect(shown(app, "/srv/media has only")).toBe(true);
   expect(app.accessibility("id:load-cpu")?.name).toContain("Processor");
-  // The pointer reads the values of a chart, and the arrow keys go on from there.
+  // Playing now is above the charts. Open the confirmation before scrolling past it.
+  await press(app, "stop-playback-" + state.playback[0].id);
+  expect(shown(app, "Stop “The Arrival” for viewer on Living room")).toBe(true);
+  await app.press("label:Keep");
   const plot = () => app.accessibility("id:load-cpu-plot")?.name ?? "";
   expect(plot()).toBe("Processor");
   await app.scroll("id:page", 500);
   await app.hover("id:load-cpu-plot");
   await app.waitUntil(() => plot().includes("%"));
-  await press(app, "stop-playback-" + state.playback[0].id);
-  expect(shown(app, "Stop “The Arrival” for viewer on Living room")).toBe(true);
-  await app.press("label:Keep");
   await press(app, "need-disk-/srv/media");
   await app.waitFor("id:storage-disks");
   expect(shown(app, "Films")).toBe(true);
