@@ -3,7 +3,7 @@
 // stacked bar with a legend. The charts over time read their exact values
 // under the pointer and with the arrow keys. The others always show them.
 import { Canvas, computed, type JSX, signal, Text, untracked, View } from "nsh";
-import { capitals, inside, number, t, tx } from "../../i18n";
+import { capitals, number, t, tx } from "../../i18n";
 import { clockTime, dayAndTime, shortMonth } from "../../i18n/dates";
 import { curve, fill, ink, ring, rounding, row, slab, type } from "../../theme";
 import { Icon, type SymbolName } from "../../components/Icon";
@@ -165,7 +165,7 @@ export function Columns(p: {
   const words = (c: Column) =>
     moment(c.at, span()) + ": " + (c.note ? c.note + " · " : "") +
     (c.values
-      ? p.series.map((s, i) => number(c.values![i]) + " " + inside(s.name))
+      ? p.series.map((s, i) => number(c.values![i]) + " " + s.name)
         .join(", ")
       : t("no data"));
   const read = () => {
@@ -186,8 +186,6 @@ export function Columns(p: {
             </View>
           )}
         </Each>
-        <View style={{ flex: 1 }} />
-        <Text testID={p.id + "-value"} style={[type.time, { flexShrink: 1 }]}>{read()}</Text>
       </View>
       <View>
         <Plot
@@ -230,6 +228,26 @@ export function Columns(p: {
             }}
           />
         </Plot>
+        {read()
+          ? (
+            <View
+              style={{
+                position: "absolute",
+                bottom: "100%",
+                right: 0,
+                maxWidth: "100%",
+                pointerEvents: "none",
+                backgroundColor: ink.surface,
+                borderWidth: 1,
+                borderColor: ink.rule,
+                borderRadius: 10,
+                padding: 10,
+              }}
+            >
+              <Text testID={p.id + "-value"} style={[type.time, { fontSize: 13 }]}>{read()}</Text>
+            </View>
+          )
+          : null}
       </View>
     </View>
   );

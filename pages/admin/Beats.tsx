@@ -5,7 +5,7 @@ import { plural, t } from "../../i18n";
 import { type } from "../../theme";
 import type { BeatsProgress } from "../../api/admin";
 import { count } from "./format";
-import { Badge, Meter, Part } from "./parts";
+import { Badge, Part } from "./parts";
 
 type Tone = "good" | "fair" | "quiet" | "accent";
 
@@ -79,10 +79,6 @@ export function BeatsPart(p: { beats: BeatsProgress }) {
       </Text>
       <View style={{ gap: 6 }}>
         <Text testID="beats-figures" style={[type.time, { fontSize: 13 }]}>{figures()}</Text>
-        <Meter
-          label={t("Songs whose beats are known")}
-          fraction={p.beats.tracks ? p.beats.measured / p.beats.tracks : 0}
-        />
         {note() ? <Text style={type.meta}>{note()}</Text> : null}
       </View>
     </Part>

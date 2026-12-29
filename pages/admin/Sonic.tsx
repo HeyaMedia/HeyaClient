@@ -339,6 +339,33 @@ export function SonicPanel(p: { area: string }) {
                   </Row>
                 </Group>
                 <Speed state={s()} change={change} />
+                {s().beats && !s().steps?.some((x) => x.name === "beats" && counting(x))
+                  ? <BeatsPart beats={s().beats!} />
+                  : null}
+                {s().libraries.length && !s().steps?.some((x) => x.name === "clap" && counting(x))
+                  ? (
+                    <Part id="description-search" title={t("Search by description")}>
+                      <Text style={[type.meta, { lineHeight: 19 }]}>
+                        {t(
+                          "Analyzed songs can be found by how they sound, such as “slow piano in the rain”. Songs analyzed before this existed need another pass.",
+                        )}
+                      </Text>
+                      <Each of={s().libraries} key={(l) => l.library_id}>
+                        {(l) => (
+                          <View style={row}>
+                            <Text style={[type.label, { flex: 1 }]}>{l().name}</Text>
+                            <Text style={[type.time, { fontSize: 13 }]}>
+                              {t("{withTextEmbedding} of {tracks}", {
+                                withTextEmbedding: count(l().with_text_embedding),
+                                tracks: count(l().tracks),
+                              })}
+                            </Text>
+                          </View>
+                        )}
+                      </Each>
+                    </Part>
+                  )
+                  : null}
               </View>
             )
             : models
@@ -492,46 +519,7 @@ export function SonicPanel(p: { area: string }) {
                 </Row>
               </Group>
             )
-            : (
-              <>
-                <MusicProgress data={s()} pause={pause} busy={!!change.busy()} />
-                {s().beats && !s().steps?.some((x) => x.name === "beats" && counting(x))
-                  ? <BeatsPart beats={s().beats!} />
-                  : null}
-                {s().libraries.length && !s().steps?.some((x) => x.name === "clap" && counting(x))
-                  ? (
-                    <Part id="description-search" title={t("Search by description")}>
-                      <Text style={[type.meta, { lineHeight: 19 }]}>
-                        {t(
-                          "Analyzed songs can be found by how they sound, such as “slow piano in the rain”. Songs analyzed before this existed need another pass.",
-                        )}
-                      </Text>
-                      <Each of={s().libraries} key={(l) => l.library_id}>
-                        {(l) => (
-                          <View style={{ gap: 6 }}>
-                            <View style={row}>
-                              <Text style={[type.label, { flex: 1 }]}>{l().name}</Text>
-                              <Text style={[type.time, { fontSize: 13 }]}>
-                                {t("{withTextEmbedding} of {tracks}", {
-                                  withTextEmbedding: count(l().with_text_embedding),
-                                  tracks: count(l().tracks),
-                                })}
-                              </Text>
-                            </View>
-                            <Meter
-                              label={t("{name} songs that description search finds", {
-                                name: l().name,
-                              })}
-                              fraction={l().tracks ? l().with_text_embedding / l().tracks : 0}
-                            />
-                          </View>
-                        )}
-                      </Each>
-                    </Part>
-                  )
-                  : null}
-              </>
-            )}
+            : <MusicProgress data={s()} pause={pause} busy={!!change.busy()} />}
       </If>
       {settings || todo || (!models && state.data() && !state.data()!.steps?.length)
         ? (

@@ -846,7 +846,7 @@ test("Music analysis shows how far the beats of songs are", async () => {
   const state = serverState();
   const beats = { tracks: 1000, measured: 400, steady: 300, per_hour: 20, state: "running" };
   Object.assign(state.engine.analysis, { beats });
-  const { app } = await admin("Music analysis", state);
+  const { app } = await admin("Music settings", state);
   await app.waitFor("id:analysis-beats");
   expect(shown(app, "400 of 1,000 songs · 300 with a steady beat · 20 songs per hour")).toBe(true);
   expect(shown(app, "About 30 hours to go.")).toBe(true);
@@ -856,7 +856,7 @@ test("Music analysis says why the beats wait, and leaves them out without the se
   const state = serverState();
   const beats = { tracks: 1000, measured: 0, steady: 0, per_hour: null, state: "waiting" };
   Object.assign(state.engine.analysis, { beats });
-  const { app } = await admin("Music analysis", state);
+  const { app } = await admin("Music settings", state);
   await app.waitFor("id:analysis-beats");
   expect(shown(app, "The analysis of songs goes first. The beats follow after it.")).toBe(true);
   expect(shown(app, "to go.")).toBe(false);
