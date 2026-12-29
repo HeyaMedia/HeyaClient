@@ -134,24 +134,23 @@ function Charts(p: { range: Range }) {
   );
 }
 
+export function jobColumns(found: Schema["JobHour"][], hours: number) {
+  const sums = new Map<number, [done: number, failed: number]>();
+  for (const x of found) {
+    const at = Math.floor((stamp(x.at) ?? 0) / HOUR) * HOUR;
+    const now = sums.get(at) ?? [0, 0];
+    sums.set(at, [now[0] + x.done, now[1] + x.failed]);
+  }
+  const end = Math.floor(Math.max(Date.now(), ...sums.keys()) / HOUR) * HOUR;
+  return Array.from({ length: hours }, (_, i) => {
+    const at = end - (hours - 1 - i) * HOUR;
+    return { at, values: sums.get(at) ?? [0, 0] };
+  });
+}
+
 function JobHours(p: { week: boolean }) {
   const state = live(jobs[p.week ? "week" : "day"], onNews);
-  const columns = computed(() => {
-    const found = state.data();
-    if (!found) return [];
-    const sums = new Map<number, [done: number, failed: number]>();
-    for (const x of found) {
-      const at = Math.floor((stamp(x.at) ?? 0) / HOUR) * HOUR;
-      const now = sums.get(at) ?? [0, 0];
-      sums.set(at, [now[0] + x.done, now[1] + x.failed]);
-    }
-    const end = Math.floor(Math.max(Date.now(), ...sums.keys()) / HOUR) * HOUR;
-    const hours = p.week ? 7 * 24 : 24;
-    return Array.from({ length: hours }, (_, i) => {
-      const at = end - (hours - 1 - i) * HOUR;
-      return { at, values: sums.get(at) ?? [0, 0] };
-    });
-  });
+  const columns = computed(() => jobColumns(state.data() ?? [], p.week ? 7 * 24 : 24));
   const total = (i: number) => columns().reduce((n, c) => n + c.values[i], 0);
   return (
     <View style={{ gap: 12 }}>

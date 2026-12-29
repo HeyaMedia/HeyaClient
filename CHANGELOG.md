@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Settings > Libraries** shows current scans, hourly jobs and files that need attention. Open a problem to go to its library.
 - **Translations** cover the new Settings pages and language choices per title in all 21 languages.
 
 ## 0.1.32 (2026-12-29)

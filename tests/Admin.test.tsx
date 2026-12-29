@@ -775,7 +775,7 @@ test("jobs retry and clear in bulk, and scans start and stop together", async ()
   expect(shown(app, "Waiting and running jobs stay.")).toBe(true);
   await press(app, "confirm-action");
   await app.waitUntil(() => shown(app, "finished job"));
-  await app.press("id:side-Libraries");
+  await openArea(app, "Libraries");
   await press(app, "scan-all");
   await app.waitFor("text:4 library scans start soon.");
   await press(app, "cancel-scans");
@@ -1133,10 +1133,10 @@ test("the settings search finds a setting by another word and opens its page", a
   await app.waitFor("id:settings-search");
   await app.type("id:settings-search", "caption sizes");
   await app.waitFor("id:find-Playback-Subtitle size");
-  expect(app.shows("id:side-Libraries")).toBe(false);
+  expect(app.shows("id:side-Library dashboard")).toBe(false);
   await press(app, "find-Playback-Subtitle size");
   await app.waitFor("text:Subtitle size");
-  expect(app.shows("id:side-Libraries")).toBe(true);
+  expect(app.shows("id:side-Library dashboard")).toBe(true);
   await app.type("id:settings-search", "zzz");
   await app.waitFor("text:NOTHING FOUND");
 });

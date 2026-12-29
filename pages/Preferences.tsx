@@ -27,6 +27,7 @@ import { rights } from "../api/rights";
 import { ServerPanel } from "./admin/Server";
 import { OverviewBadges, OverviewPanel } from "./admin/Overview";
 import { LibrariesPanel } from "./admin/Libraries";
+import { LibraryDashboard } from "./admin/LibraryDashboard";
 import { ActivityPanel } from "./admin/Activity";
 import { MetadataEditorPanel } from "./admin/MetadataEditor";
 import { AgeRatings } from "./admin/AgeRatings";
@@ -171,6 +172,8 @@ function Administration(p: { area: string }) {
   const page = () =>
     p.area === "Dashboard"
       ? <OverviewPanel />
+      : p.area === "Library dashboard"
+      ? <LibraryDashboard />
       : p.area === "Libraries"
       ? <LibrariesPanel />
       : p.area === "Clean up"
@@ -414,7 +417,9 @@ export function Preferences(p: { profile: boolean }) {
     : index
     ? first
     : moved[page.area] ?? (page.area || first);
-  const home = serverPages.find((x) => x.name === requested && requested !== "AI");
+  // An existing tab key can also be the name of its parent (Libraries).
+  const home = !serverPage(requested) && requested !== "AI" &&
+    serverPages.find((x) => x.name === requested);
   const active = home ? areaOf(home) : requested;
   const parent = serverPage(active);
   const admin = !!parent;

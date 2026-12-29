@@ -25,8 +25,13 @@ export const sections: Section[] = [
       },
       {
         name: later("Libraries"),
+        key: "Library dashboard",
         icon: "folder",
         about: later("Your folders, and how Heya reads them."),
+        tabs: [
+          tab("Library dashboard", later("Dashboard")),
+          tab("Libraries", later("Settings")),
+        ],
       },
       {
         name: later("Matches"),

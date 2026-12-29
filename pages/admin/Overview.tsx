@@ -66,11 +66,12 @@ const soundProblem: Partial<Record<SoundStatus, string>> = {
   not_connected: later("Connect AcoustID in Online services to recognize songs by sound."),
 };
 
-interface Need {
+export interface Need {
   id: string;
   text: string;
   tone: "fair" | "poor";
   page: string;
+  open?: () => void;
 }
 /** What an administrator should look at, the most urgent first. */
 function needs(o: Overview, disks?: StorageReport, questions: CleanUpQuestion[] = []): Need[] {
@@ -178,9 +179,9 @@ function certificateNeed(ends: string): Need {
   };
 }
 
-function Attention(p: { needs: () => Need[] }) {
-  const destination = (name: string) =>
-    name === "Activity" ? t("Activity") : said(serverPage(name)?.name ?? name);
+export function Attention(p: { needs: () => Need[] }) {
+  const destination = ({ page, open }: Need) =>
+    open ? page : page === "Activity" ? t("Activity") : said(serverPage(page)?.name ?? page);
   return (
     <Card id="attention" title={t("Needs you")} icon="activity">
       {p.needs().length
@@ -191,9 +192,13 @@ function Attention(p: { needs: () => Need[] }) {
                 id={"need-" + n().id}
                 label={t("{text} Open {page}", {
                   text: n().text,
-                  page: destination(n().page),
+                  page: destination(n()),
                 })}
-                press={() => openSection("Settings", n().page)}
+                press={() => {
+                  const need = n();
+                  if (need.open) need.open();
+                  else openSection("Settings", need.page);
+                }}
                 style={[row, {
                   gap: 12,
                   minHeight: 46,
@@ -212,7 +217,7 @@ function Attention(p: { needs: () => Need[] }) {
                 />
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={[type.label, { fontWeight: 540 }]}>{n().text}</Text>
-                  <Text style={[type.meta, { fontSize: 12.5 }]}>{destination(n().page)}</Text>
+                  <Text style={[type.meta, { fontSize: 12.5 }]}>{destination(n())}</Text>
                 </View>
                 <Icon name="right" size={13} color={ink.muted} />
               </Tap>

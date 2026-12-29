@@ -609,7 +609,8 @@ test("files that make no sense go to the trash after a look, and come back", asy
   await app.waitUntil(() => app.texts().includes("Moved 2 files to the trash."));
   expect(trash.sent.at(-1)).toMatchObject({ count: 2, items: [album(0), album(1)] });
 
-  await app.press("id:side-Libraries");
+  await app.press("id:side-Library dashboard");
+  await app.press("id:area-Libraries");
   await app.waitFor("id:put-back-" + id(8000));
   await app.press("id:put-back-" + id(8000));
   await app.press("id:confirm-action");
@@ -633,7 +634,8 @@ test("files leave the trash for good only after a list and a second question", a
   await app.press("id:trash-move");
   await app.waitUntil(() => app.texts().includes("Moved 2 files to the trash."));
 
-  await app.press("id:side-Libraries");
+  await app.press("id:side-Library dashboard");
+  await app.press("id:area-Libraries");
   await app.waitFor("id:delete-" + id(8000));
   // Nothing is old yet.
   expect(app.shows("id:delete-old")).toBe(false);

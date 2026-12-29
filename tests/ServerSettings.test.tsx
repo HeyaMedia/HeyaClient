@@ -132,8 +132,8 @@ const routes: [string, string, string[]][] = [
     "Recent activity",
   ]],
   ["Dashboard", "Activity", ["Activity", "Schedules", "Jobs at once", "Failed jobs"]],
-  ["Libraries", "Libraries", [
-    "Libraries",
+  ["Library dashboard", "Library dashboard", ["Libraries"]],
+  ["Library dashboard", "Libraries", [
     "Add library",
     "Library folders",
     "Scan options",

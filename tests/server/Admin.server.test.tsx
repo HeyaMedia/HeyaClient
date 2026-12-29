@@ -106,7 +106,7 @@ async function menu(app: App, trigger: string, label: string) {
 }
 
 async function reloadAccounts(app: App) {
-  await press(app, "side-Libraries");
+  await openArea(app, "Libraries");
   await press(app, "side-Accounts");
   await waitFor(app, "user-table");
 }
@@ -607,7 +607,7 @@ isolatedServerTest("sonic", "both admin entry points queue real music-analysis w
   expect(record?.scheduled).toBe(false);
   expect(record?.queued).toBeGreaterThan(0);
   expect((await latestJob(app, "sonic_analysis", records.id)).state).toBe("available");
-  await press(app, "side-Libraries");
+  await openArea(app, "Libraries");
   await press(app, "open-library-" + records.id);
   await press(app, "sonic-" + records.id);
   await app.waitUntil(() => app.enabled("id:sonic-start"));

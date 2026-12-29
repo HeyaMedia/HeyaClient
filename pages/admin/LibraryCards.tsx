@@ -59,7 +59,7 @@ const scanning = (l: AdminLibrary) => !!l.last_scan && !l.last_scan.finished_at;
 export const offline = (l: AdminLibrary) =>
   l.last_scan?.outcome === "failed" && l.last_scan.summary === "root_offline";
 
-const unusable = (files: number) =>
+export const unusable = (files: number) =>
   plural(files, "{n} file is missing or cannot be read", "{n} files are missing or cannot be read");
 
 /** "Music and Films are being scanned. 3 libraries need a look." */
