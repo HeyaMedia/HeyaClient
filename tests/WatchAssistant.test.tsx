@@ -7,7 +7,11 @@ const title = "Harbor Signal";
 const playback = "harbor-session";
 const person = { id: "avery", name: "Avery Finch", role: "Gatekeeper" };
 
-async function launch(width: number, height: number, phone = false, allowed = true) {
+async function launch(
+  width: number,
+  height: number,
+  { phone = false, allowed = true, tv = false } = {},
+) {
   const film: CatalogItem = {
     id: "harbor",
     kind: "movie",
@@ -40,7 +44,7 @@ async function launch(width: number, height: number, phone = false, allowed = tr
     width,
     height,
     platform: phone ? "ios" : "macos",
-    storage: signedInStorage,
+    storage: tv ? { ...signedInStorage, "heya.test.tv": "1" } : signedInStorage,
     reducedMotion: true,
     network: {
       "GET http://socket.test/lines": () => ({ body: lines.join("\n") }),
@@ -117,13 +121,13 @@ test("video context and the spoiler confirmation stay in the same assistant run"
 });
 
 test("a login with the video assistant off has no button", async () => {
-  const { app } = await launch(1280, 720, false, false);
+  const { app } = await launch(1280, 720, { allowed: false });
   await app.waitUntil(() => app.requests().some((r) => r.url.endsWith("/v1/account/ai")));
   expect(app.shows("id:video-ask-heya")).toBe(false);
 });
 
 test("the phone opens the sheet and remembers the pause switch on reopening", async () => {
-  const { app } = await launch(390, 844, true);
+  const { app } = await launch(390, 844, { phone: true });
   await app.waitFor("id:video-ask-heya");
   await app.press("id:video-ask-heya");
   await app.waitFor("id:watch-pause");
@@ -134,4 +138,20 @@ test("the phone opens the sheet and remembers the pause switch on reopening", as
   await app.press("id:video-ask-heya");
   await app.waitFor("id:watch-pause");
   expect(app.accessibility("id:watch-pause")?.checked).toBe("true");
+});
+
+test("the TV remote can ask a suggested question without opening the keyboard", async () => {
+  const { app, asks } = await launch(1280, 720, { tv: true });
+  await app.waitFor("id:video-ask-heya");
+  await app.press("id:captions");
+  await app.keyboard.press("escape");
+  await app.keyboard.press("right");
+  await app.keyboard.press("enter");
+  await app.waitFor("id:watch-question-scene");
+  await app.keyboard.press("down");
+  await app.keyboard.press("enter");
+  await app.waitUntil(() => asks().length === 1);
+  expect(["scene", "about", "known_from", "dialogue", "catch_up"]).toContain(
+    asks()[0].watch.intent,
+  );
 });

@@ -30,7 +30,7 @@ import { PhoneSheet } from "../components/PhoneSheet";
 import { Knob } from "../pages/settings/controls";
 import { Line } from "../shell/AssistantLine";
 import { focusTarget } from "../shell/focus";
-import { center, ink, inset, pane, ring, rounding, row, type } from "../theme";
+import { center, ink, inset, pane, ring, rounding, row, tv, type } from "../theme";
 
 const pauseKey = "heya.video.pause-while-asking";
 export const pauseWhileAsking = signal(false);
@@ -230,7 +230,7 @@ export function WatchAssistant(p: {
         stop={busy() ? stopAnswer : undefined}
         node={(node) => {
           field = node;
-          if (!p.sheet) queueMicrotask(() => field?.focus());
+          if (!p.sheet && !untracked(tv)) queueMicrotask(() => field?.focus());
         }}
       />
     </View>
@@ -265,7 +265,16 @@ export function WatchAssistant(p: {
       ]}
     >
       <PanelHead title={t("Ask Heya")} line={title() || undefined}>
-        <Circle id="watch-close" icon="close" size={16} label={t("Close")} press={p.close} />
+        <Circle
+          id="watch-close"
+          icon="close"
+          size={16}
+          label={t("Close")}
+          press={p.close}
+          node={(node) => {
+            if (untracked(tv)) queueMicrotask(() => node.focus());
+          }}
+        />
       </PanelHead>
       <Scroll
         style={{ flexShrink: 1 }}

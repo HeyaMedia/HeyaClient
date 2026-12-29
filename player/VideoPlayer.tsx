@@ -1374,11 +1374,12 @@ function VideoTitle(
     effect(() => Video.setSubtitleDelay(native.id, subtitleDelay()));
     effect(() => Video.setAudioDelay(native.id, audioDelay()));
   }
-  // In the audio and subtitle menus the arrow keys walk the tracks and settings, as
-  // the ten-foot layout does elsewhere, instead of seeking: a remote has no Tab.
+  // A remote has no Tab. Arrow keys move between the ten-foot controls and the
+  // choices in the audio and subtitle menus.
   effect(() => {
-    if (menu() !== "captions" && menu() !== "audio") return;
+    if (!tv() && menu() !== "captions" && menu() !== "audio") return;
     const move = (direction: Direction) => () => {
+      activity();
       void moveFocus(direction, { x: 0, y: 0, w: windowSize().width, h: windowSize().height });
     };
     return keymap.bind(
@@ -1452,13 +1453,12 @@ function VideoTitle(
   keymap.bind("space", shortcut(togglePause), { when: "notEditing", overFocused: "pointer" });
   keymap.bind(
     {
-      left: shortcut(() => go(position() - 10)),
-      right: shortcut(() => go(position() + 10)),
       k: shortcut(togglePause),
       j: shortcut(() => go(position() - 10)),
       l: shortcut(() => go(position() + 10)),
-      // The ten-foot layout moves the focus with these.
       ...(tv() ? {} : {
+        left: shortcut(() => go(position() - 10)),
+        right: shortcut(() => go(position() + 10)),
         up: shortcut(() => changeVolume(0.05)),
         down: shortcut(() => changeVolume(-0.05)),
       }),
