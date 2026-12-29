@@ -107,7 +107,7 @@ export function WatchAssistant(p: {
 }) {
   const options = live(() => watchOptions(p.playback));
   const settings = signal(false);
-  const choice = () => {
+  const dialoguePermission = () => {
     const saved = dialogueChoice();
     return saved?.playback === p.playback ? saved.allowed : undefined;
   };
@@ -142,7 +142,7 @@ export function WatchAssistant(p: {
       playback_id: p.playback,
       position_ms: position,
       intent: understood,
-      share_dialogue: untracked(choice) === true,
+      share_dialogue: untracked(dialoguePermission) === true,
       confirm_ending: confirm,
     });
   };
@@ -217,8 +217,8 @@ export function WatchAssistant(p: {
                   <SwitchRow
                     id="watch-share"
                     name={t("Share subtitles for answers")}
-                    on={choice() === true}
-                    change={() => chooseDialogue(untracked(choice) !== true)}
+                    on={dialoguePermission() === true}
+                    change={() => chooseDialogue(untracked(dialoguePermission) !== true)}
                   />
                   <Text style={type.meta}>{privacy()}</Text>
                 </View>
@@ -253,7 +253,7 @@ export function WatchAssistant(p: {
                           : t("Looking…")}
                       </Text>
                     )}
-                  {permission() && choice() === undefined
+                  {permission() && dialoguePermission() === undefined
                     ? (
                       <View style={{ gap: 4 }}>
                         <Text style={type.meta}>{privacy()}</Text>
