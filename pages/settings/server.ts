@@ -59,10 +59,11 @@ export const sections: Section[] = [
     links: [
       {
         name: later("Films and TV"),
-        key: "Skip intro/credits",
+        key: "Films and TV",
         icon: "movie",
         about: later("What Heya adds to your films and shows."),
         tabs: [
+          tab("Films and TV", later("Dashboard")),
           tab("Skip intro/credits", later("Skip intros and credits")),
           tab("Trickplay", later("Timeline pictures")),
           tab("Age ratings", later("Age ratings")),

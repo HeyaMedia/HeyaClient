@@ -26,7 +26,7 @@ import {
 import { count, named } from "./format";
 
 type Counted = Schema["SkipMarkers"]["libraries"][number];
-const known = (c: Counted) => c.chapters + c.detected + c.online;
+export const known = (c: Counted) => c.chapters + c.detected + c.online;
 
 export function SkipMarkersPanel() {
   const say = outcome();

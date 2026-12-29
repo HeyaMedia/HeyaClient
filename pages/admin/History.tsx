@@ -9,7 +9,7 @@ import { openSection } from "../../store";
 import { ink, row, tint, type } from "../../theme";
 import { Columns, Trend } from "./charts";
 import { bytes, count, elapsed, stamp } from "./format";
-import { Choices, Part, Pending } from "./parts";
+import { Card, Choices, Freshness, Part, Pending } from "./parts";
 
 type Range = Schema["Range"];
 type Sample = Schema["Point"];
@@ -146,6 +146,38 @@ export function jobColumns(found: Schema["JobHour"][], hours: number) {
     const at = end - (hours - 1 - i) * HOUR;
     return { at, values: sums.get(at) ?? [0, 0] };
   });
+}
+
+export function QueueHistory(p: { id: string; queues: string[] }) {
+  const history = live(jobs.day, onNews);
+  const columns = computed(() =>
+    jobColumns((history.data() ?? []).filter((x) => p.queues.includes(x.queue)), 24)
+  );
+  const busy = () => columns().some((c) => c.values.some(Boolean));
+  return (
+    <Card title={t("Jobs per hour")}>
+      <Pending live={history} id={p.id} what={t("the finished jobs")} />
+      <Freshness live={history} id={p.id} />
+      {history.data()
+        ? busy()
+          ? (
+            <Columns
+              id={p.id}
+              title={t("Jobs per hour")}
+              series={[
+                { name: t("Done"), color: tint("previews") },
+                { name: t("Failed"), color: ink.poor },
+              ]}
+              columns={columns()}
+              step={HOUR}
+              height={206}
+              press={() => openSection("Settings", "Activity")}
+            />
+          )
+          : <Text style={type.meta}>{t("No finished jobs in the last 24 hours.")}</Text>
+        : null}
+    </Card>
+  );
 }
 
 function JobHours(p: { week: boolean }) {

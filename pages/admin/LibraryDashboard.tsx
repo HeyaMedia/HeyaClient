@@ -1,53 +1,18 @@
-import { computed, Text, View } from "nsh";
+import { computed, View } from "nsh";
 import * as admin from "../../api/admin";
 import { live, onNews } from "../../api/live";
 import { Button } from "../../components/Controls";
 import { t } from "../../i18n";
 import { openAdminLibrary, openSection } from "../../store";
-import { ink, tint, type } from "../../theme";
 import { Group, Row } from "../settings/controls";
-import { Columns } from "./charts";
 import { bytes, count } from "./format";
-import { jobColumns } from "./History";
+import { QueueHistory } from "./History";
 import { byKind, unusable } from "./LibraryCards";
 import { Attention, type Need } from "./Overview";
-import { Card, Freshness, Panel, Pending, Tile } from "./parts";
+import { Freshness, Panel, Pending, Tile } from "./parts";
 import { libraryState } from "./ScanTracker";
 
-const day = () => admin.jobHistory("day");
 const manage = () => openSection("Settings", "Libraries");
-
-function LibraryHistory() {
-  const history = live(day, onNews);
-  const columns = computed(() =>
-    jobColumns((history.data() ?? []).filter((x) => x.queue === "library"), 24)
-  );
-  const busy = () => columns().some((c) => c.values.some(Boolean));
-  return (
-    <Card title={t("Jobs per hour")}>
-      <Pending live={history} id="library-hours" what={t("the finished jobs")} />
-      <Freshness live={history} id="library-hours" />
-      {history.data()
-        ? busy()
-          ? (
-            <Columns
-              id="library-hours"
-              title={t("Jobs per hour")}
-              series={[
-                { name: t("Done"), color: tint("previews") },
-                { name: t("Failed"), color: ink.poor },
-              ]}
-              columns={columns()}
-              step={3600000}
-              height={206}
-              press={() => openSection("Settings", "Activity")}
-            />
-          )
-          : <Text style={type.meta}>{t("No finished jobs in the last 24 hours.")}</Text>
-        : null}
-    </Card>
-  );
-}
 
 export function LibraryDashboard() {
   const libraries = live(admin.libraries, onNews);
@@ -117,7 +82,7 @@ export function LibraryDashboard() {
               />
             </View>
             <View style={{ flexDirection: "row", gap: 16, flexWrap: "wrap" }}>
-              <LibraryHistory />
+              <QueueHistory id="library-hours" queues={["library"]} />
               {ready() || needs().length ? <Attention needs={needs} /> : null}
             </View>
             {running().length

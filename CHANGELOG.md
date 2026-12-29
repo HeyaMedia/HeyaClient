@@ -5,6 +5,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+- **Settings > Films and TV** shows how many videos have skip times and which jobs need attention.
 - **Settings > Streaming** shows streams and conversions over the last day. It links to the limit when all conversions are busy.
 - **Settings > Libraries** shows current scans, hourly jobs and files that need attention. Open a problem to go to its library.
 - **Translations** cover the new Settings pages and language choices per title in all 21 languages.

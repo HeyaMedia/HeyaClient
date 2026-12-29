@@ -38,6 +38,7 @@ import { CleanUpPanel } from "./admin/CleanUp";
 import { SonicPanel } from "./admin/Sonic";
 import { TrickplayPanel } from "./admin/Trickplay";
 import { SkipMarkersPanel } from "./admin/SkipMarkers";
+import { VideoDashboard } from "./admin/VideoDashboard";
 import { HardwarePanel } from "./admin/Hardware";
 import { AiPanel } from "./admin/Ai";
 import { AiForMePanel } from "./settings/AiForMe";
@@ -199,6 +200,8 @@ function Administration(p: { area: string }) {
       ? <AiPanel />
       : p.area === "Trickplay"
       ? <TrickplayPanel />
+      : p.area === "Films and TV"
+      ? <VideoDashboard />
       : p.area === "Skip intro/credits"
       ? <SkipMarkersPanel />
       : p.area === "Hardware"
