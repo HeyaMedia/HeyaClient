@@ -5,6 +5,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+## 0.1.31 (2026-12-29)
+
 - **Undo** puts a removed song back before the song that followed it, even if another device rearranged the queue.
 - **Libraries** remember your sort order even if you close Heya right after changing it. The filter menu closes when you make a choice.
 
