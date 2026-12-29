@@ -4,7 +4,7 @@ import { Text, View } from "nsh";
 import { t } from "../../i18n";
 import { ink, rounding, row, slab, type } from "../../theme";
 import { Button } from "../../components/Controls";
-import { Ledger } from "../../components/Details";
+import { SettingsTiles } from "./parts";
 import { Icon } from "../../components/Icon";
 import * as admin from "../../api/admin";
 import type { StorageReport } from "../../api/admin";
@@ -125,7 +125,7 @@ export function StoragePanel() {
     <View style={{ gap: 26 }}>
       {report.data()
         ? (
-          <Ledger
+          <SettingsTiles
             cells={[
               { label: t("Media"), value: bytes(media()) },
               {

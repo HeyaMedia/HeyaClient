@@ -4,7 +4,7 @@ import { Text, View } from "nsh";
 import { plural, t } from "../../i18n";
 import { row, type } from "../../theme";
 import { Button } from "../../components/Controls";
-import { Ledger } from "../../components/Details";
+import { SettingsTiles } from "./parts";
 import { openAdminLibrary } from "../../store";
 import * as admin from "../../api/admin";
 import type { Schema } from "../../api/client";
@@ -44,7 +44,7 @@ export function SkipMarkersPanel() {
   return (
     <View style={{ gap: 26 }}>
       <View style={{ marginTop: -8 }}>
-        <Ledger
+        <SettingsTiles
           cells={[
             {
               label: t("Look online"),
@@ -103,36 +103,48 @@ export function SkipMarkersPanel() {
                 empty={t("Add a movie or TV library first.")}
                 actionsWidth={250}
                 columns={[
-                  { label: t("Library"), flex: 1.4, text: (l) => l.name },
+                  {
+                    label: t("Library"),
+                    flex: 1.4,
+                    cell: (l) => (
+                      <View>
+                        <Text style={type.label}>{l.name}</Text>
+                        <Text style={type.meta}>{named(l.kind)}</Text>
+                      </View>
+                    ),
+                  },
                   {
                     label: t("Videos with times"),
                     flex: 2.2,
-                    cell: (l) => {
-                      const c = of(l.id);
-                      if (!c) return <Text style={type.meta}>{named(l.kind)}</Text>;
-                      return (
-                        <View style={{ gap: 6 }}>
-                          <Text style={[type.label, { fontSize: 13 }]}>
-                            {t("{known} of {videos}", {
-                              known: count(known(c)),
-                              videos: count(c.videos),
-                            })}
-                          </Text>
-                          <Meter
-                            fraction={c.videos ? known(c) / c.videos : 0}
-                            label={t("{name}, videos with times", { name: l.name })}
-                          />
-                          <Text style={[type.meta, { fontSize: 12 }]}>
-                            {plural(
-                              c.chapters,
-                              "{n} chapters · {detected} found here · {online} from services",
-                              "{n} chapters · {detected} found here · {online} from services",
-                              { detected: count(c.detected), online: count(c.online) },
-                            )}
-                          </Text>
-                        </View>
-                      );
-                    },
+                    cell: (l) => (
+                      <View style={{ gap: 6 }}>
+                        {!of(l.id) ? <Text style={type.meta}>{t("Unknown")}</Text> : null}
+                        <If when={of(l.id)}>
+                          {(c) => (
+                            <>
+                              <Text style={[type.label, { fontSize: 13 }]}>
+                                {t("{known} of {videos}", {
+                                  known: count(known(c())),
+                                  videos: count(c().videos),
+                                })}
+                              </Text>
+                              <Meter
+                                fraction={c().videos ? known(c()) / c().videos : 0}
+                                label={t("{name}, videos with times", { name: l.name })}
+                              />
+                              <Text style={[type.meta, { fontSize: 12 }]}>
+                                {plural(
+                                  c().chapters,
+                                  "{n} chapters · {detected} found here · {online} from services",
+                                  "{n} chapters · {detected} found here · {online} from services",
+                                  { detected: count(c().detected), online: count(c().online) },
+                                )}
+                              </Text>
+                            </>
+                          )}
+                        </If>
+                      </View>
+                    ),
                   },
                   {
                     label: t("Compares episodes"),

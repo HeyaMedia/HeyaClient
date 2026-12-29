@@ -4,7 +4,7 @@ import { Text, View } from "nsh";
 import { plural, sentences, t } from "../../i18n";
 import { ink, type } from "../../theme";
 import { Button } from "../../components/Controls";
-import { Ledger } from "../../components/Details";
+import { SettingsTiles } from "./parts";
 import { openSection } from "../../store";
 import * as admin from "../../api/admin";
 import { type Live, live } from "../../api/live";
@@ -225,7 +225,7 @@ export function ConversionsPanel() {
   return (
     <View style={{ gap: 26 }}>
       <View style={{ marginTop: -8 }}>
-        <Ledger
+        <SettingsTiles
           cells={[
             {
               label: t("Running now"),

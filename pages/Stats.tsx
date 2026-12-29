@@ -8,7 +8,8 @@ import { describe, sessionVersion } from "../api/client";
 import { type PlayStats, playStats, type StatsGroup, type StatsPeriod } from "../api/stats";
 import { ArtView, Empty, Tap } from "../components/Controls";
 import { FilterMenu } from "../components/FilterMenu";
-import { Ledger, Section } from "../components/Details";
+import { Section } from "../components/Details";
+import { SettingsTiles } from "./admin/parts";
 import type { SymbolName } from "../components/Icon";
 import { FilterBar, Page } from "../components/Layout";
 import type { Art } from "../model";
@@ -636,7 +637,7 @@ function Report(
   const devices = stats.labels.filter((l) => l.kind === "device");
   return (
     <View style={{ gap: 28 }}>
-      <Ledger
+      <SettingsTiles
         cells={[
           { label: t("Time"), value: hoursOf(time), note: change(time, earlier, than) },
           {

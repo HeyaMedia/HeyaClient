@@ -5,7 +5,6 @@ import { computed, signal, Text, untracked, View } from "nsh";
 import { t, tx } from "../../i18n";
 import { ink, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
-import { Ledger } from "../../components/Details";
 import { Modal } from "../../components/Modal";
 import { copyText } from "../../components/Toast";
 import * as admin from "../../api/admin";
@@ -14,7 +13,6 @@ import { live, onNews } from "../../api/live";
 import type { User } from "../../api/types";
 import {
   Badge,
-  Choices,
   confirmation,
   Field,
   Freshness,
@@ -23,7 +21,9 @@ import {
   Panel,
   Part,
   Pending,
+  SettingsTiles,
   Table,
+  Tabs,
 } from "./parts";
 import { DeviceAbilities } from "./DeviceAbilities";
 import { accessText, EditUser, limitsText, unlimited, usualRights } from "./EditUser";
@@ -270,26 +270,24 @@ export function AccountsPanel() {
   };
   return (
     <View style={{ gap: 26 }}>
-      <View style={{ marginTop: -8 }}>
-        <Ledger cells={totals()} />
-      </View>
-      <Panel wide>
-        {say.view("accounts-outcome")}
-        <Choices
-          id="users-tab"
-          name={t("Users")}
-          items={[
-            { id: "accounts", label: t("Accounts") },
+      <Panel wide gap={20}>
+        <Tabs
+          pages={[
+            { id: "users-tab-accounts", key: "accounts", name: t("Accounts") },
             {
-              id: "devices",
-              label: sessions.data()
-                ? t("Signed-in devices {data}", { data: count(sessions.data()!.length) })
-                : t("Signed-in devices"),
+              id: "users-tab-devices",
+              key: "devices",
+              name: t("Signed-in devices"),
+              count: sessions.data()?.length,
             },
           ]}
-          value={tab()}
-          choose={(id) => tab.set(id)}
+          active={tab()}
+          open={(id) => tab.set(id)}
         />
+        <SettingsTiles inside cells={totals()} />
+      </Panel>
+      <Panel wide>
+        {say.view("accounts-outcome")}
         {tab() === "accounts"
           ? (
             <Part

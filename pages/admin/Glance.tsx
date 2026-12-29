@@ -5,7 +5,8 @@ import { plural, said, t, tx } from "../../i18n";
 import * as admin from "../../api/admin";
 import { live, onNews } from "../../api/live";
 import { Button } from "../../components/Controls";
-import { type Cell, Ledger } from "../../components/Details";
+import type { Cell } from "../../components/Details";
+import { SettingsTiles } from "./parts";
 import { openSection } from "../../store";
 import { ink, row, type } from "../../theme";
 import { Columns, Split } from "./charts";
@@ -182,7 +183,7 @@ export function GlancePanel() {
   ];
   return (
     <View style={{ gap: 26 }}>
-      <Ledger cells={cells()} />
+      <SettingsTiles cells={cells()} />
       <Panel wide>
         <Health report={report} list={health()} />
         <LoadHistory />

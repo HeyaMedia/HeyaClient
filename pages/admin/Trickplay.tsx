@@ -4,7 +4,7 @@ import { Text, View } from "nsh";
 import { plural, t, tx } from "../../i18n";
 import { ink, type } from "../../theme";
 import { Button } from "../../components/Controls";
-import { Ledger } from "../../components/Details";
+import { SettingsTiles } from "./parts";
 import * as admin from "../../api/admin";
 import { type Live, live, whileWork } from "../../api/live";
 import { changes, type Say } from "./changes";
@@ -189,7 +189,7 @@ export function TrickplayPanel() {
   return (
     <View style={{ gap: 26 }}>
       <View style={{ marginTop: -8 }}>
-        <Ledger
+        <SettingsTiles
           cells={[
             cell(t("Videos"), (l) => l.eligible),
             ...(apart()

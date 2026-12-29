@@ -4,7 +4,7 @@ import { computed, Text, View } from "nsh";
 import { capitals, later, said, t } from "../../i18n";
 import { ink, rounding, row, slab, type } from "../../theme";
 import { Button } from "../../components/Controls";
-import { Ledger } from "../../components/Details";
+import { SettingsTiles } from "./parts";
 import * as admin from "../../api/admin";
 import { type Live, live } from "../../api/live";
 import type { Diagnostics } from "../../api/types";
@@ -231,7 +231,7 @@ export function HardwarePanel() {
   return (
     <View style={{ gap: 26 }}>
       <View style={{ marginTop: -8 }}>
-        <Ledger
+        <SettingsTiles
           cells={[
             { label: t("Convert with"), value: state.data() ? engineLabel(state.data()!) : "—" },
             {

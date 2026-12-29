@@ -23,7 +23,7 @@ import { openById } from "../../components/KnownFor";
 import { states, tint, useRequests } from "../../components/RequestButton";
 import { notify } from "../../components/Toast";
 import { radius, rounding, row, type } from "../../theme";
-import { Badge, Notice, Pending } from "../admin/parts";
+import { Badge, Notice, Panel, Pending } from "../admin/parts";
 import { SecretDialog } from "../admin/SecretDialog";
 import { Group, Row } from "./controls";
 
@@ -200,7 +200,7 @@ export function RequestsPanel() {
   const list = computed(() => (admin() ? everybody() : undefined) ?? requests()?.requests ?? []);
   const trouble = () => troubles(requests()?.state ?? "");
   return (
-    <View style={{ gap: 22, maxWidth: 760, width: "100%" }}>
+    <Panel gap={22}>
       {admin() ? <Connection done={again} /> : null}
       {trouble() ? <Notice id="requests-trouble" tone="poor" text={trouble()} /> : null}
       {list().length
@@ -211,7 +211,7 @@ export function RequestsPanel() {
             </Each>
           </View>
         )
-        : requests()
+        : requests()?.state === "ready"
         ? (
           <Notice
             id="no-requests"
@@ -223,6 +223,9 @@ export function RequestsPanel() {
           />
         )
         : null}
-    </View>
+      {!admin() && requests()?.state === "not_connected"
+        ? <Notice id="requests-off" text={t("HeyArr is not connected.")} />
+        : null}
+    </Panel>
   );
 }

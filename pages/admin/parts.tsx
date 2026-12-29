@@ -38,6 +38,7 @@ import { Icon, type SymbolName } from "../../components/Icon";
 import { describe as reason } from "../../api/client";
 import type { Live } from "../../api/live";
 import { clock, type Tone } from "./format";
+import type { Cell } from "../../components/Details";
 import type { SideLink } from "../../components/Sidebar";
 import { capitals, inside, number, said, t, tx } from "../../i18n";
 import { current, rememberFocus, restoreFocus } from "../../store";
@@ -1113,7 +1114,7 @@ export function Tabs(p: { pages: SideLink[]; active: string; open: (key: string)
               }}
             >
               <Tap
-                id={"area-" + key(x())}
+                id={x().id ?? "area-" + key(x())}
                 label={said(x().name)}
                 selected={selected()}
                 press={() => !selected() && p.open(key(x()))}
@@ -1156,6 +1157,22 @@ export function Tabs(p: { pages: SideLink[]; active: string; open: (key: string)
         }}
       </Each>
     </Scroll>
+  );
+}
+
+export function SettingsTiles(p: { cells: Cell[]; inside?: boolean }) {
+  const tone = (color?: string) =>
+    (Object.keys(tones) as Tone[]).find((key) => tones[key].color === color);
+  return (
+    <View style={{ paddingHorizontal: p.inside ? 0 : inset() }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, maxWidth: 1280 }}>
+        <Each of={p.cells} key={(c) => c.label}>
+          {(c) => (
+            <Tile title={c().label} value={c().value} note={c().note} tone={tone(c().color)} />
+          )}
+        </Each>
+      </View>
+    </View>
   );
 }
 

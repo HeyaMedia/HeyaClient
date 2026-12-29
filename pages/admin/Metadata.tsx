@@ -5,7 +5,7 @@ import { effect, Scroll, signal, Text, untracked, View } from "nsh";
 import { inside, plural, t, tx } from "../../i18n";
 import { ink, rounding, row, type } from "../../theme";
 import { Button } from "../../components/Controls";
-import { Ledger } from "../../components/Details";
+import { SettingsTiles } from "./parts";
 import { Modal } from "../../components/Modal";
 import * as admin from "../../api/admin";
 import * as review from "../../api/libraryReview";
@@ -853,7 +853,7 @@ export function LibraryReview(p: { library: string; changed?: () => void; all?: 
         : null}
       {counts() && tallies(counts()!).length
         ? (
-          <Ledger
+          <SettingsTiles
             cells={tallies(counts()!).map(({ label, value }) => ({ label, value: count(value) }))}
           />
         )
