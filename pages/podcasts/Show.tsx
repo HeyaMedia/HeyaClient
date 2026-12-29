@@ -28,7 +28,7 @@ import {
 import { listenProblem } from "../../api/radio";
 import { addNext } from "../../components/Cards";
 import { ArtView, Button, Empty } from "../../components/Controls";
-import { type Cell, Facts, Ledger, LinkChip, Section } from "../../components/Details";
+import { type Cell, Facts, LinkChip, MediaFacts, Section } from "../../components/Details";
 import { CollapsingPage } from "../../components/Hero";
 import { FilterBar, Page } from "../../components/Layout";
 import { Path, PathBar, type PathPart } from "../../components/Path";
@@ -264,7 +264,7 @@ function ShowLayout(p: {
           </Text>
         )
         : null}
-      <View>{counted() ? <Ledger cells={p.cells()!} /> : null}</View>
+      <View>{counted() ? <MediaFacts cells={p.cells()!} /> : null}</View>
       <View style={{ flexDirection: "row", alignItems: "flex-start", paddingTop: 26 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View>

@@ -6,7 +6,6 @@ import { unfolded } from "../store";
 import type { Art, Clip, Credit, Suggestion } from "../model";
 import {
   center,
-  compact,
   curve,
   fill,
   handheld,
@@ -24,61 +23,7 @@ import { Icon } from "./Icon";
 import { Heading, scrollGuard } from "./Layout";
 import { StripArrows, stripStop } from "./StripArrows";
 
-export interface Cell {
-  label: string;
-  value: string;
-  note?: string;
-  color?: string;
-}
-
-// A strip of figures under a hero: ratings, runtime, quality, progress.
-export function Ledger(p: { cells: Cell[] }) {
-  return (
-    <View
-      style={{
-        backgroundColor: ink.mutedGlass,
-        borderTopWidth: 1,
-        borderBottomWidth: 1,
-        borderColor: ink.rule,
-      }}
-    >
-      <Scroll
-        {...scrollGuard()}
-        horizontal
-        scrollbar={false}
-        contentStyle={{ flexGrow: 1, flexDirection: "row", paddingHorizontal: inset() - 18 }}
-      >
-        <Each of={p.cells} key={(c) => c.label}>
-          {(cell, i) => (
-            <View
-              accessible
-              accessibilityLabel={cell().label + ": " + cell().value +
-                (cell().note ? ", " + cell().note : "")}
-              style={{
-                flexGrow: 1,
-                minWidth: compact() ? 118 : 132,
-                maxWidth: compact() ? 260 : undefined,
-                paddingHorizontal: 18,
-                paddingVertical: 14,
-                gap: 5,
-                borderLeftWidth: i() ? 1 : 0,
-                borderColor: ink.rule,
-              }}
-            >
-              <Text style={[type.mono, { fontSize: 10 }]}>{capitals(cell().label)}</Text>
-              <Text style={[type.figure, { color: cell().color ?? ink.text, numberOfLines: 1 }]}>
-                {cell().value}
-              </Text>
-              {cell().note
-                ? <Text style={[type.meta, { fontSize: 12, numberOfLines: 1 }]}>{cell().note}</Text>
-                : null}
-            </View>
-          )}
-        </Each>
-      </Scroll>
-    </View>
-  );
-}
+export { type Cell, MediaFacts, Tiles } from "./Tiles";
 
 export function Section(p: {
   title: string;

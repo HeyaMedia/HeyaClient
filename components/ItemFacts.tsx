@@ -223,8 +223,10 @@ export const spaceForFacts = context<() => number>(() => 0);
 const splitFacts = () => !handheld() && mainWidth() >= 1060 * Math.max(1, fontScale());
 
 /** Songs stay in the main column. When space runs out the facts follow them. */
-export function BesideFacts(p: { answer?: Answer | null; children: JSX.Element }) {
-  const visible = computed(() => groups(p.answer).length > 0);
+export function BesideFacts(
+  p: { answer?: Answer | null; children: JSX.Element; aside?: JSX.Element },
+) {
+  const visible = computed(() => !!p.aside || groups(p.answer).length > 0);
   const split = () => visible() && splitFacts();
   const reserved = () => split() ? factsWidth() + 22 : 0;
   return (
@@ -245,7 +247,10 @@ export function BesideFacts(p: { answer?: Answer | null; children: JSX.Element }
               ? { width: factsWidth(), paddingRight: inset() }
               : { width: "100%", paddingHorizontal: inset() }}
           >
-            <FactRows answer={p.answer} />
+            <View style={{ gap: 24 }}>
+              {p.aside}
+              <FactRows answer={p.answer} />
+            </View>
           </View>
         )
         : null}

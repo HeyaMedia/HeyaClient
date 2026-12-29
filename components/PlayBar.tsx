@@ -1,7 +1,7 @@
-// The bar under a movie's or an episode's hero. Audio, subtitles, version and
+// The cards under a movie's or an episode's hero. Audio, subtitles, version and
 // episode open a menu when there is something to choose; the rest is text.
-import { Scroll, signal, Text, untracked, View } from "nsh";
-import { capitals, plural, t } from "../i18n";
+import { signal, untracked } from "nsh";
+import { plural, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 
 import { describe } from "../api/client";
@@ -12,20 +12,11 @@ import { type ItemTracks, saveTrack } from "../api/tracks";
 import type { MediaFile, Stream } from "../model";
 import { current } from "../store";
 import { preferredEdition } from "../preferences";
-import { compact, eases, ink, inset, row, type } from "../theme";
-import type { Cell } from "./Details";
-import { MenuButton, type MenuChoice } from "./Menu";
-import { Icon } from "./Icon";
+import { type Cell, MediaFacts } from "./Tiles";
 import { useLanguageChoices } from "./LanguagePicks";
-import { scrollGuard } from "./Layout";
 import { notify } from "./Toast";
 
-export interface PlayCell extends Cell {
-  /** The menu's ID, for the cells that open one. */
-  id?: string;
-  items?: MenuChoice[];
-  choose?: (id: string) => void;
-}
+export type PlayCell = Cell;
 
 const same = "same";
 const known = (s: Stream) => !!s.language && s.language !== "UND";
@@ -238,87 +229,6 @@ export function useVersion(
   return { file, choose, cell, chosen };
 }
 
-/** A low bar of facts. A cell with a menu shows an arrow and reacts to the pointer. */
 export function PlayBar(p: { cells: PlayCell[] }) {
-  const line = (cell: () => PlayCell) => (
-    <>
-      <Text style={[type.mono, { fontSize: 10 }]}>{capitals(cell().label)}</Text>
-      <View style={[row, { gap: 7 }]}>
-        <Text
-          style={[type.label, { fontSize: 15, color: cell().color ?? ink.text, numberOfLines: 1 }]}
-        >
-          {cell().value}
-        </Text>
-        {cell().note
-          ? (
-            <Text style={[type.meta, { fontSize: 12, flexShrink: 1, numberOfLines: 1 }]}>
-              {cell().note}
-            </Text>
-          )
-          : null}
-        {cell().items ? <Icon name="sort" size={12} color={ink.accent} /> : null}
-      </View>
-    </>
-  );
-  const grow = { flexGrow: 1, maxWidth: 340 };
-  const box = (first: boolean) =>
-    ({
-      flexGrow: 1,
-      flexDirection: "column",
-      alignItems: "flex-start",
-      justifyContent: "center",
-      minWidth: compact() ? 104 : 116,
-      maxWidth: 340,
-      minHeight: 52,
-      paddingHorizontal: 18,
-      paddingVertical: 8,
-      gap: 3,
-      borderLeftWidth: first ? 0 : 1,
-      borderColor: ink.rule,
-    }) as const;
-  return (
-    <View
-      testID="play-bar"
-      style={{
-        backgroundColor: ink.mutedGlass,
-        borderTopWidth: 1,
-        borderBottomWidth: 1,
-        borderColor: ink.rule,
-      }}
-    >
-      <Scroll
-        {...scrollGuard()}
-        horizontal
-        scrollbar={false}
-        contentStyle={{ flexGrow: 1, flexDirection: "row", paddingHorizontal: inset() - 18 }}
-      >
-        <Each of={p.cells} key={(c) => c.label + (c.items ? "-menu" : "")}>
-          {(cell, i) => {
-            const spoken = () =>
-              cell().label + ": " + cell().value + (cell().note ? ", " + cell().note : "");
-            // The key tells a menu from a plain fact, so an open menu stays when its rows change.
-            return untracked(cell).items
-              ? (
-                <MenuButton
-                  testID={cell().id}
-                  accessibilityLabel={spoken()}
-                  items={cell().items!}
-                  onSelect={(e) => cell().choose?.(e.id)}
-                  boxStyle={grow}
-                  style={[eases(), box(!i())]}
-                  hoverStyle={{ backgroundColor: ink.hover }}
-                >
-                  {line(cell)}
-                </MenuButton>
-              )
-              : (
-                <View accessible accessibilityLabel={spoken()} style={box(!i())}>
-                  {line(cell)}
-                </View>
-              );
-          }}
-        </Each>
-      </Scroll>
-    </View>
-  );
+  return <MediaFacts id="play-bar" cells={p.cells} />;
 }

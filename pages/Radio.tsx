@@ -50,7 +50,7 @@ import {
 } from "../theme";
 import { Card } from "../components/Cards";
 import { ArtView, Button, Circle, Empty, Tap } from "../components/Controls";
-import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
+import { type Cell, Facts, LinkChip, MediaFacts, Section } from "../components/Details";
 import { CollapsingPage } from "../components/Hero";
 import { Path, PathBar, type PathPart } from "../components/Path";
 import { radioCountries, shownCountry } from "../api/directory";
@@ -450,7 +450,7 @@ function Browse() {
           />
         )
         : null}
-      {all().length ? <Ledger cells={cells()} /> : null}
+      {all().length ? <MediaFacts cells={cells()} /> : null}
       {loved().length
         ? (
           <Rail
@@ -908,7 +908,7 @@ export function StationPage(p: { station: Station }) {
             </Text>
           )
           : null}
-        <Ledger cells={cells()} />
+        <MediaFacts cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
           <Section title={t("Now playing")}>
             <NowPlayingCard station={s} />

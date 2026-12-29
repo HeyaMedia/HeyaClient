@@ -18,7 +18,7 @@ import {
 import { SeeAll } from "../../components/BrowseControls";
 import { Card } from "../../components/Cards";
 import { Button, Empty } from "../../components/Controls";
-import { type Cell, Ledger, Section } from "../../components/Details";
+import { type Cell, MediaFacts, Section } from "../../components/Details";
 import { Page, Rail } from "../../components/Layout";
 import { speedLabel } from "../../components/ListeningControls";
 import { ListenStatus } from "../../components/ListenStatus";
@@ -125,7 +125,7 @@ function ServerOverview() {
         : serverShows().length
         ? (
           <>
-            <Ledger cells={cells()} />
+            <MediaFacts cells={cells()} />
             {going().length
               ? (
                 <Rail

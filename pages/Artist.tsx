@@ -46,9 +46,10 @@ import {
   type,
   width,
 } from "../theme";
-import { Button, Circle, Second } from "../components/Controls";
+import { Button, Circle, Second, Tap } from "../components/Controls";
+import { Icon } from "../components/Icon";
 import { Enlarge } from "../components/Enlarge";
-import { type Cell, Ledger, LinkChip, Section } from "../components/Details";
+import { type Cell, LinkChip, Section, Tiles } from "../components/Details";
 import {
   type AlbumEdition,
   editionCell,
@@ -262,29 +263,29 @@ function Connections(p: { id: string; name?: string; album?: boolean }) {
     <>
       {!p.album && credits().length
         ? (
-          <Section mono title={t("Credited together")}>
-            <View style={{ gap: 8 }}>
-              <Each of={credits()} key={(credit) => credit.id}>
-                {(credit) => (
-                  <View style={[row, { flexWrap: "wrap", gap: 8 }]}>
-                    <Button
-                      small
-                      quiet
-                      icon="user"
-                      label={credit().title}
-                      press={() => {
-                        const artist = owned().find((a) => a.id === credit().id);
-                        if (artist) openTitle(artist);
-                      }}
-                    />
-                    <Text style={type.meta}>
-                      {credit().role + " · " + credit().album}
-                    </Text>
+          <View style={{ gap: 10 }}>
+            <Text style={[type.mono, { color: ink.accent }]}>
+              {capitals(t("Credited together"))}
+            </Text>
+            <Each of={credits()} key={(credit) => credit.id}>
+              {(credit) => (
+                <Tap
+                  label={credit().title + ", " + credit().role + ", " + credit().album}
+                  press={() => {
+                    const artist = owned().find((a) => a.id === credit().id);
+                    if (artist) openTitle(artist);
+                  }}
+                  style={[row, { minHeight: 44, gap: 8 }]}
+                >
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={[type.label, { color: ink.accent }]}>{credit().title}</Text>
+                    <Text style={type.meta}>{credit().role + " · " + credit().album}</Text>
                   </View>
-                )}
-              </Each>
-            </View>
-          </Section>
+                  <Icon name="right" size={14} color={ink.muted} />
+                </Tap>
+              )}
+            </Each>
+          </View>
         )
         : null}
       {/* Sound neighbours show as artwork rails, as Hibiki shows them. */}
@@ -302,7 +303,7 @@ function Connections(p: { id: string; name?: string; album?: boolean }) {
         : null}
       {loading() || problem()
         ? (
-          <View style={[row, { paddingHorizontal: inset(), gap: 8 }]}>
+          <View style={[row, { paddingHorizontal: p.album ? inset() : 0, gap: 8 }]}>
             <Text style={[type.meta, { flex: 1 }]}>
               {loading() ? t("Finding related music…") : problem()}
             </Text>
@@ -605,9 +606,30 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
             </View>
           </View>
         </View>
-        <Ledger cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
-          <BesideFacts answer={facts()}>
+          <BesideFacts
+            answer={facts()}
+            aside={
+              <View testID="artist-facts" style={{ gap: 24 }}>
+                <Tiles inside cells={cells()} />
+                <Connections id={artist().id} name={artist().title} />
+                {linked()
+                  ? (
+                    <View style={{ gap: 12 }}>
+                      <Text style={[type.mono, { color: ink.accent }]}>
+                        {capitals(t("Listen elsewhere"))}
+                      </Text>
+                      <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
+                        <Each of={artist().sites} key={(s) => s.name}>
+                          {(s) => <LinkChip name={s().name} url={s().url} />}
+                        </Each>
+                      </View>
+                    </View>
+                  )
+                  : null}
+              </View>
+            }
+          >
             <View style={{ gap: 30 }}>
               <TopSongs artist={artist()} from={matched} />
               {hasAlbums()
@@ -623,19 +645,7 @@ export function ArtistPage(p: { artist: Artist; library?: Artist[] }) {
           <ArtistConcerts id={artist().id} name={artist().title} />
           <ArtistNews id={artist().id} />
           {legacyBand() ? <Band id={artist().id} /> : null}
-          <Connections id={artist().id} name={artist().title} />
           <SimilarArtists artist={artist()} library={p.library ?? artists()} />
-          {linked()
-            ? (
-              <Section mono title={t("Listen elsewhere")}>
-                <View style={[row, { gap: 8, flexWrap: "wrap" }]}>
-                  <Each of={artist().sites} key={(s) => s.name}>
-                    {(s) => <LinkChip name={s().name} url={s().url} />}
-                  </Each>
-                </View>
-              </Section>
-            )
-            : null}
         </View>
       </CollapsingPage>
     </Frame>

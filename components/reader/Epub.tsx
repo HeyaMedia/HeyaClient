@@ -5,7 +5,7 @@ import type { Book } from "../../model";
 import { bookmarks, readingPlace, toggleBookmark } from "../../reading";
 import { bookFonts, compact, ink, paper, reduceMotion, rounding, row, type } from "../../theme";
 import { Button, Tap } from "../Controls";
-import { Ledger } from "../Details";
+import { MediaFacts } from "../Details";
 import { Heading } from "../Layout";
 import { Icon } from "../Icon";
 import { chapterHtml, epubStart, type OpenedBook, type ReaderPlace } from "./file";
@@ -175,7 +175,7 @@ export function EpubReader(
       case "Contents":
         return (
           <View style={{ flex: 1, minHeight: 0, gap: 10, paddingTop: 10 }}>
-            <Ledger
+            <MediaFacts
               cells={[
                 {
                   label: tx("how much of the book is read", "Read"),

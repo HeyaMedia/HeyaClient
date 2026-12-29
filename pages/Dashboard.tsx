@@ -9,7 +9,7 @@ import { ArtView, Button, Empty, Tap } from "../components/Controls";
 import { noLibrary, nothingYet, noTitles } from "../components/noLibrary";
 import type { Domain } from "../model";
 import type { Art } from "../model";
-import { type Cell, Ledger } from "../components/Details";
+import { type Cell, Tiles } from "../components/Details";
 import { cover, landscape } from "../library";
 import { sessionVersion } from "../api/client";
 import { notify } from "../components/Toast";
@@ -459,7 +459,7 @@ function DashboardBody(p: { tab: Domain; records: ReturnType<typeof useBrowseRec
         </View>
       </View>
       <View testID="dashboard-summary">
-        <Ledger cells={summaryCells(dash()!.summary)} />
+        <Tiles cells={summaryCells(dash()!.summary)} />
       </View>
     </>
   );

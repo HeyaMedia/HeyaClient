@@ -38,7 +38,7 @@ import { Icon, type SymbolName } from "../../components/Icon";
 import { describe as reason } from "../../api/client";
 import type { Live } from "../../api/live";
 import { clock, type Tone } from "./format";
-import type { Cell } from "../../components/Details";
+import { NumberTile } from "../../components/Tiles";
 import type { SideLink } from "../../components/Sidebar";
 import { capitals, inside, number, said, t, tx } from "../../i18n";
 import { current, rememberFocus, restoreFocus } from "../../store";
@@ -1160,21 +1160,7 @@ export function Tabs(p: { pages: SideLink[]; active: string; open: (key: string)
   );
 }
 
-export function SettingsTiles(p: { cells: Cell[]; inside?: boolean }) {
-  const tone = (color?: string) =>
-    (Object.keys(tones) as Tone[]).find((key) => tones[key].color === color);
-  return (
-    <View style={{ paddingHorizontal: p.inside ? 0 : inset() }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, maxWidth: 1280 }}>
-        <Each of={p.cells} key={(c) => c.label}>
-          {(c) => (
-            <Tile title={c().label} value={c().value} note={c().note} tone={tone(c().color)} />
-          )}
-        </Each>
-      </View>
-    </View>
-  );
-}
+export { Tiles as SettingsTiles } from "../../components/Tiles";
 
 export function Tile(
   p: {
@@ -1187,48 +1173,17 @@ export function Tile(
     tip?: string;
   },
 ) {
-  const basis = () => narrow() ? 120 : 155;
-  const content = () => (
-    <>
-      <Text
-        style={[type.figure, {
-          fontSize: p.value.length > 10 ? (narrow() ? 18 : 22) : narrow() ? 23 : 30,
-          color: p.tone ? tones[p.tone].color : ink.text,
-        }]}
-      >
-        {p.value}
-      </Text>
-      {p.note ? <Text style={type.meta}>{p.note}</Text> : null}
-    </>
+  return (
+    <NumberTile
+      cell={{
+        id: p.id,
+        label: p.title,
+        value: p.value,
+        note: p.note,
+        color: p.tone ? tones[p.tone].color : ink.text,
+      }}
+      press={p.press}
+      tip={p.tip}
+    />
   );
-  if (p.press) {
-    return (
-      <Tap
-        id={p.id}
-        label={p.title + ", " + p.value}
-        press={p.press}
-        style={{
-          flexGrow: 1,
-          flexBasis: basis(),
-          minWidth: 0,
-          gap: 4,
-          padding: 16,
-          ...rounding.card,
-          backgroundColor: ink.surface,
-          ...slab(),
-          borderWidth: 1,
-          borderColor: ink.rule,
-        }}
-      >
-        <View style={[row, { gap: 6 }]}>
-          <Text style={[type.meta, { flex: 1, fontSize: 14, color: ink.secondary }]}>
-            {p.title}
-          </Text>
-          <Icon name="right" size={14} color={ink.muted} />
-        </View>
-        {content()}
-      </Tap>
-    );
-  }
-  return <Card calm id={p.id} title={p.title} basis={basis()} tip={p.tip}>{content()}</Card>;
 }

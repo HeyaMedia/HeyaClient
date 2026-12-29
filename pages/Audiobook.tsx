@@ -49,7 +49,7 @@ import {
 } from "../theme";
 import { BookCover } from "../components/BookCover";
 import { Button, Circle, Empty, Tap } from "../components/Controls";
-import { type Cell, Facts, Ledger, LinkChip, Section } from "../components/Details";
+import { type Cell, Facts, LinkChip, MediaFacts, Section } from "../components/Details";
 import { CollapsingPage } from "../components/Hero";
 import { PathBar } from "../components/Path";
 import { FilterBar, Rail } from "../components/Layout";
@@ -473,7 +473,7 @@ export function AudiobookPage(p: { book: Audiobook }) {
             </Text>
           )
           : null}
-        <Ledger cells={cells()} />
+        <MediaFacts cells={cells()} />
         <View style={{ gap: 30, paddingTop: 26 }}>
           <Section title={t("Listening")} note={here() ? capitals(t("Now playing")) : undefined}>
             <View style={{ gap: 14 }}>

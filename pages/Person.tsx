@@ -32,7 +32,7 @@ import { LongText } from "../components/LongText";
 import { Card } from "../components/Cards";
 import { Cinema } from "../components/Hero";
 import { Path, PathBar, sectionPart } from "../components/Path";
-import { type Cell, initials, Ledger, LinkChip, Section } from "../components/Details";
+import { type Cell, initials, LinkChip, MediaFacts, Section } from "../components/Details";
 import { FilterBar, onPageEnd, Page } from "../components/Layout";
 import { BrowseLoadState } from "../components/BrowseLoadState";
 
@@ -235,7 +235,7 @@ function Credits(p: {
           )
           : null}
       </View>
-      <Ledger cells={cells()} />
+      <MediaFacts cells={cells()} />
       <View style={{ paddingTop: 30, gap: 30 }}>
         {known().length ? <KnownFor items={known()} /> : null}
         <Section title={t("In your library")} count={credits.length}>

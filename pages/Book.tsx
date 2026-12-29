@@ -21,7 +21,7 @@ import {
 } from "../theme";
 import { BookCover } from "../components/BookCover";
 import { Button } from "../components/Controls";
-import { type Cell, Ledger } from "../components/Details";
+import { type Cell, MediaFacts } from "../components/Details";
 import { collapseBar } from "../components/Hero";
 import { Path, PathBar, sectionPart } from "../components/Path";
 import { Page, Rail } from "../components/Layout";
@@ -184,7 +184,7 @@ export function BookPage(p: { book: Book }) {
               </View>
             </View>
             <View style={{ marginHorizontal: -inset(), marginTop: handheld() ? 0 : -14 }}>
-              <Ledger cells={cells()} />
+              <MediaFacts cells={cells()} />
             </View>
             <Each of={view()?.sections ?? []} key={(s) => s.shelf}>
               {(s) => (
