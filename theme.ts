@@ -593,6 +593,7 @@ const tints = {
   files: ["#93a7d6", "#4c6196"],
   matching: ["#a98dff", "#6841c4"],
   artwork: ["#ff93a8", "#b03a58"],
+  waveform: ["#f3e673", "#817500"],
   loudness: ["#3fd0bf", "#0b7568"],
   analysis: ["#57d3e6", "#0d7285"],
   previews: ["#7aa0ff", "#3257b8"],

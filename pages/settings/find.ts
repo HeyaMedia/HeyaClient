@@ -2,6 +2,7 @@
 // of Settings and what is on it, so add a line's entry with the setting itself.
 import type { SideGroup, SideLink } from "../../components/Sidebar";
 import { later, said } from "../../i18n";
+import { serverPage } from "./server";
 import { inBrowser } from "../../player/audio";
 
 /** What a page holds: the name on the page, and other words people look for. */
@@ -156,17 +157,66 @@ const pages: Record<string, Entry[]> = {
     [later("Reset settings"), later("defaults", "other words people search for")],
   ],
   About: [[later("About Heya"), later("tmdb credits licenses", "other words people search for")]],
-  Dashboard: [[
-    later("Playing now"),
-    later("streams who stop message sessions", "other words people search for"),
-  ], [later("Background work"), later("jobs", "other words people search for")]],
+  Dashboard: [
+    [later("Dashboard")],
+    [later("Restart server")],
+    [later("Recent activity")],
+    [later("Metadata sync")],
+    [later("Active scans")],
+    [later("Running jobs")],
+    [
+      later("Playing now"),
+      later("streams who stop message sessions", "other words people search for"),
+    ],
+    [later("Background work"), later("jobs", "other words people search for")],
+  ],
   Activity: [
+    [
+      later("History"),
+      later(
+        "schedule run cron UTC hours window parallel pause resume scan all",
+        "other words people search for",
+      ),
+    ],
+    [
+      later("Jobs"),
+      later(
+        "queue cancel retry clear finished attempts kind state filter",
+        "other words people search for",
+      ),
+    ],
     [later("Pause or resume work"), later("jobs queues stop", "other words people search for")],
     [later("Jobs at once"), later("workers parallel", "other words people search for")],
     [later("Schedules"), later("cron times nightly tasks", "other words people search for")],
     [later("Failed jobs"), later("errors retry", "other words people search for")],
   ],
   Libraries: [
+    [
+      later("Scan options"),
+      later(
+        "inspect decode analyze files scan history retry dismiss cancel",
+        "other words people search for",
+      ),
+    ],
+    [
+      later("File issues"),
+      later(
+        "missing path inspection unresolved sidecars folders short damaged songs",
+        "other words people search for",
+      ),
+    ],
+    [
+      later("Metadata language"),
+      later(
+        "refresh titles online save pictures details beside media",
+        "other words people search for",
+      ),
+    ],
+    [later("Find out who is on screen")],
+    [
+      later("SMB"),
+      later("guest approved shares port sign in network folder", "other words people search for"),
+    ],
     [later("Add library"), later("new folder smb nas share", "other words people search for")],
     [later("Library folders"), later("path smb nas share", "other words people search for")],
     [later("Watch folders"), later("automatic changes", "other words people search for")],
@@ -188,25 +238,113 @@ const pages: Record<string, Entry[]> = {
     ],
     [later("Trash"), later("empty deleted put back", "other words people search for")],
   ],
-  Metadata: [
-    [later("Metadata lookups"), later("match wrong title", "other words people search for")],
-    [later("All matches"), later("wrong title fix", "other words people search for")],
+  Metadata: [[later("Metadata")], [later("By library")]],
+  "Match choices": [
+    [
+      later("Choose the right title"),
+      later(
+        "metadata suggestions compare review accept automatic undo AI likely season order episode numbering duplicate",
+        "other words people search for",
+      ),
+    ],
     [
       later("Unmatched files"),
-      later("unrecognized place by hand identify", "other words people search for"),
+      later(
+        "metadata unrecognized place by hand identify assign disc album file name",
+        "other words people search for",
+      ),
     ],
-    [later("Age ratings"), later("country fsk pg parental", "other words people search for")],
-    [later("Subtitle account"), later("opensubtitles", "other words people search for")],
   ],
-  "Music analysis": [
+  "All matches": [
     [
-      later("Music analysis models"),
-      later("sonic mixes similar songs", "other words people search for"),
+      later("All matches"),
+      later(
+        "metadata wrong title fix ID catalog evidence NFO review suggestions rejected search",
+        "other words people search for",
+      ),
     ],
+  ],
+  "Metadata editor": [[
+    later("Edit details"),
+    later(
+      "title original sort language description year date rating keywords artwork pictures poster upload files parts subtitles audio tree",
+      "other words people search for",
+    ),
+  ]],
+  "Online lookups": [
+    [
+      later("Metadata lookups"),
+      later(
+        "match wrong title online log failed retry recheck requests details due",
+        "other words people search for",
+      ),
+    ],
+    [later("Look up everything again")],
+    [later("Look up titles online")],
+  ],
+  "Age ratings": [[
+    later("Age ratings"),
+    later("metadata country fsk pg parental", "other words people search for"),
+  ]],
+  "Online services": [[
+    later("Subtitle account"),
+    later(
+      "metadata opensubtitles download limit password API key",
+      "other words people search for",
+    ),
+  ]],
+  "Music services": [
+    [
+      later("AcoustID"),
+      later(
+        "metadata account sound recognition fingerprint connect code",
+        "other words people search for",
+      ),
+    ],
+    [
+      later("Last.fm"),
+      later(
+        "metadata api key shared secret listening services scrobbling",
+        "other words people search for",
+      ),
+    ],
+    [
+      later("Lyrics translation"),
+      later("metadata provider keys character limits", "other words people search for"),
+    ],
+  ],
+  "AI key": [[
+    later("API key"),
+    later("AI provider openai secret test change remove", "other words people search for"),
+  ]],
+  "Music analysis": [[
+    later("Music analysis"),
+    later(
+      "beats tempo DJ mixing even volume loudness songs per hour description sound key waveform",
+      "other words people search for",
+    ),
+  ]],
+  "Music to do": [[
+    later("Failed songs"),
+    later("music analysis retry missing download", "other words people search for"),
+  ]],
+  "Music models": [[
+    later("Music analysis models"),
+    later(
+      "sonic mixes similar songs installed version older size",
+      "other words people search for",
+    ),
+  ]],
+  "Music settings": [
     [
       later("Songs at once"),
-      later("speed memory faster slow ram", "other words people search for"),
+      later(
+        "music analysis speed memory faster slow ram provider",
+        "other words people search for",
+      ),
     ],
+    [later("Analyze new songs automatically")],
+    [later("Recognize songs by sound")],
   ],
   AI: [
     [
@@ -223,7 +361,13 @@ const pages: Record<string, Entry[]> = {
     ],
   ],
   "AI provider": [
-    [later("API key"), later("openai provider secret", "other words people search for")],
+    [
+      later("AI provider"),
+      later(
+        "monthly spending model price voices assistant radio host tonight",
+        "other words people search for",
+      ),
+    ],
     [later("Spent this month"), later("cost price money limit", "other words people search for")],
     [later("Features"), later("artificial intelligence model", "other words people search for")],
     [
@@ -232,6 +376,17 @@ const pages: Record<string, Entry[]> = {
     ],
   ],
   Accounts: [
+    [
+      later("Accounts"),
+      later(
+        "permissions users password reset delete change disabled access edit subtitles request downloads",
+        "other words people search for",
+      ),
+    ],
+    [
+      later("What devices can play"),
+      later("HDR 10-bit sign out revoke token", "other words people search for"),
+    ],
     [later("Create account"), later("user new", "other words people search for")],
     [later("Library access"), later("user permissions rights", "other words people search for")],
     [
@@ -248,13 +403,10 @@ const pages: Record<string, Entry[]> = {
       later("sessions sign out revoke", "other words people search for"),
     ],
   ],
-  Conversions: [
-    [
-      later("Conversions at once"),
-      later("transcode streams ffmpeg", "other words people search for"),
-    ],
-    [later("Converted video"), later("cache transcode space", "other words people search for")],
-  ],
+  Conversions: [[later("Conversions")], [
+    later("Conversions at once"),
+    later("transcode streams ffmpeg", "other words people search for"),
+  ], [later("Converted video"), later("cache transcode space", "other words people search for")]],
   Hardware: [[
     later("Hardware conversion"),
     later("transcode gpu graphics card encoder ffmpeg processor", "other words people search for"),
@@ -289,25 +441,21 @@ const pages: Record<string, Entry[]> = {
     later("Support file"),
     later("copy help report", "other words people search for"),
   ]],
-  Network: [
-    [
-      later("Home networks"),
-      later("local outside address reverse proxy", "other words people search for"),
-    ],
-    [
-      later("Let devices find this server"),
-      later("home network discovery bonjour", "other words people search for"),
-    ],
-    [
-      later("Let Jellyfin apps use this server"),
-      later("other apps compatible", "other words people search for"),
-    ],
-    [
-      later("Let Subsonic apps use this server"),
-      later("other music apps compatible", "other words people search for"),
-    ],
-  ],
+  Network: [[later("Trusted proxies")], [
+    later("Home networks"),
+    later("local outside address reverse proxy", "other words people search for"),
+  ], [
+    later("Let devices find this server"),
+    later("home network discovery bonjour", "other words people search for"),
+  ], [
+    later("Let Jellyfin apps use this server"),
+    later("other apps compatible", "other words people search for"),
+  ], [
+    later("Let Subsonic apps use this server"),
+    later("other music apps compatible", "other words people search for"),
+  ]],
   "Server addresses": [
+    [later("Chromecasts"), later("cast device add remove access", "other words people search for")],
     [
       later("Server addresses"),
       later("url domain remote access outside home", "other words people search for"),
@@ -355,21 +503,16 @@ const pages: Record<string, Entry[]> = {
     later("Server logs"),
     later("messages errors warnings", "other words people search for"),
   ]],
-  Diagnostics: [
-    [
-      later("Health", "the state of the server"),
-      later("status problems", "other words people search for"),
-    ],
-    [
-      later("Processor and memory"),
-      later("cpu ram load history chart graph", "other words people search for"),
-    ],
-    [
-      later("Jobs per hour"),
-      later("history chart finished failed", "other words people search for"),
-    ],
-    [later("Slowest requests"), later("speed", "other words people search for")],
-  ],
+  Diagnostics: [[later("Diagnostics")], [
+    later("Health", "the state of the server"),
+    later("status problems", "other words people search for"),
+  ], [
+    later("Processor and memory"),
+    later("cpu ram load history chart graph", "other words people search for"),
+  ], [
+    later("Jobs per hour"),
+    later("history chart finished failed", "other words people search for"),
+  ], [later("Slowest requests"), later("speed", "other words people search for")]],
 };
 
 /**
@@ -385,6 +528,7 @@ export function findSettings(query: string, groups: readonly SideGroup[]): SideL
     group.links.flatMap((page) => {
       // The page itself matches by its own name.
       const area = page.key ?? page.name;
+      const parent = serverPage(area);
       const own: Entry[] = [[page.name]];
       const rest = (pages[area] ?? []).filter(([name]) => name !== page.name);
       const also = pages[area]?.find(([name]) => name === page.name)?.[1];
@@ -392,7 +536,18 @@ export function findSettings(query: string, groups: readonly SideGroup[]): SideL
       return [...own, ...rest].flatMap(([name, other]) => {
         // Both the shown words and the English ones find it.
         const shown = said(name);
-        const text = [shown, name, said(page.name), page.name, said(other), other]
+        const text = [
+          shown,
+          name,
+          said(page.name),
+          page.name,
+          said(other),
+          other,
+          area,
+          said(area),
+          parent?.name,
+          said(parent?.name),
+        ]
           .filter(Boolean).join(" ").toLowerCase();
         if (!words.every((word) => text.includes(word))) return [];
         const title = shown.toLowerCase();
@@ -408,7 +563,9 @@ export function findSettings(query: string, groups: readonly SideGroup[]): SideL
             key: area,
             id: "find-" + area + "-" + name,
             icon: page.icon,
-            note: said(name === page.name ? group.heading : page.name),
+            note: parent
+              ? said(parent.name) + (page.name === parent.name ? "" : " › " + said(page.name))
+              : said(name === page.name ? group.heading : page.name),
             again: true,
           },
         }];

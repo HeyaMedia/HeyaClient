@@ -347,7 +347,7 @@ isolatedServerTest(
     const job = await latestJob(app, "maintenance");
     await api(app, admin + "schedules/cleanup", "PUT", { enabled: true }, 204);
     await press(app, "side-Accounts");
-    await press(app, "side-Activity");
+    await openArea(app, "Activity");
     await press(app, "edit-maintenance");
     await press(app, "schedule-every-cron");
     await app.clear("id:schedule-expression");
@@ -374,7 +374,7 @@ isolatedServerTest(
   "metadata-choice",
   "a stale metadata choice refreshes and a real catalog UUID queues the lookup",
   async () => {
-    const app = await adminApp("Metadata");
+    const app = await adminApp("Online lookups");
     const item = seededItem("blade-runner");
     const retry = seededItem("blade-runner-2049");
     await press(app, "fold-lookups-fold");
@@ -584,7 +584,7 @@ isolatedServerTest(
 );
 
 isolatedServerTest("sonic", "both admin entry points queue real music-analysis work", async () => {
-  const app = await adminApp("Music analysis");
+  const app = await adminApp("Music settings");
   const records = await library(app, "Records");
   const path = admin + "libraries/" + records.id + "/sonic";
   await press(app, "analyze-" + records.id);
@@ -802,7 +802,7 @@ isolatedServerTest(
   "metadata-refresh",
   "recheck a matched item and library without making a new lookup",
   async () => {
-    const app = await adminApp("Metadata");
+    const app = await adminApp("Online lookups");
     const item = seededItem("blade-runner");
     await press(app, "fold-lookups-fold");
     await press(app, "lookup-state-ready");
@@ -851,7 +851,7 @@ isolatedServerTest(
     const cinema = await library(app);
     await press(app, "open-library-" + cinema.id);
     await waitFor(app, "markers-" + cinema.id);
-    await press(app, "side-Activity");
+    await openArea(app, "Activity");
     await press(app, "activity-jobs");
     await waitFor(app, "job-table");
     if (!web()) await menu(app, "job-queue", "Intros and credits");

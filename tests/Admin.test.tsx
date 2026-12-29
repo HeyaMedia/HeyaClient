@@ -704,7 +704,7 @@ test("Conversions and Hardware say what runs, and change how much and with what"
   expect(shown(app, "Delete 3.1 GB of converted video")).toBe(true);
   await press(app, "confirm-action");
   await app.waitUntil(() => shown(app, "Freed 3 GB") || shown(app, "Freed 3.1 GB"));
-  await press(app, "side-Hardware");
+  await openArea(app, "Hardware");
   await press(app, "video-engine-software");
   await app.waitFor("text:New conversions use the processor only.");
   await app.waitUntil(() => shown(app, "All on the graphics card"));
@@ -806,10 +806,11 @@ test("a schedule takes a local time and models and the database have their upkee
   await press(app, "work-save");
   await app.waitFor("id:work-error");
   await press(app, "close-work");
-  await app.press("id:side-Music analysis");
+  await openArea(app, "Music settings");
   await press(app, "tracks-at-once-more");
   await press(app, "speed-save");
   await app.waitUntil(() => shown(app, "Songs that Heya listens to now finish first."));
+  await press(app, "area-Music models");
   await press(app, "models-download");
   await app.waitUntil(() => shown(app, "starts soon. See how far it is in Activity."));
   await app.press("id:side-Diagnostics");
@@ -819,7 +820,7 @@ test("a schedule takes a local time and models and the database have their upkee
 });
 
 test("Music analysis has a limit for songs and one for memory", async () => {
-  const { app, state } = await admin("Music analysis");
+  const { app, state } = await admin("Music settings");
   const path = "/v1/admin/music-analysis";
   await app.waitFor("id:tracks-at-once-count");
   expect(shown(app, "Default 4 GB.")).toBe(true);
@@ -859,7 +860,7 @@ test("Music analysis says why the beats wait, and leaves them out without the se
   await app.waitFor("id:analysis-beats");
   expect(shown(app, "The analysis of songs goes first. The beats follow after it.")).toBe(true);
   expect(shown(app, "to go.")).toBe(false);
-  const other = await admin("Music analysis");
+  const other = await admin("Music settings");
   await other.app.waitFor("id:tracks-at-once-count");
   expect(other.app.shows("id:analysis-beats")).toBe(false);
 });
@@ -872,7 +873,7 @@ test("Music analysis still works with a server that knows eight songs and no mem
     models,
     libraries,
   } as typeof state.engine.analysis;
-  const { app } = await admin("Music analysis", state);
+  const { app } = await admin("Music settings", state);
   await app.waitFor("id:tracks-at-once-count");
   expect(app.shows("id:analysis-memory-count")).toBe(false);
   await app.clear("id:tracks-at-once-count");
@@ -885,7 +886,7 @@ test("new songs are analyzed automatically only when the task for them runs too"
   const task = { ...state.schedules[0], name: "sonic_analysis", enabled: false };
   state.schedules.push(task);
   const [music] = state.sonic;
-  await app.press("id:side-Music analysis");
+  await openArea(app, "Music settings");
   await press(app, "analyze-" + music.library_id);
   await app.waitUntil(() => app.enabled("id:sonic-start"));
   // The library takes part, but nothing looks for its new songs.
@@ -917,7 +918,7 @@ test("resuming heavy work asks first and a pause is no problem on the Dashboard"
   await app.press("id:side-Dashboard");
   await app.waitFor("id:need-jobs");
   expect(app.shows("id:need-paused")).toBe(false);
-  await app.press("id:side-Activity");
+  await openArea(app, "Activity");
   await press(app, "resume-sonic");
   await press(app, "confirm-action");
   await app.waitUntil(() => !paused());
@@ -983,8 +984,7 @@ test("the Last.fm account of the server is saved whole, then removed", async () 
     ),
     storage: signedInStorage,
   });
-  await settings(app, "Metadata");
-  await press(app, "fold-lastfm-fold");
+  await settings(app, "Music services");
   await app.waitFor("id:lastfm-keys-edit");
   await press(app, "lastfm-keys-edit");
   expect(app.shows("id:lastfm-keys-remove")).toBe(false);
@@ -1146,14 +1146,13 @@ test("Metadata counts the lookups of the whole server, not of the list below", a
   await app.waitFor("text:1,180");
   const texts = app.texts();
   const at = (label: string) => texts[texts.indexOf(label) + 1];
-  expect(["MATCHED", "NEEDS A CHOICE", "NO MATCH", "FAILED"].map(at))
+  expect(["Matched", "Needs a choice", "No match", "Failed"].map(at))
     .toEqual(["1,180", "1", "0", "1"]);
   app.dispose();
 });
 
 test("Metadata chooses the country of the age ratings", async () => {
-  const { app } = await admin("Metadata");
-  await press(app, "fold-age-ratings-fold");
+  const { app } = await admin("Age ratings");
   await app.waitFor("id:age-rating-country");
   await press(app, "age-rating-country");
   await choose(app, "Denmark");
@@ -2016,7 +2015,7 @@ test("the dashboard opens again in the same visit", async () => {
   const { app } = await admin("Dashboard");
   await app.press("id:side-Diagnostics");
   await app.press("id:side-Dashboard");
-  await app.waitFor("Who is playing, what the server is doing and what needs you.");
+  await app.waitFor("What the server is doing right now.");
 });
 
 test("each kind of work gets its own hours", async () => {
@@ -2138,6 +2137,8 @@ test("a song found by its sound shows why it needs a choice, and a refused key i
   await app.waitFor("id:need-fingerprints");
   expect(shown(app, "Key refused")).toBe(true);
   await press(app, "need-fingerprints");
+  expect(app.accessibility("id:area-Music services")?.selected).toBe(true);
+  await openArea(app, "Online lookups");
   await press(app, "fold-lookups-fold");
   await press(app, "choose-match-c0000000-0000-4000-8000-000000000011");
   await app.waitFor("id:choose-0");
@@ -2174,8 +2175,7 @@ test("the subtitle account is stored, checked, shared out and removed, and never
     },
     storage: signedInStorage,
   });
-  await settings(app, "Metadata");
-  await press(app, "fold-subtitles-fold");
+  await settings(app, "Online services");
   await app.waitFor("id:subtitle-account-edit");
   expect(app.texts()).toContain("No account");
   expect(app.shows("id:check-subtitle-account")).toBe(false);
@@ -2235,8 +2235,7 @@ test("the translation of lyrics gets a key, an order and limits, and never shows
     },
     storage: signedInStorage,
   });
-  await settings(app, "Metadata");
-  await press(app, "fold-translation-fold");
+  await settings(app, "Music services");
   await app.waitFor("id:translator-key-deepl");
   expect(app.texts()).toContain("Key refused");
   expect(app.texts()).toContain("1 character this month");

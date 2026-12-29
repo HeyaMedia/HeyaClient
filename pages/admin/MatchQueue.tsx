@@ -585,7 +585,7 @@ export function MatchQueue(p: {
   /** Opens the queue of this library alone. With it, only the first rows show here. */
   all?: () => void;
 }) {
-  const size = p.all ? 3 : pageSize;
+  const size = pageSize;
   const rows = signal<ReviewRow[]>([]);
   /** How many items the server has for this choice. Undefined while it still counts them. */
   const total = signal<number | undefined>(0);

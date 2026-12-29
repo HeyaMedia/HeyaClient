@@ -225,6 +225,7 @@ async function queue(
   });
   await app.press("id:settings");
   await app.press("id:side-Metadata");
+  await app.press("id:area-Match choices");
   await app.waitFor("id:queue-all-" + library.id);
   await app.press("id:queue-all-" + library.id);
   await app.waitFor("id:queue-group-" + library.id + "-all");

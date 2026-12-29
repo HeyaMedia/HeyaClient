@@ -233,6 +233,16 @@ export const setMarkers = (online_markers: boolean) =>
 export const queuePreviews = (id: string) =>
   request("POST", "/v1/admin/libraries/{id}/previews", { path: { id }, timeout: 120_000 });
 export type BeatsProgress = Schema["BeatsProgress"];
+export const stepSongs = (
+  step: string,
+  state: Schema["MusicStepState"],
+  offset: number,
+  limit: number,
+) =>
+  request("GET", "/v1/admin/music-analysis/steps/{step}/songs", {
+    path: { step },
+    query: { state, offset, limit },
+  });
 export const musicAnalysis = () => request("GET", "/v1/admin/music-analysis");
 /** What is left out stays as it is. */
 export const setMusicAnalysis = (body: Schema["SetMusicAnalysis"]) =>

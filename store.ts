@@ -188,17 +188,18 @@ export function toggleSaved(id: string) {
 }
 export const horizontal = new Set<object>();
 
-export function openSection(name: Screen, area = "") {
+export function openSection(name: Screen, area = "", views?: Entry["views"]) {
   const previous = current();
   const tab = tabs.find((subject) => subject === name) ?? previous.tab;
   if (
     previous.route.page === "section" && previous.route.name === name && previous.area === area &&
-    !previous.adminLibrary && !previous.views?.["now-playing"]
+    !views && !previous.adminLibrary && !previous.views?.["now-playing"]
   ) {
     return;
   }
   const next = entry({ page: "section", name }, tab);
   next.area = area;
+  if (views) next.views = views;
   nav.push(next);
 }
 export function openAdminLibrary(id: string, tab = "overview") {

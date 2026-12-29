@@ -92,12 +92,18 @@ function Plot(p: {
         focusable
         role={p.press ? "button" : "image"}
         accessibilityLabel={p.label}
-        onPress={() => p.press?.()}
+        onPress={(e) => {
+          if (e.clickCount) point(e.position.x);
+          p.press?.();
+        }}
         focusVisibleStyle={ring()}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") step(-1);
           else if (e.key === "ArrowRight") step(1);
           else if (e.key === "Escape" && p.over !== null) p.pick(null);
+        }}
+        onFocus={() => {
+          if (p.over === null) step(0);
         }}
         onBlur={() => p.pick(null)}
         onLayout={(e) => width.set(e.bounds.size.width)}
@@ -137,6 +143,7 @@ export interface Column {
   at: number;
   /** One value per series, from the bottom up. Undefined without data. */
   values?: number[];
+  note?: string;
 }
 
 /** Counts over time, stacked by series. Pressing a column can lead there. */
@@ -145,6 +152,8 @@ export function Columns(p: {
   title: string;
   series: { name: string; color: string }[];
   columns: Column[];
+  height?: number;
+  hideLegend?: boolean;
   /** The length of one column in milliseconds. */
   step: number;
   press?: (column: Column) => void;
@@ -154,7 +163,7 @@ export function Columns(p: {
   const top = () => Math.max(1, ...p.columns.map(sum));
   const span = () => p.columns.length * p.step;
   const words = (c: Column) =>
-    moment(c.at, span()) + ": " +
+    moment(c.at, span()) + ": " + (c.note ? c.note + " · " : "") +
     (c.values
       ? p.series.map((s, i) => number(c.values![i]) + " " + inside(s.name))
         .join(", ")
@@ -167,7 +176,7 @@ export function Columns(p: {
   return (
     <View testID={p.id} style={{ gap: 9 }}>
       <View style={[row, { gap: 14, rowGap: 5, flexWrap: "wrap", minHeight: 18 }]}>
-        <Each of={p.series} key={(s) => s.name}>
+        <Each of={p.hideLegend ? [] : p.series} key={(s) => s.name}>
           {(s) => (
             <View style={[row, { gap: 6 }]}>
               <View
@@ -178,13 +187,13 @@ export function Columns(p: {
           )}
         </Each>
         <View style={{ flex: 1 }} />
-        <Text testID={p.id + "-value"} style={type.time}>{read()}</Text>
+        <Text testID={p.id + "-value"} style={[type.time, { flexShrink: 1 }]}>{read()}</Text>
       </View>
       <View>
         <Plot
           id={p.id}
           label={p.title + (read() ? ". " + read() : "")}
-          height={96}
+          height={p.height ?? 96}
           top={number(top())}
           start={first() ? moment(first().at, span()) : ""}
           end={t("Now")}
@@ -423,6 +432,7 @@ export interface Slice {
 /** Parts of a whole: a stacked bar, then each part's name and size. */
 export function Split(p: {
   label: string;
+  compact?: boolean;
   slices: Slice[];
   /** The whole; the rest stays empty. */
   total: number;
@@ -451,6 +461,7 @@ export function Split(p: {
               style={{
                 height: 12,
                 minWidth: 3,
+                flexShrink: 1,
                 width: `${Math.min(100, s().value / Math.max(1, p.total) * 100)}%` as const,
                 backgroundColor: s().color,
               }}
@@ -458,20 +469,24 @@ export function Split(p: {
           )}
         </Each>
       </View>
-      <View style={[row, { gap: 16, rowGap: 7, flexWrap: "wrap" }]}>
-        <Each of={parts()} key={(s) => s.name}>
-          {(s) => (
-            <View style={[row, { gap: 7 }]}>
-              <View
-                style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: s().color }}
-              />
-              <Text style={[type.meta, { fontSize: 12.5, color: ink.secondary }]}>{s().name}</Text>
-              <Text style={type.time}>{p.say(s().value)}</Text>
-            </View>
-          )}
-        </Each>
-        {p.extra ?? null}
-      </View>
+      {p.compact ? null : (
+        <View style={[row, { gap: 16, rowGap: 7, flexWrap: "wrap" }]}>
+          <Each of={parts()} key={(s) => s.name}>
+            {(s) => (
+              <View style={[row, { gap: 7 }]}>
+                <View
+                  style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: s().color }}
+                />
+                <Text style={[type.meta, { fontSize: 12.5, color: ink.secondary }]}>
+                  {s().name}
+                </Text>
+                <Text style={type.time}>{p.say(s().value)}</Text>
+              </View>
+            )}
+          </Each>
+          {p.extra ?? null}
+        </View>
+      )}
     </View>
   );
 }

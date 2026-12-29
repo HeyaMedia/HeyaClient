@@ -60,6 +60,10 @@ import equalizer from "../assets/icons/equalizer.svg";
 import playNext from "../assets/icons/play-next.svg";
 import skipBack from "../assets/icons/skip-back.svg";
 import skipForward from "../assets/icons/skip-forward.svg";
+import tag from "../assets/icons/tag.svg";
+import plug from "../assets/icons/plug.svg";
+import network from "../assets/icons/network.svg";
+import transfer from "../assets/icons/transfer.svg";
 import globe from "../assets/icons/globe.svg";
 import server from "../assets/icons/server.svg";
 import folder from "../assets/icons/folder.svg";
@@ -128,6 +132,10 @@ const icons = {
   playNext,
   skipBack,
   skipForward,
+  tag,
+  plug,
+  network,
+  transfer,
   globe,
   server,
   folder,

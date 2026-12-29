@@ -25,7 +25,7 @@ serverTest(
     const [first] = before.rows;
 
     await app.press("id:settings");
-    await openArea(app, "Metadata");
+    await openArea(app, "Match choices");
     await app.waitFor("id:lookup-library", slow);
     await app.press("id:lookup-library");
     await choose(app, music.name);

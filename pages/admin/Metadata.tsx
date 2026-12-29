@@ -25,15 +25,14 @@ import { LooseFiles } from "./Matching";
 import { openInEditor } from "./editor/open";
 import { MatchQueue } from "./MatchQueue";
 import { SeasonQueue } from "./Numbering";
-import { AgeRatings } from "./AgeRatings";
-import { ListeningServices } from "./Scrobbling";
-import { SongRecognition } from "./SongRecognition";
-import { SubtitleAccount } from "./SubtitleAccount";
-import { Translation } from "./Translation";
+import { Split } from "./charts";
+import { Card, Tile } from "./parts";
+import { matchAttention } from "../settings/server";
+import { Group, Row } from "../settings/controls";
 import { Field } from "./parts";
 import { describe, failure, type Schema } from "../../api/client";
-import { live, whileWork } from "../../api/live";
-import { current as historyEntry, pushView, selectView } from "../../store";
+import { live, onNews, whileWork } from "../../api/live";
+import { current as historyEntry, openSection, pushView, selectView } from "../../store";
 import type { Hit, Lookup } from "../../api/types";
 import {
   Badge,
@@ -762,10 +761,11 @@ const sameAlbum = (x: review.ReviewRow, song: review.ReviewRow) =>
   !!song.conflict && !!x.conflict && !!song.context && x.context === song.context &&
   x.folder === song.folder;
 
-export function LibraryReview(p: { library: string; changed?: () => void }) {
+export function LibraryReview(p: { library: string; changed?: () => void; all?: boolean }) {
   const route = untracked(historyEntry);
   const key = "review-scope:" + p.library;
-  const scope = () => route.views?.[key] ?? "attention";
+  const fallback = p.all ? "all" : "attention";
+  const scope = () => route.views?.[key] ?? fallback;
   const offset = signal(0);
   const current = signal<review.ReviewRow[]>([]);
   const draft = signal("");
@@ -866,7 +866,7 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
               label={tx("before the choice of what a list shows", "Show")}
               value={scope()}
               items={scopes()}
-              choose={(v) => selectView(key, v, "attention", "review-scope")}
+              choose={(v) => selectView(key, v, fallback, "review-scope")}
             />
             <Text style={type.meta}>
               {counts() ? plural(counts()!.total, "{n} item", "{n} items") : t("Loading…")}
@@ -950,7 +950,154 @@ export function LibraryReview(p: { library: string; changed?: () => void }) {
 // keep their focus. The panel starts anew with every page of the history.
 let arrived = "";
 
-export function MetadataPanel() {
+const matchLegend = () =>
+  [
+    { key: "matched", name: t("Matched"), color: ink.accent },
+    { key: "pending", name: t("Need a decision"), color: ink.fair },
+    { key: "retryable", name: t("Can be tried again"), color: ink.poor },
+    { key: "blocked", name: t("Wait for another item"), color: ink.muted },
+    { key: "rejected", name: t("Decided by you"), color: ink.good },
+  ] as const;
+const failedLookups = () => openSection("Settings", "Online lookups", { "lookup-state": "failed" });
+function LibraryMatches(p: { library: admin.AdminLibrary }) {
+  const summary = live(
+    () => review.reviewCounts(p.library.id, { scope: "attention" }),
+    onNews,
+    () => "matches:" + p.library.id,
+  );
+  const slices = (c: Schema["ReviewCounts"]) =>
+    matchLegend().map((item) => ({ ...item, value: c[item.key] })).filter((item) => item.value > 0);
+  const total = (c: Schema["ReviewCounts"]) => slices(c).reduce((n, x) => n + x.value, 0);
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={[row, { gap: 10 }]}>
+        <Text style={[type.label, { flex: 1 }]}>{p.library.name}</Text>
+        <If when={summary.data()}>
+          {(c) =>
+            total(c())
+              ? (
+                <Text style={type.time}>
+                  {t("{done} of {total}", { done: count(c().matched), total: count(total(c())) })}
+                </Text>
+              )
+              : null}
+        </If>
+      </View>
+      <Pending live={summary} id={"matches-" + p.library.id} what={t("matches")} />
+      <If when={summary.data()}>
+        {(c) =>
+          slices(c()).length
+            ? (
+              <Split
+                label={p.library.name}
+                compact
+                total={total(c())}
+                slices={slices(c())}
+                say={count}
+              />
+            )
+            : <Text style={type.meta}>{t("No titles yet")}</Text>}
+      </If>
+    </View>
+  );
+}
+
+function MatchDashboard() {
+  const overview = live(admin.overview, whileWork(60000));
+  const libraries = live(admin.libraries, onNews);
+  effect(() => {
+    if (overview.data()) matchAttention(overview.data()!);
+  });
+  const counts = () => overview.data()?.metadata.lookup_counts;
+  const number = (...names: string[]) => names.reduce((n, key) => n + (counts()?.[key] ?? 0), 0);
+  return (
+    <Panel wide gap={20}>
+      <Pending live={overview} id="lookup-counts" what={t("the numbers")} />
+      <Freshness live={overview} id="lookup-counts" />
+      {counts()
+        ? (
+          <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
+            <Tile title={t("Matched")} value={count(number("ready"))} note={t("Online lookups")} />
+            <Tile
+              id="matches-choices"
+              press={() => openSection("Settings", "Match choices")}
+              title={t("Needs a choice")}
+              value={count(number("needs_review", "needs_selection"))}
+              tone={number("needs_review", "needs_selection") ? "fair" : undefined}
+            />
+            <Tile title={t("No match")} value={count(number("no_match"))} />
+            <Tile
+              id="matches-failed"
+              press={failedLookups}
+              title={t("Failed")}
+              value={count(number("failed"))}
+              tone={number("failed") ? "poor" : undefined}
+            />
+          </View>
+        )
+        : null}
+      <Pending live={libraries} id="match-libraries" what={t("the libraries")} />
+      <If when={libraries.data()}>
+        {(list) =>
+          list().length
+            ? (
+              <View style={{ flexDirection: "row" }}>
+                <Card title={t("By library")}>
+                  <Each of={list()} key={(l) => l.id}>
+                    {(l) => <LibraryMatches library={l()} />}
+                  </Each>
+                  <View style={[row, { gap: 14, flexWrap: "wrap" }]}>
+                    <Each of={matchLegend()} key={(s) => s.key}>
+                      {(s) => (
+                        <View style={[row, { gap: 6 }]}>
+                          <View
+                            style={{
+                              width: 10,
+                              height: 10,
+                              borderRadius: 3,
+                              backgroundColor: s().color,
+                            }}
+                          />
+                          <Text style={type.meta}>{s().name}</Text>
+                        </View>
+                      )}
+                    </Each>
+                  </View>
+                </Card>
+              </View>
+            )
+            : <Text style={type.body}>{t("Add a library first.")}</Text>}
+      </If>
+      <Group>
+        <Row
+          name={t("Choose the right title")}
+          description={t("Review suggestions or place unrecognized files by hand.")}
+        >
+          <Button
+            small
+            label={t("Needs you")}
+            press={() => openSection("Settings", "Match choices")}
+          />
+        </Row>
+        <Row
+          name={t("Lookups that failed")}
+          description={t("See why a lookup failed and try it again.")}
+        >
+          <Button
+            small
+            label={t("Online lookups")}
+            press={failedLookups}
+          />
+        </Row>
+      </Group>
+    </Panel>
+  );
+}
+
+export function MetadataPanel(p: { area: string }) {
+  if (p.area === "Metadata") return <MatchDashboard />;
+  const lookups = p.area === "Online lookups";
+  const all = p.area === "All matches";
   const say = outcome();
   const page = untracked(historyEntry);
   const state = () => page.views?.["lookup-state"] ?? "needs_selection";
@@ -970,6 +1117,7 @@ export function MetadataPanel() {
     library_id: untracked(library) || undefined,
   });
   const first = live(async () => {
+    if (!lookups) return [];
     const requested = filter();
     const page = await admin.lookups({ ...requested, offset: 0, limit: 50 });
     if (requested.library_id !== filter().library_id || requested.state !== filter().state) {
@@ -1003,6 +1151,7 @@ export function MetadataPanel() {
   async function earlier() {
     paging.set(true);
     try {
+      if (!lookups) return [];
       const requested = filter();
       const page = await admin.lookups({ ...requested, offset: untracked(rows).length, limit: 50 });
       if (requested.library_id !== filter().library_id || requested.state !== filter().state) {
@@ -1060,359 +1209,356 @@ export function MetadataPanel() {
       void first.refresh();
     }
   }
-  // The whole server's lookups; the list below holds one page of one state.
-  const overview = live(admin.overview, whileWork(60_000));
-  const totals = () => {
-    const counts = overview.data()?.metadata.lookup_counts;
-    const total = (...states: string[]) =>
-      states.reduce((n, state) => n + (counts?.[state] ?? 0), 0);
-    const cell = (label: string, n: number, color?: string) => ({
-      label,
-      value: counts ? count(n) : "–",
-      color: n ? color : undefined,
-    });
-    return [
-      cell(t("Matched"), total("ready")),
-      cell(t("Needs a choice"), total("needs_review", "needs_selection"), ink.fair),
-      cell(t("No match"), total("no_match")),
-      cell(t("Failed"), total("failed"), ink.poor),
-    ];
-  };
   return (
     <View style={{ gap: 26 }}>
       <Panel wide>
+        <Pending live={libraries} id="lookup-libraries" what={t("the libraries")} />
         <View style={[row, { gap: 12, flexWrap: "wrap" }]}>
           <Pick
             id="lookup-library"
             label={t("Library")}
             value={library()}
             items={[
-              { id: "", label: t("All libraries") },
+              { id: "", label: all ? t("Choose a library") : t("All libraries") },
               ...(libraries.data() ?? []).map((l) => ({ id: l.id, label: l.name })),
             ]}
             choose={(v) => selectView("lookup-library", v, "", "lookup-library")}
           />
-          {library() ? null : (
+          {library() || all || lookups ? null : (
             <Text style={[type.meta, { flexShrink: 1 }]}>
-              {t("Choose one library to place files by hand and to see every match.")}
+              {t("Choose a library to place files by hand.")}
             </Text>
           )}
         </View>
-        {edited.view("match-outcome")}
-        <Each of={library() && libraries.data() ? [library()] : []} key={(id) => id}>
-          {(id) => (
+        {all
+          ? (
             <>
-              <MatchQueue
-                library={id()}
-                name={libraryName(id())}
-                music={libraryKind(id()) === "music"}
-                start={start === id()}
-                open={(item) => editing.set([{ library: untracked(id), item }])}
-                changed={() => void first.refresh()}
-              />
-              {libraryKind(id()) === "tv" || libraryKind(id()) === "anime"
-                ? <SeasonQueue library={id()} changed={() => void first.refresh()} />
-                : null}
-              <Fold
-                id="files-by-hand"
-                title={t("Unmatched files")}
-                about={t("Say which title a file belongs to.")}
-              >
-                <LooseFiles
-                  library={id()}
-                  kind={libraryKind(id())}
-                  changed={() => void first.refresh()}
-                />
-              </Fold>
-              <Fold
-                id="every-match"
-                title={t("All matches")}
-                about={t(
-                  "Every item of this library with its state, also the ones without a match.",
-                )}
-              >
-                <LibraryReview library={id()} changed={() => void first.refresh()} />
-              </Fold>
-            </>
-          )}
-        </Each>
-        <Each
-          of={library() ? [] : (libraries.data() ?? []).filter((l) => l.enrich)}
-          key={(l) => l.id}
-        >
-          {(l) => (
-            <MatchQueue
-              library={l().id}
-              name={l().name}
-              open={(item) => editing.set([{ library: l().id, item }])}
-              all={() => {
-                arrived = l().id;
-                selectView("lookup-library", l().id, "");
-              }}
-              changed={() => void first.refresh()}
-            />
-          )}
-        </Each>
-        <Each of={editing().slice(-1)} key={(e) => e.item.id}>
-          {(e) => (
-            <ReviewEditor
-              library={e().library}
-              item={e().item}
-              openParent={(item) =>
-                editing.set([...untracked(editing), { library: e().library, item }])}
-              close={() => editing.set(untracked(editing).slice(0, -1))}
-              reload={() => {}}
-              done={(text) => {
-                editing.set([]);
-                edited.say(text);
-              }}
-            />
-          )}
-        </Each>
-        {library() ? null : (
-          <>
-            <Pending live={overview} id="lookup-counts" what={t("the numbers")} />
-            <Ledger cells={totals()} />
-          </>
-        )}
-      </Panel>
-      <Panel wide>
-        {library() ? null : (
-          <>
-            <Fold
-              id="fold-age-ratings"
-              title={t("Age ratings")}
-              about={t("The country whose age ratings titles show.")}
-            >
-              <AgeRatings />
-            </Fold>
-            <Fold
-              id="fold-sound"
-              title={t("Recognize songs by sound")}
-              about={t("The AcoustID account that finds songs without good tags.")}
-            >
-              <SongRecognition />
-            </Fold>
-            <Fold
-              id="fold-subtitles"
-              title={t("Subtitle account")}
-              about={t("The OpenSubtitles account that downloads subtitles.")}
-            >
-              <SubtitleAccount />
-            </Fold>
-            <Fold
-              id="fold-translation"
-              title={t("Lyrics translation")}
-              about={t("The services that translate lyrics, their keys and limits.")}
-            >
-              <Translation />
-            </Fold>
-            <Fold
-              id="fold-lastfm"
-              title="Last.fm"
-              about={t(
-                "The API account of this server, so that people can connect their own profile.",
-              )}
-            >
-              <ListeningServices />
-            </Fold>
-          </>
-        )}
-        <Fold
-          id="fold-lookups"
-          title={t("Online lookups")}
-          about={t("Every request for details with its state, and a retry for failed ones.")}
-          open={!!page.views?.["lookup-state"]}
-        >
-          {say.view("metadata-outcome")}
-          <Part
-            id="lookups"
-            title={t("Online lookups")}
-            extra={
-              <Button
-                small
-                id="lookups-refresh"
-                icon="restart"
-                label={t("Reload list")}
-                press={() => void first.refresh()}
-              />
-            }
-          >
-            <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-              <Choices
-                id="lookup-state"
-                items={[
-                  { id: "", label: t("All") },
-                  ...lookupStateNames().map((s) => ({ id: s, label: lookupState(s)[0] })),
-                ]}
-                value={state()}
-                choose={(v) =>
-                  selectView("lookup-state", v, "needs_selection", "lookup-state-" + v)}
-              />
-            </View>
-            {library() && libraries.data()?.some((l) => l.id === library() && l.enrich)
-              ? (
-                <View style={[row, { flexWrap: "wrap", gap: 12 }]}>
+              <Group>
+                <Row
+                  name={t("Edit details")}
+                  description={t("Titles, pictures and descriptions, your own way.")}
+                >
                   <Button
                     small
-                    id="recheck-library"
-                    icon="restart"
-                    label={t("Look up everything again")}
-                    disabled={!!working()}
-                    press={() => void refresh()}
+                    label={t("Metadata editor")}
+                    press={() => openSection("Settings", "Metadata editor")}
                   />
-                  <Text style={type.meta}>
-                    {t(
-                      "Check all matched records in this library. Keep current matches and local edits.",
-                    )}
-                  </Text>
+                </Row>
+              </Group>
+              {!library()
+                ? (
+                  <Group title={t("All matches")}>
+                    <Each of={libraries.data() ?? []} key={(l) => l.id}>
+                      {(l) => (
+                        <Row name={l().name} description={named(l().kind)}>
+                          <Button
+                            small
+                            label={t("Open")}
+                            about={l().name}
+                            press={() => selectView("lookup-library", l().id, "", "lookup-library")}
+                          />
+                        </Row>
+                      )}
+                    </Each>
+                  </Group>
+                )
+                : null}
+              <Each of={library() ? [library()] : []} key={(id) => id}>
+                {(id) => <LibraryReview all library={id()} changed={() => void first.refresh()} />}
+              </Each>
+            </>
+          )
+          : lookups
+          ? null
+          : (
+            <>
+              <Group>
+                <Row name={t("Lookups that failed")} description={t("Try them again.")}>
+                  <Button
+                    small
+                    label={t("Online lookups")}
+                    press={failedLookups}
+                  />
+                </Row>
+              </Group>
+              {edited.view("match-outcome")}
+              <Each of={library() && libraries.data() ? [library()] : []} key={(id) => id}>
+                {(id) => (
+                  <>
+                    <MatchQueue
+                      library={id()}
+                      name={libraryName(id())}
+                      music={libraryKind(id()) === "music"}
+                      start={start === id()}
+                      open={(item) => editing.set([{ library: untracked(id), item }])}
+                      changed={() => void first.refresh()}
+                    />
+                    {libraryKind(id()) === "tv" || libraryKind(id()) === "anime"
+                      ? <SeasonQueue library={id()} changed={() => void first.refresh()} />
+                      : null}
+                    <Fold
+                      id="files-by-hand"
+                      title={t("Unmatched files")}
+                      about={t("Say which title a file belongs to.")}
+                    >
+                      <LooseFiles
+                        library={id()}
+                        kind={libraryKind(id())}
+                        changed={() => void first.refresh()}
+                      />
+                    </Fold>
+                  </>
+                )}
+              </Each>
+              <Each
+                of={library() ? [] : (libraries.data() ?? [])}
+                key={(l) => l.id}
+              >
+                {(l) => (
+                  <MatchQueue
+                    library={l().id}
+                    name={l().name}
+                    open={(item) => editing.set([{ library: l().id, item }])}
+                    all={() => {
+                      arrived = l().id;
+                      selectView("lookup-library", l().id, "");
+                    }}
+                    changed={() => void first.refresh()}
+                  />
+                )}
+              </Each>
+              <Each of={editing().slice(-1)} key={(e) => e.item.id}>
+                {(e) => (
+                  <ReviewEditor
+                    library={e().library}
+                    item={e().item}
+                    openParent={(item) =>
+                      editing.set([...untracked(editing), { library: e().library, item }])}
+                    close={() => editing.set(untracked(editing).slice(0, -1))}
+                    reload={() => {}}
+                    done={(text) => {
+                      editing.set([]);
+                      edited.say(text);
+                    }}
+                  />
+                )}
+              </Each>
+            </>
+          )}
+      </Panel>
+      {lookups
+        ? (
+          <Panel wide>
+            <Group>
+              <Row
+                name={t("Look up titles online")}
+                description={t("Choose which libraries use heya.media for details and pictures.")}
+              >
+                <Button
+                  small
+                  label={t("Libraries")}
+                  press={() => openSection("Settings", "Libraries")}
+                />
+              </Row>
+            </Group>
+            <Fold
+              id="fold-lookups"
+              title={t("Online lookups")}
+              about={t("Every request for details with its state, and a retry for failed ones.")}
+              open={!!page.views?.["lookup-state"]}
+            >
+              {say.view("metadata-outcome")}
+              <Part
+                id="lookups"
+                title={t("Online lookups")}
+                extra={
+                  <Button
+                    small
+                    id="lookups-refresh"
+                    icon="restart"
+                    label={t("Reload list")}
+                    press={() => void first.refresh()}
+                  />
+                }
+              >
+                <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
+                  <Choices
+                    id="lookup-state"
+                    items={[
+                      { id: "", label: t("All") },
+                      ...lookupStateNames().map((s) => ({ id: s, label: lookupState(s)[0] })),
+                    ]}
+                    value={state()}
+                    choose={(v) =>
+                      selectView("lookup-state", v, "needs_selection", "lookup-state-" + v)}
+                  />
                 </View>
-              )
-              : null}
-            <Pending live={first} id="lookups" what={t("online lookups")} />
-            <Freshness live={first} id="lookups" />
-            {first.data()
-              ? (
-                <Table
-                  id="lookup-table"
-                  long
-                  rows={rows()}
-                  keyOf={(x) => x.id}
-                  empty={t("No item matches these filters.")}
-                  emptyAction={state() || library()
-                    ? (
+                {library() && libraries.data()?.some((l) => l.id === library() && l.enrich)
+                  ? (
+                    <View style={[row, { flexWrap: "wrap", gap: 12 }]}>
                       <Button
                         small
-                        id="lookups-clear-filters"
-                        label={t("Show all lookups")}
-                        press={() =>
-                          pushView(page, {
-                            views: { ...page.views, "lookup-state": "", "lookup-library": "" },
-                          }, "lookup-state-")}
+                        id="recheck-library"
+                        icon="restart"
+                        label={t("Look up everything again")}
+                        disabled={!!working()}
+                        press={() => void refresh()}
                       />
-                    )
-                    : undefined}
-                  actionsWidth={204}
-                  columns={[
-                    { label: t("Item"), flex: 1.6, text: (x) => x.title },
-                    { label: t("Kind"), flex: 0.7, text: (x) => named(x.kind) },
-                    {
-                      label: t("Library"),
-                      flex: 0.9,
-                      text: (x) =>
-                        libraryName(x.library_id) + (x.enabled ? "" : t(" · not looked up online")),
-                    },
-                    {
-                      label: t("State"),
-                      flex: 1.2,
-                      cell: (x) => (
-                        <Badge
-                          id={"lookup-state-" + x.id}
-                          label={lookupState(x.state)[0]}
-                          tone={lookupState(x.state)[1]}
-                        />
-                      ),
-                    },
-                    {
-                      label: t("Details"),
-                      flex: 1.3,
-                      text: (x) =>
-                        [
-                          x.attempts ? plural(x.attempts, "{n} attempt", "{n} attempts") : "",
-                          x.error_code ? problem(x.error_code) : "",
-                          x.refresh_error
-                            ? problem(x.refresh_error)
-                            : x.refresh_pending
-                            ? t("Check pending")
-                            : x.checked_at
-                            ? t("Checked {checkedAt}", { checkedAt: when(x.checked_at) })
-                            : "",
-                          x.due ? t("Due {due}", { due: when(x.due) }) : "",
-                          x.state === "needs_selection"
-                            ? plural(x.candidates.length, "{n} candidate", "{n} candidates")
-                            : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "—",
-                    },
-                  ]}
-                  actions={(x) => (
-                    <View style={[row, { gap: 8 }]}>
-                      {x.state === "needs_selection"
-                        ? (
-                          <Button
-                            small
-                            primary
-                            id={"choose-match-" + x.id}
-                            label={t("Choose")}
-                            about={x.title}
-                            disabled={!x.enabled}
-                            press={() => choosing.set(x)}
-                          />
-                        )
-                        : null}
-                      {x.state === "ready"
-                        ? (
-                          <Button
-                            small
-                            id={"recheck-" + x.id}
-                            icon="restart"
-                            label={x.refresh_pending ? t("Pending") : t("Recheck")}
-                            about={x.title}
-                            disabled={!x.enabled || x.refresh_pending || !!working()}
-                            press={() => void refresh(x)}
-                          />
-                        )
-                        : null}
-                      {retryable(x.state)
-                        ? (
-                          <Button
-                            small
-                            id={"retry-lookup-" + x.id}
-                            icon="restart"
-                            label={working() === x.id ? "…" : t("Retry")}
-                            about={x.title}
-                            disabled={!x.enabled || !!working()}
-                            press={() => void retry(x)}
-                          />
-                        )
-                        : null}
+                      <Text style={type.meta}>
+                        {t(
+                          "Check all matched records in this library. Keep current matches and local edits.",
+                        )}
+                      </Text>
                     </View>
+                  )
+                  : null}
+                <Pending live={first} id="lookups" what={t("online lookups")} />
+                <Freshness live={first} id="lookups" />
+                {first.data()
+                  ? (
+                    <Table
+                      id="lookup-table"
+                      long
+                      rows={rows()}
+                      keyOf={(x) => x.id}
+                      empty={t("No item matches these filters.")}
+                      emptyAction={state() || library()
+                        ? (
+                          <Button
+                            small
+                            id="lookups-clear-filters"
+                            label={t("Show all lookups")}
+                            press={() =>
+                              pushView(page, {
+                                views: { ...page.views, "lookup-state": "", "lookup-library": "" },
+                              }, "lookup-state-")}
+                          />
+                        )
+                        : undefined}
+                      actionsWidth={204}
+                      columns={[
+                        { label: t("Item"), flex: 1.6, text: (x) => x.title },
+                        { label: t("Kind"), flex: 0.7, text: (x) => named(x.kind) },
+                        {
+                          label: t("Library"),
+                          flex: 0.9,
+                          text: (x) =>
+                            libraryName(x.library_id) +
+                            (x.enabled ? "" : t(" · not looked up online")),
+                        },
+                        {
+                          label: t("State"),
+                          flex: 1.2,
+                          cell: (x) => (
+                            <Badge
+                              id={"lookup-state-" + x.id}
+                              label={lookupState(x.state)[0]}
+                              tone={lookupState(x.state)[1]}
+                            />
+                          ),
+                        },
+                        {
+                          label: t("Details"),
+                          flex: 1.3,
+                          text: (x) =>
+                            [
+                              x.attempts ? plural(x.attempts, "{n} attempt", "{n} attempts") : "",
+                              x.error_code ? problem(x.error_code) : "",
+                              x.refresh_error
+                                ? problem(x.refresh_error)
+                                : x.refresh_pending
+                                ? t("Check pending")
+                                : x.checked_at
+                                ? t("Checked {checkedAt}", { checkedAt: when(x.checked_at) })
+                                : "",
+                              x.due ? t("Due {due}", { due: when(x.due) }) : "",
+                              x.state === "needs_selection"
+                                ? plural(x.candidates.length, "{n} candidate", "{n} candidates")
+                                : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "—",
+                        },
+                      ]}
+                      actions={(x) => (
+                        <View style={[row, { gap: 8 }]}>
+                          {x.state === "needs_selection"
+                            ? (
+                              <Button
+                                small
+                                primary
+                                id={"choose-match-" + x.id}
+                                label={t("Choose")}
+                                about={x.title}
+                                disabled={!x.enabled}
+                                press={() => choosing.set(x)}
+                              />
+                            )
+                            : null}
+                          {x.state === "ready"
+                            ? (
+                              <Button
+                                small
+                                id={"recheck-" + x.id}
+                                icon="restart"
+                                label={x.refresh_pending ? t("Pending") : t("Recheck")}
+                                about={x.title}
+                                disabled={!x.enabled || x.refresh_pending || !!working()}
+                                press={() => void refresh(x)}
+                              />
+                            )
+                            : null}
+                          {retryable(x.state)
+                            ? (
+                              <Button
+                                small
+                                id={"retry-lookup-" + x.id}
+                                icon="restart"
+                                label={working() === x.id ? "…" : t("Retry")}
+                                about={x.title}
+                                disabled={!x.enabled || !!working()}
+                                press={() => void retry(x)}
+                              />
+                            )
+                            : null}
+                        </View>
+                      )}
+                    />
+                  )
+                  : null}
+                {rows().length
+                  ? (
+                    <More
+                      id="lookups-more"
+                      more={more()}
+                      busy={paging()}
+                      press={() => void earlier()}
+                    />
+                  )
+                  : null}
+                <Text style={[type.meta, { fontSize: 12 }]}>
+                  {t(
+                    "Heya only looks when “Look up titles online” is on in the library's settings. Retry searches again for a title that failed or was not found.",
                   )}
-                />
-              )
-              : null}
-            {rows().length
+                </Text>
+              </Part>
+            </Fold>
+            {choosing()
               ? (
-                <More
-                  id="lookups-more"
-                  more={more()}
-                  busy={paging()}
-                  press={() => void earlier()}
+                <Choose
+                  item={choosing()!}
+                  close={() => choosing.set(null)}
+                  chosen={(text) => {
+                    say.say(text);
+                    void first.refresh();
+                  }}
+                  reload={() => reload(untracked(choosing)!.id)}
                 />
               )
               : null}
-            <Text style={[type.meta, { fontSize: 12 }]}>
-              {t(
-                "Heya only looks when “Look up titles online” is on in the library's settings. Retry searches again for a title that failed or was not found.",
-              )}
-            </Text>
-          </Part>
-        </Fold>
-        {choosing()
-          ? (
-            <Choose
-              item={choosing()!}
-              close={() => choosing.set(null)}
-              chosen={(text) => {
-                say.say(text);
-                void first.refresh();
-              }}
-              reload={() => reload(untracked(choosing)!.id)}
-            />
-          )
-          : null}
-      </Panel>
+          </Panel>
+        )
+        : null}
     </View>
   );
 }

@@ -102,17 +102,23 @@ test("AI is off at first, and gets a key that is never shown", async () => {
   await app.waitFor("id:ai-on");
   expect(app.accessibility("id:ai-on")?.checked).toBe("false");
   expect(shown("$1.23 of $5.00")).toBe(true);
+  await app.press("id:ai-service");
+  await app.waitFor("id:ai-key-change");
   await app.press("id:ai-key-change");
   await app.type("id:ai-key-text", "secret-key");
   await app.press("id:ai-key-save");
   await app.waitUntil(() => sent("PUT", "/v1/admin/ai/key").length === 1);
   expect(sent("PUT", "/v1/admin/ai/key")).toEqual([{ key: "secret-key" }]);
   expect(shown("secret-key")).toBe(false);
+  await openArea(app, "AI provider");
+  await app.waitFor("id:ai-on");
   await app.press("id:ai-on");
   await app.waitUntil(() => app.accessibility("id:ai-on")?.checked === "true");
   expect(sent("PUT", "/v1/admin/ai")).toEqual([
     { on: true, address: provider, cents_per_month: 500 },
   ]);
+  await app.press("id:ai-service");
+  await app.waitFor("id:ai-test");
   await app.press("id:ai-test");
   await app.waitUntil(() => shown("has no credit left"));
 });
@@ -391,6 +397,7 @@ test("an administrator sets AI up from the own page, also when only the key is m
   await app.waitFor("text:AI is off on this server.");
   expect(app.shows("id:my-ai")).toBe(false);
   await app.press("id:my-ai-server");
-  await app.waitFor("id:ai-key-change");
   await app.waitFor("id:ai-users");
+  await app.press("id:ai-service");
+  await app.waitFor("id:ai-key-change");
 });

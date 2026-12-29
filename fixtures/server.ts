@@ -1200,6 +1200,7 @@ export function serverState() {
       pending: false,
       eligible: 9021,
       analyzed: 7810,
+      counting: false,
       failed: 3,
       queued: 1180,
       mean_ms: 2140,

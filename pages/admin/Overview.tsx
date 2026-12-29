@@ -1,7 +1,8 @@
 // Administration › Dashboard: what needs an administrator, who plays what, the
 // host's load, and the server's work. Work and players come as they change while it
 // shows; a failed refresh keeps the last data with its time.
-import { computed, Text, untracked, View } from "nsh";
+import { matchAttention, serverPage } from "../settings/server";
+import { computed, effect, Text, untracked, View } from "nsh";
 import { capitals, later, plural, said, t, tx } from "../../i18n";
 import { ink, rounding, row, slab, tint, type } from "../../theme";
 import { Button, Tap } from "../../components/Controls";
@@ -60,9 +61,9 @@ const soundProblem: Partial<Record<SoundStatus, string>> = {
     "Songs cannot be recognized by sound: the metadata service has no AcoustID key.",
   ),
   refused: later(
-    "Songs cannot be recognized by sound: AcoustID refused the key. Connect it again in Metadata.",
+    "Songs cannot be recognized by sound: AcoustID refused the key. Connect it again in Online services.",
   ),
-  not_connected: later("Connect AcoustID in Metadata to recognize songs by sound."),
+  not_connected: later("Connect AcoustID in Online services to recognize songs by sound."),
 };
 
 interface Need {
@@ -136,7 +137,7 @@ function needs(o: Overview, disks?: StorageReport, questions: CleanUpQuestion[] 
         "{n} titles waiting for you to pick a match.",
       ),
       tone: "fair",
-      page: "Metadata",
+      page: "Match choices",
     },
     o.metadata.fingerprints.waiting > 0 && !!said(soundProblem[o.metadata.fingerprints.status]) && {
       id: "fingerprints",
@@ -147,7 +148,7 @@ function needs(o: Overview, disks?: StorageReport, questions: CleanUpQuestion[] 
         { soundProblem: said(soundProblem[o.metadata.fingerprints.status])! },
       ),
       tone: "fair",
-      page: "Metadata",
+      page: "Music services",
     },
     o.stats.library.invalid_media > 0 && {
       id: "files",
@@ -196,7 +197,10 @@ function Attention(p: { needs: () => Need[] }) {
             {(n) => (
               <Tap
                 id={"need-" + n().id}
-                label={t("{text} Open {page}", { text: n().text, page: said(n().page) })}
+                label={t("{text} Open {page}", {
+                  text: n().text,
+                  page: said(serverPage(n().page)?.name ?? n().page),
+                })}
                 press={() => openSection("Settings", n().page)}
                 style={[row, {
                   gap: 12,
@@ -215,7 +219,9 @@ function Attention(p: { needs: () => Need[] }) {
                   }}
                 />
                 <Text style={[type.label, { flex: 1, fontWeight: 540 }]}>{n().text}</Text>
-                <Text style={[type.meta, { fontSize: 12.5 }]}>{said(n().page)}</Text>
+                <Text style={[type.meta, { fontSize: 12.5 }]}>
+                  {said(serverPage(n().page)?.name ?? n().page)}
+                </Text>
                 <Icon name="right" size={13} color={ink.muted} />
               </Tap>
             )}
@@ -565,7 +571,9 @@ function SonicCard(p: { sonic: Live<SonicLibrary[]> }) {
       icon="equalizer"
       tone={list().some((l) => l.failed) ? "fair" : undefined}
     >
-      {p.sonic.data()
+      {list().some((l) => l.counting)
+        ? <Text style={type.body}>{t("Still counting")}</Text>
+        : p.sonic.data()
         ? (
           <>
             <Figure
@@ -790,6 +798,9 @@ export function OverviewPanel() {
   const libraries = live(admin.libraries);
   const sessions = live(admin.playback, () => 5000);
   const sonic = live(admin.sonic, whileWork(60_000));
+  effect(() => {
+    if (overview.data()) matchAttention(overview.data()!);
+  });
   const samples = live(admin.load, onNews);
   const storage = live(admin.storage, onNews);
   const questions = live(cleanUpQuestions, onNews);

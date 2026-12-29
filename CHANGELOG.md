@@ -5,6 +5,9 @@ A release moves them under its version, and its GitHub release shows that sectio
 
 ## Unreleased
 
+### Changed
+
+- Server settings group related pages. Music and Matches show progress first, with separate tabs for work that needs you. Online services holds accounts and keys.
 - **Which movie was it?** can search the stories in your library even when the server has no AI provider.
 
 - Open **Ask Heya** while watching to find out who is in the scene, read a line you missed, or type a question about the scene. The panel keeps settings out of the way and asks before sharing earlier subtitles.

@@ -1,6 +1,16 @@
 // Shared pieces of the server settings panels: status badges, notices, form
 // fields, switches, confirmation, and dense tables that stack in narrow windows.
-import { type JSX, List, signal, Text, untracked, View, type ViewRef } from "nsh";
+import {
+  type JSX,
+  List,
+  Scroll,
+  type ScrollRef,
+  signal,
+  Text,
+  untracked,
+  View,
+  type ViewRef,
+} from "nsh";
 import { toneScope } from "../../components/ArtTone";
 import { Input, RadioGroup } from "nsh/base";
 import {
@@ -21,14 +31,15 @@ import {
   sunken,
   type,
 } from "../../theme";
-import { Button, Tap } from "../../components/Controls";
+import { Button, Tap, Tip } from "../../components/Controls";
 import { Modal, modalScope } from "../../components/Modal";
 import { MenuButton } from "../../components/Menu";
 import { Icon, type SymbolName } from "../../components/Icon";
 import { describe as reason } from "../../api/client";
 import type { Live } from "../../api/live";
 import { clock, type Tone } from "./format";
-import { capitals, inside, t, tx } from "../../i18n";
+import type { SideLink } from "../../components/Sidebar";
+import { capitals, inside, number, said, t, tx } from "../../i18n";
 import { current, rememberFocus, restoreFocus } from "../../store";
 import { Segment } from "../settings/controls";
 import { Retry } from "../../components/Retry";
@@ -804,14 +815,13 @@ export function Part(
       <View style={[row, { gap: 10, minHeight: 40, flexWrap: "wrap" }]}>
         <Text
           role="header"
-          style={[type.mono, {
-            fontSize: 12.5,
-            letterSpacing: 2.8,
-            fontWeight: 650,
-            color: ink.text,
+          style={[type.label, {
+            fontSize: 16,
+            flexShrink: 1,
+            color: ink.secondary,
           }]}
         >
-          {capitals(p.title)}
+          {p.title}
         </Text>
         {p.note
           ? (
@@ -903,17 +913,27 @@ export function Meter(p: { fraction?: number; label: string }) {
 
 /** A small figure card for the dashboard grid. */
 export function Card(
-  p: { title: string; icon?: SymbolName; children: JSX.Element; id?: string; tone?: Tone },
+  p: {
+    title: string;
+    icon?: SymbolName;
+    children: JSX.Element;
+    id?: string;
+    tone?: Tone;
+    basis?: number;
+    calm?: boolean;
+    tip?: string;
+  },
 ) {
   return (
     <View
       testID={p.id}
+      tooltip={p.tip ? <Tip label={p.tip} /> : undefined}
       style={{
         flexGrow: 1,
-        flexBasis: 260,
+        flexBasis: p.basis ?? 260,
         minWidth: 0,
         padding: 16,
-        gap: 12,
+        gap: p.calm ? 4 : 12,
         ...rounding.card,
         backgroundColor: ink.surface,
         ...slab(),
@@ -923,8 +943,13 @@ export function Card(
     >
       <View style={[row, { gap: 8 }]}>
         {p.icon ? <Icon name={p.icon} size={15} color={ink.muted} /> : null}
-        <Text role="header" style={[type.mono, { fontSize: 10.5, color: ink.secondary }]}>
-          {capitals(p.title)}
+        <Text
+          role="header"
+          style={p.calm
+            ? [type.meta, { fontSize: 14, color: ink.secondary, flexShrink: 1 }]
+            : [type.mono, { fontSize: 10.5, color: ink.secondary }]}
+        >
+          {p.calm ? p.title : capitals(p.title)}
         </Text>
       </View>
       {p.children}
@@ -1047,4 +1072,146 @@ export function outcome() {
       )
       : null),
   };
+}
+
+/** Tabs are routes, so Back returns to the same section and scroll offset. */
+export function Tabs(p: { pages: SideLink[]; active: string; open: (key: string) => void }) {
+  const key = (x: SideLink) => x.key ?? x.name;
+  let scroll: ScrollRef | undefined;
+  let width = 0;
+  let end = 0;
+  function reveal() {
+    if (width && end > width) scroll?.scrollTo({ x: end - width + 12, animated: false });
+  }
+  return (
+    <Scroll
+      horizontal
+      scrollbar={false}
+      ref={(ref) => scroll = ref}
+      onLayout={(e) => {
+        width = e.bounds.size.width;
+        reveal();
+      }}
+      contentStyle={{ flexDirection: "row", alignItems: "center", gap: 3 }}
+      style={{ flexShrink: 0, marginTop: 8, borderBottomWidth: 1, borderColor: ink.rule }}
+    >
+      <Each of={p.pages} key={key}>
+        {(x) => {
+          const selected = () => key(x()) === p.active;
+          return (
+            <View
+              onLayout={(e) => {
+                if (selected()) {
+                  end = e.bounds.origin.x + e.bounds.size.width;
+                  reveal();
+                }
+              }}
+              style={{
+                borderBottomWidth: 3,
+                borderColor: selected() ? ink.accent : ink.clear,
+                paddingBottom: 2,
+              }}
+            >
+              <Tap
+                id={"area-" + key(x())}
+                label={said(x().name)}
+                selected={selected()}
+                press={() => !selected() && p.open(key(x()))}
+                style={[row, {
+                  minHeight: 46,
+                  gap: 6,
+                  ...rounding.button,
+                  flexShrink: 0,
+                  paddingHorizontal: narrow() ? 6 : 12,
+                }]}
+              >
+                <Text
+                  style={[type.label, {
+                    fontSize: 15,
+                    flexShrink: 1,
+                    color: selected() ? ink.text : ink.muted,
+                  }]}
+                >
+                  {said(x().name)}
+                </Text>
+                {x().count
+                  ? (
+                    <View
+                      style={{
+                        backgroundColor: ink.fairWash,
+                        borderRadius: radius.round,
+                        paddingHorizontal: 7,
+                        paddingVertical: 2,
+                      }}
+                    >
+                      <Text style={[type.time, { fontSize: 12, color: ink.fair }]}>
+                        {number(x().count!)}
+                      </Text>
+                    </View>
+                  )
+                  : null}
+              </Tap>
+            </View>
+          );
+        }}
+      </Each>
+    </Scroll>
+  );
+}
+
+export function Tile(
+  p: {
+    title: string;
+    value: string;
+    note?: string;
+    tone?: Tone;
+    id?: string;
+    press?: () => void;
+    tip?: string;
+  },
+) {
+  const basis = () => narrow() ? 120 : 155;
+  const content = () => (
+    <>
+      <Text
+        style={[type.figure, {
+          fontSize: p.value.length > 10 ? (narrow() ? 18 : 22) : narrow() ? 23 : 30,
+          color: p.tone ? tones[p.tone].color : ink.text,
+        }]}
+      >
+        {p.value}
+      </Text>
+      {p.note ? <Text style={type.meta}>{p.note}</Text> : null}
+    </>
+  );
+  if (p.press) {
+    return (
+      <Tap
+        id={p.id}
+        label={p.title + ", " + p.value}
+        press={p.press}
+        style={{
+          flexGrow: 1,
+          flexBasis: basis(),
+          minWidth: 0,
+          gap: 4,
+          padding: 16,
+          ...rounding.card,
+          backgroundColor: ink.surface,
+          ...slab(),
+          borderWidth: 1,
+          borderColor: ink.rule,
+        }}
+      >
+        <View style={[row, { gap: 6 }]}>
+          <Text style={[type.meta, { flex: 1, fontSize: 14, color: ink.secondary }]}>
+            {p.title}
+          </Text>
+          <Icon name="right" size={14} color={ink.muted} />
+        </View>
+        {content()}
+      </Tap>
+    );
+  }
+  return <Card calm id={p.id} title={p.title} basis={basis()} tip={p.tip}>{content()}</Card>;
 }

@@ -36,9 +36,8 @@ test("AcoustID is connected with a code, and the page notices it by itself", asy
   });
   await app.waitFor("id:settings");
   await app.press("id:settings");
-  await openArea(app, "Metadata");
-  await app.waitFor("id:fold-sound-fold");
-  await app.press("id:fold-sound-fold");
+  await openArea(app, "Music services");
+  await app.waitFor("id:sound-account");
   await app.waitFor("id:sound-account-connect");
   await app.press("id:sound-account-connect");
   await app.waitFor("text:AB12CD");

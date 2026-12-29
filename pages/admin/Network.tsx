@@ -16,7 +16,7 @@ export function NetworkPanel() {
         id="network-about"
         text={[
           t("Here you choose who can find this server on your home network, and which other apps may use it."),
-          t("How fast it answers, who is connected and which sign-ins failed is under Diagnostics, in the tab Traffic."),
+          t("How fast it answers, who is connected and which sign-ins failed is under Maintenance, in the tab Traffic."),
         ]}
       />
       <Discovery />

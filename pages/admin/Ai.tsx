@@ -160,11 +160,11 @@ function Spent(p: { settings: AiSettings }) {
   );
 }
 
-export function AiPanel() {
+export function AiPanel(p: { account?: boolean }) {
   const state = live(() => aiSettings());
   // An older server does not ask the provider for its models, and cannot test one feature.
-  const models = live(() => aiModels());
-  const asks = computed(() => !!models.data());
+  const models = p.account ? undefined : live(() => aiModels());
+  const asks = computed(() => !!models?.data());
   /** The feature that is tested now, and what the tests found. */
   const tested = signal("");
   const found = signal<Record<string, [string, Tone]>>({});
@@ -228,7 +228,7 @@ export function AiPanel() {
   /** The model of a feature, and what an administrator should know about it. */
   const about = (item: AiTask) => {
     if (item.on === false) return t("Off");
-    const now = models.data()?.tasks.find((x) => x.name === item.name);
+    const now = models?.data()?.tasks.find((x) => x.name === item.name);
     const more = sentences(
       now?.gone ? t("The provider no longer lists this model. Heya keeps asking for it.") : "",
       now?.ends_on ? t("The provider ends it on {date}.", { date: longDate(now.ends_on) }) : "",
@@ -249,7 +249,48 @@ export function AiPanel() {
           )
           : <Pending live={state} id="ai" what={t("AI settings")} />}
         {say.view("ai-outcome")}
-        {state.data()
+        {state.data() && p.account
+          ? (
+            <Group title={t("AI provider")}>
+              <Row
+                id="ai-key"
+                name={t("API key")}
+                description={state.data()!.has_key
+                  ? t("The server keeps the key encrypted and never shows it.")
+                  : t("The provider gives you a key on its website.")}
+              >
+                <View style={[row, { gap: 10, flexWrap: "wrap", alignContent: "center" }]}>
+                  <Badge id="ai-state" label={status()[0]} tone={status()[1]} />
+                  <Button
+                    small
+                    id="ai-test"
+                    label={testing() ? t("Asking…") : t("Test")}
+                    about={t("API key")}
+                    disabled={testing()}
+                    press={() => void test()}
+                  />
+                  <Button
+                    small
+                    id="ai-key-change"
+                    label={state.data()!.has_key ? t("Change key") : t("Add key")}
+                    press={() => keying.set(true)}
+                  />
+                </View>
+              </Row>
+              <Spent settings={state.data()!} />
+              <Row
+                name={t("Features and limits")}
+                description={t("Choose models and set the monthly spending limit.")}
+              >
+                <Button
+                  small
+                  label={t("Open AI")}
+                  press={() => openSection("Settings", "AI provider")}
+                />
+              </Row>
+            </Group>
+          )
+          : state.data()
           ? (
             <>
               <Group>
@@ -262,30 +303,13 @@ export function AiPanel() {
                   checked={state.data()!.on}
                   change={(on) => void turn(on)}
                 />
-                <Row
-                  id="ai-key"
-                  name={t("API key")}
-                  description={state.data()!.has_key
-                    ? t("The server keeps the key encrypted and never shows it.")
-                    : t("The provider gives you a key on its website.")}
-                >
-                  <View style={[row, { gap: 10, flexWrap: "wrap", alignContent: "center" }]}>
-                    <Badge id="ai-state" label={status()[0]} tone={status()[1]} />
-                    <Button
-                      small
-                      id="ai-test"
-                      label={testing() ? t("Asking…") : t("Test")}
-                      about={t("API key")}
-                      disabled={testing()}
-                      press={() => void test()}
-                    />
-                    <Button
-                      small
-                      id="ai-key-change"
-                      label={state.data()!.has_key ? t("Change key") : t("Add key")}
-                      press={() => keying.set(true)}
-                    />
-                  </View>
+                <Row name={t("API key")} description={status()[0]}>
+                  <Button
+                    small
+                    id="ai-service"
+                    label={t("Online services")}
+                    press={() => openSection("Settings", "AI key")}
+                  />
                 </Row>
                 <Spent settings={state.data()!} />
                 <Row
@@ -343,7 +367,7 @@ export function AiPanel() {
                 ? (
                   <HostVoices
                     settings={state.data()!}
-                    models={models}
+                    models={models!}
                     change={(character) => speaking.set(character)}
                   />
                 )
@@ -388,7 +412,7 @@ export function AiPanel() {
           ? (
             <ChooseVoice
               settings={state.data()!}
-              models={models}
+              models={models!}
               character={untracked(speaking)}
               close={() => speaking.set("")}
               done={again}
@@ -401,11 +425,11 @@ export function AiPanel() {
               settings={untracked(state.data)!}
               task={untracked(task)!}
               title={nameOf(untracked(task)!)}
-              models={models}
+              models={models!}
               close={() => choosing.set("")}
               done={() => {
                 again();
-                if (untracked(asks)) void models.refresh();
+                if (untracked(asks)) void models?.refresh();
               }}
             />
           )

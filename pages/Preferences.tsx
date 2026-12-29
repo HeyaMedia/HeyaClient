@@ -13,7 +13,6 @@ import {
   ink,
   inset,
   radius,
-  raised,
   rounding,
   row,
   sunken,
@@ -30,6 +29,8 @@ import { OverviewPanel } from "./admin/Overview";
 import { LibrariesPanel } from "./admin/Libraries";
 import { ActivityPanel } from "./admin/Activity";
 import { MetadataEditorPanel } from "./admin/MetadataEditor";
+import { AgeRatings } from "./admin/AgeRatings";
+import { OnlineServices } from "./admin/OnlineServices";
 import { MetadataPanel } from "./admin/Metadata";
 import { AccountsPanel } from "./admin/Accounts";
 import { CleanUpPanel } from "./admin/CleanUp";
@@ -50,7 +51,15 @@ import { TrafficPanel } from "./admin/Traffic";
 import { NetworkPanel } from "./admin/Network";
 import { FromOutsidePanel } from "./admin/FromOutside";
 import { ServerAddressesPanel } from "./admin/ServerAddresses";
-import { Blocked } from "./admin/parts";
+import {
+  attention,
+  routeOf,
+  sections,
+  serverGroup,
+  serverPage,
+  serverPages,
+} from "./settings/server";
+import { Badge, Blocked, Panel, Tabs } from "./admin/parts";
 import {
   AppearanceSettings,
   DeviceSettings,
@@ -77,31 +86,6 @@ import { settingsPath } from "./settings/path";
 export { Setting } from "./settings/controls";
 
 // Names of pages are keys. `later` marks them for translation, and `said` shows them.
-const administration = [
-  "Dashboard",
-  "Activity",
-  "Libraries",
-  "Clean up",
-  "Metadata",
-  "Metadata editor",
-  "Music analysis",
-  "AI provider",
-  "Trickplay",
-  "Skip intro/credits",
-  "Hardware",
-  "Conversions",
-  "Accounts",
-  "Storage",
-  "Network",
-  "Server addresses",
-  "From outside",
-  "Traffic",
-  "System",
-  "Logs",
-  "Database",
-  "Support report",
-  "Diagnostics",
-];
 const groups: SideGroup[] = [
   {
     heading: later("Account"),
@@ -111,7 +95,7 @@ const groups: SideGroup[] = [
       { name: later("Requests"), icon: "plus" },
       { name: later("Server"), icon: "server" },
       { name: later("AI"), icon: "autopilot" },
-      { name: later("Import and export"), icon: "globe" },
+      { name: later("Import and export"), icon: "transfer" },
     ],
   },
   {
@@ -122,48 +106,11 @@ const groups: SideGroup[] = [
       { name: later("This device"), icon: "settings" },
     ],
   },
-  {
-    heading: later("Administration"),
-    links: [
-      { name: later("Dashboard"), icon: "gauge", tint: "matching" },
-      { name: later("Activity"), icon: "queue", tint: "scans" },
-      { name: later("Libraries"), icon: "folder", tint: "books" },
-      { name: later("Clean up"), icon: "check", tint: "streams" },
-      { name: later("Metadata"), icon: "globe", tint: "previews" },
-      { name: later("Music analysis"), icon: "equalizer", tint: "analysis" },
-      {
-        name: later("AI"),
-        key: "AI provider",
-        id: "side-AI provider",
-        icon: "autopilot",
-        tint: "markers",
-      },
-      {
-        name: later("Users"),
-        key: "Accounts",
-        id: "side-Accounts",
-        icon: "users",
-        tint: "artwork",
-      },
-    ],
-  },
-  {
-    heading: later("Server"),
-    links: [
-      { name: later("Conversions"), icon: "broadcast", tint: "streams" },
-      { name: later("Hardware"), icon: "devices", tint: "artwork" },
-      { name: later("Trickplay"), icon: "movie", tint: "previews" },
-      { name: later("Skip intro/credits"), icon: "next", tint: "scans" },
-      { name: later("Network"), icon: "globe", tint: "network" },
-      { name: later("Diagnostics"), icon: "activity", tint: "markers" },
-    ],
-  },
+  ...sections,
 ];
-const forAdministrators = ["Administration", "Server"];
 /** Pages that share one link stand side by side as tabs. The first has the link's name. */
 const together: SideLink[][] = [
   [{ name: later("History"), icon: "restart" }, { name: later("Statistics"), icon: "activity" }],
-  [{ name: later("Metadata"), icon: "globe" }, { name: later("Metadata editor"), icon: "edit" }],
   [{ name: later("Appearance"), icon: "grid" }, { name: later("Home"), icon: "home" }],
   [{ name: later("Playback"), icon: "play" }, { name: later("Reading"), icon: "book" }],
   [
@@ -171,39 +118,16 @@ const together: SideLink[][] = [
     { name: later("Keyboard"), icon: "keyboard" },
     { name: later("About"), icon: "info" },
   ],
-  [
-    { name: later("Network"), icon: "globe" },
-    { name: later("Server addresses"), icon: "server" },
-    { name: later("From outside"), icon: "globe" },
-  ],
-  [
-    { name: later("Diagnostics"), icon: "activity" },
-    { name: later("System"), icon: "gauge" },
-    { name: later("Storage"), icon: "server" },
-    { name: later("Database"), icon: "grid" },
-    { name: later("Traffic"), icon: "globe" },
-    { name: later("Logs"), icon: "libraryList" },
-    { name: later("Support report"), icon: "info" },
-  ],
 ];
-/** Tabs with another name than their page. */
-const tabNames: Record<string, string> = {
-  Diagnostics: later("Overview"),
+const areaOf = routeOf;
+const tabsOf = (area: string) => {
+  const admin = serverPage(area);
+  if (admin) return plain() ? [] : admin.tabs ?? [];
+  return together.find((pages) => pages.some((x) => areaOf(x) === area)) ?? [];
 };
-/** What stands on the screen for the page of an area. */
-const titleOf = (area: string) => said(titles[area] ?? area);
-const areaOf = (x: SideLink) => x.key ?? x.name;
-/** Without the pages that only an administrator may open, for anybody else. */
-const tabsOf = (area: string) =>
-  (together.find((pages) => pages.some((x) => areaOf(x) === area)) ?? [])
-    .filter((x) => !plain() || !administration.includes(areaOf(x)));
 /** Pages that were split or renamed, for a place that this device remembers. */
 const moved: Record<string, string> = { Streaming: "Conversions", "AI apps": "AI" };
 /** The areas that have another name on the screen. */
-const titles: Record<string, string> = {
-  Accounts: later("Users"),
-  "AI provider": later("AI"),
-};
 const descriptions: Record<string, string> = {
   Server: later("The Heya server this app connects to."),
   "Import and export": later(
@@ -219,84 +143,8 @@ const descriptions: Record<string, string> = {
   Playback: later("Video, music and radio playback."),
   Reading: later("How books open in the reader."),
   Keyboard: later("Keyboard shortcuts. They work while no text field has the focus."),
-  Dashboard: later("Who is playing, what the server is doing and what needs you."),
-  Activity: later("Everything the server does in the background, when it runs and what failed."),
-  Libraries: later("What the server holds, where it is and how its scans go."),
-  "Clean up": later("What Heya tidies by itself, and what you can tidy now."),
-  Metadata: later("Metadata lookups that need a choice or a retry."),
-  "Metadata editor": later("Every title of a library, with its details, pictures and files."),
-  Accounts: later("Who can sign in, what they can open and on which devices they are."),
-  "Music analysis": later("How Heya listens to your music for mixes, similar songs and search."),
   AI: later("What AI does for you, and what it may know. This is only for your account."),
-  "AI provider": later(
-    "AI for the whole server: the provider, the cost, the features and who may use it.",
-  ),
-  Conversions: later("Video that the server changes while it plays, for players that need it."),
-  Hardware: later(
-    "The graphics cards and the processor that convert video, and how fast they are.",
-  ),
-  Trickplay: later("The small pictures you see while you drag along the timeline."),
-  "Skip intro/credits": later("Where the times behind the skip buttons come from."),
-  Storage: later("Free space, library sizes and the server's own data."),
-  Network: later("How devices and other apps reach this server."),
-  "Server addresses": later("Where devices reach this server, at home and outside."),
-  "From outside": later("How devices that are not at home reach this server, and how much."),
-  Traffic: later("How fast the server answers, who is connected and which sign-ins failed."),
-  System: later("The computer that Heya runs on, and what each part of the server uses."),
-  Database: later("How large the database is, what is slow in it, and its upkeep."),
-  "Support report": later("What to send along when you report a fault."),
-  Logs: later("What the server reports while it runs."),
-  Diagnostics: later("How the server is doing, at a glance. The tabs have the details."),
 };
-
-/** The pages behind one link of the side list. Each is a link, because it opens another page. */
-function AreaTabs(p: { pages: SideLink[]; active: string; open: (name: string) => void }) {
-  return (
-    <View
-      accessibilityLabel={t("{name} pages", { name: said(p.pages[0].name) })}
-      style={[row, {
-        marginTop: 8,
-        alignSelf: "flex-start",
-        maxWidth: "100%",
-        flexWrap: "wrap",
-        gap: 3,
-        padding: 3,
-        borderRadius: radius.button + 3,
-        borderCurve: curve(),
-        backgroundColor: ink.surface,
-        ...sunken(),
-      }]}
-    >
-      <Each of={p.pages} key={(x) => x.name}>
-        {(x) => (
-          <Tap
-            id={"area-" + areaOf(x())}
-            label={said(tabNames[areaOf(x())] ?? x().name)}
-            selected={areaOf(x()) === p.active}
-            press={() => areaOf(x()) !== p.active && p.open(areaOf(x()))}
-            hover={{ backgroundColor: areaOf(x()) === p.active ? ink.selected : ink.hover }}
-            style={[row, {
-              height: 36,
-              paddingHorizontal: 13,
-              ...rounding.button,
-              backgroundColor: areaOf(x()) === p.active ? ink.selected : ink.clear,
-              ...(areaOf(x()) === p.active ? raised() : {}),
-            }]}
-          >
-            <Text
-              style={[type.label, {
-                fontSize: 13,
-                color: areaOf(x()) === p.active ? ink.accent : ink.secondary,
-              }]}
-            >
-              {said(tabNames[areaOf(x())] ?? x().name)}
-            </Text>
-          </Tap>
-        )}
-      </Each>
-    </View>
-  );
-}
 
 function About() {
   return (
@@ -329,12 +177,20 @@ function Administration(p: { area: string }) {
       ? <CleanUpPanel />
       : p.area === "Activity"
       ? <ActivityPanel />
-      : p.area === "Metadata"
-      ? <MetadataPanel />
+      : ["Metadata", "All matches", "Match choices", "Online lookups"].includes(p.area)
+      ? <MetadataPanel area={p.area} />
+      : p.area === "Age ratings"
+      ? (
+        <Panel>
+          <AgeRatings />
+        </Panel>
+      )
+      : p.area === "Online services" || p.area === "Music services" || p.area === "AI key"
+      ? <OnlineServices area={p.area} />
       : p.area === "Metadata editor"
       ? <MetadataEditorPanel />
-      : p.area === "Music analysis"
-      ? <SonicPanel />
+      : serverPage(p.area)?.key === "Music analysis"
+      ? <SonicPanel area={p.area} />
       : p.area === "AI provider"
       ? <AiPanel />
       : p.area === "Trickplay"
@@ -487,6 +343,7 @@ function Index(p: { groups: SideGroup[] }) {
                         ? <Text style={[type.meta, { fontSize: 12 }]}>{l().note}</Text>
                         : null}
                     </View>
+                    {l().count ? <Badge label={String(l().count)} tone="fair" /> : null}
                     <Icon name="right" size={16} color={ink.muted} />
                   </Tap>
                 )}
@@ -510,7 +367,8 @@ function open(name: string) {
 const plain = () => rights()?.admin === false;
 
 /** The names stay keys; the labels are what shows. */
-const labeled = (links: SideLink[]) => links.map((x) => ({ ...x, label: said(x.name) }));
+const labeled = (links: SideLink[]) =>
+  links.map((x) => ({ ...x, label: said(x.name), id: x.id ?? "side-" + areaOf(x) }));
 /** Requests need HeyArr. Without it, only an administrator sees the page, to connect it. */
 const asks = () => {
   const known = requests();
@@ -519,24 +377,30 @@ const asks = () => {
 };
 /** The links that this account has. */
 const ownGroups = (): SideGroup[] =>
-  groups.filter((group) => !plain() || !forAdministrators.includes(group.heading ?? ""))
+  groups.filter((group) => !plain() || !serverGroup(group.heading))
     .map((group) => ({
       ...group,
       label: said(group.heading),
-      links: labeled(group.links.filter((x) => x.name !== "Requests" || asks())),
+      links: labeled(group.links.filter((x) => x.name !== "Requests" || asks())).map((x) => ({
+        ...x,
+        count: attention(areaOf(x)),
+      })),
     }));
 /** The same with every page of a link that opens several. */
 const everyPage = (): SideGroup[] =>
   ownGroups().map((group) => ({
     ...group,
     links: group.links.flatMap((link) => {
-      const tabs = tabsOf(link.name);
+      const tabs = tabsOf(areaOf(link));
+      if (serverPage(areaOf(link))) {
+        return [link, ...labeled(tabs.slice(1)).map((x) => ({ ...x, icon: link.icon }))];
+      }
       return tabs.length ? labeled(tabs) : [link];
     }),
   }));
 /** The pages of the account and of this app. */
 export const settingsPages = (): SideLink[] =>
-  everyPage().filter((group) => !forAdministrators.includes(group.heading ?? ""))
+  everyPage().filter((group) => !serverGroup(group.heading))
     .flatMap((group) => group.links);
 /** The settings that match, on the pages that this account has. */
 export const settingsFor = (query: string): SideLink[] => findSettings(query, everyPage());
@@ -544,16 +408,21 @@ export const settingsFor = (query: string): SideLink[] => findSettings(query, ev
 export function Preferences(p: { profile: boolean }) {
   useRequests();
   const page = untracked(current);
-  const active = p.profile ? "Profile" : moved[page.area] ?? (page.area || "Appearance");
-  const admin = administration.includes(active);
+  const requested = p.profile ? "Profile" : moved[page.area] ?? (page.area || "Appearance");
+  const home = serverPages.find((x) => x.name === requested && requested !== "AI");
+  const active = home ? areaOf(home) : requested;
+  const parent = serverPage(active);
+  const admin = !!parent;
+  const title = () => said(parent?.name ?? active);
+  const about = parent?.about ?? descriptions[active];
   const tabs = tabsOf(active);
-  const path = settingsPath(active, admin, tabs[0]?.name);
+  const path = settingsPath(active, admin, parent ? undefined : tabs[0]?.name);
   const y = createAnimatedValue(page.offsets.page ?? 0);
   // Nothing of a page's own actions here: the bar only says where a long page is.
   const bar = collapseBar({
     y,
     at: 170,
-    children: <PathBar parts={[...path, { id: "settings-here", label: titleOf(active) }]} />,
+    children: <PathBar parts={[...path, { id: "settings-here", label: title() }]} />,
   });
   const listed = (): SideGroup[] => {
     if (!sought().trim()) return ownGroups();
@@ -587,20 +456,25 @@ export function Preferences(p: { profile: boolean }) {
                 )
                 : null}
             </View>
-            <Text style={[type.display, compact() && { fontSize: 34 }]}>
-              {titleOf(active)}
+            <Text style={[type.display, (compact() || admin) && { fontSize: 34 }]}>
+              {title()}
             </Text>
-            {descriptions[active]
+            {about
               ? (
                 <Text style={[type.meta, { fontSize: 14, lineHeight: 20 }]}>
-                  {said(descriptions[active])}
+                  {said(about)}
                 </Text>
               )
               : null}
             {tabs.length
               ? (
-                <AreaTabs
-                  pages={tabsOf(active)}
+                <Tabs
+                  pages={tabsOf(active).map((x) => ({
+                    ...x,
+                    count: ["Music to do", "Match choices"].includes(areaOf(x))
+                      ? attention(areaOf(x))
+                      : undefined,
+                  }))}
                   active={active}
                   open={(name) => enterPage(() => open(name))}
                 />
@@ -668,7 +542,7 @@ export function Preferences(p: { profile: boolean }) {
           <Sidebar
             groups={listed()}
             tab={page.tab}
-            active={tabs[0]?.name ?? active}
+            active={parent ? areaOf(parent) : tabs[0]?.name ?? active}
             top={<SettingsSearch />}
             onSelect={(name) => {
               if (name === active && !page.adminLibrary) sought.set("");
