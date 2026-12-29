@@ -169,8 +169,9 @@ const routes: [string, string, string[]][] = [
   ["Online services", "Online services", ["Online services", "Subtitle account"]],
   ["Online services", "Music services", ["AcoustID", "Last.fm", "Lyrics translation"]],
   ["Online services", "AI key", ["API key"]],
-  ["Conversions", "Conversions", ["Streaming", "Conversions"]],
-  ["Conversions", "Hardware", ["Hardware"]],
+  ["Streaming", "Streaming", ["Streaming"]],
+  ["Streaming", "Conversions", ["Conversions"]],
+  ["Streaming", "Hardware", ["Hardware"]],
   ["Network", "Network", ["Network", "Home networks", "Trusted proxies"]],
   ["Network", "Server addresses", ["Server addresses", "Chromecasts"]],
   ["Network", "From outside", [

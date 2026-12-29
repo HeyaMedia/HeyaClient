@@ -103,10 +103,11 @@ export const sections: Section[] = [
       },
       {
         name: later("Streaming"),
-        key: "Conversions",
+        key: "Streaming",
         icon: "broadcast",
         about: later("How films reach devices that cannot play the file itself."),
         tabs: [
+          tab("Streaming", later("Dashboard")),
           tab("Conversions", later("Conversions")),
           tab("Hardware", later("Hardware")),
         ],

@@ -42,6 +42,7 @@ import { HardwarePanel } from "./admin/Hardware";
 import { AiPanel } from "./admin/Ai";
 import { AiForMePanel } from "./settings/AiForMe";
 import { ConversionsPanel } from "./admin/Conversions";
+import { StreamingDashboard } from "./admin/StreamingDashboard";
 import { GlancePanel } from "./admin/Glance";
 import { DatabasePanel } from "./admin/Queries";
 import { SupportPanel } from "./admin/Support";
@@ -127,7 +128,7 @@ const tabsOf = (area: string) => {
   return together.find((pages) => pages.some((x) => areaOf(x) === area)) ?? [];
 };
 /** Pages that were split or renamed, for a place that this device remembers. */
-const moved: Record<string, string> = { Streaming: "Conversions", "AI apps": "AI" };
+const moved: Record<string, string> = { "AI apps": "AI" };
 /** The areas that have another name on the screen. */
 const descriptions: Record<string, string> = {
   Server: later("The Heya server this app connects to."),
@@ -202,6 +203,8 @@ function Administration(p: { area: string }) {
       ? <SkipMarkersPanel />
       : p.area === "Hardware"
       ? <HardwarePanel />
+      : p.area === "Streaming"
+      ? <StreamingDashboard />
       : p.area === "Conversions"
       ? <ConversionsPanel />
       : p.area === "Storage"
