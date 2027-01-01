@@ -3,9 +3,19 @@ import type { Art } from "../model";
 import { cached, keep, wipe } from "./artworkCache";
 import { onLibraryChange, passes, readArtwork, sessionVersion } from "./client";
 
-type ImageFile = { users: number; ready: Promise<string>; url?: string; abort: AbortController };
+type ImageFile = {
+  users: number;
+  ready: Promise<string>;
+  url?: string;
+  abort: AbortController;
+  held?: boolean;
+};
 const capacity = 64;
+/** Pictures that holdArt keeps. They come on top of the capacity. */
+let holding = 0;
 const files = new Map<string, ImageFile>();
+/** Counts the times that every picture was let go. */
+const cleared = signal(0);
 function remove(key: string, file: ImageFile) {
   if (files.get(key) === file) files.delete(key);
   file.abort.abort();
@@ -17,6 +27,7 @@ function remove(key: string, file: ImageFile) {
 export function clearArtwork() {
   for (const [k, v] of files) remove(k, v);
   wipe();
+  cleared.update((n) => n + 1);
 }
 onLibraryChange(clearArtwork);
 
@@ -53,14 +64,14 @@ function borrow(key: string, path: string) {
       return file.url;
     }),
   };
-  if (files.size === capacity) {
+  if (files.size >= capacity + holding) {
     for (const [k, v] of files) {
       if (v.users) continue;
       remove(k, v);
       break;
     }
   }
-  if (files.size < capacity) files.set(key, file);
+  if (files.size < capacity + holding) files.set(key, file);
   return file;
 }
 
@@ -82,6 +93,35 @@ export function sized(path: Art | null | undefined, width: number) {
     /(\/artwork\/(?:poster|backdrop|logo|still|cover|portrait|cutout|clearart|banner)\?w=)\d+(?=&v=[a-f0-9]{12}(?:&pick=[a-f0-9]{12})?$|$)/,
     (_, prefix: string) => prefix + snapped,
   );
+}
+
+/** Keeps these pictures in memory, so that they show in the first frame of a page that opens
+ * often. Call it in an effect. Other pictures still have the whole capacity. */
+export function holdArt(paths: readonly (Art | null | undefined)[]) {
+  cleared();
+  const version = sessionVersion();
+  const wanted = new Set(
+    paths.filter((path): path is string => typeof path === "string" && served.test(path)),
+  );
+  const held = [...wanted].map((path) => {
+    const key = version + " " + path;
+    const file = borrow(key, path);
+    if (!file.held) {
+      file.held = true;
+      holding++;
+    }
+    // A view that shows the picture asks again on its own.
+    file.ready.catch(() => files.get(key) === file && remove(key, file));
+    return { key, file };
+  });
+  return () => {
+    for (const { key, file } of held) {
+      if (file.held) holding--;
+      file.held = false;
+      file.users--;
+      if (!file.users && (!file.url || files.get(key) !== file)) remove(key, file);
+    }
+  };
 }
 
 /** Resolve relative artwork paths with bearer authentication. Assets and public provider

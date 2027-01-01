@@ -69,3 +69,22 @@ test("A picture comes by itself when the server is back", async () => {
   await app.waitFor("id:plain-ready");
   await app.waitFor("id:versioned-ready");
 });
+
+test("A held picture shows in the first frame after many others", async () => {
+  const app = await open("../fixtures/heldArt.tsx", {
+    storage: signedInStorage,
+    network: { [`GET ${origin}/v1/*`]: { body: "PNG" } },
+    modules: { process: { "default.cacheDir": cacheDir }, "fs/promises": disk(new Map()) },
+  });
+  await app.waitFor("text:0 ready");
+  await app.waitFor("text:1 ready");
+  const before = app.texts()[0];
+  await app.press("id:turn");
+  await app.waitFor("text:50 ready");
+  await app.press("id:turn");
+  expect(app.texts()[0].slice(before.length)).toBe("0+1-");
+  await app.waitFor("text:1 ready");
+  const asked = artwork(app).filter((path) => /0000000000[0]{1}[01]\//.test(path));
+  expect(asked.filter((path) => path.includes("000000000000/")).length).toBe(1);
+  expect(asked.filter((path) => path.includes("000000000001/")).length).toBe(2);
+});

@@ -1,9 +1,10 @@
 // The mixes of the day: reading them, their covers, their rail and the page of one.
-import { computed, signal, Text, untracked, View } from "nsh";
+import { computed, effect, signal, Text, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { capitals, plural, t } from "../../i18n";
 import { partsFrom } from "../../i18n/say";
 import { fromServer } from "../../i18n/server";
+import { holdArt } from "../../api/artwork";
 import { alsoAhead, hydrate } from "../../api/catalog";
 import { describe, failure, request, type Schema, sessionVersion } from "../../api/client";
 import { activeAudio, findMusic, similar as sonicNeighbors } from "../../api/music";
@@ -142,6 +143,13 @@ const mixesAwaited = computed(() =>
 
 /** The mixes that show. */
 const mixEntries = computed((): MixEntry[] => serverMixes().map(serverMix));
+
+// Their pictures stay at hand, so the row is complete as soon as Music opens.
+// Those of an account that signed out are let go.
+effect(() => {
+  const list = mixEntries();
+  return holdArt(mixesFor === sessionVersion() ? list.map((m) => m.picture) : []);
+});
 
 const mixesLooks = computed(() => mixLooks(mixEntries().map((m) => m.id)));
 

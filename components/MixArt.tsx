@@ -174,11 +174,14 @@ export function MixArt(p: {
   // shader draws no other frame, so it runs until the picture is in one.
   const loaded = signal<Art | undefined>(undefined);
   const settled = signal<Art | undefined>(undefined);
+  const looks = signal(0);
   effect(() => {
     const src = loaded();
     if (!src || src === settled() || lifecycle() === "background") return;
-    const timer = setTimeout(() => settled.set(src), 300);
-    return () => clearTimeout(timer);
+    // Each look draws the picture again. The first ones show it as soon as it is decoded.
+    const timers = [0, 40, 120].map((wait) => setTimeout(() => looks.update((n) => n + 1), wait));
+    timers.push(setTimeout(() => settled.set(src), 300));
+    return () => timers.forEach(clearTimeout);
   });
   const ready = () => settled() === picture();
   const resting = () => (p.still || reduceMotion()) && ready();
@@ -204,7 +207,12 @@ export function MixArt(p: {
               /* A moving shader keeps its first look at the picture, which can be too early. It looks
                 again when what it draws changes, so that happens once, by a trace. */
             }
-            <View style={[fill, { overflow: "hidden", opacity: ready() ? 1 : 0.996 }]}>
+            <View
+              style={[fill, {
+                overflow: "hidden",
+                opacity: ready() ? 1 : looks() % 2 ? 0.998 : 0.996,
+              }]}
+            >
               <Image
                 src={picture()}
                 onLoadEnd={() => loaded.set(untracked(picture))}
