@@ -646,6 +646,28 @@ function Devices(p: { leave: () => Promise<void> }) {
         notify(t("Removed {name}.", { name: name(s) }), { tone: "good" });
       },
     });
+  const endOthers = () =>
+    ask.ask({
+      title: t("Sign out other devices"),
+      text: sentences(
+        t(
+          "Sign out {elsewhere}? What they play stops, and signing in again needs your password. This device stays signed in.",
+          { elsewhere: elsewhere() },
+        ),
+        apps().length ? t("The passwords of your music apps stop working too.") : "",
+      ),
+      action: t("Sign out other devices"),
+      run: async () => {
+        const { revoked } = await signOutOthers();
+        sessions.set((untracked(sessions.data) ?? []).filter((x) => x.current));
+        notify(
+          plural(revoked, "Signed out {n} device.", "Signed out {n} devices."),
+          {
+            tone: "good",
+          },
+        );
+      },
+    });
   const end = (s: DeviceSession) =>
     s.current
       ? ask.ask({
@@ -670,7 +692,7 @@ function Devices(p: { leave: () => Promise<void> }) {
         },
       });
   return (
-    <>
+    <View style={{ gap: 24 }}>
       {allowing()
         ? (
           <AllowDevice
@@ -735,58 +757,22 @@ function Devices(p: { leave: () => Promise<void> }) {
                 </View>
               )
               : null}
-            <Row
-              name={t("Sign in with a code")}
-              description={t("A television shows six digits. Enter them here, without a password.")}
-            >
-              <Button
-                small
-                id="device-allow"
-                label={t("Allow a device")}
-                press={() => allowing.set(true)}
-              />
-            </Row>
-            {others()
-              ? (
-                <Row
-                  name={t("Everywhere else")}
-                  description={t("Sign out {elsewhere} at once.", { elsewhere: elsewhere() })}
-                >
-                  <Button
-                    small
-                    id="sessions-sign-out-others"
-                    label={t("Sign out others")}
-                    press={() =>
-                      ask.ask({
-                        title: t("Sign out other devices"),
-                        text: sentences(
-                          t(
-                            "Sign out {elsewhere}? What they play stops, and signing in again needs your password. This device stays signed in.",
-                            { elsewhere: elsewhere() },
-                          ),
-                          apps().length
-                            ? t("The passwords of your music apps stop working too.")
-                            : "",
-                        ),
-                        action: t("Sign out other devices"),
-                        run: async () => {
-                          const { revoked } = await signOutOthers();
-                          sessions.set((untracked(sessions.data) ?? []).filter((x) => x.current));
-                          notify(
-                            plural(revoked, "Signed out {n} device.", "Signed out {n} devices."),
-                            {
-                              tone: "good",
-                            },
-                          );
-                        },
-                      })}
-                  />
-                </Row>
-              )
-              : null}
           </Group>
         )
         : null}
+      <Group title={t("Sign in with a code")}>
+        <Row
+          name={t("A television or another device")}
+          description={t("A television shows six digits. Enter them here, without a password.")}
+        >
+          <Button
+            small
+            id="device-allow"
+            label={t("Allow a device")}
+            press={() => allowing.set(true)}
+          />
+        </Row>
+      </Group>
       {music()
         ? (
           <AppPasswords
@@ -797,8 +783,23 @@ function Devices(p: { leave: () => Promise<void> }) {
           />
         )
         : null}
+      {others()
+        ? (
+          <View style={{ gap: 8, alignItems: "flex-start" }}>
+            <Button
+              id="sessions-sign-out-others"
+              icon="close"
+              label={t("Sign out everywhere else")}
+              press={endOthers}
+            />
+            <Text style={type.meta}>
+              {t("Sign out {elsewhere} at once.", { elsewhere: elsewhere() })}
+            </Text>
+          </View>
+        )
+        : null}
       {ask.view()}
-    </>
+    </View>
   );
 }
 

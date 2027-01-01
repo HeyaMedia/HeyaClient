@@ -10,7 +10,7 @@ A release moves them under its version, and its GitHub release shows that sectio
 - Lyrics over the visualizer are brighter, and they follow each new song again after you read ahead in the last one.
 - The upper edge of the visualizer moves the window.
 - **Profile** has three tabs: **Profile** with your lists and invitations, **Devices** with your sign-ins and music apps, and **Security** with your password and API tokens. **Server** keeps what concerns the server.
-- **Devices** shows the five that were active last, and when. **Show all** opens the rest.
+- **Devices** shows the five that were active last, and when. **Show all** opens the rest. Codes for a television, music apps and **Sign out everywhere else** have their own places below.
 
 ## 0.1.34 (2026-12-29)
 
