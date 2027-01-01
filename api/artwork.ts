@@ -10,7 +10,8 @@ type ImageFile = {
   abort: AbortController;
   held?: boolean;
 };
-const capacity = 64;
+/** Enough for the pages that somebody goes back and forth between. They are small, packed files. */
+const capacity = 256;
 /** Pictures that holdArt keeps. They come on top of the capacity. */
 let holding = 0;
 const files = new Map<string, ImageFile>();
@@ -20,7 +21,9 @@ function remove(key: string, file: ImageFile) {
   if (files.get(key) === file) files.delete(key);
   file.abort.abort();
   if (file.url) {
-    URL.revokeObjectURL(file.url);
+    // A view can still be loading it.
+    const url = file.url;
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
     file.url = undefined;
   }
 }
@@ -93,6 +96,16 @@ export function sized(path: Art | null | undefined, width: number) {
     /(\/artwork\/(?:poster|backdrop|logo|still|cover|portrait|cutout|clearart|banner)\?w=)\d+(?=&v=[a-f0-9]{12}(?:&pick=[a-f0-9]{12})?$|$)/,
     (_, prefix: string) => prefix + snapped,
   );
+}
+
+/** The picture if it is here. It counts as just used, because the view that asks borrows it
+ * only after its first frame, and the other views of a page may need room before. */
+function atHand(key: string) {
+  const file = files.get(key);
+  if (!file?.url) return;
+  files.delete(key);
+  files.set(key, file);
+  return file.url;
 }
 
 /** Keeps these pictures in memory, so that they show in the first frame of a page that opens
@@ -174,6 +187,6 @@ export function useArt(source: () => Art | null | undefined, missed?: (path: str
     const value = result();
     const key = sessionVersion() + " " + path;
     // A picture that is here already shows in the first frame.
-    return value?.key === key ? value.url : files.get(key)?.url;
+    return value?.key === key ? value.url : atHand(key);
   });
 }

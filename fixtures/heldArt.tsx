@@ -32,7 +32,7 @@ function Screen() {
               <Poster n={1} />
             </View>
           )
-          : <View>{Array.from({ length: 80 }, (_, i) => <Poster n={i + 2} />)}</View>}
+          : <View>{Array.from({ length: 300 }, (_, i) => <Poster n={i + 2} />)}</View>}
       </View>
     </View>
   );
