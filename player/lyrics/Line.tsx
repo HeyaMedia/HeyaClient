@@ -127,6 +127,7 @@ export function LyricLine(
     sung: Sung;
     /** Latin letters as the sung line, with the original small above unless `bare`. */
     romaji?: boolean;
+    /** Over a picture, which needs brighter lines than a panel does. */
     bare?: boolean;
     translate?: boolean;
     /** This Mac's translation, for a line that came without one. */
@@ -202,7 +203,7 @@ export function LyricLine(
       <View
         style={{
           gap: 4,
-          opacity: p.sung.active() ? 1 : p.past ? 0.35 : 0.55,
+          opacity: p.sung.active() ? 1 : p.bare ? p.past ? 0.6 : 0.82 : p.past ? 0.35 : 0.55,
           transform: [{ scale: p.sung.active() ? 1 : 0.9 }],
           transformOrigin: align() === "right" ? "right center" : "left center",
           transitionProperty: "opacity, transform",

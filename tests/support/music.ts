@@ -192,6 +192,8 @@ export async function openMusic(
     file?: string;
   } = {},
   catalog = lanterns(),
+  /** Answers of one test. They come before the usual ones. */
+  own?: (r: Request) => { status?: number; body?: unknown } | undefined,
 ) {
   const app = await open(file, {
     width: 1360,
@@ -207,6 +209,8 @@ export async function openMusic(
       },
     },
     network: browseNetwork(catalog, (r) => {
+      const mine = own?.(r);
+      if (mine) return mine;
       const { pathname } = new URL(r.url);
       if (pathname.endsWith("/lyrics/sheet")) return { body: { lines: [] } };
       const record = catalog.items.find((row) => pathname === "/v1/items/" + row.id);

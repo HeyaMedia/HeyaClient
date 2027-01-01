@@ -6063,6 +6063,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/guests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the party link for guests */
+        get: operations["guestSettings"];
+        /** Open or change the party link for guests */
+        put: operations["setGuestSettings"];
+        post?: never;
+        /** Close the party link for guests */
+        delete: operations["closeGuestLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest/{secret}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open the guest page */
+        get: operations["guestPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/{secret}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read what plays at the party */
+        get: operations["guestStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/{secret}/songs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the party's songs */
+        get: operations["guestSongs"];
+        put?: never;
+        /** Add a song to the host's queue */
+        post: operations["addGuestSong"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/{secret}/artwork/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a small cover of a party song */
+        get: operations["guestArtwork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/server/addresses": {
         parameters: {
             query?: never;
@@ -7167,6 +7255,11 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
+        Add: {
+            by?: string | null;
+            /** Format: uuid */
+            item_id: string;
+        };
         AddDevice: {
             /**
              * Format: ip
@@ -7720,6 +7813,10 @@ export interface components {
             count: number;
             /** @description Null for pictures without text. */
             language?: string | null;
+        };
+        ArtworkLink: {
+            item_id: string;
+            secret: string;
         };
         /** @description The main colors of an artwork. */
         ArtworkPalette: {
@@ -10534,10 +10631,48 @@ export interface components {
             padding_samples?: number | null;
         };
         Generation: "on_demand" | "all";
+        GuestAddition: {
+            /** Format: date-time */
+            at: string;
+            by?: string | null;
+            /** Format: uuid */
+            item_id: string;
+        };
         GuestDj: "echo" | "flow" | "voyage" | "encore" | "spotlight" | "timewarp";
         GuestDjChoice: {
             /** @description The DJ to turn on, or null to turn it off. */
             dj?: components["schemas"]["GuestDj"] | null;
+        };
+        GuestParty: {
+            name: string;
+            next: components["schemas"]["GuestSong"][];
+            now?: components["schemas"]["GuestSong"] | null;
+            /** Format: uint8 */
+            songs_each: number;
+            /** Format: uint8 */
+            songs_left: number;
+        };
+        GuestSettings: {
+            added: components["schemas"]["GuestAddition"][];
+            /** Format: date-time */
+            ends_at: string;
+            /** @constant */
+            open: true;
+            path: string;
+            /** Format: uint8 */
+            songs_each: number;
+        } | {
+            /** @constant */
+            open: false;
+        };
+        GuestSong: {
+            album?: string | null;
+            artist?: string | null;
+            artwork: string;
+            by?: string | null;
+            /** Format: uuid */
+            id: string;
+            title: string;
         };
         HandServiceFolder: {
             /** Format: uuid */
@@ -11932,6 +12067,9 @@ export interface components {
             sequence: number;
             /** @description The module that wrote the line. */
             source: string;
+        };
+        Link: {
+            secret: string;
         };
         LinkPlaylist: {
             /**
@@ -14077,6 +14215,11 @@ export interface components {
              *     those of the whole library, and this server's address. On for a new server.
              */
             online_markers: boolean;
+        };
+        Open: {
+            name?: string | null;
+            /** Format: uint8 */
+            songs_each?: number | null;
         };
         OpenPort: {
             /** @description The address of the router on the internet, when it says so. */
@@ -17241,6 +17384,9 @@ export interface components {
             total: number;
             /** @description A section stopped counting: there are at least `total` results. */
             total_capped?: boolean;
+        };
+        Search2: {
+            q?: string | null;
         };
         SearchDestination: {
             genre?: string | null;
@@ -46687,6 +46833,353 @@ export interface operations {
                 };
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guestSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestSettings"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setGuestSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Open"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestSettings"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    closeGuestLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guestPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HTML content */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description HTML content */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+        };
+    };
+    guestStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestParty"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guestSongs: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestSong"][];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addGuestSong: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Add"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guestArtwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description byte stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

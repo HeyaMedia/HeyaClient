@@ -23,8 +23,9 @@ import {
 import { useScenes } from "../components/ArtistArt";
 import { SoftArt } from "../components/Backdrop";
 import { toneScope } from "../components/ArtTone";
-import { Input, Slider } from "nsh/base";
+import { Input, Slider, TitleBar } from "nsh/base";
 import { currentWindow, isAvailable, titleBar } from "nsh/desktop";
+import { Power } from "heya-native";
 import { capitals, later, plural, said, t } from "../i18n";
 import { Audio, inBrowser } from "./audio";
 import classicManifest from "../ext/heya-presets/presets";
@@ -72,6 +73,7 @@ import { awakeControls } from "./awake";
 import { Lyrics } from "./Lyrics";
 import { sceneOf, scenes } from "./scenes/all";
 import { Blend } from "./scenes/Blend";
+import { partyMode, partyScale, PartyScreen, PartyShade } from "./PartyMode";
 import { QueuePanel } from "./Queue";
 import { pictureShadow, RiseIn, Swirl, VisualizerStrip } from "./VisualizerStrip";
 import {
@@ -969,12 +971,12 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     else browserOpen.set(true);
   };
 
-  const selectMode = (next: Mode) => {
+  const selectMode = (next: Mode, keep = true) => {
     dirtyMode = true;
     songs = 0;
     mode.set(next);
     if (next !== "milkdrop") browserOpen.set(false);
-    void Storage.setItem(STORAGE_MODE, next).catch(() => {});
+    if (keep) void Storage.setItem(STORAGE_MODE, next).catch(() => {});
   };
   const stepMode = (by: number) => {
     const list = modes();
@@ -999,8 +1001,11 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     const others = (likes.length > 1 ? likes : modes()).filter((m) => m.id !== shown());
     const next = others[Math.floor(Math.random() * others.length)];
     if (!next) return;
-    selectMode(next.id);
-    showBanner(next.label, NAME_MS);
+    // At a party the picture changes by itself and says nothing about it.
+    const quiet = partyMode();
+    selectMode(next.id, !quiet);
+    if (!quiet) showBanner(next.label, NAME_MS);
+    else if (next.id === "milkdrop" && allPresets().length > 1) selectPreset(randomPreset(), false);
   };
   const toggleChanges = () => {
     dirtyChanges = true;
@@ -1011,7 +1016,10 @@ export function VisualizerView(props: { close?: () => void } = {}) {
 
   const stripOpen = signal(false);
   const queueShown = signal(false);
-  const lyricsOn = signal(false);
+  const ownLyrics = signal(false);
+  /** At a party the words are on until somebody hides them. */
+  const partyLyrics = signal(true);
+  const lyricsOn = () => partyMode() ? partyLyrics() : ownLyrics();
   const hasLyrics = computed(() => now().serverAudio?.has_lyrics === true);
   /** The artist's backgrounds behind a visualizer that has no picture of its own. */
   const backOn = signal(false);
@@ -1019,10 +1027,11 @@ export function VisualizerView(props: { close?: () => void } = {}) {
   const canHaveBack = computed(() =>
     ["bars", "mirror", "scope", "vu"].includes(shown()) && !!now().artist?.backdrop
   );
+  const showsBack = () => canHaveBack() && (backOn() || partyMode());
   const scene = useScenes(
-    () => canHaveBack() && backOn() ? now().artist?.id : undefined,
-    () => canHaveBack() && backOn() ? now().artist?.backdrop : undefined,
-    () => canHaveBack() && backOn() && visible() && !paused(),
+    () => showsBack() ? now().artist?.id : undefined,
+    () => showsBack() ? now().artist?.backdrop : undefined,
+    () => showsBack() && visible() && !paused(),
   );
   const toggleBack = () => {
     dirtyBack = true;
@@ -1031,8 +1040,9 @@ export function VisualizerView(props: { close?: () => void } = {}) {
   };
   let dirtyLyrics = false;
   const toggleLyrics = () => {
+    if (partyMode()) return partyLyrics.update((on) => !on);
     dirtyLyrics = true;
-    lyricsOn.update((on) => !on);
+    ownLyrics.update((on) => !on);
     void Storage.setItem(STORAGE_LYRICS, lyricsOn() ? "1" : "0").catch(() => {});
   };
 
@@ -1068,9 +1078,9 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       if (!dirtyLiked && likedRaw) liked.set(parseFavorites(likedRaw));
       if (!dirtyChanges) changes.set(changesRaw === "1");
       if (!dirtyBack) backOn.set(backRaw === "1");
-      if (!dirtyLyrics) lyricsOn.set(lyricsRaw === "1");
+      if (!dirtyLyrics) ownLyrics.set(lyricsRaw === "1");
       const savedMode = allModes().find((item) => item.id === modeRaw);
-      if (!dirtyMode && savedMode) mode.set(savedMode.id);
+      if (!dirtyMode && savedMode && !partyMode()) mode.set(savedMode.id);
       if (!dirtyFavs && favRaw) favorites.set(parseFavorites(favRaw));
       if (!dirtyUser && userRaw) {
         const saved = parseUserPresets(userRaw);
@@ -1116,6 +1126,16 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     mounted = false;
     clearBannerTimer();
     visualizerOpen.set(false);
+    partyMode.set(false);
+  });
+
+  // A party starts with a picture of its own, and the screen stays on for as long as it lasts.
+  effect(() => {
+    if (!partyMode()) return;
+    queueMicrotask(another);
+    if (inBrowser) return;
+    Power.keepScreenOn?.(true);
+    return () => Power.keepScreenOn?.(false);
   });
 
   keymap.bind(
@@ -1124,6 +1144,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       l: () => {
         if (hasLyrics()) toggleLyrics();
       },
+      p: () => partyMode.update((on) => !on),
       q: () => queueShown.update((open) => !open),
       left: () => stepMode(-1),
       right: () => stepMode(1),
@@ -1170,7 +1191,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     known = id;
     newSong.set(true);
     untracked(() => {
-      if (changes() && ++songs >= SONGS_EACH) another();
+      if (partyMode() || changes() && ++songs >= SONGS_EACH) another();
     });
     const timer = setTimeout(() => newSong.set(false), SONG_MS);
     return () => clearTimeout(timer);
@@ -1724,6 +1745,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       : null;
   /** Hidden controls take no clicks: the picture gets them. */
   const taken = () => awake() ? "auto" as const : "none" as const;
+  const partyBottom = () => compact() ? 128 : 92;
   const topGap = () => Math.max(12, win ? titleBar().height : 0);
 
   return (
@@ -1743,25 +1765,50 @@ export function VisualizerView(props: { close?: () => void } = {}) {
       <SoftArt art={scene()} dim={0.5} />
       <Blend id={shown} view={visualization} />
 
+      {partyMode() ? <PartyShade /> : null}
       {showsLyrics()
         ? (
           <>
             {/* The whole picture steps back a little, so that the words need no plate. */}
-            <View style={[fill, { backgroundColor: "#00000052", pointerEvents: "none" }]} />
+            {partyMode()
+              ? null
+              : <View style={[fill, { backgroundColor: "#00000052", pointerEvents: "none" }]} />}
             <View
               testID="visualizer-lyrics"
               style={{
                 position: "absolute",
                 top: topGap() + 44,
-                bottom: compact() ? 170 : 120,
+                bottom: partyMode() ? partyBottom() + 164 * partyScale() : compact() ? 170 : 120,
                 left: inset(),
-                width: compact() ? undefined : "46%",
+                width: compact() ? undefined : partyMode() ? "56%" : "46%",
+                maskImage: partyMode()
+                  ? "linear-gradient(to bottom, #000000 0%, #000000 86%, #00000000 100%)"
+                  : undefined,
                 right: compact() ? inset() : undefined,
               }}
             >
-              <Lyrics id={now().serverAudio!.id} large bare tools={awake()} />
+              <Lyrics
+                id={now().serverAudio!.id}
+                large
+                size={partyMode() ? Math.max(24, 40 * partyScale()) : undefined}
+                bare
+                tools={awake()}
+                steady={partyMode()}
+              />
             </View>
           </>
+        )
+        : null}
+
+      {partyMode()
+        ? (
+          <PartyScreen
+            bottom={partyBottom()}
+            covered={queueShown()}
+            awake={awake()}
+            group={group}
+            fade={() => fade()}
+          />
         )
         : null}
 
@@ -1799,6 +1846,17 @@ export function VisualizerView(props: { close?: () => void } = {}) {
         )
         : null}
 
+      {/* The picture covers the window's own title bar, so its upper edge moves the window. */}
+      {win && !full()
+        ? (
+          <View
+            testID="visualizer-drag"
+            style={{ position: "absolute", top: 0, left: 0, right: 0, height: topGap() + 40 }}
+          >
+            <TitleBar style={{ height: topGap() + 40 }} />
+          </View>
+        )
+        : null}
       <View
         {...group}
         style={[row, {
@@ -1809,6 +1867,15 @@ export function VisualizerView(props: { close?: () => void } = {}) {
           pointerEvents: taken(),
         }, fade()]}
       >
+        <Circle
+          id="visualizer-party"
+          label={partyMode() ? t("Leave party mode") : t("Party mode")}
+          icon="party"
+          size={18}
+          selected={partyMode()}
+          plain
+          press={() => partyMode.update((on) => !on)}
+        />
         <Circle
           id="visualizer-modes"
           label={stripOpen() ? t("Hide visualizers") : t("Choose a visualizer")}
@@ -1831,7 +1898,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
             />
           )
           : null}
-        {canHaveBack()
+        {canHaveBack() && !partyMode()
           ? (
             <Circle
               id="visualizer-back"
@@ -1911,6 +1978,7 @@ export function VisualizerView(props: { close?: () => void } = {}) {
               flex: compact() ? 1 : undefined,
               width: compact() ? undefined : 280,
               minWidth: 0,
+              display: partyMode() ? "none" : "flex",
               pointerEvents: "none",
             }, fade(() => awake() || newSong())]}
           >

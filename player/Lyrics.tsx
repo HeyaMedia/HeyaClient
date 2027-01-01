@@ -21,9 +21,13 @@ export function Lyrics(
   p: {
     id: string;
     large?: boolean;
+    /** The size of the words, where neither of the two usual ones fits. */
+    size?: number;
     bare?: boolean;
     /** The buttons above the lyrics. Over a visualizer they come and go with the others. */
     tools?: boolean;
+    /** Only the words, which always follow the song: for a screen that nobody sits at. */
+    steady?: boolean;
   },
 ) {
   const source = lyricsSheet(() => p.id);
@@ -42,6 +46,8 @@ export function Lyrics(
     queueMicrotask(() => {
       refused.set("");
       picking.set(false);
+      // Who read ahead in one song still wants to follow the next.
+      followed.set(true);
     });
   });
   let list: ListRef | undefined;
@@ -73,13 +79,14 @@ export function Lyrics(
     ...sheet().lines.map((line) => ({ line })),
     ...(credit().length ? [{ credit: credit() }] : []),
   ]);
-  const size = () => (p.large ? 30 : 20);
+  const size = () => p.size ?? (p.large ? 30 : 20);
 
-  const following = signal(true);
+  const followed = signal(true);
+  const following = () => !!p.steady || followed();
   let ownScrollUntil = 0;
   let settle: ReturnType<typeof setTimeout> | undefined;
   cleanup(() => clearTimeout(settle));
-  const readAhead = () => following.set(false);
+  const readAhead = () => followed.set(false);
   const scrolled = () => {
     if (Date.now() > ownScrollUntil) readAhead();
   };
@@ -119,70 +126,72 @@ export function Lyrics(
         ? <Text style={type.body}>{t("Loading lyrics…")}</Text>
         : (
           <View style={{ flex: 1, minHeight: 0 }}>
-            <View
-              style={[row, {
-                gap: 2,
-                justifyContent: "flex-end",
-                paddingBottom: 4,
-                opacity: p.tools === false ? 0 : 1,
-                pointerEvents: p.tools === false ? "none" : "auto",
-              }]}
-            >
-              {loaded() && timed()
-                ? (
-                  <View style={[row, { gap: 2 }]}>
-                    {offset()
-                      ? (
-                        <Button
-                          quiet
-                          small
-                          label={t("Reset")}
-                          press={() => shift.set(0)}
-                        />
-                      )
-                      : null}
-                    <Circle
-                      id="lyrics-earlier"
-                      icon="left"
-                      size={14}
-                      label={t("Show the lyrics earlier")}
-                      press={() => shift.set(offset() - step)}
-                    />
-                    <Text
-                      style={[type.mono, {
-                        minWidth: 58,
-                        textAlign: "center",
-                        fontVariant: ["tabular-nums"],
-                        color: offset() ? playingTone().accent : ink.muted,
-                      }]}
-                    >
+            {p.steady ? null : (
+              <View
+                style={[row, {
+                  gap: 2,
+                  justifyContent: "flex-end",
+                  paddingBottom: 4,
+                  opacity: p.tools === false ? 0 : 1,
+                  pointerEvents: p.tools === false ? "none" : "auto",
+                }]}
+              >
+                {loaded() && timed()
+                  ? (
+                    <View style={[row, { gap: 2 }]}>
                       {offset()
-                        ? (offset() > 0 ? "+" : "−") + number(Math.abs(offset()) / 1000, 1) + " s"
-                        : capitals(t("In sync"))}
-                    </Text>
-                    <Circle
-                      id="lyrics-later"
-                      icon="right"
-                      size={14}
-                      label={t("Show the lyrics later")}
-                      press={() => shift.set(offset() + step)}
-                    />
-                  </View>
-                )
-                : null}
-              <Options
-                sheet={sheet()}
-                local={local.state()}
-                other={() => {
-                  source.searchAll();
-                  picking.set(true);
-                }}
-                wrong={() => change({ hide: sheet().source!.key })}
-                restore={() => change({ reset: true })}
-                download={local.download}
-                opened={local.check}
-              />
-            </View>
+                        ? (
+                          <Button
+                            quiet
+                            small
+                            label={t("Reset")}
+                            press={() => shift.set(0)}
+                          />
+                        )
+                        : null}
+                      <Circle
+                        id="lyrics-earlier"
+                        icon="left"
+                        size={14}
+                        label={t("Show the lyrics earlier")}
+                        press={() => shift.set(offset() - step)}
+                      />
+                      <Text
+                        style={[type.mono, {
+                          minWidth: 58,
+                          textAlign: "center",
+                          fontVariant: ["tabular-nums"],
+                          color: offset() ? playingTone().accent : ink.muted,
+                        }]}
+                      >
+                        {offset()
+                          ? (offset() > 0 ? "+" : "−") + number(Math.abs(offset()) / 1000, 1) + " s"
+                          : capitals(t("In sync"))}
+                      </Text>
+                      <Circle
+                        id="lyrics-later"
+                        icon="right"
+                        size={14}
+                        label={t("Show the lyrics later")}
+                        press={() => shift.set(offset() + step)}
+                      />
+                    </View>
+                  )
+                  : null}
+                <Options
+                  sheet={sheet()}
+                  local={local.state()}
+                  other={() => {
+                    source.searchAll();
+                    picking.set(true);
+                  }}
+                  wrong={() => change({ hide: sheet().source!.key })}
+                  restore={() => change({ reset: true })}
+                  download={local.download}
+                  opened={local.check}
+                />
+              </View>
+            )}
             {refused() ? <Text style={[type.meta, { padding: 4 }]}>{refused()}</Text> : null}
             {!loaded() ? message(missing) : null}
             <View
@@ -195,6 +204,7 @@ export function Lyrics(
                 }}
                 each={items()}
                 style={{ flex: 1 }}
+                scrollbar={!p.steady}
                 estimatedItemSize={p.large ? 64 : 48}
                 keyExtractor={(_, index) => p.id + "-" + source.revision() + "-" + index}
                 onScroll={scrolled}
@@ -270,7 +280,7 @@ export function Lyrics(
                       translate={translate()}
                       local={local.lines()?.[index()]}
                       press={() => {
-                        following.set(true);
+                        followed.set(true);
                         seek(Math.max(0, entry.line.at_ms! + offset()) / 1000);
                       }}
                     />
@@ -286,7 +296,7 @@ export function Lyrics(
                     id="lyrics-follow"
                     small
                     label={tx("scroll along by itself", "Follow")}
-                    press={() => following.set(true)}
+                    press={() => followed.set(true)}
                   />
                 </View>
               )

@@ -17,6 +17,7 @@ import libraryList from "../assets/icons/library-list.svg";
 import libraryDetails from "../assets/icons/library-details.svg";
 import headphones from "../assets/icons/headphones.svg";
 import autopilot from "../assets/icons/autopilot.svg";
+import party from "../assets/icons/party.svg";
 import { Image, View } from "nsh";
 import play from "../assets/icons/play.svg";
 import pause from "../assets/icons/pause.svg";
@@ -91,6 +92,7 @@ const icons = {
   libraryDetails,
   headphones,
   autopilot,
+  party,
   play,
   pause,
   stop,

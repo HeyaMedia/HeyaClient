@@ -16,7 +16,65 @@ impl Power {
     pub fn saving() -> bool {
         saving()
     }
+
+    /// Whether the screen stays on although nobody touches the computer. Ends with the app.
+    pub fn keep_screen_on(on: bool) {
+        screen(on);
+    }
 }
+
+#[cfg(target_os = "macos")]
+fn screen(on: bool) {
+    use objc2_core_foundation::CFString;
+    use std::sync::Mutex;
+
+    #[link(name = "IOKit", kind = "framework")]
+    unsafe extern "C" {
+        fn IOPMAssertionCreateWithName(
+            kind: *const CFString,
+            level: u32,
+            name: *const CFString,
+            id: *mut u32,
+        ) -> i32;
+        fn IOPMAssertionRelease(id: u32) -> i32;
+    }
+    const ON: u32 = 255;
+    static HELD: Mutex<Option<u32>> = Mutex::new(None);
+    let mut held = HELD
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if on == held.is_some() {
+        return;
+    }
+    if let Some(id) = held.take() {
+        // SAFETY: the assertion is ours and is released once.
+        unsafe { IOPMAssertionRelease(id) };
+        return;
+    }
+    let kind = CFString::from_static_str("PreventUserIdleDisplaySleep");
+    let name = CFString::from_static_str("Heya shows a party");
+    let mut id = 0;
+    // SAFETY: both strings live through the call, and `id` is written only on success.
+    if unsafe { IOPMAssertionCreateWithName(&*kind, ON, &*name, &mut id) } == 0 {
+        *held = Some(id);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn screen(on: bool) {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetThreadExecutionState(flags: u32) -> u32;
+    }
+    const CONTINUOUS: u32 = 0x8000_0000;
+    const DISPLAY: u32 = 2;
+    const SYSTEM: u32 = 1;
+    // SAFETY: the call only takes flags.
+    unsafe { SetThreadExecutionState(CONTINUOUS | if on { DISPLAY | SYSTEM } else { 0 }) };
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn screen(_on: bool) {}
 
 #[cfg(target_os = "macos")]
 fn saving() -> bool {

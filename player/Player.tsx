@@ -104,6 +104,7 @@ import { ListeningControls, stationAbout, stationSong } from "../components/List
 import { playsAlone, waitingAudio } from "./ServerAudio";
 import { Lyrics } from "./Lyrics";
 import { QueuePanel } from "./Queue";
+import { partyMode } from "./PartyMode";
 import { VisualizerButton, WaveformSeek } from "./Visualizer";
 import {
   AudioInfo,
@@ -1089,7 +1090,21 @@ function PlayingPage() {
         <View style={{ flex: 1 }} />
         {compact() && lyrics() ? lyricTab() : null}
         {p().album || p().serverAudio?.kind === "track"
-          ? <VisualizerButton open={() => choose("visualizer", "close-visualizer")} />
+          ? (
+            <>
+              <Button
+                small
+                id="open-party"
+                icon="party"
+                label={t("Party mode")}
+                press={() => {
+                  partyMode.set(true);
+                  choose("visualizer", "close-visualizer");
+                }}
+              />
+              <VisualizerButton open={() => choose("visualizer", "close-visualizer")} />
+            </>
+          )
           : null}
       </View>
       <View
