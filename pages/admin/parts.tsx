@@ -224,6 +224,8 @@ export function Field(p: {
   submit?: () => void;
   autoComplete?: "username" | "current-password" | "new-password" | "url" | "off";
   disabled?: boolean;
+  /** Takes the focus when it appears, as the next thing to fill in. */
+  focus?: boolean;
   /** A text of several lines this tall; Return starts a new line. */
   lines?: number;
 }) {
@@ -250,7 +252,10 @@ export function Field(p: {
           testID={p.id}
           accessibilityLabel={p.label}
           value={p.value}
-          ref={(node) => scope.claim(node, "input")}
+          ref={(node) => {
+            scope.claim(node, "input");
+            if (p.focus) queueMicrotask(() => node?.focus());
+          }}
           onChange={(e) => {
             scope.changed();
             p.change(e.value);

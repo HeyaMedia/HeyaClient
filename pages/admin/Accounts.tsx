@@ -8,7 +8,7 @@ import { Button } from "../../components/Controls";
 import { Modal } from "../../components/Modal";
 import { copyText } from "../../components/Toast";
 import * as admin from "../../api/admin";
-import { describe, failure } from "../../api/client";
+import { describe, failure, renamed } from "../../api/client";
 import { live, onNews } from "../../api/live";
 import type { User } from "../../api/types";
 import {
@@ -84,6 +84,7 @@ function CreateUser(
       p.created({
         id,
         username: n,
+        two_step: false,
         admin: false,
         enabled: true,
         library_ids: [],
@@ -224,6 +225,62 @@ function ResetPassword(p: { user: User; close: () => void; done: (text: string) 
   );
 }
 
+function RenameUser(p: { user: User; close: () => void; done: (name: string) => void }) {
+  const name = signal(p.user.username);
+  const busy = signal(false);
+  const error = signal("");
+  async function save() {
+    const next = untracked(name).trim();
+    if (!next) return error.set(t("Enter a username."));
+    busy.set(true);
+    error.set("");
+    try {
+      await admin.changeUser(p.user.id, { username: next });
+      p.done(next);
+      p.close();
+    } catch (e) {
+      error.set(describe(e));
+    } finally {
+      busy.set(false);
+    }
+  }
+  return (
+    <Modal
+      form
+      label={t("Change username")}
+      title={p.user.username}
+      eyebrow={t("Change username")}
+      closeId="close-rename"
+      close={p.close}
+    >
+      <View style={{ gap: 14 }}>
+        <Field
+          id="rename-username"
+          label={t("New username")}
+          value={name()}
+          change={(v) => name.set(v)}
+          autoComplete="off"
+          submit={() => void save()}
+        />
+        <Text style={type.meta}>
+          {t("Signed-in devices stay signed in. The next sign-in needs the new name.")}
+        </Text>
+        {error() ? <Notice id="rename-error" tone="poor" text={error()} /> : null}
+        <View style={[row, { gap: 10, justifyContent: "flex-end" }]}>
+          <Button quiet label={t("Cancel")} press={p.close} />
+          <Button
+            id="rename-save"
+            primary
+            label={busy() ? t("Saving…") : t("Change username")}
+            disabled={busy()}
+            press={() => void save()}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export function AccountsPanel() {
   const say = outcome();
   const confirm = confirmation();
@@ -232,7 +289,9 @@ export function AccountsPanel() {
   const libraries = live(admin.libraries);
   const tab = signal("accounts");
   const device = signal<Awaited<ReturnType<typeof admin.sessions>>[number] | null>(null);
-  const dialog = signal<{ kind: "create" | "password" | "edit"; user?: User } | null>(null);
+  const dialog = signal<{ kind: "create" | "password" | "name" | "edit"; user?: User } | null>(
+    null,
+  );
   // The session list marks the one this app uses. The server refuses to
   // disable or demote that account, so its window says why.
   const self = computed(() => sessions.data()?.find((s) => s.current)?.user_id);
@@ -550,6 +609,18 @@ export function AccountsPanel() {
               }}
             />
           )
+          : dialog()?.kind === "name"
+          ? (
+            <RenameUser
+              user={dialog()!.user!}
+              close={() => dialog.set(null)}
+              done={(name) => {
+                say.say(t("The account is now called {name}.", { name }));
+                if (untracked(dialog)?.user?.id === untracked(self)) void renamed(name);
+                refresh();
+              }}
+            />
+          )
           : dialog()?.kind === "edit"
           ? (
             <EditUser
@@ -558,6 +629,7 @@ export function AccountsPanel() {
               libraries={libraries.data() ?? []}
               self={dialog()!.user!.id === self()}
               resetPassword={() => dialog.update((d) => d && { ...d, kind: "password" })}
+              rename={() => dialog.update((d) => d && { ...d, kind: "name" })}
               remove={() => {
                 const user = untracked(dialog)!.user!;
                 dialog.set(null);

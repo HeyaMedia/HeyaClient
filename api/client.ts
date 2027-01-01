@@ -74,6 +74,13 @@ export type Failure =
   | "server";
 
 const messages: Record<string, string> = {
+  wrong_password: later("The password is not right."),
+  two_step_code_wrong: later(
+    "This code is not right, or it was used already. Wait for the next one.",
+  ),
+  setup_ended: later("The setup took too long. Start it again."),
+  username_taken: later("Another account has this name."),
+  invalid_username: later("Use 1 to 100 characters, without a space at the start or the end."),
   address: later("Enter the server address, such as http://192.168.1.20:3070."),
   offline: later("The server does not answer. Check the address and that the server runs."),
   timeout: later("The server took too long to answer. Try again."),
@@ -769,17 +776,24 @@ export async function createAdministrator(address: string, account: Schema["Firs
   await send(normalize(address), "POST", route, account, "");
 }
 
+/** The account has another name now. The session goes on. */
+export async function renamed(name: string) {
+  username.set(name);
+  await Storage.setItem(keys.username, name).catch(() => {});
+}
+
 const signIns = new Set<(address: string) => Promise<void>>();
 /** Runs after somebody signed in with a password, before the server comes into use. */
 export const onSignIn = (listener: (address: string) => Promise<void>) =>
   void signIns.add(listener);
-/** Signs in (POST /v1/sessions) and keeps the server and token for the next launch. Nothing changes when it fails. */
-export async function signIn(address: string, name: string, password: string) {
+/** Signs in (POST /v1/sessions, with `code` for an account with two-step sign-in) and keeps the server and token for the next launch. Nothing changes when it fails. */
+export async function signIn(address: string, name: string, password: string, code?: string) {
   const base = normalize(address);
   const route = "/v1/sessions" satisfies Route<"POST">;
   const credentials = {
     username: name,
     password,
+    ...(code ? { code } : {}),
     client_name: platform.os === "web" ? t("Heya in the browser") : t("Heya Desktop"),
   } satisfies Options<paths[typeof route]["post"]>["body"];
   const login = await send(base, "POST", route, credentials, "");

@@ -187,6 +187,7 @@ export function EditUser(p: {
   close: () => void;
   done: (text: string) => void;
   resetPassword: () => void;
+  rename: () => void;
   remove: () => void;
 }) {
   const user = p.user;
@@ -217,6 +218,20 @@ export function EditUser(p: {
   }));
   const right = (part: Partial<typeof usualRights>) =>
     rights.update((now) => ({ ...now, ...part }));
+  const endTwoStep = () =>
+    confirm.ask({
+      title: t("Turn off two-step sign-in"),
+      text: t(
+        "{username} can then sign in with the password alone. Do this when they lost their phone, and ask them to set it up again.",
+        { username: user.username },
+      ),
+      action: t("Turn off"),
+      run: async () => {
+        await admin.endTwoStep(user.id);
+        p.done(t("Two-step sign-in is off for {username}.", { username: user.username }));
+        p.close();
+      },
+    });
   const sameRights = () =>
     (Object.keys(usualRights) as (keyof typeof usualRights)[])
       .every((key) => allowed()[key] === user.permissions[key]);
@@ -662,6 +677,22 @@ export function EditUser(p: {
                   label={t("Reset password…")}
                   press={p.resetPassword}
                 />
+                <Button
+                  small
+                  id="user-rename"
+                  label={t("Change username…")}
+                  press={p.rename}
+                />
+                {user.two_step && !p.self
+                  ? (
+                    <Button
+                      small
+                      id="user-two-step"
+                      label={t("Turn off two-step sign-in…")}
+                      press={endTwoStep}
+                    />
+                  )
+                  : null}
                 {locked() ? null : (
                   <Button
                     small

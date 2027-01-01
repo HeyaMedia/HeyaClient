@@ -538,6 +538,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/account/username": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change your own username */
+        put: operations["changeOwnUsername"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/libraries": {
         parameters: {
             query?: never;
@@ -948,6 +965,75 @@ export interface paths {
         get: operations["content"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read two-step sign-in status */
+        get: operations["twoStepStatus"];
+        put?: never;
+        /** Start two-step sign-in setup */
+        post: operations["startTwoStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/two-step/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable two-step sign-in and make recovery codes */
+        post: operations["confirmTwoStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/two-step/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the two-step recovery codes */
+        post: operations["renewTwoStepRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account/two-step/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Turn off two-step sign-in */
+        post: operations["disableTwoStep"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2351,8 +2437,25 @@ export interface paths {
         delete: operations["adminDeleteUser"];
         options?: never;
         head?: never;
-        /** Change access, role, password or enabled state */
+        /** Change username, access, role, password or enabled state */
         patch: operations["adminChangeUser"];
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Turn off two-step sign-in for an account */
+        delete: operations["adminDisableTwoStep"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/admin/sessions": {
@@ -6116,6 +6219,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/guest/{secret}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search artists, albums and songs guests can add */
+        get: operations["guestSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/{secret}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find new albums and artists to explore */
+        get: operations["guestStart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/{secret}/artists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the artist's releases in the library */
+        get: operations["guestArtist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/{secret}/albums/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the songs on an album */
+        get: operations["guestAlbum"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/guest/{secret}/songs": {
         parameters: {
             query?: never;
@@ -6123,8 +6294,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search the party's songs */
-        get: operations["guestSongs"];
+        get?: never;
         put?: never;
         /** Add a song to the host's queue */
         post: operations["addGuestSong"];
@@ -6134,15 +6304,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/guest/{secret}/artwork/{item_id}": {
+    "/v1/guest/{secret}/artwork/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Read a small cover of a party song */
+        /** Read artwork for a party artist, album or song */
         get: operations["guestArtwork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/guest/{secret}/preview/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Play a short preview without adding the song */
+        get: operations["guestPreview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7227,6 +7414,7 @@ export interface components {
              *     the account's running streams. An administrator cannot have any.
              */
             streaming?: components["schemas"]["Streaming"] | null;
+            username?: string | null;
         };
         AcoustIdConnection: {
             /** @description What that page asks for when it is opened without the link. */
@@ -8724,6 +8912,10 @@ export interface components {
             name?: string | null;
             url?: string | null;
         };
+        ChangeTwoStep: {
+            code: string;
+            password: string;
+        };
         Chapter: {
             /** Format: int64 */
             duration_ms?: number | null;
@@ -9169,6 +9361,9 @@ export interface components {
              */
             state: string;
         };
+        ConfirmTwoStep: {
+            code: string;
+        };
         Confirmed: {
             /**
              * Format: int64
@@ -9328,6 +9523,11 @@ export interface components {
         Credentials: {
             /** @description User-facing client label. Omit for an unnamed device. Maximum 80 characters. */
             client_name?: string | null;
+            /**
+             * @description Authenticator code or recovery code when the account uses two-step sign-in.
+             * @default null
+             */
+            code?: string | null;
             password: string;
             username: string;
         };
@@ -9972,7 +10172,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.kept" | "metadata.fix_started" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.acoustid_requested" | "metadata.acoustid_removed" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "server.restart" | "playback.stopped" | "account.password_changed" | "account.password_refused" | "account.sessions_revoked" | "account.sign_in_failed";
+            action: "scan.started" | "scan.requested" | "scan.completed" | "scan.failed" | "scan.cancelled" | "scan.interrupted" | "task.queued" | "task.requested" | "task.completed" | "task.cancelled" | "task.interrupted" | "task.failed" | "library.created" | "library.configured" | "library.relocated" | "library.path_added" | "library.path_updated" | "library.path_deleted" | "library.deleted" | "library.markers" | "probe.requested" | "user.created" | "user.deleted" | "user.password" | "user.grants" | "user.status" | "user.role" | "user.limits" | "user.permissions" | "session.revoked" | "sonic.requested" | "queue.paused" | "queue.resumed" | "job.retried" | "job.cancel_requested" | "metadata.refreshed" | "library.refreshed" | "metadata.retried" | "metadata.selected" | "metadata.kept" | "metadata.fix_started" | "metadata.rejected" | "metadata.reopened" | "metadata.undone" | "metadata.title_edited" | "metadata.title_reset" | "metadata.rematched" | "metadata.original_requested" | "metadata.acoustid_requested" | "metadata.acoustid_removed" | "metadata.season_order" | "metadata.absolute_order" | "metadata.episode_order" | "schedule.configured" | "logging.configured" | "server.restart" | "playback.stopped" | "account.password_changed" | "account.password_refused" | "account.sessions_revoked" | "account.sign_in_failed" | "account.two_step_on" | "account.two_step_off" | "account.two_step_wrong_code" | "account.recovery_codes_made" | "account.recovery_code_used" | "user.two_step_off" | "account.username_changed" | "user.username_changed";
             /** Format: uuid */
             actor_id?: string | null;
             /** Format: uuid */
@@ -10639,14 +10839,53 @@ export interface components {
             /** Format: uuid */
             item_id: string;
         };
-        GuestArtworkLink: {
-            item_id: string;
-            secret: string;
+        GuestAlbum: {
+            artist?: string | null;
+            /** Format: uuid */
+            artist_id?: string | null;
+            artwork: string;
+            /** Format: uuid */
+            id: string;
+            release?: components["schemas"]["GuestRelease"] | null;
+            /** Format: int64 */
+            songs?: number | null;
+            title: string;
+            /** Format: int32 */
+            year?: number | null;
+        };
+        GuestAlbumPage: {
+            album: components["schemas"]["GuestAlbum"];
+            songs: components["schemas"]["GuestSong"][];
+        };
+        GuestArtist: {
+            artwork: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        GuestArtistPage: {
+            albums: components["schemas"]["GuestAlbum"][];
+            artist: components["schemas"]["GuestArtist"];
+            /** Format: uint32 */
+            next?: number | null;
+            songs: components["schemas"]["GuestSong"][];
+        };
+        GuestArtworkSize: {
+            /** @default false */
+            large?: boolean;
+        };
+        GuestDiscographyPage: {
+            /** Format: uint32 */
+            offset?: number | null;
         };
         GuestDj: "echo" | "flow" | "voyage" | "encore" | "spotlight" | "timewarp";
         GuestDjChoice: {
             /** @description The DJ to turn on, or null to turn it off. */
             dj?: components["schemas"]["GuestDj"] | null;
+        };
+        GuestItemLink: {
+            id: string;
+            secret: string;
         };
         GuestLink: {
             secret: string;
@@ -10660,6 +10899,8 @@ export interface components {
             /** Format: uint8 */
             songs_left: number;
         };
+        /** @enum {string} */
+        GuestRelease: "album" | "ep" | "single" | "live" | "compilation" | "appears_on";
         GuestRequest: {
             by?: string | null;
             /** Format: uuid */
@@ -10667,6 +10908,11 @@ export interface components {
         };
         GuestSearch: {
             q?: string | null;
+        };
+        GuestSearchResults: {
+            albums: components["schemas"]["GuestAlbum"][];
+            artists: components["schemas"]["GuestArtist"][];
+            songs: components["schemas"]["GuestSong"][];
         };
         GuestSettings: {
             added: components["schemas"]["GuestAddition"][];
@@ -10683,13 +10929,28 @@ export interface components {
         };
         GuestSong: {
             album?: string | null;
+            /** Format: uuid */
+            album_id?: string | null;
             artist?: string | null;
+            /** Format: uuid */
+            artist_id?: string | null;
             artwork: string;
             /** @description Null for a guest who left their name empty. Absent for the host's songs. */
             by?: string | null;
+            /** Format: int32 */
+            disc?: number | null;
+            /** Format: int64 */
+            duration_ms?: number | null;
             /** Format: uuid */
             id: string;
+            /** Format: int32 */
+            number?: number | null;
+            queued: boolean;
             title: string;
+        };
+        GuestStart: {
+            albums: components["schemas"]["GuestAlbum"][];
+            artists: components["schemas"]["GuestArtist"][];
         };
         HandServiceFolder: {
             /** Format: uuid */
@@ -16335,7 +16596,7 @@ export interface components {
             at: string;
             /** @description The device name that the client sent. */
             client_name?: string | null;
-            /** @description True when the server refused without checking the password. */
+            /** @description True when an attempt limit stopped the request. */
             limited: boolean;
             /** @description The account's name. Null when no account has the name that was typed. */
             username?: string | null;
@@ -18105,7 +18366,7 @@ export interface components {
             accepted: number;
             /**
              * Format: uint64
-             * @description Wrong names or passwords since the server started.
+             * @description Wrong names, passwords or codes since the server started.
              */
             failed: number;
             /**
@@ -18486,6 +18747,9 @@ export interface components {
             playing?: boolean;
         };
         StartServiceSignIn: Record<string, never>;
+        StartTwoStep: {
+            password: string;
+        };
         /** @enum {string} */
         State: "running" | "done" | "failed";
         StatedId: {
@@ -19397,6 +19661,20 @@ export interface components {
              */
             port: number;
         };
+        TwoStepRecoveryCodes: {
+            recovery_codes: string[];
+        };
+        TwoStepSetup: {
+            secret: string;
+            uri: string;
+        };
+        TwoStepStatus: {
+            enabled: boolean;
+            /** Format: int64 */
+            recovery_codes_left: number;
+            /** Format: date-time */
+            since: string | null;
+        };
         Typed: {
             /** @description The six digits that the device shows. */
             code: string;
@@ -19542,6 +19820,11 @@ export interface components {
             /** Format: int64 */
             sessions: number;
             streaming: components["schemas"]["Streaming"];
+            two_step: boolean;
+            username: string;
+        };
+        UsernameChange: {
+            password: string;
             username: string;
         };
         VacuumQueued: {
@@ -21682,7 +21965,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include invalid_credentials. */
+            /** @description Problem codes include invalid_credentials, code_required, two_step_code_wrong. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -21903,6 +22186,107 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Problem codes include busy, too_many_attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeOwnUsername: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsernameChange"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required, read_only, wrong_password. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include username_taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include invalid_username. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
             /** @description Problem codes include busy, too_many_attempts. */
@@ -23267,6 +23651,412 @@ export interface operations {
                 };
                 content?: never;
             };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    twoStepStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoStepStatus"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required, read_only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startTwoStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTwoStep"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoStepSetup"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required, read_only, wrong_password. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include two_step_on. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include busy, too_many_attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirmTwoStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmTwoStep"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoStepRecoveryCodes"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required, read_only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include setup_ended. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include two_step_code_wrong. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include busy, too_many_attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renewTwoStepRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeTwoStep"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoStepRecoveryCodes"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required, read_only, wrong_password, two_step_code_wrong. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include busy, too_many_attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disableTwoStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeTwoStep"];
+            };
+        };
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include sign_in_required, read_only, wrong_password, two_step_code_wrong. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Problem codes include busy, too_many_attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -29814,7 +30604,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Problem codes include cannot_remove_own_admin_access, clears_limits. */
+            /** @description Problem codes include cannot_remove_own_admin_access, clears_limits, username_taken. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -29832,8 +30622,82 @@ export interface operations {
                     "text/plain": string;
                 };
             };
+            /** @description Problem codes include invalid_username. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Problem codes include busy. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include service_unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminDisableTwoStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description no content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem codes include invalid_input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include invalid_session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include admin_required, sign_in_required, read_only. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem codes include not_found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -47059,7 +47923,7 @@ export interface operations {
             };
         };
     };
-    guestSongs: {
+    guestSearch: {
         parameters: {
             query?: {
                 q?: string;
@@ -47077,7 +47941,149 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GuestSong"][];
+                    "application/json": components["schemas"]["GuestSearchResults"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guestStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestStart"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guestArtist: {
+        parameters: {
+            query?: {
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestArtistPage"];
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guestAlbum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestAlbumPage"];
                 };
             };
             /** @description Invalid request parameters or body */
@@ -47182,10 +48188,12 @@ export interface operations {
     };
     guestArtwork: {
         parameters: {
-            query?: never;
+            query?: {
+                large?: boolean;
+            };
             header?: never;
             path: {
-                item_id: string;
+                id: string;
                 secret: string;
             };
             cookie?: never;
@@ -47219,6 +48227,78 @@ export interface operations {
                 };
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    guestPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                secret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description byte stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description byte stream */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Invalid request parameters or body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description no content */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

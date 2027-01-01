@@ -42,10 +42,12 @@ import { Group, Row, SwitchChoice, Value } from "../settings/controls";
 import { AllowDevice } from "./AllowDevice";
 import { AppPasswords } from "./AppPasswords";
 import { Tokens } from "./Tokens";
+import { ChangeUsername, TwoStepGroup } from "./TwoStep";
 import { rights } from "../../api/rights";
 import { Retry } from "../../components/Retry";
 
 function signInMessage(e: ApiError, address: string) {
+  if (e.code === "two_step_code_wrong") return e.message;
   if (e.kind === "address") return e.message;
   if (e.kind === "offline") {
     return t("No Heya server answers at {address}. Check the address and that the server runs.", {
@@ -254,6 +256,13 @@ export function SignInForm(p: { added?: () => void }) {
   });
   const busy = signal(false);
   const error = signal("");
+  // The server asked for a second step: the password was right.
+  const second = signal(false);
+  const secondCode = signal("");
+  const restart = () => {
+    second.set(false);
+    secondCode.set("");
+  };
   async function submit() {
     if (untracked(busy)) return;
     const first = untracked(firstAccount);
@@ -277,13 +286,21 @@ export function SignInForm(p: { added?: () => void }) {
         // The account exists now, also when the sign-in after it fails.
         firstAccount.set(false);
       }
-      await signIn(untracked(address), account.username, account.password);
+      await signIn(
+        untracked(address),
+        account.username,
+        account.password,
+        untracked(second) ? untracked(secondCode).trim() : undefined,
+      );
       password.set("");
+      restart();
       farewell.set("");
       p.added?.();
     } catch (e) {
       const f = failure(e);
-      if (first && f.kind === "missing") {
+      if (f.code === "code_required") {
+        second.set(true);
+      } else if (first && f.kind === "missing") {
         firstAccount.set(false);
         error.set(t("This server has an account already. Sign in with it."));
       } else if (first && f.code === "too_many_attempts") {
@@ -357,7 +374,10 @@ export function SignInForm(p: { added?: () => void }) {
           id="server-username"
           label={t("Username")}
           value={name()}
-          change={(v) => name.set(v)}
+          change={(v) => {
+            name.set(v);
+            restart();
+          }}
           autoComplete="username"
           submit={() => void submit()}
         />
@@ -384,6 +404,20 @@ export function SignInForm(p: { added?: () => void }) {
           )
           : null}
       </View>
+      {second()
+        ? (
+          <Field
+            id="sign-in-code"
+            focus
+            label={t("Code from your authenticator app")}
+            value={secondCode()}
+            change={(v) => secondCode.set(v)}
+            autoComplete="off"
+            hint={t("Without your phone, use one of your recovery codes.")}
+            submit={() => void submit()}
+          />
+        )
+        : null}
       {firstAccount()
         ? (
           <Text testID="setup-online" style={[type.meta, { lineHeight: 19 }]}>
@@ -809,6 +843,7 @@ type Part = "server" | "account" | "devices" | "security";
 function SignedIn(p: { part: Part }) {
   const leaving = signal(false);
   const changing = signal(false);
+  const naming = signal(false);
   const adding = signal(false);
   async function leave() {
     leaving.set(true);
@@ -824,7 +859,15 @@ function SignedIn(p: { part: Part }) {
   if (p.part === "security") {
     return (
       <View style={{ gap: 24 }}>
-        <Group title={t("Password")}>
+        <Group title={t("Username and password")}>
+          <Row name={t("Username")} description={username()}>
+            <Button
+              small
+              id="change-username"
+              label={t("Change username")}
+              press={() => naming.set(true)}
+            />
+          </Row>
           <Row
             name={t("Change password")}
             description={t("Your other devices sign out. This one stays signed in.")}
@@ -837,7 +880,9 @@ function SignedIn(p: { part: Part }) {
             />
           </Row>
         </Group>
+        <TwoStepGroup />
         <Tokens />
+        {naming() ? <ChangeUsername close={() => naming.set(false)} /> : null}
         {changing() ? <ChangePassword close={() => changing.set(false)} /> : null}
       </View>
     );

@@ -1,16 +1,16 @@
 // Party mode: the visualizer fills the screen, over it the lyrics, the song, what comes next and a
 // code for guests to scan. It is made to be read from across the room.
-import { Canvas, computed, signal, Text, View, type ViewStyle, windowSize } from "nsh";
+import { computed, signal, Text, View, type ViewStyle, windowSize } from "nsh";
 import { exposed } from "../api/client";
 import { capitals, t } from "../i18n";
 import { type Playable, songArtist } from "../library";
 import { playing, queue, queueIndex } from "../store";
-import { compact, ink, inset, radius, rounding, row, type } from "../theme";
+import { compact, ink, inset, radius, row, type } from "../theme";
 import { PlayingCover } from "./PlayingTone";
 import { ArtView, Button } from "../components/Controls";
 import { toneScope } from "../components/ArtTone";
 import { partyGuests } from "./guests";
-import { qrCode } from "./qr";
+import { QrCode } from "../components/QrCode";
 import { pictureShadow } from "./VisualizerStrip";
 
 /** Whether the visualizer is in party mode. */
@@ -23,49 +23,6 @@ export const partyScale = computed(() => {
 });
 /** How many of the next songs fit. */
 const following = () => Math.max(1, Math.min(4, Math.floor((windowSize().height - 420) / 110)));
-
-function QrCode(p: { text: string; size: number }) {
-  const grid = computed(() => qrCode(p.text));
-  return (
-    <View
-      testID="party-qr"
-      accessible
-      accessibilityLabel={t("Code to scan with a phone")}
-      style={{
-        width: p.size,
-        height: p.size,
-        backgroundColor: "#ffffff",
-        ...rounding.art,
-        overflow: "hidden",
-      }}
-    >
-      <Canvas
-        style={{ flex: 1 }}
-        draw={(cx, { width }) => {
-          const squares = grid();
-          if (!squares) return;
-          // Four empty squares around it, as the standard asks.
-          const side = width / (squares.length + 8);
-          cx.fillStyle = "#000000";
-          squares.forEach((line, y) => {
-            for (let x = 0; x < line.length; x++) {
-              if (!line[x]) continue;
-              const from = x;
-              while (line[x + 1]) x++;
-              // A hair wider, so that no light line shows between two squares.
-              cx.fillRect(
-                (from + 4) * side,
-                (y + 4) * side,
-                (x - from + 1) * side + 0.3,
-                side + 0.3,
-              );
-            }
-          });
-        }}
-      />
-    </View>
-  );
-}
 
 function Following(p: { song: Playable; by?: string }) {
   const s = partyScale;
@@ -219,7 +176,7 @@ export function PartyScreen(p: {
           {guests.address()
             ? (
               <View style={[row, { gap: 18 * s(), pointerEvents: "box-none" }]}>
-                <QrCode text={guests.address()!} size={164 * s()} />
+                <QrCode id="party-qr" text={guests.address()!} size={164 * s()} />
                 <View style={{ flex: 1, minWidth: 0, gap: 5 * s() }}>
                   <Text
                     style={[type.section, {

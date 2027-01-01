@@ -19,6 +19,11 @@ const pages: Record<string, Entry[]> = {
     later("charts numbers year", "other words people search for"),
   ]],
   Security: [
+    [
+      later("Two-step sign-in"),
+      later("2fa two factor authenticator code", "other words people search for"),
+    ],
+    [later("Change username"), later("rename account name", "other words people search for")],
     [later("Change password"), later("sign in security", "other words people search for")],
     [later("API tokens"), later("keys apps access", "other words people search for")],
   ],

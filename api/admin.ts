@@ -159,6 +159,9 @@ export const changeUser = (id: string, body: Schema["AccountChanges"]) =>
   request("PATCH", "/v1/admin/users/{id}", { path: { id }, body });
 export const deleteUser = (id: string) =>
   request("DELETE", "/v1/admin/users/{id}", { path: { id } });
+/** For somebody who lost their phone: the password alone signs in again. */
+export const endTwoStep = (id: string) =>
+  request("DELETE", "/v1/admin/users/{id}/two-step", { path: { id } });
 export type WorkKind = Schema["WorkKind"];
 /** The metadata providers that are not asked at the moment. */
 export const stoppedProviders = () => request("GET", "/v1/admin/metadata/providers");

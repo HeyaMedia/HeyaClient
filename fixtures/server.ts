@@ -970,6 +970,7 @@ export function serverState() {
     {
       id: owner,
       username: "owner",
+      two_step: false,
       admin: true,
       enabled: true,
       library_ids: [films, music],
@@ -995,6 +996,7 @@ export function serverState() {
     {
       id: viewer,
       username: "viewer",
+      two_step: false,
       admin: false,
       enabled: true,
       library_ids: [films],
@@ -1318,6 +1320,8 @@ export function serverState() {
     logs: logLines(),
     engine: engineState(),
     password: "owner password",
+    /** Two-step sign-in of the account in use. Every code is 123456. */
+    twoStep: { enabled: false, since: null, recovery_codes_left: 0 } as Schema["TwoStepStatus"],
     scrobbling: {
       listenbrainz: null,
       lastfm: null,
@@ -1650,6 +1654,11 @@ function pathsRequest(
 }
 
 function changeAccount(s: ServerState, r: Request, route: string): Response | undefined {
+  const phoneless = /^\/v1\/admin\/users\/([^/]+)\/two-step$/.exec(route)?.[1];
+  if (phoneless && r.method === "DELETE") {
+    s.users.find((u) => u.id === phoneless)!.two_step = false;
+    return { status: 204 };
+  }
   const id = /^\/v1\/admin\/users\/([^/]+)$/.exec(route)?.[1];
   if (!id || r.method !== "PATCH") return undefined;
   const user = s.users.find((u) => u.id === id);
@@ -2074,6 +2083,38 @@ function upkeep(
       }
       return { body: retry ? { retried: n, skipped: 0 } : { removed: n } };
     }
+    case "GET account/two-step":
+      return { body: s.twoStep };
+    case "POST account/two-step":
+      if (body.password !== s.password) return problem(403, "wrong_password");
+      return {
+        body: {
+          secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+          uri: "otpauth://totp/Heya:owner?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Heya",
+        },
+      };
+    case "POST account/two-step/confirm":
+    case "POST account/two-step/recovery-codes": {
+      const first = route.endsWith("confirm");
+      if (!first && body.password !== s.password) return problem(403, "wrong_password");
+      if (body.code !== "123456") return problem(first ? 422 : 403, "two_step_code_wrong");
+      s.twoStep = { enabled: true, since: "2026-12-20T12:00:00Z", recovery_codes_left: 10 };
+      return {
+        body: {
+          recovery_codes: Array.from({ length: 10 }, (_, n) => `SAMPLE-CODE-${n}ABC-DEFG`),
+        },
+      };
+    }
+    case "POST account/two-step/off":
+      if (body.password !== s.password) return problem(403, "wrong_password");
+      if (body.code !== "123456") return problem(403, "two_step_code_wrong");
+      s.twoStep = { enabled: false, since: null, recovery_codes_left: 0 };
+      return { status: 204 };
+    case "PUT account/username":
+      if (body.password !== s.password) return problem(403, "wrong_password");
+      if (s.users.some((u) => u.username === body.username)) return problem(409, "username_taken");
+      s.users[0].username = String(body.username);
+      return { status: 204 };
     case "PUT account/password":
       if (body.current_password !== s.password) return problem(403, "wrong_password");
       s.password = String(body.password);
