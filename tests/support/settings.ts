@@ -20,6 +20,8 @@ const parents: Record<string, string> = {
   "Age ratings": "Films and TV",
   "AI key": "Online services",
   "Music services": "Online services",
+  Devices: "Profile",
+  Security: "Profile",
   Statistics: "History",
   Home: "Appearance",
   Reading: "Playback",

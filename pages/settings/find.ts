@@ -18,8 +18,11 @@ const pages: Record<string, Entry[]> = {
     later("Statistics"),
     later("charts numbers year", "other words people search for"),
   ]],
-  Server: [
+  Security: [
     [later("Change password"), later("sign in security", "other words people search for")],
+    [later("API tokens"), later("keys apps access", "other words people search for")],
+  ],
+  Devices: [
     [
       later("Signed-in devices"),
       later("sessions sign out log out", "other words people search for"),
@@ -29,8 +32,8 @@ const pages: Record<string, Entry[]> = {
       later("television code quick connect", "other words people search for"),
     ],
     [later("Music apps"), later("subsonic password phone app", "other words people search for")],
-    [later("API tokens"), later("keys apps access", "other words people search for")],
   ],
+  Server: [[later("Add a server")], [later("Library access")]],
   "Import and export": [
     [
       later("Import and export"),

@@ -4,7 +4,8 @@ import { said, t } from "../../i18n";
 import { enterPage } from "../../shell/focus";
 import { openSection } from "../../store";
 
-const go = (area: string) => () => enterPage(() => openSection("Settings", area));
+const go = (area: string) => () =>
+  enterPage(() => area === "Profile" ? openSection("Profile") : openSection("Settings", area));
 
 /** Settings > Administration > the page that holds this one, when there is such a page. */
 export const settingsPath = (area: string, admin: boolean, under?: string): PathPart[] => [

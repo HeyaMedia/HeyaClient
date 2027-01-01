@@ -9,7 +9,8 @@ A release moves them under its version, and its GitHub release shows that sectio
 - **Let guests add songs** shows a code in party mode. Guests scan it with a phone and add songs to your queue, without an account. Needs server 0.1.56.
 - Lyrics over the visualizer are brighter, and they follow each new song again after you read ahead in the last one.
 - The upper edge of the visualizer moves the window.
-- **Settings > Profile** shows the five devices that were active last, and when. **Show all** opens the rest.
+- **Profile** has three tabs: **Profile** with your lists and invitations, **Devices** with your sign-ins and music apps, and **Security** with your password and API tokens. **Server** keeps what concerns the server.
+- **Devices** shows the five that were active last, and when. **Show all** opens the rest.
 
 ## 0.1.34 (2026-12-29)
 

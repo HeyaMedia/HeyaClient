@@ -1787,7 +1787,7 @@ test("Network lets Jellyfin apps in with one switch", async () => {
 });
 
 test("people add a music app, see its password once and remove it", async () => {
-  const { app, state } = await admin("Server");
+  const { app, state } = await admin("Devices");
   await app.waitFor("text:SIGNED-IN DEVICES");
   expect(app.shows("text:MUSIC APPS")).toBe(false);
   // Nobody reloads anything: turning the switch on is enough.
@@ -1795,7 +1795,7 @@ test("people add a music app, see its password once and remove it", async () => 
   await openArea(app, "Network");
   await press(app, "subsonic");
   await app.waitFor("text:Apps made for Subsonic can now sign in.");
-  await app.press("id:side-Server");
+  await openArea(app, "Devices");
   const add = async (name: string) => {
     await press(app, "app-password-create");
     await app.waitFor("id:app-password-name");
@@ -1927,7 +1927,7 @@ test("cron expressions read and write in the local time zone", () => {
 });
 
 test("people change their own password", async () => {
-  const { app, state } = await admin("Server");
+  const { app, state } = await admin("Security");
   await press(app, "change-password");
   await app.type("id:password-current", "wrong");
   await app.type("id:password-new", "a longer phrase");
@@ -1946,7 +1946,7 @@ test("people change their own password", async () => {
 });
 
 test("people make API tokens, see the secret once and revoke them", async () => {
-  const { app, state } = await admin("Server");
+  const { app, state } = await admin("Security");
   await app.waitFor("text:Home automation");
   await press(app, "token-create");
   await press(app, "token-save");

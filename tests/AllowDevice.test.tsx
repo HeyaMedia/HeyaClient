@@ -37,7 +37,8 @@ async function dialog(home: boolean | null) {
     ),
   });
   await app.press("id:settings");
-  await app.press("id:side-Server");
+  await app.press("id:side-Profile");
+  await app.press("id:area-Devices");
   await app.waitFor("id:device-allow");
   await app.press("id:device-allow");
   await app.waitFor("id:allow-code");

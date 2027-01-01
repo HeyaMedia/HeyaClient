@@ -74,6 +74,7 @@ import devices from "../assets/icons/devices.svg";
 import pin from "../assets/icons/pin.svg";
 import share from "../assets/icons/share.svg";
 import link from "../assets/icons/link.svg";
+import lock from "../assets/icons/lock.svg";
 import activity from "../assets/icons/activity.svg";
 import { center, ink, tint, type TintName, tintWash } from "../theme";
 
@@ -148,6 +149,7 @@ const icons = {
   pin,
   share,
   link,
+  lock,
   more,
   menu,
   keyboard,

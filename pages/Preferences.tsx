@@ -113,6 +113,11 @@ const groups: SideGroup[] = [
 ];
 /** Pages that share one link stand side by side as tabs. The first has the link's name. */
 const together: SideLink[][] = [
+  [
+    { name: later("Profile"), icon: "user" },
+    { name: later("Devices"), icon: "devices" },
+    { name: later("Security"), icon: "lock" },
+  ],
   [{ name: later("History"), icon: "restart" }, { name: later("Statistics"), icon: "activity" }],
   [{ name: later("Appearance"), icon: "grid" }, { name: later("Home"), icon: "home" }],
   [{ name: later("Playback"), icon: "play" }, { name: later("Reading"), icon: "book" }],
@@ -132,6 +137,9 @@ const tabsOf = (area: string) => {
 const moved: Record<string, string> = { "AI apps": "AI" };
 /** The areas that have another name on the screen. */
 const descriptions: Record<string, string> = {
+  Profile: later("Your account and your lists."),
+  Devices: later("Where you are signed in, and the music apps that use your account."),
+  Security: later("Your password, and the keys of programs that use your account."),
   Server: later("The Heya server this app connects to."),
   "Import and export": later(
     "Connect Heya with other services: bring in what you played there, and send what you play here.",
@@ -450,7 +458,8 @@ export function Preferences(p: { profile: boolean }) {
       <View style={{ flex: 1, minHeight: 0 }}>
         <Page
           flush
-          restoreAfterLayout={admin || active === "Server" || active === "Import and export"}
+          restoreAfterLayout={admin || active === "Server" || active === "Devices" ||
+            active === "Security" || active === "Import and export"}
           scrollValue={y}
           onOffset={bar.onOffset}
         >
@@ -502,6 +511,7 @@ export function Preferences(p: { profile: boolean }) {
               signedIn()
                 ? (
                   <View style={{ gap: 28 }}>
+                    <ServerPanel part="account" />
                     <View style={{ paddingHorizontal: inset() }}>
                       <View style={{ maxWidth: 760, width: "100%" }}>
                         <ProfileLists />
@@ -512,11 +522,14 @@ export function Preferences(p: { profile: boolean }) {
                         <PartySettings />
                       </View>
                     </View>
-                    <ServerPanel />
                   </View>
                 )
                 : <ServerPanel />
             )
+            : active === "Devices"
+            ? <ServerPanel part="devices" />
+            : active === "Security"
+            ? <ServerPanel part="security" />
             : active === "History"
             ? (signedIn() ? <HistoryPanel /> : <ServerPanel />)
             : active === "Requests"

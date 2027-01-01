@@ -626,10 +626,11 @@ test("an empty server offers to add a station and a podcast", async () => {
   expect(app.texts()).toContain("Add podcast");
 });
 
-test("settings › server lists signed-in devices and signs out another one", async () => {
+test("profile › devices lists signed-in devices and signs out another one", async () => {
   const { app, catalog, calls } = await client();
   await app.press("id:settings");
-  await app.press("id:side-Server");
+  await app.press("id:side-Profile");
+  await app.press("id:area-Devices");
   await app.waitFor("id:session-s-phone");
   expect(app.texts()).toContain("SIGNED-IN DEVICES");
   expect(app.texts()).toContain("Heya Desktop");
@@ -662,7 +663,8 @@ test("signed-in devices: the five that were active last, the rest on request", a
   const { app } = await client({ sessions: many });
   const shown = () => many.map((s) => s.id).filter((id) => app.shows("id:session-" + id));
   await app.press("id:settings");
-  await app.press("id:side-Server");
+  await app.press("id:side-Profile");
+  await app.press("id:area-Devices");
   await app.waitFor("id:session-s-0");
   // This device stays, although it was active first.
   expect(shown()).toEqual(["s-0", "s-3", "s-4", "s-5", "s-6"]);

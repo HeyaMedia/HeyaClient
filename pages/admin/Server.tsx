@@ -802,7 +802,10 @@ function Devices(p: { leave: () => Promise<void> }) {
   );
 }
 
-function SignedIn() {
+/** What of the account a page shows. */
+type Part = "server" | "account" | "devices" | "security";
+
+function SignedIn(p: { part: Part }) {
   const leaving = signal(false);
   const changing = signal(false);
   const adding = signal(false);
@@ -816,49 +819,71 @@ function SignedIn() {
       );
     }
   }
-  return (
-    <View style={{ gap: 24 }}>
+  if (p.part === "devices") return <Devices leave={leave} />;
+  if (p.part === "security") {
+    return (
+      <View style={{ gap: 24 }}>
+        <Group title={t("Password")}>
+          <Row
+            name={t("Change password")}
+            description={t("Your other devices sign out. This one stays signed in.")}
+          >
+            <Button
+              small
+              id="change-password"
+              label={t("Change password")}
+              press={() => changing.set(true)}
+            />
+          </Row>
+        </Group>
+        <Tokens />
+        {changing() ? <ChangePassword close={() => changing.set(false)} /> : null}
+      </View>
+    );
+  }
+  const card = (
+    <View
+      style={[
+        row,
+        {
+          gap: 16,
+          padding: 18,
+          ...rounding.card,
+          backgroundColor: ink.surface,
+          ...slab(),
+          borderWidth: 1,
+          borderColor: ink.rule,
+          flexWrap: "wrap",
+        },
+      ]}
+    >
       <View
-        style={[
-          row,
-          {
-            gap: 16,
-            padding: 18,
-            ...rounding.card,
-            backgroundColor: ink.surface,
-            ...slab(),
-            borderWidth: 1,
-            borderColor: ink.rule,
-            flexWrap: "wrap",
-          },
-        ]}
+        style={[center, {
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          borderCurve: curve(),
+          backgroundImage: ink.avatar,
+        }]}
       >
-        <View
-          style={[center, {
-            width: 56,
-            height: 56,
-            borderRadius: 28,
-            borderCurve: curve(),
-            backgroundImage: ink.avatar,
-          }]}
-        >
-          <Text style={[type.section, { color: ink.onPrimary }]}>
-            {(username() || "?").charAt(0).toUpperCase()}
-          </Text>
-        </View>
-        <View style={{ flex: 1, minWidth: 180, gap: 4 }}>
-          <Text style={[type.section, { numberOfLines: 1 }]}>{username() || t("Signed in")}</Text>
-          <Text style={[type.meta, { numberOfLines: 1 }]}>
-            {server().replace(/^https?:\/\//, "")}
-          </Text>
-          {way() !== server()
-            ? (
-              <Text testID="connected-through" style={[type.meta, { numberOfLines: 1 }]}>
-                {t("Connected through {address}", { address: way() })}
-              </Text>
-            )
-            : null}
-        </View>
+        <Text style={[type.section, { color: ink.onPrimary }]}>
+          {(username() || "?").charAt(0).toUpperCase()}
+        </Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 180, gap: 4 }}>
+        <Text style={[type.section, { numberOfLines: 1 }]}>{username() || t("Signed in")}</Text>
+        <Text style={[type.meta, { numberOfLines: 1 }]}>
+          {server().replace(/^https?:\/\//, "")}
+        </Text>
+        {way() !== server()
+          ? (
+            <Text testID="connected-through" style={[type.meta, { numberOfLines: 1 }]}>
+              {t("Connected through {address}", { address: way() })}
+            </Text>
+          )
+          : null}
+      </View>
+      <View style={[row, { alignSelf: "center", gap: 12 }]}>
         <View style={{ alignSelf: "center" }}>
           <Badge
             id="connection"
@@ -866,18 +891,6 @@ function SignedIn() {
             tone={link() === "offline" ? "fair" : "good"}
           />
         </View>
-      </View>
-      <Servers add={() => adding.set(true)} />
-      <Access />
-      <Devices leave={() => leave()} />
-      <Tokens />
-      <View style={[row, { gap: 10, flexWrap: "wrap" }]}>
-        <Button
-          id="change-password"
-          icon="settings"
-          label={t("Change password")}
-          press={() => changing.set(true)}
-        />
         <Button
           id="sign-out"
           icon="close"
@@ -886,7 +899,14 @@ function SignedIn() {
           press={() => void leave()}
         />
       </View>
-      {changing() ? <ChangePassword close={() => changing.set(false)} /> : null}
+    </View>
+  );
+  if (p.part === "account") return card;
+  return (
+    <View style={{ gap: 24 }}>
+      {card}
+      <Servers add={() => adding.set(true)} />
+      <Access />
       {adding()
         ? (
           <Modal
@@ -904,7 +924,7 @@ function SignedIn() {
   );
 }
 
-export function ServerPanel() {
+export function ServerPanel(p: { part?: Part }) {
   // Switch views only when the session starts or ends, so typing is kept.
   const session = computed(() => link() === "online" || link() === "offline");
   return (
@@ -919,7 +939,7 @@ export function ServerPanel() {
             )
             : null}
           {farewell() ? <Notice id="sign-out-note" tone="fair" text={farewell()} /> : null}
-          {session() ? <SignedIn /> : <SignInForm />}
+          {session() ? <SignedIn part={p.part ?? "server"} /> : <SignInForm />}
         </View>
       </View>
     </Panel>
