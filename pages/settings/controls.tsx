@@ -20,6 +20,7 @@ import {
   eases,
   handheld,
   ink,
+  inset,
   radius,
   raised,
   ring,
@@ -43,6 +44,14 @@ export const divided = {
 };
 const heading =
   () => [type.mono, { fontSize: 12, letterSpacing: 2.4, fontWeight: 650, color: ink.text }];
+
+export function Column(p: { children: JSX.Element }) {
+  return (
+    <View style={{ paddingHorizontal: inset() }}>
+      <View style={{ gap: 28, maxWidth: 760 }}>{p.children}</View>
+    </View>
+  );
+}
 
 /** A group of settings under a mono heading, in one card. */
 export function Group(
@@ -339,21 +348,16 @@ export function Value(p: { text: string; tone?: "good" | "fair" | "quiet" }) {
   );
 }
 
-// Keys that read as one cap though they have a space in their name.
-const multiword = ["Page Up", "Page Down"];
-function caps(combo: string) {
-  return multiword.includes(combo) ? [combo] : combo.split(" ");
-}
-/** A shortcut as keycaps: "⌘ K", or alternatives such as "← / J". */
-export function Keys(p: { combo: string }) {
+/** Shortcuts as keycaps: ["⌘", "K"], with "or" between the alternatives. */
+export function Keys(p: { combos: string[][] }) {
   return (
     <View style={[row, { gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }]}>
-      <Each of={p.combo.split(" / ")}>
+      <Each of={p.combos}>
         {(alt, i) => (
           <View style={[row, { gap: 6 }]}>
             {i() ? <Text style={[type.meta, { fontSize: 12 }]}>{t("or")}</Text> : null}
             <View style={[row, { gap: 4 }]}>
-              <Each of={caps(alt())}>
+              <Each of={alt()}>
                 {(key) => (
                   <Text
                     style={[

@@ -84,6 +84,7 @@ import {
   textSize,
   typeface,
 } from "../../components/reader/settings";
+import { chosenKeys, readKeys } from "../../shell/hotkeys";
 import { seenUpdate } from "../../shell/updates";
 import { restore, restored, sessionVersion, signedIn } from "../../api/client";
 import { homeBanners, isSubtitleStyle } from "../../api/profile";
@@ -262,6 +263,7 @@ export function resetSettings() {
     backdropLightest.set(backdropDefaults.lightest);
     turnDiscord(false);
     quietShows.set([]);
+    chosenKeys.set({});
     outputProfiles.set({});
     forgetChosenRates();
   });
@@ -350,6 +352,7 @@ export function SettingsKeeper() {
         if (Array.isArray(saved?.quietShows)) {
           quietShows.set(saved.quietShows.filter((id: unknown) => typeof id === "string"));
         }
+        chosenKeys.set(readKeys(saved?.keys));
         if (songsAheadChoices.includes(saved?.songsAhead)) songsAhead.set(saved.songsAhead);
         if (songSpaceChoices.includes(saved?.songSpace)) songSpace.set(saved.songSpace);
       } catch {}
@@ -385,6 +388,7 @@ export function SettingsKeeper() {
           },
         }),
       ...(quietShows().length ? { quietShows: quietShows() } : {}),
+      ...(Object.keys(chosenKeys()).length ? { keys: chosenKeys() } : {}),
       songsAhead: songsAhead(),
       songSpace: songSpace(),
     });

@@ -78,7 +78,6 @@ import {
   defaultTransparency,
   hueOf,
   ink,
-  inset,
   light,
   motion,
   pane,
@@ -113,9 +112,9 @@ import { confirmation, Pick } from "../admin/parts";
 import { LanguagePicks, useLanguageChoices } from "../../components/LanguagePicks";
 import {
   Choice,
+  Column,
   divided,
   Group,
-  Keys,
   Knob,
   Label,
   Row,
@@ -124,6 +123,7 @@ import {
   SwitchChoice,
   Value,
 } from "./controls";
+import { HotkeyGroup } from "./Keyboard";
 import { DiscordGroup } from "./DiscordSettings";
 import { resetSettings, songsAheadChoices, songSpaceChoices } from "./prefs";
 import { bytes } from "../admin/format";
@@ -137,13 +137,6 @@ import { VersionRows } from "./Updates";
 import { podcastNotices } from "../../api/podcastNotices";
 import { notify } from "../../components/Toast";
 
-function Column(p: { children: import("nsh").JSX.Element }) {
-  return (
-    <View style={{ paddingHorizontal: inset() }}>
-      <View style={{ gap: 28, maxWidth: 760 }}>{p.children}</View>
-    </View>
-  );
-}
 /** "native audio needs the desktop app" reads as a sentence in a row. */
 /** The choices that are stored by a word of their own. */
 const choiceNames: Record<string, string> = {
@@ -1096,7 +1089,7 @@ export function PlaybackSettings() {
           <SoundControls prefix="settings-" all />
         </View>
       </Group>
-      <ShortcutGroup title={t("Playback shortcuts")} rows={playbackShortcuts()} />
+      <HotkeyGroup title={t("Playback shortcuts")} area="playback" />
     </Column>
   );
 }
@@ -1229,125 +1222,6 @@ export function ReadingSettings() {
           </View>
         </Row>
       </Group>
-    </Column>
-  );
-}
-
-const mod = platform.os === "macos" || platform.os === "ios" ? "⌘" : "Ctrl";
-const playbackShortcuts = (): [string, string][] => [
-  ["Space", t("Play or pause music and spoken audio")],
-  ["← / →", t("Seek back or forward 10 seconds")],
-  [mod + " ← / " + mod + " →", t("Previous or next song")],
-  ["↑ / ↓", t("Volume up or down")],
-  ["L", t("Toggle love for the playing song")],
-  ["Q", t("Open the queue")],
-  ["S", t("Shuffle on or off")],
-  ["R", t("Repeat all, one or off")],
-  ["V", t("Open the visualizer")],
-  ["M", t("Mute or unmute")],
-];
-const shortcuts = (): { title: string; rows: [string, string][] }[] => [
-  {
-    title: t("Anywhere"),
-    rows: [
-      [mod + " K", t("Open the command palette")],
-      ["/ / " + mod + " F", t("Find")],
-      [mod + " ,", t("Open Settings")],
-      ["?", t("Keyboard shortcuts")],
-      ["Home / End", t("First or last item of a library list")],
-      ["Esc", t("Close the dialog or view on top, or go back")],
-      ["F6", t("Go to the action of the latest message, such as Undo")],
-      ...(platform.os === "web" ? [] : ([
-        [mod + " [", t("Back")],
-        [mod + " ]", t("Forward")],
-        ["Alt ← / Alt →", t("Back and forward")],
-        [mod + " 1–7", t("Home, Movies, TV, Music, Books, Podcasts, Radio")],
-        [mod + " ↑ / " + mod + " ↓", t("Volume up or down")],
-        ["Shift " + mod + " ↓", t("Mute or unmute")],
-        [mod + " + / " + mod + " - / " + mod + " 0", t("Bigger, smaller, or actual text size")],
-        [platform.os === "macos" ? "⌃ ⌘ S" : "Ctrl B", t("Show or hide the sidebar")],
-        [platform.os === "macos" ? "⌃ ⌘ F" : "F11", t("Full screen")],
-      ] as [string, string][])),
-      ["← ↑ → ↓", t("Move between items in the TV layout")],
-    ],
-  },
-  { title: t("Audio playback"), rows: playbackShortcuts() },
-  {
-    title: t("Video player"),
-    rows: [
-      ["Space / K", t("Play or pause")],
-      ["← / J", t("Back 10 seconds")],
-      ["→ / L", t("Forward 10 seconds")],
-      ["Home / End", t("Go to the start or the end")],
-      ["M", t("Mute or unmute")],
-      ["F", t("Full screen (desktop app)")],
-      ["N", t("Play the next episode when it is offered")],
-      ["I", t("Statistics for nerds")],
-      ["Esc", t("Close a menu, leave full screen, or close the player")],
-    ],
-  },
-  {
-    title: t("Now playing"),
-    rows: [
-      ["← / →", t("Previous or next visualizer")],
-      ["V", t("Choose a visualizer")],
-      ["L", t("Show or hide the lyrics")],
-      ["Q", t("Show or hide the queue")],
-      ...(inBrowser ? [] : [
-        ["⇧ ← / →", t("Previous or next MilkDrop preset")],
-        ["R", t("A random MilkDrop preset")],
-        ["F", t("Add the MilkDrop preset to favorites, or remove it")],
-      ] as [string, string][]),
-      ["Esc", t("Close the visualizer or the now playing view")],
-    ],
-  },
-  {
-    title: tx("the pages that show books and comics", "Reader"),
-    rows: [
-      ["← / →", t("Turn the page the way the arrow points")],
-      ["Space / Page Down", t("Next page")],
-      ["Shift Space / Page Up", t("Previous page")],
-      ["Home / End", t("First or last page")],
-      ["+ / − / 0", t("Zoom in, out, or to the whole page (PDF)")],
-    ],
-  },
-];
-
-function ShortcutGroup(p: { title: string; rows: [string, string][] }) {
-  return (
-    <Group title={p.title}>
-      <Each of={p.rows} key={(r) => r[1]}>
-        {(r) => (
-          <View
-            testID={"shortcut-" + r()[1]}
-            accessible
-            accessibilityLabel={r()[1] + ": " + r()[0].split(" / ").join(" " + t("or") + " ")}
-            style={[row, {
-              gap: 16,
-              paddingHorizontal: 18,
-              paddingVertical: 10,
-              minHeight: 50,
-              borderTopWidth: 1,
-              borderColor: ink.rule,
-            }]}
-          >
-            <Text style={[type.label, { flex: 1, fontWeight: 520, color: ink.secondary }]}>
-              {r()[1]}
-            </Text>
-            <Keys combo={r()[0]} />
-          </View>
-        )}
-      </Each>
-    </Group>
-  );
-}
-
-export function KeyboardSettings() {
-  return (
-    <Column>
-      <Each of={shortcuts()} key={(g) => g.title}>
-        {(g) => <ShortcutGroup title={g().title} rows={g().rows} />}
-      </Each>
     </Column>
   );
 }

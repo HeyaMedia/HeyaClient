@@ -28,6 +28,7 @@ import { capitals, inside, later, plural, said, sentences, t } from "../i18n";
 import { fromServer } from "../i18n/server";
 import { Video } from "heya-native";
 import { bitrate, type Playable, time } from "../library";
+import { bindHotkeys } from "../shell/hotkeys";
 import {
   autoplay,
   endRevokedStream,
@@ -276,9 +277,11 @@ function UpNext(p: {
   const left = signal(10);
   const canceled = signal(false);
   const counting = computed(() => p.counting && !p.confirm && !canceled() && left() > 0);
-  keymap.bind("n", () => {
-    if (!p.waiting) p.play(false);
-  }, { when: "notEditing" });
+  bindHotkeys(() => ({
+    videoNext: () => {
+      if (!p.waiting) p.play(false);
+    },
+  }), { when: "notEditing" });
   let prompt: ViewRef | undefined;
   let tookFocus = false;
   cleanup(() => {
@@ -1450,37 +1453,29 @@ function VideoTitle(
     () => (watchOpen() ? closeWatch() : menu() ? closeMenu() : full() ? toggleFull() : stop()),
   );
   // A button that was clicked leaves Space to this, as in the music player.
-  keymap.bind("space", shortcut(togglePause), { when: "notEditing", overFocused: "pointer" });
-  keymap.bind(
-    {
-      k: shortcut(togglePause),
-      j: shortcut(() => go(position() - 10)),
-      l: shortcut(() => go(position() + 10)),
-      ...(tv() ? {} : {
-        left: shortcut(() => go(position() - 10)),
-        right: shortcut(() => go(position() + 10)),
-        up: shortcut(() => changeVolume(0.05)),
-        down: shortcut(() => changeVolume(-0.05)),
-      }),
-    },
-    { when: "notEditing", repeat: true },
-  );
-  keymap.bind(
-    {
-      home: shortcut(() => go(0)),
-      end: shortcut(() => go(length())),
-      i: shortcut(() => {
-        statsFocus.set(false);
-        stats.update((v) => !v);
-      }),
-      m: shortcut(toggleMute),
-      t: shortcut(() => {
-        if (inParty()) writing.set(true);
-      }),
-      ...(win ? { f: shortcut(toggleFull) } : {}),
-    },
-    { when: "notEditing" },
-  );
+  bindHotkeys(() => ({ videoPlay: shortcut(togglePause) }), {
+    when: "notEditing",
+    overFocused: "pointer",
+  });
+  bindHotkeys(() => ({
+    videoRewind: shortcut(() => go(position() - 10)),
+    videoSkip: shortcut(() => go(position() + 10)),
+    videoLouder: shortcut(() => changeVolume(0.05)),
+    videoQuieter: shortcut(() => changeVolume(-0.05)),
+  }), { when: "notEditing", repeat: true, freeArrows: true });
+  bindHotkeys(() => ({
+    videoStart: shortcut(() => go(0)),
+    videoEnd: shortcut(() => go(length())),
+    videoStats: shortcut(() => {
+      statsFocus.set(false);
+      stats.update((v) => !v);
+    }),
+    videoMute: shortcut(toggleMute),
+    videoChat: shortcut(() => {
+      if (inParty()) writing.set(true);
+    }),
+    ...(win ? { videoFull: shortcut(toggleFull) } : {}),
+  }), { when: "notEditing" });
   const heading = (
     <View style={[row, { flex: 1, gap: 12, paddingHorizontal: compact() ? 6 : 22 }]}>
       <Circle

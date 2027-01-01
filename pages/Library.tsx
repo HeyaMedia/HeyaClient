@@ -44,6 +44,7 @@ import {
   toParams,
 } from "../api/libraryQuery";
 import type { Title } from "../model";
+import { bindHotkeys } from "../shell/hotkeys";
 import {
   compactGrid,
   current,
@@ -525,11 +526,7 @@ function SearchPage() {
     const focusSearch = () => {
       if (!expanded() && !overlayOpen()) input?.focus();
     };
-    cleanup(
-      keymap.bind({ "/": focusSearch, "mod+f": focusSearch }, {
-        when: "notEditing",
-      }),
-    );
+    bindHotkeys(() => ({ search: focusSearch }), { when: "notEditing" });
     // The arrow keys walk through what the page shows, in every layout.
     cleanup(
       keymap.bind({

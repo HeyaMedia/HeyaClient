@@ -24,12 +24,11 @@ import {
 import { textScale } from "../preferences";
 import { compact, sidebarHidden, tvLayout } from "../theme";
 import { enterPage } from "./focus";
+import { type HotkeyId, menuKey } from "./hotkeys";
 import { lookForUpdate, updates } from "./updates";
 
 // The application menu: macOS's menu bar, and the button Windows and Linux have
-// in the window (AppMenu.tsx). It carries the desktop app's shortcuts, so the keymap binds
-// these keys only where no menu exists (the browser, phones), and on macOS
-// the few that its menu bar cannot take (shell/inputs.ts).
+// in the window (AppMenu.tsx). It carries the desktop app's shortcuts (shell/hotkeys.ts).
 
 const mac = platform.os === "macos";
 /** The text sizes Settings › Appearance offers, smallest first. */
@@ -112,18 +111,18 @@ export function appMenu(
   const idle = !playing();
   const item = (
     label: string,
-    shortcut: string | undefined,
+    hotkey: HotkeyId | undefined,
     action: () => void,
     disabled = !ready,
   ): MenuItem => ({
     label,
-    shortcut,
+    shortcut: hotkey && menuKey(hotkey),
     when: "notEditing",
     disabled,
     onSelect: action,
   });
   const newer = item(t("Check for updates…"), undefined, checkForUpdates, false);
-  const settings = item(t("Settings…"), "mod+,", openSettings, false);
+  const settings = item(t("Settings…"), "settings", openSettings, false);
   return [
     mac && {
       label: "Heya",
@@ -143,7 +142,7 @@ export function appMenu(
     {
       label: t("File"),
       submenu: [
-        item(t("Search"), "mod+f", openSearch),
+        item(t("Search"), "search", openSearch),
         !mac && settings,
         separator,
         { label: t("Close window"), role: "close" },
@@ -167,16 +166,16 @@ export function appMenu(
       submenu: [
         {
           label: sidebarHidden() ? t("Show sidebar") : t("Hide sidebar"),
-          shortcut: mac ? "ctrl+cmd+s" : "ctrl+b",
+          shortcut: menuKey("sidebar"),
           when: "notEditing",
           disabled: !sidebarToggles(),
           onSelect: () => sidebarHidden.update((v) => !v),
         },
         { label: t("TV layout"), checked: tvLayout(), onSelect: () => tvLayout.update((v) => !v) },
         separator,
-        item(t("Bigger text"), "mod+plus", () => resize(1), !nextTextSize(1)),
-        item(t("Smaller text"), "mod+minus", () => resize(-1), !nextTextSize(-1)),
-        item(t("Actual size"), "mod+0", () => textScale.set(0), !textScale()),
+        item(t("Bigger text"), "bigger", () => resize(1), !nextTextSize(1)),
+        item(t("Smaller text"), "smaller", () => resize(-1), !nextTextSize(-1)),
+        item(t("Actual size"), "actual", () => textScale.set(0), !textScale()),
         separator,
         // macOS names and checks its own item. Elsewhere the item follows the window.
         mac || !win
@@ -196,12 +195,12 @@ export function appMenu(
       submenu: [
         // The keymap leaves Space with the text field or player that owns it.
         item(idle || paused() ? t("Play") : t("Pause"), undefined, togglePause, idle),
-        item(t("Next"), "mod+right", () => advance(1), idle),
-        item(t("Previous"), "mod+left", () => advance(-1), idle),
+        item(t("Next"), "next", () => advance(1), idle),
+        item(t("Previous"), "previous", () => advance(-1), idle),
         separator,
-        item(t("Volume up"), "mod+up", () => nudgeVolume(0.1), idle),
-        item(t("Volume down"), "mod+down", () => nudgeVolume(-0.1), idle),
-        { ...item(t("Mute"), "mod+shift+down", toggleMute, idle), checked: muted() },
+        item(t("Volume up"), "louder", () => nudgeVolume(0.1), idle),
+        item(t("Volume down"), "quieter", () => nudgeVolume(-0.1), idle),
+        { ...item(t("Mute"), "mute", toggleMute, idle), checked: muted() },
         separator,
         { label: t("Shuffle"), checked: shuffled(), disabled: idle, onSelect: toggleShuffle },
         {
@@ -218,17 +217,17 @@ export function appMenu(
     {
       label: t("Go"),
       submenu: [
-        item(t("Back"), "mod+[", back, !nav.canBack()),
-        item(t("Forward"), "mod+]", forward, !nav.canForward()),
+        item(t("Back"), "back", back, !nav.canBack()),
+        item(t("Forward"), "forward", forward, !nav.canForward()),
         separator,
-        ...tabs.map((tab, i) => item(said(tab), "mod+" + (i + 1), goTo(tab))),
+        ...tabs.map((tab) => item(said(tab), tab, goTo(tab))),
       ],
     },
     { label: t("Window"), submenu: [own("minimize"), own("zoom")] },
     {
       label: t("Help"),
       submenu: [
-        item(t("Keyboard shortcuts"), "shift+/", openShortcuts, false),
+        item(t("Keyboard shortcuts"), "shortcuts", openShortcuts, false),
         !mac && separator,
         !mac && newer,
         !mac && item(t("About Heya"), undefined, goTo("Settings", "About"), false),

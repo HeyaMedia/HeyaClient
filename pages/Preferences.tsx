@@ -63,11 +63,11 @@ import {
   serverPages,
 } from "./settings/server";
 import { Badge, Blocked, Panel, Tabs } from "./admin/parts";
+import { KeyboardSettings } from "./settings/Keyboard";
 import {
   AppearanceSettings,
   DeviceSettings,
   HomeSettings,
-  KeyboardSettings,
   PlaybackSettings,
   ReadingSettings,
 } from "./settings/Panels";

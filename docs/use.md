@@ -105,7 +105,8 @@ The system can ask whether Heya may find devices on your local network. Allow it
 
 ## Keyboard
 
-Press ? in the app for the full list. These are the most useful keys.
+Press ? in the app for the full list. To give an action other keys, choose it in that list, press the new keys and select **Save**.
+Each device keeps its own choice. These are the most useful keys at the start.
 
 | Where | Key | Action |
 | --- | --- | --- |

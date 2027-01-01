@@ -54,7 +54,11 @@ export function PdfReader(p: { book: Book; file: OpenedBook; save: (place: Reade
     previous: () => go(index() - 1),
     first: () => go(0),
     last: () => go(count - 1),
-    extra: { plus: () => stepZoom(1), minus: () => stepZoom(-1), "0": () => zoom.set(1) },
+    extra: {
+      zoomIn: () => stepZoom(1),
+      zoomOut: () => stepZoom(-1),
+      zoomPage: () => zoom.set(1),
+    },
   });
 
   effect(() => {

@@ -116,13 +116,13 @@ test("shortcuts open Settings, Search and the keyboard reference, and wait while
   expect(selected(app, "settings")).toBe(true);
   await app.keyboard.press("shift+/");
   expect(selected(app, "area-Keyboard")).toBe(true);
-  expect(app.shows("id:shortcut-Open Settings")).toBe(true);
+  expect(app.shows("id:shortcut-settings")).toBe(true);
   expect(
-    app.accessibility("id:shortcut-Go to the action of the latest message, such as Undo")?.name,
+    app.accessibility("id:fixed-Go to the action of the latest message, such as Undo")?.name,
   ).toBe(
     "Go to the action of the latest message, such as Undo: F6",
   );
-  expect(app.accessibility("id:shortcut-Find")?.name).toBe("Find: / or ⌘ F");
+  expect(app.accessibility("id:shortcut-search")?.name).toBe("Find: / or ⌘ F");
   await app.keyboard.press("/");
   expect(selected(app, "search")).toBe(true);
   // The query has the focus: keys type into it, shortcuts included.

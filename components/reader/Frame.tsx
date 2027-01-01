@@ -1,4 +1,5 @@
-import { type JSX, keymap, PanResponder, Text, untracked, View } from "nsh";
+import { type JSX, PanResponder, Text, untracked, View } from "nsh";
+import { bindHotkeys, type HotkeyId } from "../../shell/hotkeys";
 import { capitals, inside, plain, said, t, tx } from "../../i18n";
 import { closeReader, current, selectView } from "../../store";
 import type { Book } from "../../model";
@@ -415,9 +416,8 @@ export function TurnZones(p: { left: () => void; right: () => void }) {
 }
 
 /**
- * Binds the page keys while the reader shows: the arrows turn the way they point
- * (`left` and `right`), Space and Page Down go on, Shift+Space and Page Up go back,
- * Home and End go to the first and last page. Inactive while a field has the focus.
+ * Binds the page keys while the reader shows. `left` and `right` turn the way they point, and
+ * the others follow the order of the pages. Inactive while a field has the focus.
  */
 export function pageKeys(h: {
   left: () => void;
@@ -426,20 +426,15 @@ export function pageKeys(h: {
   previous: () => void;
   first: () => void;
   last: () => void;
-  extra?: Record<string, () => void>;
+  extra?: Partial<Record<HotkeyId, () => void>>;
 }) {
-  keymap.bind(
-    {
-      left: () => h.left(),
-      right: () => h.right(),
-      space: () => h.next(),
-      pagedown: () => h.next(),
-      "shift+space": () => h.previous(),
-      pageup: () => h.previous(),
-      home: () => h.first(),
-      end: () => h.last(),
-      ...h.extra,
-    },
-    { when: "notEditing", repeat: true, overFocused: "pointer" },
-  );
+  bindHotkeys(() => ({
+    pageLeft: () => h.left(),
+    pageRight: () => h.right(),
+    pageNext: () => h.next(),
+    pagePrevious: () => h.previous(),
+    pageFirst: () => h.first(),
+    pageLast: () => h.last(),
+    ...h.extra,
+  }), { when: "notEditing", repeat: true, overFocused: "pointer" });
 }

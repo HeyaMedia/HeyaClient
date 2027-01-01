@@ -187,10 +187,10 @@ test("settings: the keyboard reference and this device", async () => {
   const app = await open("../App.tsx", wide);
   await settings(app, "Keyboard");
   // Shortcuts show as keycaps; each row names its keys for assistive technology.
-  expect(app.accessibility("id:shortcut-Open the command palette")?.name).toBe(
+  expect(app.accessibility("id:shortcut-palette")?.name).toBe(
     "Open the command palette: ⌘ K",
   );
-  expect(app.accessibility("id:shortcut-Find")?.name).toContain("⌘ F");
+  expect(app.accessibility("id:shortcut-search")?.name).toContain("⌘ F");
   expect(app.texts()).toContain("⌘");
   expect(app.texts()).toContain("Statistics for nerds");
   await app.press("id:area-This device");

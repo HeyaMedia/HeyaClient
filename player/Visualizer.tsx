@@ -4,7 +4,6 @@ import {
   computed,
   effect,
   gpuView,
-  keymap,
   lifecycle,
   List,
   type PickedFile,
@@ -30,6 +29,7 @@ import { capitals, later, plural, said, t } from "../i18n";
 import { Audio, inBrowser } from "./audio";
 import classicManifest from "../ext/heya-presets/presets";
 import { songArtist, time } from "../library";
+import { bindHotkeys } from "../shell/hotkeys";
 import {
   advance,
   canAdvance,
@@ -1138,29 +1138,29 @@ export function VisualizerView(props: { close?: () => void } = {}) {
     return () => Power.keepScreenOn?.(false);
   });
 
-  keymap.bind(
-    {
-      v: () => stripOpen.update((open) => !open),
-      l: () => {
+  bindHotkeys(
+    () => ({
+      visualizerChoose: () => stripOpen.update((open) => !open),
+      visualizerLyrics: () => {
         if (hasLyrics()) toggleLyrics();
       },
-      p: () => partyMode.update((on) => !on),
-      q: () => queueShown.update((open) => !open),
-      left: () => stepMode(-1),
-      right: () => stepMode(1),
-      "shift+left": () => {
+      visualizerParty: () => partyMode.update((on) => !on),
+      visualizerQueue: () => queueShown.update((open) => !open),
+      visualizerPrevious: () => stepMode(-1),
+      visualizerNext: () => stepMode(1),
+      presetPrevious: () => {
         if (shown() === "milkdrop") stepPreset(-1);
       },
-      "shift+right": () => {
+      presetNext: () => {
         if (shown() === "milkdrop") stepPreset(1);
       },
-      f: () => {
+      presetFavorite: () => {
         if (shown() === "milkdrop" && active()) toggleFavorite(active().id);
       },
-      r: () => {
+      presetRandom: () => {
         if (shown() === "milkdrop" && allPresets().length > 1) selectPreset(randomPreset());
       },
-    },
+    }),
     { when: "notEditing" },
   );
 

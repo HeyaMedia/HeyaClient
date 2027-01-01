@@ -11,7 +11,6 @@ import {
   type WheelEvent,
   windowSize,
 } from "nsh";
-import { isAvailable } from "nsh/desktop";
 import { Trackpad } from "heya-native";
 import {
   advance,
@@ -34,6 +33,7 @@ import { closeTopmost, overlayOpen } from "../components/Escape";
 import { showQueue, toggleVisualizer } from "../player/Player";
 import { toggleCommandPalette } from "./CommandPalette";
 import { type Direction, moveFocus } from "./focus";
+import { bindHotkeys, catchKey } from "./hotkeys";
 import { nudgeVolume, openSearch, openSettings, openShortcuts, toggleMute } from "./menus";
 import { swipeHistory } from "./swipe";
 import { tv } from "../theme";
@@ -42,56 +42,52 @@ export function navigationInputs() {
   const desktop = platform.os !== "web";
   const mac = platform.os === "macos";
   const enabled = signal(false);
-  // The native menu carries the navigation shortcuts. On macOS, the
-  // keymap also handles ⌘[ and ⌘] because NSH 0.10.1 misses those menu keys.
-  if (!isAvailable) {
-    keymap.bind({ "mod+f": openSearch, "mod+,": openSettings, "shift+/": openShortcuts }, {
-      when: "notEditing",
-    });
-  }
+  bindHotkeys(() => ({
+    search: openSearch,
+    settings: openSettings,
+    shortcuts: openShortcuts,
+    back,
+    forward,
+  }), { when: "notEditing", menus: true });
   const live = computed(() => !!playing()?.live);
   const visualizing = computed(() => current().views?.["now-playing"] === "visualizer");
   const music = computed(() => !!playing()?.album || playing()?.serverAudio?.kind === "track");
   const reading = computed(() =>
     current().route.page === "reader" && !current().views?.["now-playing"]
   );
-  effect(() => {
+  bindHotkeys(() => {
     if (!audioActive()) return;
-    return keymap.bind({
-      space: togglePause,
-      "mod+left": () => {
+    return {
+      play: togglePause,
+      previous: () => {
         if (!live()) advance(-1);
       },
-      "mod+right": () => {
+      next: () => {
         if (!live()) advance(1);
       },
-      m: toggleMute,
-      ...(music() ? { s: toggleShuffle } : {}),
-      // The visualizer has its own L, Q, R and V.
+      mute: toggleMute,
+      ...(music() ? { shuffle: toggleShuffle } : {}),
+      // The visualizer has keys of its own for these.
       ...(visualizing() ? {} : {
-        l: () => {
+        love: () => {
           const item = playing();
           if (item?.album || item?.serverAudio?.kind === "track") love(item);
         },
-        q: showQueue,
-        v: toggleVisualizer,
-        ...(music() ? { r: cycleRepeat } : {}),
+        queue: showQueue,
+        visualizer: toggleVisualizer,
+        ...(music() ? { repeat: cycleRepeat } : {}),
       }),
-    }, { when: "notEditing", overFocused: "pointer" });
-  });
-  effect(() => {
-    if (!audioActive() || tv() || reading()) return;
-    return keymap.bind({
-      ...(!live() && !visualizing() ? { left: () => skipBy(-10), right: () => skipBy(10) } : {}),
-      up: () => nudgeVolume(0.05),
-      down: () => nudgeVolume(-0.05),
-    }, { when: "notEditing", repeat: true });
-  });
+    };
+  }, { when: "notEditing", overFocused: "pointer", menus: true });
+  bindHotkeys(() => {
+    if (!audioActive() || reading()) return;
+    return {
+      ...(!live() && !visualizing() ? { rewind: () => skipBy(-10), skip: () => skipBy(10) } : {}),
+      louder: () => nudgeVolume(0.05),
+      quieter: () => nudgeVolume(-0.05),
+    };
+  }, { when: "notEditing", repeat: true, menus: true, freeArrows: true });
   if (desktop) {
-    const history = { "alt+left": back, "alt+right": forward };
-    keymap.bind(isAvailable && !mac ? history : { ...history, "mod+[": back, "mod+]": forward }, {
-      when: "notEditing",
-    });
     if (mac) {
       void Trackpad.swipesFromScrolls().then(enabled.set, () => enabled.set(false));
     }
@@ -131,10 +127,8 @@ export function navigationInputs() {
       last = key;
       UrlScheme.setUrl(link(key), { history });
     });
-    keymap.bind({ "mod+[": back, "mod+]": forward }, { when: "notEditing" });
   }
-  keymap.bind("mod+k", toggleCommandPalette, { when: "always" });
-  keymap.bind("/", openSearch, { when: "notEditing" });
+  bindHotkeys(() => ({ palette: toggleCommandPalette }), { when: "always" });
   // The ten-foot layout moves the focus with the arrow keys. The video
   // player, the reader and focused controls such as sliders keep theirs.
   effect(() => {
@@ -161,14 +155,10 @@ export function navigationInputs() {
   );
   const swipe = swipeHistory(back, forward);
   return {
-    // The macOS host reports Shift+/ as the key "?", which neither the menu's
-    // nor the keymap's "shift+/" matches (NSH 0.10.1). Where a binding takes
-    // the key first, it never arrives here. A text field on a page keeps the keys it
-    // types; those of a panel can arrive here, so an open panel keeps the page still.
+    // A text field on a page keeps the keys it types; those of a panel can arrive here, so an
+    // open panel keeps the page still.
     onKeyDown: (e: KeyEvent) => {
-      const { control, alt, platform: command } = e.modifiers;
-      if (e.key !== "?" || control || alt || command || e.repeat) return;
-      if (!overlayOpen() && !assistantOpen()) openShortcuts();
+      if (!overlayOpen() && !assistantOpen()) catchKey(e);
     },
     onMouseUp: (e: MouseEvent) => {
       if (!desktop) return;
