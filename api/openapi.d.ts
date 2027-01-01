@@ -10669,6 +10669,7 @@ export interface components {
             album?: string | null;
             artist?: string | null;
             artwork: string;
+            /** @description Null for a guest who left their name empty. Absent for the host's songs. */
             by?: string | null;
             /** Format: uuid */
             id: string;
@@ -46996,6 +46997,15 @@ export interface operations {
                     "text/html": string;
                 };
             };
+            /** @description plain text */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain; charset=utf-8": unknown;
+                };
+            };
         };
     };
     guestStatus: {
@@ -47027,6 +47037,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -47067,6 +47085,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -47180,6 +47206,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
