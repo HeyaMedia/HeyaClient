@@ -6,9 +6,10 @@ A release moves them under its version, and its GitHub release shows that sectio
 ## Unreleased
 
 - **Party mode** turns the full-screen player into a party screen: a new visualizer for each song, large lyrics, the song that plays and the next ones. Open it from **Now playing**, or press **P** in the visualizer. The screen stays on meanwhile on macOS and Windows.
-- **Let guests add songs** shows a code in party mode. Guests scan it with a phone and add songs to your queue, without an account. Needs server 0.1.55.
+- **Let guests add songs** shows a code in party mode. Guests scan it with a phone and add songs to your queue, without an account. Needs server 0.1.56.
 - Lyrics over the visualizer are brighter, and they follow each new song again after you read ahead in the last one.
 - The upper edge of the visualizer moves the window.
+- **Settings > Profile** shows the five devices that were active last, and when. **Show all** opens the rest.
 
 ## 0.1.34 (2026-12-29)
 

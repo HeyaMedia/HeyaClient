@@ -649,6 +649,32 @@ test("settings › server lists signed-in devices and signs out another one", as
   expect(app.storage()["heya.token"]).toBeUndefined();
 });
 
+test("signed-in devices: the five that were active last, the rest on request", async () => {
+  const many = Array.from({ length: 7 }, (_, n): DeviceSession => ({
+    id: "s-" + n,
+    client_name: "Device " + n,
+    current: n === 0,
+    created_at: "2026-12-10T08:00:00Z",
+    last_seen_at: `2026-12-1${n + 1}T08:00:00Z`,
+    expires_at: "2027-01-18T08:00:00Z",
+    valid_tickets: 0,
+  }));
+  const { app } = await client({ sessions: many });
+  const shown = () => many.map((s) => s.id).filter((id) => app.shows("id:session-" + id));
+  await app.press("id:settings");
+  await app.press("id:side-Server");
+  await app.waitFor("id:session-s-0");
+  // This device stays, although it was active first.
+  expect(shown()).toEqual(["s-0", "s-3", "s-4", "s-5", "s-6"]);
+  expect(app.texts().some((text) => text.startsWith("Active now"))).toBe(true);
+  expect(app.texts().some((text) => /^Last active .+ ago/.test(text))).toBe(true);
+  expect(app.texts()).toContain("Show all 7");
+  await app.press("id:sessions-all");
+  expect(shown()).toHaveLength(7);
+  await app.press("id:sessions-all");
+  expect(shown()).toHaveLength(5);
+});
+
 function skipUnsupported(error: unknown, feature: string) {
   if ((error as { code?: string })?.code !== "ERR_NSH_TEST_UNSUPPORTED") throw error;
   console.log("Skipping check: " + feature + " requires the headless harness.");

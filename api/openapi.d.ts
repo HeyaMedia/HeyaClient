@@ -9663,6 +9663,11 @@ export interface components {
             expires_at: string;
             /** Format: uuid */
             id: string;
+            /**
+             * Format: date-time
+             * @description When it last asked this server for something, to the minute.
+             */
+            last_seen_at?: string | null;
             /** Format: int64 */
             valid_tickets: number;
         };

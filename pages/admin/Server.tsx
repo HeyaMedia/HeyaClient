@@ -37,7 +37,7 @@ import { notify } from "../../components/Toast";
 import { Modal } from "../../components/Modal";
 import { passwordError } from "./Accounts";
 import { Badge, confirmation, Field, Notice, Panel, Pending } from "./parts";
-import { when } from "./format";
+import { ago, stamp, when } from "./format";
 import { Group, Row, SwitchChoice, Value } from "../settings/controls";
 import { AllowDevice } from "./AllowDevice";
 import { AppPasswords } from "./AppPasswords";
@@ -606,7 +606,10 @@ function ChangePassword(p: { close: () => void }) {
   );
 }
 
-/** Every unexpired sign-in of this account, this device first, each with Sign out. */
+const FEW_DEVICES = 5;
+const active = (s: DeviceSession) => stamp(s.last_seen_at ?? s.created_at) ?? 0;
+
+/** The sign-ins of this account, this device first, then the last active. */
 function Devices(p: { leave: () => Promise<void> }) {
   const sessions = live(() => listSessions());
   const ask = confirmation();
@@ -615,8 +618,10 @@ function Devices(p: { leave: () => Promise<void> }) {
   const others = () => (sessions.data() ?? []).filter((s) => !s.current).length;
   const sorted = () =>
     (sessions.data() ?? []).filter((s) => s.app !== "subsonic").sort((a, b) =>
-      Number(b.current) - Number(a.current)
+      Number(b.current) - Number(a.current) || active(b) - active(a)
     );
+  const all = signal(false);
+  const shown = () => all() ? sorted() : sorted().slice(0, FEW_DEVICES);
   const apps = () => (sessions.data() ?? []).filter((s) => s.app === "subsonic");
   const elsewhere = () => {
     const devices = others() - apps().length;
@@ -687,15 +692,19 @@ function Devices(p: { leave: () => Promise<void> }) {
             note={String(sorted().length)}
             footer={t("What a device plays stops when you sign it out.")}
           >
-            <Each of={sorted()} key={(s) => s.id}>
+            <Each of={shown()} key={(s) => s.id}>
               {(s) => (
                 <Row
                   id={"session-" + s().id}
                   name={name(s())}
-                  description={t("Signed in {createdAt}  ·  Expires {expiresAt}", {
-                    createdAt: when(s().created_at),
-                    expiresAt: when(s().expires_at),
-                  })}
+                  description={[
+                    s().current
+                      ? t("Active now")
+                      : s().last_seen_at
+                      ? t("Last active {time}", { time: ago(stamp(s().last_seen_at)) })
+                      : "",
+                    t("Signed in {createdAt}", { createdAt: when(s().created_at) }),
+                  ].filter(Boolean).join("  ·  ")}
                 >
                   <View style={[row, { gap: 10 }]}>
                     {s().current
@@ -711,6 +720,21 @@ function Devices(p: { leave: () => Promise<void> }) {
                 </Row>
               )}
             </Each>
+            {sorted().length > FEW_DEVICES
+              ? (
+                <View style={{ alignItems: "center", paddingVertical: 8 }}>
+                  <Button
+                    small
+                    quiet
+                    id="sessions-all"
+                    label={all()
+                      ? t("Show fewer")
+                      : t("Show all {value}", { value: sorted().length })}
+                    press={() => all.set(!untracked(all))}
+                  />
+                </View>
+              )
+              : null}
             <Row
               name={t("Sign in with a code")}
               description={t("A television shows six digits. Enter them here, without a password.")}
