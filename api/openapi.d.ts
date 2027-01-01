@@ -7255,11 +7255,6 @@ export interface components {
             /** Format: int64 */
             offset?: number | null;
         };
-        Add: {
-            by?: string | null;
-            /** Format: uuid */
-            item_id: string;
-        };
         AddDevice: {
             /**
              * Format: ip
@@ -7813,10 +7808,6 @@ export interface components {
             count: number;
             /** @description Null for pictures without text. */
             language?: string | null;
-        };
-        ArtworkLink: {
-            item_id: string;
-            secret: string;
         };
         /** @description The main colors of an artwork. */
         ArtworkPalette: {
@@ -10631,6 +10622,11 @@ export interface components {
             padding_samples?: number | null;
         };
         Generation: "on_demand" | "all";
+        GuestAccess: {
+            name?: string | null;
+            /** Format: uint8 */
+            songs_each?: number | null;
+        };
         GuestAddition: {
             /** Format: date-time */
             at: string;
@@ -10638,10 +10634,17 @@ export interface components {
             /** Format: uuid */
             item_id: string;
         };
+        GuestArtworkLink: {
+            item_id: string;
+            secret: string;
+        };
         GuestDj: "echo" | "flow" | "voyage" | "encore" | "spotlight" | "timewarp";
         GuestDjChoice: {
             /** @description The DJ to turn on, or null to turn it off. */
             dj?: components["schemas"]["GuestDj"] | null;
+        };
+        GuestLink: {
+            secret: string;
         };
         GuestParty: {
             name: string;
@@ -10651,6 +10654,14 @@ export interface components {
             songs_each: number;
             /** Format: uint8 */
             songs_left: number;
+        };
+        GuestRequest: {
+            by?: string | null;
+            /** Format: uuid */
+            item_id: string;
+        };
+        GuestSearch: {
+            q?: string | null;
         };
         GuestSettings: {
             added: components["schemas"]["GuestAddition"][];
@@ -12068,9 +12079,6 @@ export interface components {
             sequence: number;
             /** @description The module that wrote the line. */
             source: string;
-        };
-        Link: {
-            secret: string;
         };
         LinkPlaylist: {
             /**
@@ -14216,11 +14224,6 @@ export interface components {
              *     those of the whole library, and this server's address. On for a new server.
              */
             online_markers: boolean;
-        };
-        Open: {
-            name?: string | null;
-            /** Format: uint8 */
-            songs_each?: number | null;
         };
         OpenPort: {
             /** @description The address of the router on the internet, when it says so. */
@@ -17385,9 +17388,6 @@ export interface components {
             total: number;
             /** @description A section stopped counting: there are at least `total` results. */
             total_capped?: boolean;
-        };
-        Search2: {
-            q?: string | null;
         };
         SearchDestination: {
             genre?: string | null;
@@ -46887,7 +46887,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Open"];
+                "application/json": components["schemas"]["GuestAccess"];
             };
         };
         responses: {
@@ -47113,7 +47113,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Add"];
+                "application/json": components["schemas"]["GuestRequest"];
             };
         };
         responses: {
