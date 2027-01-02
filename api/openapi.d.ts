@@ -11537,6 +11537,11 @@ export interface components {
             added_at?: string | null;
             /** @description Use album gain and keep track boundaries in this album sequence. */
             album_playback: boolean;
+            /**
+             * Format: uuid
+             * @description The one visible library artist matching the credit of a local music video.
+             */
+            artist_id?: string | null;
             artwork: {
                 [key: string]: string;
             };
@@ -11953,7 +11958,7 @@ export interface components {
             key: string;
         };
         /** @enum {string} */
-        Kind: "movies" | "tv" | "anime" | "music" | "books" | "audiobooks";
+        Kind: "movies" | "music_videos" | "tv" | "anime" | "music" | "books" | "audiobooks";
         /** @enum {string} */
         KnownForKind: "movie" | "series";
         /** @enum {string} */
@@ -14078,6 +14083,8 @@ export interface components {
             title: string;
         };
         MusicVideos: {
+            /** @description Local copies available to this account, even during a catalog lookup. */
+            local: components["schemas"]["Item"][];
             /** @description `ready`, or `pending` when the same request should be sent again. */
             state: string;
             /** @description The artist's own videos first. */
@@ -20068,6 +20075,11 @@ export interface components {
             added_at?: string | null;
             /** @description Use album gain and keep track boundaries in this album sequence. */
             album_playback: boolean;
+            /**
+             * Format: uuid
+             * @description The one visible library artist matching the credit of a local music video.
+             */
+            artist_id?: string | null;
             artwork: {
                 [key: string]: string;
             };
