@@ -139,7 +139,7 @@ Search the settings by name or by another word, such as "scrobble".
 
 ## Manage the server
 
-![The page Libraries in the administration, with four libraries, their sizes and their last scans](images/admin.webp)
+![The page Libraries in the settings, with four libraries, their sizes and their last scans](images/admin.webp)
 
 Administrators see three more groups in the settings: **Every day**, **Your media** and **The server**.
 
