@@ -13,7 +13,14 @@ import { describe } from "../../api/client";
 import { live, onNews, whileWork } from "../../api/live";
 import { type Kind, kinds } from "../../api/types";
 import { Choices, Field, Freshness, narrow, Notice, outcome, Panel, Part, Pending } from "./parts";
-import { byKind, EditLibrary, LibraryCard, LibraryTotals, summary } from "./LibraryCards";
+import {
+  byKind,
+  EditLibrary,
+  kindIcons,
+  LibraryCard,
+  LibraryTotals,
+  summary,
+} from "./LibraryCards";
 import { LibraryDetail } from "./LibraryDetail";
 import { pathDraft, PathFields, pathProblem, readPath } from "./Smb";
 import { AnalyzeMusic } from "./Sonic";
@@ -95,7 +102,12 @@ function AddLibrary(p: { roots: () => string[]; close: () => void; added: (id: s
           <Choices
             id="new-library-kind"
             label={t("Kind")}
-            items={kinds.map((id) => ({ id, label: named(id) }))}
+            items={kinds.map((id) => ({
+              id,
+              label: named(id),
+              icon: kindIcons[id],
+              tint: id,
+            }))}
             value={kind()}
             choose={(id) => {
               const selected = kinds.find((k) => k === id);

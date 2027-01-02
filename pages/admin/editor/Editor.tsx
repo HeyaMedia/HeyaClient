@@ -29,6 +29,7 @@ import { signs } from "./TreeView";
 
 const kinds: Record<string, string> = {
   movie: later("Movie"),
+  music_video: later("Music video"),
   series: later("Series"),
   season: later("Season"),
   episode: later("Episode"),

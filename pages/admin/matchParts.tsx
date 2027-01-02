@@ -83,6 +83,7 @@ const kinds: Record<string, (n: number) => string> = {
   album: (n) => plural(n, "{n} album", "{n} albums"),
   track: (n) => plural(n, "{n} song", "{n} songs"),
   artist: (n) => plural(n, "{n} artist", "{n} artists"),
+  music_video: (n) => plural(n, "{n} music video", "{n} music videos"),
   movie: (n) => plural(n, "{n} movie", "{n} movies"),
   series: (n) => plural(n, "{n} series", "{n} series"),
   book: (n) => plural(n, "{n} book", "{n} books"),

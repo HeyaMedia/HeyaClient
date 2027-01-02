@@ -273,6 +273,8 @@ const kindNames: Record<string, string> = {
   tv: "TV",
   anime: later("Anime"),
   music: later("Music"),
+  music_videos: later("Music videos"),
+  music_video: later("Music video"),
   books: later("Books"),
   audiobooks: later("Audiobooks"),
   library_scan: later("Library scan"),

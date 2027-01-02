@@ -23,6 +23,7 @@ export const kindIcons: Record<Kind, SymbolName> = {
   tv: "tv",
   anime: "anime",
   music: "music",
+  music_videos: "musicVideo",
   books: "book",
   audiobooks: "headphones",
 };
@@ -39,6 +40,11 @@ const counted: [key: string, name: (n: number) => string, amount: (n: number) =>
   ],
   ["track", (n) => plural(n, "song", "songs"), (n) => plural(n, "{n} song", "{n} songs")],
   ["album", (n) => plural(n, "album", "albums"), (n) => plural(n, "{n} album", "{n} albums")],
+  [
+    "music_video",
+    (n) => plural(n, "music video", "music videos"),
+    (n) => plural(n, "{n} music video", "{n} music videos"),
+  ],
   ["book", (n) => plural(n, "book", "books"), (n) => plural(n, "{n} book", "{n} books")],
   [
     "audiobook",

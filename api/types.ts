@@ -30,7 +30,15 @@ export type Synchronization = Schema["Synchronization"];
 export type Event = Schema["Event"];
 export type Overview = Schema["Overview"];
 
-export const kinds = ["movies", "tv", "anime", "music", "books", "audiobooks"] as const;
+export const kinds = [
+  "movies",
+  "tv",
+  "anime",
+  "music",
+  "music_videos",
+  "books",
+  "audiobooks",
+] as const;
 export type Kind = (typeof kinds)[number];
 
 export type AdminLibrary = Schema["AdminLibrary"];

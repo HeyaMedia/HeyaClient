@@ -29,6 +29,8 @@ import {
   row,
   slab,
   sunken,
+  tint,
+  type TintName,
   type,
 } from "../../theme";
 import { Button, Tap, Tip } from "../../components/Controls";
@@ -387,7 +389,7 @@ export function Choices(
     label?: string;
     /** What assistive technology calls the group when it shows no label. */
     name?: string;
-    items: { id: string; label: string }[];
+    items: { id: string; label: string; icon?: SymbolName; tint?: TintName }[];
     value: string;
     choose: (id: string) => void;
   },
@@ -428,12 +430,22 @@ export function Choices(
               }}
               style={[row, {
                 height: 36,
+                gap: 7,
                 paddingHorizontal: 13,
                 ...rounding.button,
                 backgroundColor: item().id === p.value ? ink.selected : ink.clear,
                 ...(item().id === p.value ? raised() : {}),
               }]}
             >
+              {item().icon
+                ? (
+                  <Icon
+                    name={item().icon!}
+                    size={16}
+                    color={item().tint ? tint(item().tint!) : ink.secondary}
+                  />
+                )
+                : null}
               <Text
                 style={[type.label, {
                   fontSize: 13,

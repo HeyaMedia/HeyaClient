@@ -40,6 +40,7 @@ import movie from "../assets/icons/movie.svg";
 import tv from "../assets/icons/tv.svg";
 import anime from "../assets/icons/anime.svg";
 import music from "../assets/icons/music.svg";
+import musicVideo from "../assets/icons/music-video.svg";
 import next from "../assets/icons/next.svg";
 import prev from "../assets/icons/prev.svg";
 import audio from "../assets/icons/audio.svg";
@@ -114,6 +115,7 @@ const icons = {
   tv,
   anime,
   music,
+  musicVideo,
   next,
   prev,
   audio,

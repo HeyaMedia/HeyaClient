@@ -16,12 +16,14 @@ import { bytes, playbackAction, problem, reason, when } from "./format";
 
 const icons: Record<string, SymbolName> = {
   movie: "movie",
+  music_video: "musicVideo",
   episode: "tv",
   track: "music",
   audiobook: "headphones",
   podcast_episode: "podcast",
 };
-const square = (s: Playback) => !["movie", "episode"].includes(s.entity_kind ?? "movie");
+const square = (s: Playback) =>
+  !["movie", "episode", "music_video"].includes(s.entity_kind ?? "movie");
 const cover = (s: Playback) =>
   s.art_id
     ? "/v1/items/" + s.art_id + "/artwork/" + (square(s) ? "cover?w=480" : "poster?w=320")
