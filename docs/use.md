@@ -34,7 +34,7 @@ The Back button returns you to the same place in the list.
 
 ### Request a title that is missing
 
-**Request** shows when an administrator connected [HeyArr](https://github.com/HeyaMedia/HeyArr) and lets you request titles.
+**Request** shows when an administrator connected a [request service](https://github.com/HeyaMedia/HeyaServer/blob/main/docs/requests.md) and lets you request titles. No such service is public yet.
 
 - Press it on the page of an actor or an artist, among the missing films of a collection, or at a season that is missing as a whole.
 - In the search, choose **Search for titles to request** below the results. Your words then go to heya.media.
@@ -127,33 +127,34 @@ Search the settings by name or by another word, such as "scrobble".
 
 | Page | What you find there |
 | --- | --- |
-| Appearance | Language, colors, text size, transparency, motion and the TV layout for arrow keys |
-| Home | The banner and the order of the rows |
-| Playback | Languages for each library, subtitles, skip buttons, crossfade and sound |
-| Reading | Page color, typeface and layout |
+| Profile | Lists and invitations. **Devices** shows your signed-in devices, the code for a television and the passwords for music apps. **Security** changes the password and turns on two-step sign-in. |
+| History | What you played, and **Statistics** |
+| Appearance | Language, colors, text size, transparency, motion and the TV layout for arrow keys. **Home** sets the banner and the order of the rows. |
+| Playback | Languages for each library, subtitles, skip buttons, crossfade and sound. **Reading** sets page color, typeface and layout. |
 | Requests | What you requested, and what became of it |
 | Import and export | Plex, ListenBrainz, Last.fm and playlist files |
-| Server | Password, signed-in devices, other servers and passwords for music apps |
-| This device | Quality, stored music, Discord and updates |
+| Server | Your servers, and the libraries that you can open |
+| This device | Quality, stored music, Discord and updates. **Keyboard** changes the keys. |
 | AI | Your own AI choices, when an administrator turned AI on |
 
 ## Manage the server
 
 ![The page Libraries in the administration, with four libraries, their sizes and their last scans](images/admin.webp)
 
-Administrators see **Administration** in the settings.
+Administrators see three more groups in the settings: **Every day**, **Your media** and **The server**.
 
 | Task | Page |
 | --- | --- |
-| Add a folder or a network share, or scan a library | **Libraries** |
+| Add a folder or a network share, or scan a library | **Libraries** → **Settings** |
 | Create an account, give access, set an age limit or a streaming limit | **Users** |
-| Let people request titles: connect HeyArr, then allow it for each account | **Requests** and **Users** |
-| Correct a wrong match, a title or a picture | **Metadata** |
-| Follow, pause or repeat background work | **Activity** |
-| See who plays what | **Dashboard** |
-| Let devices find the server, or reach it from outside | **Network** |
-| Allow Jellyfin and Subsonic apps | **Network** |
-| Look for errors and slow requests | **Diagnostics** |
+| Let people request titles: connect the request service, then allow it for each account | **Requests** and **Users** |
+| Correct a wrong match, a title or a picture | **Matches** |
+| Follow, pause or repeat background work | **Overview** → **Activity** |
+| See who plays what | **Overview** |
+| Let devices find the server, and allow Jellyfin and Subsonic apps | **Network** → **At home** |
+| Use a domain, and reach the server from outside | **Network** → **From outside** |
+| Enter the accounts for subtitles, Last.fm and AcoustID | **Online services** |
+| Look for errors and slow requests, or make a support report | **Maintenance** |
 
 The [Heya Server documentation](https://github.com/HeyaMedia/HeyaServer) explains these settings in detail.
 
