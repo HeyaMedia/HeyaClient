@@ -16,6 +16,7 @@ The [Heya Server documentation](https://github.com/HeyaMedia/HeyaServer) covers 
 
 | Guide | What it covers |
 | --- | --- |
+| [Contribute](../CONTRIBUTING.md) | How to start, and what a good change looks like |
 | [Develop the client](develop.md) | Build, run, test, Git hooks, API types, packages and releases |
 | [Interface design](design.md) | Rules for screens, focus, loading and errors |
 | [Translations](translations.md) | Write a text, correct a language or add one |

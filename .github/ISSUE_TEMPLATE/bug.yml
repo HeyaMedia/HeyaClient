@@ -1,0 +1,33 @@
+name: Something is wrong
+description: Something looks or works wrong in the app
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the client
+      description: Settings → This device → About shows it.
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Version of the server
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      description: For example macOS 26, Windows 11 or Fedora 44. Name the package on Linux.
+    validations:
+      required: true
+  - type: textarea
+    id: picture
+    attributes:
+      label: A picture
+      description: Hide what is private.

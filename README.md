@@ -52,7 +52,7 @@ You need a Heya server and an account on it.
 2. [Download the client](#download) and open it.
 3. Type the address of the server, such as `http://<server>:3070`. The app also lists servers that it finds on your home network.
 4. Sign in. On a new server, create the administrator with the code from the server log.
-5. On a new server, add your first library under **Settings** → **Libraries**.
+5. On a new server, add your first library under **Settings** → **Libraries** → **Settings**.
 
 To try the client without an installation, open the address of the server in a browser.
 The [user guide](docs/use.md) explains the rest.
@@ -109,7 +109,7 @@ These things do not work yet:
 
 - Report a bug or an idea in the [issues](https://github.com/HeyaMedia/HeyaClient/issues). Name your system, the client version and the server version.
 - [Correct a translation](docs/translations.md#improve-a-language). You need no knowledge of the code.
-- To change the code, read [Develop the client](docs/develop.md) and the [rules for contributors](AGENTS.md).
+- To change the code, start with [Contribute](CONTRIBUTING.md).
 
 The [documentation index](docs/README.md) lists all guides. The [changelog](CHANGELOG.md) lists what changed.
 
